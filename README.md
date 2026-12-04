@@ -1,24 +1,33 @@
 # Mriaka
 
+[![ci](https://github.com/vldtsw/mriaka/actions/workflows/ci.yml/badge.svg)](https://github.com/vldtsw/mriaka/actions/workflows/ci.yml)
+[![pipeline](https://github.com/vldtsw/mriaka/actions/workflows/pipeline.yml/badge.svg)](https://github.com/vldtsw/mriaka/actions/workflows/pipeline.yml)
+
 *A puddle-sized data lake for Kyiv weather.* (*мряка*, "mriaka", is Ukrainian for drizzle.)
 
-A fast, mobile-first weather site for **Kyiv** that combines many free weather sources into one consensus
+A fast, mobile-first weather site for **Kyiv** that combines 11 free weather sources into one consensus
 forecast, with a long climate archive (back to 1881). There is no server: a scheduled data pipeline
 (Python + DuckDB + dbt) precomputes everything, and GitHub Pages serves static files at no cost.
 
-> **Status: work in progress.** Live site: **https://vldtsw.github.io/mriaka/** (today + 7 days, updated every
-> hour). The pipeline runs end to end in GitHub Actions: ingest for Open-Meteo Archive (ERA5, hourly from 1940),
-> Forecast (7 models) and current weather; dbt models from the raw Parquet files to one daily table; and a first
-> page. The other sources and pages come next.
+- **Live site:** https://vldtsw.github.io/mriaka/ (updated every hour)
+- **How it works:** https://vldtsw.github.io/mriaka/how-it-works.html (the pipeline on one page)
+- **dbt docs:** https://vldtsw.github.io/mriaka/docs/ (every model, column and test, and the lineage graph)
 
-## What the site will show
+> **Status: work in progress, close to the first full version.** Every source and every page below is live.
+
+## What the site shows
 
 | Page | Content |
 |---|---|
-| **Now** | Current weather: temperature, "feels like", wind, humidity, pressure, update time |
-| **7 days** | Daily min / max, rain and icon; hourly detail on tap; the average of all models with its min–max range |
-| **Months** | A 45-day outlook (ECMWF EC46 + GEFS / GEM ensembles) and a 6-month anomaly outlook (SEAS5) |
-| **History** | "On this day" across all years and anomalies against the 1991–2020 normal |
+| **Now** | The weather now (temperature, "feels like", wind, humidity, pressure and its trend), the next 6 hours, the sun, tomorrow |
+| **7 days** | A chart and a row per day: min / max with the spread of the models, rain with "in N of M models", wind; the hours of a day on tap |
+| **Months** | A 45-day outlook (ECMWF EC46 + GEFS / GEM ensembles), week by week against the normal, a 6-month outlook (SEAS5), the observatory's last 12 months |
+| **History** | "On this day" (the station's records since 1881 and the normal) and how far each recent day was from the normal |
+| **Sources** | Every source, its credit and its licence |
+| **How it works** | The pipeline, the sources and how often each is downloaded, the rules of the mean |
+
+The site works as an app on a phone (PWA): it can be added to the home screen, and offline it shows the pages
+from the last visit.
 
 ## Architecture
 
@@ -35,7 +44,7 @@ flowchart LR
     subgraph GHA["GitHub Actions (one workflow, hourly)"]
         ING[ingest<br/>Python, httpx, Polars]
         DBT[dbt-duckdb<br/>staging → normalized →<br/>consensus → marts]
-        BUILD[build<br/>Jinja2 + ECharts JSON]
+        BUILD[export + build<br/>JSON, Jinja2, ECharts,<br/>dbt docs]
     end
 
     RAW[(data branch<br/>raw Parquet)]
@@ -55,14 +64,24 @@ workflow as a backup. Each run:
    tables once a month.
 3. It replaces the `data` branch with one new commit, so the git history does not grow.
 4. `dbt source freshness` marks every source whose newest data is older than its schedule allows.
-5. dbt builds every table from zero from the raw files and runs the data tests.
-6. Export and build scripts write small JSON files and render the HTML pages; a second job deploys them to
+5. dbt builds every table from zero from the raw files and runs the tests. A failed test stops the run, so bad
+   data never gets to the site.
+6. `dbt docs generate --static` writes the dbt docs as one page (`/docs/`).
+7. Export and build scripts write small JSON files and render the HTML pages; a second job deploys them to
    GitHub Pages.
 
 The workflow is [`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml). The run is red only when the
 site could not be updated: every hourly source failed, or a later step broke.
 
-Branches:
+### CI
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `dev` or `main`:
+`ruff`, `pytest`, `sqlfluff`, and the whole dbt project (build, tests, docs) on a small sample of real raw data
+(`tests/fixtures/dbt_raw/`, 2025–2026, 0.6 MB). The sample, not the live `data` branch: the result depends only on
+the commit, so a source outage never turns a pull request red. Then it exports and builds the pages with a fixed
+clock.
+
+### Branches
 
 - `main` — the live code. The hourly runs always use it; a merge into `main` changes the live pipeline.
 - `dev` — work in progress. A manual run on `dev` ("Run workflow") tests the whole pipeline on a clean machine, but
@@ -82,12 +101,15 @@ Branches:
   start of the hour, 06:00 UTC each day, the 6th of each month). GitHub can delay or drop a scheduled run;
   the next run then does the missed work. The last success of each source is kept next to the raw data.
 - **dbt builds from zero.** Every Actions run starts on a clean machine. With this data size, a full build is
-  simpler and safer than keeping a database between runs. The rule: switch to incremental models only if a
-  measured build takes longer than 5 minutes.
+  simpler and safer than keeping a database between runs: about 10 seconds for all 106 dbt nodes (models, tests
+  and seeds). The rule: switch to incremental models only if a measured build takes longer than 5 minutes.
 - **One failed source does not stop the site.** The site updates with the other sources and shows a warning
   for the stale one ("Open-Meteo Forecast: no new data since 11:19"). The warning comes from
   `dbt source freshness`: each source has a limit that follows its schedule (1 hour for hourly sources, 24 hours
   for daily ones), and a source over its limit is a warning, never an error.
+- **Python computes, the browser draws.** Export writes the numbers and the chart settings as JSON; the pages
+  need little JavaScript, and ECharts (a custom build with only the parts the site uses) loads only when a chart
+  comes near the screen.
 
 ## How the average is calculated
 
@@ -108,16 +130,18 @@ Branches:
   to 24:00, so it counts for the day before.
 - **History** uses the sources that existed on each day: the station from 1881, plus ERA5 from 1940, plus
   NASA POWER from 1981. Charts show the number of sources.
-- **Normal** = the 1991–2020 mean (the WMO standard period); **anomaly** = actual − normal for the same day
-  of the year.
+- **Normal** = the 1991–2020 mean (the WMO standard period) over a ±7-day window; **anomaly** = actual − normal
+  for the same day of the year.
 
 ## Tech stack
 
 - **Data:** Python 3.12, `uv`, `httpx` (retry and backoff), Polars (explicit schemas), Parquet, DuckDB,
-  dbt-core + dbt-duckdb (data tests, unit tests, contracts, source freshness), `pytest` + `respx`
+  dbt-core + dbt-duckdb (data tests, unit tests, contracts, source freshness, docs), `pytest` + `respx`
   (mocked HTTP), `ruff`, `sqlfluff`.
-- **Site:** Jinja2 (static multi-page site), Tailwind CSS v4 (standalone CLI, no npm), Apache ECharts 6.
-- **Platform:** GitHub Actions (schedule and CI), GitHub Pages (hosting).
+- **Site:** Jinja2 (static multi-page site), Tailwind CSS v4 (standalone CLI, no npm), Apache ECharts 6 (custom
+  build), a service worker for the PWA.
+- **Platform:** GitHub Actions (the hourly pipeline and CI), GitHub Pages (hosting), a Cloudflare Worker (the
+  hourly start).
 
 ## Run locally
 
@@ -126,16 +150,18 @@ Run every command from the project root (the code reads `config.toml`).
 ```bash
 uv sync                                    # install the environment
 uv run pytest                              # tests (HTTP is mocked with respx; fixtures are real API answers)
-uv run ruff check && uv run ruff format --check   # lint and format
+uv run ruff check && uv run ruff format --check   # lint and format the Python code
+uv run sqlfluff lint dbt/models dbt/tests  # lint the SQL
 
 # The scheduled run (GitHub Actions calls it every hour): every source that is due now.
 uv run python -m mriaka.ingest run --dry-run   # only show which sources are due, and why
 uv run python -m mriaka.ingest run             # download them into data/raw/
 uv run python -m mriaka.ingest run --only open_meteo_forecast   # one source, due or not
 
-# Archives: the full history once (one request or file per year); the daily run then refreshes the last 30 days.
+# Archives: the full history once (one request or file per year); the daily run then refreshes the recent days.
 uv run python -m mriaka.ingest backfill open_meteo_archive --from-year 1940 --to-year 2026
-uv run python -m mriaka.ingest run --only open_meteo_archive   # the 30-day refresh, now
+uv run python -m mriaka.ingest backfill noaa_ghcnh
+uv run python -m mriaka.ingest backfill nasa_power
 
 # Look at a raw file with DuckDB.
 uv run python -c "import duckdb; duckdb.sql(\"from 'data/raw/source=open_meteo_current/data.parquet'\").show()"
@@ -144,52 +170,66 @@ uv run python -c "import duckdb; duckdb.sql(\"from 'data/raw/source=open_meteo_c
 export DBT_PROJECT_DIR=dbt DBT_PROFILES_DIR=dbt
 uv run dbt source freshness                # stale sources -> dbt/target/sources.json -> warnings on the page
 uv run dbt build
+uv run dbt docs generate --static          # the docs as one page: dbt/target/static_index.html
 
-# The site: the marts -> site/data/*.json -> site/*.html, then a local preview at http://localhost:8000
+# The site: the marts -> site/data/*.json -> site/*.html + CSS, then a local preview at http://localhost:8000
 uv run python -m mriaka.export
 uv run python -m mriaka.build
+scripts/tailwind.sh                        # downloads the pinned Tailwind CLI once (checksum-verified)
 uv run python -m http.server -d site
 ```
 
-All settings (city, storage path, source settings and limits) are in [`config.toml`](config.toml). No source
-needs an API key.
+Without the full history, run dbt on the CI sample: copy `tests/fixtures/dbt_raw` to `data/raw` and add
+`--vars '{normal_first_year: 2025, normal_last_year: 2025}'` to `dbt build`. Remake the sample with
+`uv run python scripts/make_dbt_sample.py` when the schema of a raw source changes.
+
+All settings (city, storage path, source settings and limits, credits) are in [`config.toml`](config.toml). No
+source needs an API key.
 
 ## Project layout
 
 ```
 config.toml                          # city, storage, one section per provider and per source
 .github/workflows/pipeline.yml       # the hourly run: ingest -> data branch -> dbt -> site -> GitHub Pages
-scripts/push_data_branch.sh          # replace the `data` branch with one commit of data/raw
+.github/workflows/ci.yml             # every PR and push: ruff, pytest, sqlfluff, dbt on the sample
 trigger/worker.js                    # Cloudflare Worker: starts the hourly run via the GitHub API
+scripts/
+  push_data_branch.sh                # replace the `data` branch with one commit of data/raw
+  tailwind.sh                        # the pinned Tailwind CLI -> site/static/app.css
+  build_echarts.sh, echarts_entry.js # the custom ECharts build (static/vendor/)
+  render_icons.sh                    # the PWA icons from icon.svg
+  make_dbt_sample.py                 # the raw-data sample for CI
 src/mriaka/
-  config.py                          # load_config()
-  export.py                          # marts (DuckDB) + source freshness -> site/data/daily.json
-  build.py                           # site/data/*.json -> site/*.html (Jinja2)
-  templates/index.html.j2            # the page
+  config.py                          # load_config(), validate_config()
   ingest/
     __main__.py                      # CLI: python -m mriaka.ingest run | backfill <name>
     runner.py                        # which sources are due, catch-up, one failure does not stop the others
     http.py                          # shared httpx client with retry/backoff
-    storage.py                       # atomic, idempotent Parquet writes; 30-day window replace
+    storage.py                       # atomic, idempotent Parquet writes; window replace by key
     open_meteo.py                    # what the Open-Meteo sources share: params, types, UTC check
-    sources/<name>.py                # one module per source: fetch + to_frame + run
-      open_meteo_archive.py          #   ERA5, hourly, one file per year
-      open_meteo_forecast.py         #   7 models, one row per (model, hour)
-      open_meteo_current.py          #   current weather, one row
+    sources/<name>.py                # one module per source (11): fetch + to_frame + run
+  export.py                          # marts (DuckDB) + source freshness -> site/data/*.json
+  export_months.py, export_history.py   # the Months and History data
+  charts.py                          # ECharts options as Python dicts -> site/data/charts/*.json
+  sun.py, weather_codes.py           # sunrise / sunset (astral); WMO codes -> labels and icons
+  build.py                           # site/data/*.json -> site/*.html (Jinja2), the service worker
+  templates/                         # one template per page + the shared frame, footer and macros
+  static/                            # fonts, icons, scripts (charts, Now, PWA), the ECharts build
+  styles/app.css                     # Tailwind input: the colours of the design
 dbt/
   models/staging/                    # one view per raw source: clear names with units
-  models/normalized/                 # Kyiv time and day; daily values per model (23/24/25-hour days)
-  models/marts/mart_daily.sql        # one row per Kyiv day: ERA5, then the forecast average
-  tests/                             # singular data tests (no missing days, min <= max, ...)
-tests/                               # pytest; fixtures/ holds real API answers
+  models/normalized/                 # common units, Kyiv time and day, daily values per model and per station
+  models/consensus/                  # the equal mean with its low / high, for forecasts and observations
+  models/marts/                      # what the pages read (enforced contracts)
+  models/overview.md                 # the front page of the dbt docs
+  tests/                             # singular data tests (no missing days, sane values, ...)
+tests/                               # pytest; fixtures/ holds real API answers and the dbt sample (dbt_raw/)
 data/raw/                            # not in main (raw data goes to the `data` branch)
   source=<name>/year=YYYY/data.parquet   # archives
   source=<name>/data.parquet         # forecasts: only the newest one
   _runs.json                         # last success of each source
 SOURCES.md                           # every evaluated data source, with evidence (in Ukrainian)
 ```
-
-Planned: `.github/workflows/ci.yml` (tests on every pull request), `static/` (CSS and charts).
 
 ## Data sources and attribution
 
@@ -201,8 +241,8 @@ Planned: `.github/workflows/ci.yml` (tests on every pull request), `static/` (CS
 | [NOAA NCEI](https://www.ncei.noaa.gov/) — GHCNh, GHCN-Daily (station 33345) | Measured history (from 1881) | Public domain |
 | [ЦГО ім. Б. Срезневського](https://cgo-sreznevskyi.kyiv.ua/) (Kyiv Central Geophysical Observatory) | Monthly data and the official 1991–2020 normals | Use allowed with a link to the source |
 
-The site will show a link to Open-Meteo next to every place where its data is displayed, and will attribute
-every source in the footer.
+The footer of every page links every source; the [Sources page](https://vldtsw.github.io/mriaka/sources.html) has
+the full credits and licences.
 
 ## Licence
 
