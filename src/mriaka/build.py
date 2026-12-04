@@ -2,7 +2,7 @@
 
     uv run python -m mriaka.build        (then scripts/tailwind.sh builds site/static/app.css)
 
-Reads site/data/*.json; writes one HTML file per page into site/ and copies src/mriaka/static/ (fonts, scripts) to
+Reads site/data/*.json (daily, now); writes one HTML file per page into site/ and copies src/mriaka/static/ (fonts, scripts) to
 site/static/. No data logic here: the pages show what the JSON says.
 """
 
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import shutil
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -21,6 +22,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoes
 
 from mriaka.config import attributed_providers, load_config
 from mriaka.ingest.storage import atomic_write
+from mriaka.weather_codes import icon_name, weather
 
 PACKAGE = Path(__file__).parent
 TEMPLATES = PACKAGE / "templates"
@@ -77,6 +79,15 @@ def environment() -> Environment:
     env.filters["signed"] = signed
     env.filters["since"] = since
     env.filters["temperature_class"] = temperature_class
+    env.filters["hour"] = hour
+    env.filters["duration"] = duration
+    env.filters["compass"] = compass
+    env.filters["pressure_trend"] = pressure_trend
+    env.filters["precipitation_text"] = precipitation_text
+    env.filters["wet_hour_text"] = wet_hour_text
+    env.filters["weather_label"] = lambda code: weather(code).label
+    env.filters["weather_icon"] = icon_name
+    env.globals["sun_state"] = sun_state
     return env
 
 
@@ -133,6 +144,79 @@ def temperature_class(value: float) -> str:
     return "text-text"
 
 
+def hour(iso_utc: str, timezone: str) -> str:
+    """'2026-12-04T14:00:00Z' -> '16' (the Kyiv hour)."""
+    return datetime.fromisoformat(iso_utc).astimezone(ZoneInfo(timezone)).strftime("%H")
+
+
+def duration(minutes: int) -> str:
+    """495 -> '8 h 15 min'; 45 -> '45 min'."""
+    h, m = divmod(int(minutes), 60)
+    return f"{h} h {m} min" if h else f"{m} min"
+
+
+COMPASS = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+
+
+def compass(degrees: float) -> str:
+    """Where the wind comes FROM, as one of 8 points: 319° -> 'NW'."""
+    return COMPASS[round(degrees / 45) % 8]
+
+
+# The pressure tendency over 3 hours. Our rule: a change below 1 hPa is "steady" (not checked against a standard).
+PRESSURE_STEADY_HPA = 1.0
+
+
+def pressure_trend(change_3h_hpa: float | None) -> str:
+    if change_3h_hpa is None or abs(change_3h_hpa) < PRESSURE_STEADY_HPA:
+        return "steady"
+    return "rising" if change_3h_hpa > 0 else "falling"
+
+
+def precipitation_text(code: int | None, mm: float | None) -> str:
+    """'snow about 3 mm', 'rain about 0.4 mm' or 'dry' (the Tomorrow card)."""
+    if not mm:
+        return "dry"
+    kind = weather(code).kind or "rain or snow"
+    return f"{kind} about {mm:.0f} mm" if mm >= 1 else f"{kind} about {mm:.1f} mm"
+
+
+def wet_hour_text(next_wet_hour: dict[str, Any] | None, timezone: str) -> str:
+    """'snow from 18:00', 'snow now' or 'dry until midnight' (the line under the temperature)."""
+    if next_wet_hour is None:
+        return "dry until midnight"
+    kind = weather(next_wet_hour["weather_code"]).kind or "rain or snow"
+    if next_wet_hour["now"]:
+        return f"{kind} now"
+    return f"{kind} from {local_time(next_wet_hour['time'], timezone)}"
+
+
+# The small sun arc on the Now page (templates/index.html.j2): an ellipse from (6, 36) over the top to (90, 36).
+ARC_CENTRE, ARC_RX, ARC_RY = (48.0, 36.0), 42.0, 32.0
+
+
+def sun_state(sun: dict[str, Any], at_iso: str) -> dict[str, Any]:
+    """Where the sun is at a moment: the share of the daylight that has passed (None at night), the point of the
+    dot on the arc, and the text "Sunset in 1 h 35 min" / "Sunrise in 9 h 20 min".
+    The page shows it for the build time; static/now.js computes it again when the page is opened."""
+    at = datetime.fromisoformat(at_iso)
+    sunrise, sunset = datetime.fromisoformat(sun["sunrise"]), datetime.fromisoformat(sun["sunset"])
+    if at < sunrise:
+        fraction, text = None, f"Sunrise in {duration((sunrise - at).total_seconds() // 60)}"
+    elif at < sunset:
+        fraction = (at - sunrise) / (sunset - sunrise)
+        text = f"Sunset in {duration((sunset - at).total_seconds() // 60)}"
+    else:
+        next_sunrise = datetime.fromisoformat(sun["next_sunrise"])
+        fraction, text = None, f"Sunrise in {duration((next_sunrise - at).total_seconds() // 60)}"
+    x = y = None
+    if fraction is not None:
+        angle = math.pi * fraction
+        x = round(ARC_CENTRE[0] - ARC_RX * math.cos(angle), 1)
+        y = round(ARC_CENTRE[1] - ARC_RY * math.sin(angle), 1)
+    return {"fraction": fraction, "x": x, "y": y, "text": text}
+
+
 def site_context(cfg: dict[str, Any]) -> dict[str, Any]:
     """What every page shares: the city, the menu and the credits for every provider whose data is shown."""
     providers = cfg["providers"]
@@ -153,9 +237,10 @@ def site_context(cfg: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def render(page: Page, site: dict[str, Any], daily: dict[str, Any]) -> str:
+def render(page: Page, site: dict[str, Any], data: dict[str, Any]) -> str:
+    """`data` = the JSON files of site/data by name: data["daily"], data["now"]."""
     template = environment().get_template(page.template)
-    return template.render(site=site, page=page.tab, daily=daily, **page.extra)
+    return template.render(site=site, page=page.tab, **data, **page.extra)
 
 
 def copy_static(site_root: Path) -> None:
@@ -165,11 +250,13 @@ def copy_static(site_root: Path) -> None:
 
 def build_site(cfg: dict[str, Any]) -> list[Path]:
     site_root = Path(cfg["storage"]["site_root"])
-    daily = json.loads((site_root / "data" / "daily.json").read_text(encoding="utf-8"))
+    data = {
+        path.stem: json.loads(path.read_text(encoding="utf-8")) for path in sorted((site_root / "data").glob("*.json"))
+    }
     site = site_context(cfg)
     written = []
     for page in PAGES:
-        html = render(page, site, daily)
+        html = render(page, site, data)
         written.append(atomic_write(site_root / page.file, lambda tmp, html=html: tmp.write_text(html, "utf-8")))
     copy_static(site_root)
     return written

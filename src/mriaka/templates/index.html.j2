@@ -1,14 +1,90 @@
 {% extends "base.html.j2" %}
 {% from "_macros.html.j2" import page_header, warnings %}
+{% from "_icons.html.j2" import icon %}
+{% from "_weather_icons.html.j2" import weather_icon %}
+{# The Now page, design E3 (PLAN.md «Сторінки»): data from site/data/now.json. #}
 {% block main %}
-{# Step 8.1: the frame only. The E3 design (current weather, next hours, sun, details) comes in step 8.3. #}
-{% set today = daily.days[0] %}
-{{ page_header(site.location, daily.updated_at, daily.timezone, open_meteo=True) }}
-{{ warnings(daily.warnings, daily.timezone, today.date) }}
-<section aria-label="Today" class="px-6 pt-8 text-center">
-  <p class="num text-8xl font-medium leading-none tracking-tighter">{{ today.temperature_max_c | signed }}°</p>
-  <p class="mt-2 text-[15px] text-sec">Today
+{% set tz = now.timezone %}
+{% set c = now.now %}
+{% set today = now.today %}
+{% set sun = sun_state(now.sun, c.time) %}
+{{ page_header(now.location, now.updated_at, tz, open_meteo=True) }}
+{{ warnings(now.warnings, tz, today.date) }}
+
+<section aria-label="The weather now" class="flex flex-col items-center px-6 pt-6 pb-2 text-center">
+  {{ weather_icon(c.weather_code | weather_icon(c.is_day), 48, c.weather_code | weather_label) }}
+  <p class="num mt-1 text-8xl font-medium leading-none tracking-tighter">{{ c.temperature_c | signed }}°</p>
+  <p class="mt-2 text-[15px] text-sec">{{ c.weather_code | weather_label }}
+    {%- if c.apparent_temperature_c is not none %} · feels like {{ c.apparent_temperature_c | signed }}°{% endif %}</p>
+  <p class="mt-1 text-[13px] text-muted">Today
     <span class="num font-semibold {{ today.temperature_min_c | temperature_class }}">{{ today.temperature_min_c | signed }}°</span> …
-    <span class="num font-semibold {{ today.temperature_max_c | temperature_class }}">{{ today.temperature_max_c | signed }}°</span></p>
+    <span class="num font-semibold {{ today.temperature_max_c | temperature_class }}">{{ today.temperature_max_c | signed }}°</span>
+    · {{ today.next_wet_hour | wet_hour_text(tz) }}</p>
 </section>
+
+<section aria-labelledby="hours-title" class="mx-4 mt-4">
+  <div class="flex items-baseline justify-between px-1 pb-2">
+    <h2 id="hours-title" class="text-[13px] font-semibold">Next hours</h2>
+    <span class="text-xs text-muted">darker = after sunset</span>
+  </div>
+  <ol class="grid grid-cols-6 gap-2">
+  {% for h in now.hours %}
+    <li class="flex flex-col items-center gap-0.5 rounded-2xl pt-2 pb-1.5 {{ 'bg-day' if h.is_day else 'bg-night' }}">
+      <time datetime="{{ h.time }}" class="text-xs text-muted">{{ h.time | hour(tz) }}</time>
+      {{ weather_icon(h.weather_code | weather_icon(h.is_day), 24, h.weather_code | weather_label) }}
+      <span class="num text-[15px] font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
+      <span class="num min-h-3.5 text-[11px] text-cold">{% if h.precipitation_mm %}{{ "%.1f" | format(h.precipitation_mm) }}<span class="sr-only"> mm</span>{% endif %}</span>
+    </li>
+  {% endfor %}
+  </ol>
+</section>
+
+{# The dot and the text are right at build time; static/now.js moves them to the time the page is opened. #}
+<section aria-label="Sunrise and sunset" id="sun" data-sunrise="{{ now.sun.sunrise }}" data-sunset="{{ now.sun.sunset }}" data-next-sunrise="{{ now.sun.next_sunrise }}"
+         class="mx-4 mt-3 flex items-center gap-4 rounded-2xl bg-card px-4 py-3">
+  <svg width="96" height="40" viewBox="0 0 96 40" aria-hidden="true" class="shrink-0">
+    <line x1="2" x2="94" y1="36" y2="36" class="stroke-line-2" stroke-width="1"/>
+    <path d="M6 36 A 42 32 0 0 1 90 36" fill="none" class="stroke-line-2" stroke-width="2" stroke-dasharray="2 4"/>
+    <path id="sun-path" d="{% if sun.x is not none %}M6 36 A 42 32 0 0 1 {{ sun.x }} {{ sun.y }}{% endif %}" fill="none" class="stroke-accent" stroke-width="2.5" stroke-linecap="round"/>
+    <circle id="sun-dot" cx="{{ sun.x if sun.x is not none else 48 }}" cy="{{ sun.y if sun.y is not none else 36 }}" r="4.5" class="fill-accent{{ ' hidden' if sun.x is none }}"/>
+  </svg>
+  <div class="flex flex-col gap-0.5">
+    <span class="num text-[15px] font-semibold">{{ now.sun.sunrise | local_time(tz) }} – {{ now.sun.sunset | local_time(tz) }}</span>
+    <span class="text-xs text-muted"><span id="sun-text" class="whitespace-nowrap">{{ sun.text }}</span> · <span class="whitespace-nowrap">day {{ now.sun.day_length_min | duration }}</span></span>
+  </div>
+</section>
+
+{% set t = now.tomorrow %}
+<a href="7-days.html" class="mx-4 mt-3 flex min-h-11 items-center gap-3 rounded-2xl bg-card px-4 py-3 text-text no-underline">
+  <span class="opacity-80">{{ weather_icon(t.weather_code | weather_icon, 28) }}</span>
+  <span class="flex min-w-0 flex-col gap-0.5">
+    <span class="text-xs text-muted">Tomorrow</span>
+    <span class="text-sm text-sec"><span class="num font-semibold">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
+      · <span class="whitespace-nowrap">{{ t.weather_code | precipitation_text(t.precipitation_mm) }}</span></span>
+  </span>
+  <span class="ml-auto flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[13px] text-accent">7 days {{ icon("chevron", 20, stroke_width=2) }}</span>
+</a>
+
+{% set trend = c.pressure_change_3h_hpa | pressure_trend %}
+<section aria-label="Details" class="mx-6 mt-3">
+  <dl class="grid grid-cols-2 gap-x-6">
+    {% macro detail(label, value, icon_name, cls="text-muted", style="", icon_label=none) %}
+    <div class="flex items-center gap-2 border-b border-line py-2">
+      <span class="{{ cls }}">{{ icon(icon_name, 16, label=icon_label, stroke_width=2, style=style) }}</span>
+      <dt class="whitespace-nowrap text-[13px] text-muted">{{ label }}</dt>
+      <dd class="num ml-auto whitespace-nowrap text-sm font-medium">{{ value }}</dd>
+    </div>
+    {% endmacro %}
+    {# The arrow points where the wind blows TO: the wind from NW blows to SE. #}
+    {{ detail("Wind", "%.0f m/s %s" | format(c.wind_speed_ms, c.wind_direction_deg | compass) if c.wind_direction_deg is not none else "%.0f m/s" | format(c.wind_speed_ms),
+              "arrow", "text-accent", "transform: rotate(%ddeg)" | format(((c.wind_direction_deg or 0) + 180) % 360), "wind from " ~ (c.wind_direction_deg | compass) if c.wind_direction_deg is not none else none) }}
+    {{ detail("Humidity", "%.0f %%" | format(c.relative_humidity_pct), "drop", "text-cold") }}
+    {{ detail("Pressure", "%.0f hPa" | format(c.pressure_msl_hpa), "arrow", "text-muted",
+              {"falling": "transform: rotate(180deg)", "rising": "", "steady": "transform: rotate(90deg)"}[trend], "pressure " ~ trend) }}
+    {{ detail("Clouds", "%.0f %%" | format(c.cloud_cover_pct), "cloud") }}
+    {{ detail("Precip. today", "%.1f mm" | format(today.precipitation_mm or 0), "rain", "text-cold") }}
+    {{ detail("Dew point", (c.dew_point_c | signed) ~ "°", "thermometer", "text-cold") }}
+  </dl>
+</section>
+<script src="static/now.js" defer></script>
 {% endblock %}

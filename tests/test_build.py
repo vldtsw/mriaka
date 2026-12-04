@@ -7,14 +7,20 @@ from jinja2 import UndefinedError
 from mriaka.build import (
     PAGES,
     build_site,
+    compass,
     day_label,
+    duration,
     local_day,
     local_time,
+    precipitation_text,
+    pressure_trend,
     render,
     signed,
     since,
     site_context,
+    sun_state,
     temperature_class,
+    wet_hour_text,
 )
 from mriaka.config import load_config
 
@@ -38,6 +44,63 @@ DAILY = {
         for i in range(8)
     ],
 }
+
+SUN = {
+    "sunrise": "2026-12-04T05:40:36Z",
+    "sunset": "2026-12-04T13:55:30Z",
+    "next_sunrise": "2026-12-05T05:41:42Z",
+    "day_length_min": 495,
+    "day_length_change_min": -2,
+}
+
+NOW = {
+    "location": "Kyiv",
+    "timezone": "Europe/Kyiv",
+    "updated_at": "2026-12-04T09:17:03Z",
+    "warnings": [],
+    "now": {
+        "time": "2026-12-04T09:15:00Z",
+        "is_day": True,
+        "temperature_c": -3.2,
+        "apparent_temperature_c": -7.4,
+        "relative_humidity_pct": 87.0,
+        "dew_point_c": -5.1,
+        "pressure_msl_hpa": 1028.0,
+        "pressure_change_3h_hpa": -1.4,
+        "cloud_cover_pct": 100.0,
+        "wind_speed_ms": 4.0,
+        "wind_direction_deg": 319.0,
+        "weather_code": 3,
+        "sources": 2,
+    },
+    "today": {
+        "date": "2026-12-04",
+        "temperature_min_c": -7.0,
+        "temperature_max_c": -2.0,
+        "precipitation_mm": 0.8,
+        "next_wet_hour": {"time": "2026-12-04T16:00:00Z", "now": False, "weather_code": 71},
+    },
+    "hours": [
+        {
+            "time": f"2026-12-04T{10 + i:02d}:00:00Z",
+            "temperature_c": -3.0 - i / 2,
+            "precipitation_mm": 0.4 if i == 5 else 0.0,
+            "weather_code": 71 if i == 5 else 3,
+            "is_day": 10 + i < 14,
+        }
+        for i in range(6)
+    ],
+    "sun": SUN,
+    "tomorrow": {
+        "date": "2026-12-05",
+        "temperature_min_c": -8.0,
+        "temperature_max_c": -4.0,
+        "precipitation_mm": 3.0,
+        "weather_code": 73,
+    },
+}
+
+DATA = {"daily": DAILY, "now": NOW}
 
 
 @pytest.fixture(scope="module")
@@ -85,7 +148,7 @@ def test_since_shows_the_date_only_for_an_earlier_day():
 
 
 def test_7_days_has_one_row_per_day_and_the_update_time(site):
-    html = render(page("7-days.html"), site, DAILY)
+    html = render(page("7-days.html"), site, DATA)
 
     assert html.count('<th scope="row"') == 8
     assert "Fri 4 Dec · updated 11:17" in html
@@ -100,14 +163,14 @@ OPEN_METEO_PAGES = {"index.html", "7-days.html"}
 
 @pytest.mark.parametrize("name", [p.file for p in PAGES])
 def test_each_page_with_open_meteo_data_links_it_once_at_the_top(site, name):
-    html = render(page(name), site, DAILY)
+    html = render(page(name), site, DATA)
     body = html[: html.index("<footer")]
 
     assert body.count('<a href="https://open-meteo.com/" data-open-meteo>') == (1 if name in OPEN_METEO_PAGES else 0)
 
 
 def test_footer_credits_every_provider_on_the_site(site):
-    html = render(page("index.html"), site, DAILY)
+    html = render(page("index.html"), site, DATA)
     footer = html[html.index("<footer") :]
 
     for provider in site["attribution"]:
@@ -116,7 +179,7 @@ def test_footer_credits_every_provider_on_the_site(site):
 
 
 def test_sources_page_names_each_licence(site):
-    html = render(page("sources.html"), site, DAILY)
+    html = render(page("sources.html"), site, DATA)
 
     assert html.count("<article") == len(site["attribution"]) == 5
     assert "creativecommons.org/licenses/by/4.0" in html
@@ -125,19 +188,20 @@ def test_sources_page_names_each_licence(site):
 
 def test_the_menu_marks_only_the_open_tab(site):
     for p in PAGES:
-        html = render(p, site, DAILY)
+        html = render(p, site, DATA)
         assert html.count('aria-current="page"') == (1 if p.tab else 0), p.file
 
 
 def test_a_missing_field_fails_the_build(site):
     broken = {**DAILY, "days": [{k: v for k, v in DAILY["days"][0].items() if k != "sources"}]}
     with pytest.raises(UndefinedError):
-        render(page("7-days.html"), site, broken)
+        render(page("7-days.html"), site, {"daily": broken, "now": NOW})
 
 
 def test_build_site_writes_every_page_and_the_static_files(tmp_path):
     (tmp_path / "data").mkdir()
     (tmp_path / "data" / "daily.json").write_text(json.dumps(DAILY))
+    (tmp_path / "data" / "now.json").write_text(json.dumps(NOW))
     cfg = load_config(CONFIG) | {"storage": {"site_root": str(tmp_path)}}
 
     paths = build_site(cfg)
@@ -145,6 +209,7 @@ def test_build_site_writes_every_page_and_the_static_files(tmp_path):
     assert [p.name for p in paths] == [p.file for p in PAGES]
     assert all("<!DOCTYPE html>" in p.read_text() for p in paths)
     assert (tmp_path / "static" / "fonts" / "space-grotesk-latin.woff2").exists()
+    assert (tmp_path / "static" / "now.js").exists()
 
 
 def test_page_shows_a_warning_per_stale_source(site):
@@ -154,8 +219,65 @@ def test_page_shows_a_warning_per_stale_source(site):
             {"source": "MET Norway", "since": None},
         ]
     }
-    html = render(page("7-days.html"), site, daily)
+    html = render(page("7-days.html"), site, {"daily": daily, "now": NOW})
 
     assert "Open-Meteo Archive (ERA5): no new data since 3 Dec 08:17" in html
     assert "MET Norway: could not be read" in html
-    assert 'role="status"' not in render(page("7-days.html"), site, DAILY)  # no warnings, no block
+    assert 'role="status"' not in render(page("7-days.html"), site, DATA)  # no warnings, no block
+
+
+def test_duration_and_compass():
+    assert duration(495) == "8 h 15 min"
+    assert duration(45) == "45 min"
+    assert compass(319) == "NW"
+    assert compass(350) == "N"  # 350° is closer to N than to NW
+    assert compass(22.4) == "N" and compass(22.6) == "NE"
+
+
+def test_pressure_trend_ignores_changes_below_1_hpa():
+    assert pressure_trend(-0.7) == "steady"
+    assert pressure_trend(None) == "steady"
+    assert pressure_trend(-1.4) == "falling"
+    assert pressure_trend(1.0) == "rising"
+
+
+def test_precipitation_text():
+    assert precipitation_text(73, 3.04) == "snow about 3 mm"
+    assert precipitation_text(61, 0.42) == "rain about 0.4 mm"
+    assert precipitation_text(3, 0.2) == "rain or snow about 0.2 mm"  # the code says cloudy, the models give water
+    assert precipitation_text(73, 0.0) == "dry"
+
+
+def test_wet_hour_text():
+    assert wet_hour_text(None, "Europe/Kyiv") == "dry until midnight"
+    assert wet_hour_text({"time": "2026-12-04T16:00:00Z", "now": False, "weather_code": 71}, "Europe/Kyiv") == (
+        "snow from 18:00"
+    )
+    assert wet_hour_text({"time": "2026-12-04T09:00:00Z", "now": True, "weather_code": 61}, "Europe/Kyiv") == "rain now"
+
+
+def test_sun_state_by_day_and_by_night():
+    noon = sun_state(SUN, "2026-12-04T09:48:03Z")  # the middle of the daylight
+    assert round(noon["fraction"], 2) == 0.5
+    assert (noon["x"], noon["y"]) == (48.0, 4.0)  # the top of the arc
+    assert noon["text"] == "Sunset in 4 h 7 min"
+
+    morning = sun_state(SUN, "2026-12-04T04:00:00Z")
+    assert morning["x"] is None and morning["text"] == "Sunrise in 1 h 40 min"
+
+    evening = sun_state(SUN, "2026-12-04T20:00:00Z")  # 22:00 in Kyiv: the next sunrise
+    assert evening["x"] is None and evening["text"] == "Sunrise in 9 h 41 min"
+
+
+def test_now_page_shows_the_weather_now(site):
+    html = render(page("index.html"), site, DATA)
+
+    assert "−3°" in html and "Cloudy · feels like −7°" in html
+    assert "snow from 18:00" in html  # 16:00 UTC
+    assert html.count('<time datetime="2026-12-04T1') == 6  # the next 6 hours
+    assert html.count("bg-night") == 2  # 16:00 and 17:00 Kyiv are after sunset (15:55)
+    assert "07:40 – 15:55" in html and "day 8 h 15 min" in html
+    assert 'href="7-days.html"' in html and "snow about 3 mm" in html
+    assert "4 m/s NW" in html and "rotate(139deg)" in html  # from NW, the arrow points to SE
+    assert 'aria-label="pressure falling"' in html
+    assert '<script src="static/now.js" defer>' in html
