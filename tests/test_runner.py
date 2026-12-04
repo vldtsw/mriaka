@@ -193,4 +193,12 @@ def test_the_real_config_at_06_17_on_the_6th(tmp_path, capsys):
 
     runner.run_sources(cfg, t("2026-12-06 06:17"), dry_run=True)
     due = [line.split(":")[0] for line in capsys.readouterr().out.splitlines() if ": due (" in line]
-    assert due == ["open_meteo_forecast", "open_meteo_current", "met_norway", "open_meteo_archive"]
+    assert due == [
+        "open_meteo_forecast",
+        "open_meteo_current",
+        "met_norway",
+        "open_meteo_archive",
+        "open_meteo_ensemble",
+        "open_meteo_seasonal_ec46",
+        "open_meteo_seasonal_seas5",
+    ]
