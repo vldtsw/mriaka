@@ -36,7 +36,6 @@ ANOMALY_CHART = "history-anomaly"
 CHART_DAYS = 365  # the chart has one year of days ...
 SHOWN_DAYS = 90  # ... and opens on the last 90 (a bar is ~3 px wide on a phone); pinch out to see the year
 PERIODS = (7, 30, 365)  # the "warmer / colder than normal" tiles, in days
-SUMMARY_DAYS = 30  # the period of the sentence under the heading
 
 # The temperature sources of mart_history_daily.temperature_source_names, as the page names them. NASA POWER is
 # not one of them: it votes for rain and wind only (its winters are much colder than the station's).
@@ -113,14 +112,6 @@ def signed_text(value: float, unit: str = "°") -> str:
     if text in ("+0.0", "-0.0"):
         return f"0.0{unit}"
     return text.replace("-", "−") + unit
-
-
-def anomaly_sentence(value: float, days: int) -> str:
-    """'The last 30 days were 1.4° warmer than normal.'"""
-    size = abs(round(value, 1))
-    if size == 0:
-        return f"The last {days} days were as warm as normal."
-    return f"The last {days} days were {size:.1f}° {'warmer' if value > 0 else 'colder'} than normal."
 
 
 def period_anomalies(days: pl.DataFrame, newest: date) -> list[dict[str, Any]]:
@@ -227,7 +218,6 @@ def history_json(
 ) -> dict[str, Any]:
     chart_days = days.filter(pl.col("kyiv_date") > newest - timedelta(days=CHART_DAYS))
     periods = period_anomalies(days, newest)
-    summary = next(p for p in periods if p["days"] == SUMMARY_DAYS)
     per_day = sources_per_day(chart_days)
     return {
         "location": location["name"],
@@ -246,10 +236,7 @@ def history_json(
             "newest_date": newest.isoformat(),
             "newest_title": f"{newest:%a} {newest.day} {newest:%b}",
             "chart_days": CHART_DAYS,
-            "shown_days": SHOWN_DAYS,
-            "summary": "–" if summary["anomaly_c"] is None else anomaly_sentence(summary["anomaly_c"], SUMMARY_DAYS),
             "periods": periods,
-            "sources_per_day": per_day,
             # The newest day has fewer sources than the best chart days: some archives publish days later.
             "newest_has_fewer_sources": chart_days["temperature_sources"][-1] < max(p["sources"] for p in per_day),
         },

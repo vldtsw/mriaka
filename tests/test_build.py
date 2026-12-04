@@ -146,10 +146,7 @@ HISTORY = {
         "newest_date": "2026-12-01",
         "newest_title": "Tue 1 Dec",
         "chart_days": 365,
-        "shown_days": 90,
-        "summary": "The last 30 days were 0.5° warmer than normal.",
         "periods": [{"days": 30, "anomaly_c": 0.5, "text": "+0.5°", "warmer": True}],
-        "sources_per_day": [{"sources": 3, "days": 365}],
         "newest_has_fewer_sources": False,
     },
     "cgo": {

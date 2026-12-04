@@ -55,6 +55,9 @@ and a Map page.
   JavaScript. Simplified on 2026-12-04 (user: too much text and too many charts): one chart (the 45 days), the
   weeks and months as tables whose header says the reference, so a cell is only "+1.2°" or "+2 mm"; the SEAS5 bar
   chart was removed (it repeated the table).
+- **History text** (simplified 2026-12-04, user: less text): the record low and high in one tile, like a range;
+  the definitions (normal, anomaly, sources) in a closed "About the numbers". Why the records come from the station
+  alone is in [data-model.md](data-model.md).
 - **History chart:** the anomaly of the day's mean temperature ((anomaly of min + anomaly of max) / 2), 365 days, the
   last 90 open; one bar series with a colour per bar. The window ends on the last observed day, not today, because
   the archives are late.
