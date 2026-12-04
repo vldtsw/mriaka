@@ -3,7 +3,9 @@
 // So it is loaded only when the first chart comes near the screen, and only once for all charts of the page.
 // A page with a chart on the first screen (7 days, Months) also preloads it in <head>: the download then starts
 // with the HTML, and the script below gets it from that download (same URL, no CORS mode).
-// The chart options are ready-made JSON (mriaka/charts.py): this script does not change them, except for the
+// The chart options are ready-made JSON (mriaka/charts.py) inside the page, next to each block
+// (<script type="application/json" id="chart-<name>">): no request for them, so on a repeat visit a chart waits only
+// for ECharts, which the service worker has in its cache. This script does not change the options, except for the
 // animation and the minus sign (see below). Without JavaScript the page still shows each chart's text summary.
 (() => {
   const blocks = document.querySelectorAll("[data-chart]");
@@ -27,10 +29,10 @@
       document.head.append(script);
     }));
 
-  const loadOption = async (url) => {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-    return response.json();
+  const readOption = (name) => {
+    const data = document.getElementById(`chart-${name}`);
+    if (!data) throw new Error(`no option #chart-${name} in the page`);
+    return JSON.parse(data.textContent);
   };
 
   // ECharts draws on a canvas of a fixed size, so it must be told when its block changes width
@@ -78,8 +80,8 @@
 
   const draw = async (block) => {
     try {
-      // The library and the JSON download at the same time.
-      const [echarts, option] = await Promise.all([loadLibrary(), loadOption(block.dataset.chart)]);
+      const option = readOption(block.dataset.chart);
+      const echarts = await loadLibrary();
       // Moving lines can make some readers dizzy; the operating system setting turns them off.
       if (reducedMotion.matches) option.animation = false;
       withMinusSigns(option);

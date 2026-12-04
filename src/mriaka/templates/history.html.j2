@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, warnings, chart %}
+{% from "_macros.html.j2" import page_header, warnings, chart with context %}
 {# The History page (MVP: on this day, and the difference from the normal): data from site/data/history.json and
    site/data/charts/history-anomaly.json. #}
 {% block title %}{{ site.location }}: history{% endblock %}

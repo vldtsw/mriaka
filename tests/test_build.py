@@ -16,6 +16,7 @@ from mriaka.build import (
     local_time,
     precipitation_text,
     pressure_trend,
+    read_data,
     render,
     signed,
     since,
@@ -24,6 +25,7 @@ from mriaka.build import (
     temperature_class,
     wet_hour_text,
 )
+from mriaka.charts import base_option
 from mriaka.config import load_config
 
 CONFIG = Path(__file__).resolve().parents[1] / "config.toml"
@@ -190,7 +192,10 @@ MONTHS = {
     "cgo": {"home": "https://cgo-sreznevskyi.kyiv.ua/", "summary": "", "months": []},
 }
 
-DATA = {"daily": DAILY, "now": NOW, "history": HISTORY, "months": MONTHS}
+# One option per chart of the pages above (the Months fixture has no seasonal and no ЦГО months, so no such charts).
+CHARTS = {name: base_option(["Fri 4", "Sat 5"]) for name in ("7-days", "months-outlook", "history-anomaly")}
+
+DATA = {"daily": DAILY, "now": NOW, "history": HISTORY, "months": MONTHS, "charts": CHARTS}
 
 
 @pytest.fixture(scope="module")
@@ -255,7 +260,9 @@ def test_7_days_opens_the_hours_of_a_day_without_javascript(site):
 
     assert html.count("<details") == 7  # the last day has no hours: a plain block, nothing to open
     assert html.count("<summary") == 7
-    assert "<script" not in html[: html.index("<footer")]
+    assert re.findall(r"<script[^>]*>", html[: html.index("<footer")]) == [
+        '<script type="application/json" id="chart-7-days">'  # the chart option: data, not a script that runs
+    ]
     today = html[html.index("<details") : html.index("</details>")]
     assert today.count('<time datetime="2026-12-04T') == 4  # 12:00, 15:00, 18:00, 21:00 Kyiv
     assert ">12:00<" in today and ">21:00<" in today and ">09:00<" not in today
@@ -266,7 +273,10 @@ def test_7_days_opens_the_hours_of_a_day_without_javascript(site):
 def test_7_days_shows_the_chart_with_a_text_summary(site):
     html = render(page("7-days.html"), site, DATA)
 
-    assert 'data-chart="data/charts/7-days.json"' in html
+    assert 'data-chart="7-days"' in html
+    script = html[html.index('<script type="application/json" id="chart-7-days">') :]
+    option = script[script.index(">") + 1 : script.index("</script>")]
+    assert json.loads(option) == CHARTS["7-days"]  # in the page: no request for it on a visit
     assert "Warmest: Fri 11 Dec, 7°. Coldest: Today, −5°. Most rain or snow: Tomorrow, 1.0 mm." in html
 
 
@@ -282,7 +292,7 @@ def test_only_pages_with_a_chart_on_the_first_screen_preload_echarts(site, file,
 
 def test_7_days_marks_observed_days_and_skips_a_single_source_range(site):
     observed = DAILY["days"][0] | {"kind": "observed", "temperature_sources": 1}
-    html = render(page("7-days.html"), site, {"daily": DAILY | {"days": [observed]}, "now": NOW})
+    html = render(page("7-days.html"), site, DATA | {"daily": DAILY | {"days": [observed]}})
 
     assert ">observed<" in html
     assert "−6…−3" not in html  # one source: no range of the models
@@ -355,6 +365,9 @@ def test_build_site_writes_every_page_and_the_static_files(tmp_path):
     (tmp_path / "data" / "now.json").write_text(json.dumps(NOW))
     (tmp_path / "data" / "history.json").write_text(json.dumps(HISTORY))
     (tmp_path / "data" / "months.json").write_text(json.dumps(MONTHS))
+    (tmp_path / "data" / "charts").mkdir()
+    for name, option in CHARTS.items():
+        (tmp_path / "data" / "charts" / f"{name}.json").write_text(json.dumps(option))
     cfg = load_config(CONFIG) | {"storage": {"site_root": str(tmp_path)}}
 
     paths = build_site(cfg)
@@ -363,6 +376,31 @@ def test_build_site_writes_every_page_and_the_static_files(tmp_path):
     assert all("<!DOCTYPE html>" in p.read_text() for p in paths if p.suffix == ".html")
     assert (tmp_path / "static" / "fonts" / "space-grotesk-latin.woff2").exists()
     assert (tmp_path / "static" / "now.js").exists()
+    assert 'id="chart-history-anomaly"' in (tmp_path / "history.html").read_text()
+
+
+def test_read_data_gives_the_page_data_and_the_chart_options(tmp_path):
+    (tmp_path / "data" / "charts").mkdir(parents=True)
+    (tmp_path / "data" / "now.json").write_text(json.dumps(NOW))
+    (tmp_path / "data" / "charts" / "7-days.json").write_text(json.dumps(CHARTS["7-days"]))
+
+    assert read_data(tmp_path) == {"now": NOW, "charts": {"7-days": CHARTS["7-days"]}}
+
+
+def test_a_chart_option_cannot_end_its_script_block(site):
+    # A text in an option with "</script>" would end the JSON block and start HTML: tojson writes "<" as \u003c.
+    option = base_option(["</script><b>x"])
+    html = render(page("7-days.html"), site, DATA | {"charts": CHARTS | {"7-days": option}})
+
+    assert "</script><b>x" not in html
+    script = html[html.index('id="chart-7-days">') :]
+    assert json.loads(script[script.index(">") + 1 : script.index("</script>")]) == option
+
+
+def test_a_missing_chart_option_fails_the_build(site):
+    # StrictUndefined reaches json.dumps inside `tojson`, which refuses it.
+    with pytest.raises(TypeError, match="StrictUndefined"):
+        render(page("7-days.html"), site, DATA | {"charts": {}})
 
 
 def test_page_shows_a_warning_per_stale_source(site):
@@ -372,7 +410,7 @@ def test_page_shows_a_warning_per_stale_source(site):
             {"source": "MET Norway", "since": None},
         ]
     }
-    html = render(page("7-days.html"), site, {"daily": daily, "now": NOW})
+    html = render(page("7-days.html"), site, DATA | {"daily": daily})
 
     assert "Open-Meteo Archive (ERA5): no new data since 3 Dec 08:17" in html
     assert "MET Norway: could not be read" in html

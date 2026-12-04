@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, warnings, chart %}
+{% from "_macros.html.j2" import page_header, warnings, chart with context %}
 {# The Months page: data from site/data/months.json and data/charts/months-*.json (export_months.py).
    The texts ("1.2° warmer than normal") come ready from the export; the template only places them. #}
 {% block title %}{{ site.location }}: Months{% endblock %}

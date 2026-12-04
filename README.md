@@ -118,9 +118,9 @@ clock.
   for the stale one ("Open-Meteo Forecast: no new data since 11:19"). The warning comes from
   `dbt source freshness`: each source has a limit that follows its schedule (1 hour for hourly sources, 24 hours
   for daily ones), and a source over its limit is a warning, never an error.
-- **Python computes, the browser draws.** Export writes the numbers and the chart settings as JSON; the pages
-  need little JavaScript, and ECharts (a custom build with only the parts the site uses) loads only when a chart
-  comes near the screen.
+- **Python computes, the browser draws.** Export writes the numbers and the chart settings as JSON; the build
+  puts them into the pages, so a chart never waits for a second request. The pages need little JavaScript, and
+  ECharts (a custom build with only the parts the site uses) loads only when a chart comes near the screen.
 
 ## How the average is calculated
 
@@ -225,7 +225,7 @@ src/mriaka/
     sources/<name>.py                # one module per source (11): fetch + to_frame + run
   export.py                          # marts (DuckDB) + source freshness -> site/data/*.json
   export_months.py, export_history.py   # the Months and History data
-  charts.py                          # ECharts options as Python dicts -> site/data/charts/*.json
+  charts.py                          # ECharts options as Python dicts -> site/data/charts/*.json -> the pages
   sun.py, weather_codes.py           # sunrise / sunset (astral); WMO codes -> labels and icons
   build.py                           # site/data/*.json -> site/*.html (Jinja2), the service worker
   templates/                         # one template per page + the shared frame, footer and macros
