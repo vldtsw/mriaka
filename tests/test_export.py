@@ -19,7 +19,7 @@ def cfg(tmp_path):
         con.execute("""
             create table mart_daily as
             select cast(date '2026-11-28' + to_days(cast(i as integer)) as date) as kyiv_date,
-                   case when i < 2 then 'archive' else 'forecast' end as kind,
+                   case when i < 2 then 'observed' else 'forecast' end as kind,
                    -1.25 - i as temperature_min_c, 2.04 + i as temperature_max_c, 0.06 * i as precipitation_mm,
                    case when i < 2 then 1 else 7 end as sources,
                    case when i < 2 then 'era5' else 'ecmwf_ifs025,gfs_seamless' end as source_names

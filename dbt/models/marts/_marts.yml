@@ -3,24 +3,59 @@ version: 2
 models:
   - name: mart_daily
     description: >
-      One row per Kyiv day, from 1940 to the end of the forecast. `kind` = archive (ERA5 has the complete day) or
-      forecast (the equal mean of every forecast model that has the complete day). Temperatures in °C, rain in mm
-      (the Kyiv day 00:00-24:00).
+      One row per Kyiv day, from 1940 to the end of the forecast. `kind` = observed (the observed consensus has the
+      day) or forecast (the forecast consensus: Open-Meteo Forecast models + MET Norway with the complete day).
+      Temperatures in °C, rain in mm (the Kyiv day 00:00-24:00), wind in m/s. `_low` / `_high` = the lowest /
+      highest source (the spread); `wet_sources` of `sources` = "rain in N of M models".
+    config:
+      contract: {enforced: true}
     columns:
       - name: kyiv_date
-        data_tests: [not_null, unique]
+        data_type: date
+        constraints: [{type: not_null}]
+        data_tests: [unique]
       - name: kind
+        data_type: varchar
+        constraints: [{type: not_null}]
         data_tests:
-          - not_null
           - accepted_values:
               arguments:
-                values: [archive, forecast]
-      - name: sources
-        description: How many models are in the value (archive = 1).
-        data_tests: [not_null]
+                values: [observed, forecast]
       - name: temperature_min_c
-        data_tests: [not_null]
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: temperature_min_c_low
+        data_type: double
+      - name: temperature_min_c_high
+        data_type: double
       - name: temperature_max_c
-        data_tests: [not_null]
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: temperature_max_c_low
+        data_type: double
+      - name: temperature_max_c_high
+        data_type: double
       - name: precipitation_mm
-        data_tests: [not_null]
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: precipitation_mm_low
+        data_type: double
+      - name: precipitation_mm_high
+        data_type: double
+      - name: wet_sources
+        description: How many sources have a wet day (at least `wet_day_mm`).
+        data_type: bigint
+      - name: weather_code
+        description: The most common daily WMO code of the sources (a tie → the more severe code).
+        data_type: smallint
+      - name: wind_speed_ms
+        data_type: double
+      - name: wind_direction_deg
+        description: Circular mean of the sources' directions; null when they cancel out.
+        data_type: double
+      - name: sources
+        description: How many sources are in the value.
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: source_names
+        data_type: varchar
