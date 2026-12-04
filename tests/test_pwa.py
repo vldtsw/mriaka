@@ -11,6 +11,7 @@ import mriaka.build
 from mriaka.build import (
     PAGES,
     PRECACHE_STATIC,
+    RUN_MINUTE_UTC,
     SERVICE_WORKER,
     STATIC,
     TEMPLATES,
@@ -21,7 +22,8 @@ from mriaka.build import (
 from mriaka.config import load_config
 
 MANIFEST = STATIC / "manifest.webmanifest"
-CONFIG = Path(__file__).resolve().parents[1] / "config.toml"
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = ROOT / "config.toml"
 
 
 def png_size(path):
@@ -125,3 +127,17 @@ def test_build_site_writes_the_service_worker_at_the_site_root(tmp_path, monkeyp
     assert worker in written
     assert f'"mriaka-{code_version()}"' in worker.read_text(encoding="utf-8")
     assert (tmp_path / "static" / "manifest.webmanifest").exists()
+
+
+def test_service_worker_run_minute_matches_the_cloudflare_cron():
+    cron = re.search(r'Cron Trigger: "(\d+) \* \* \* \*"', (ROOT / "trigger" / "worker.js").read_text()).group(1)
+    assert int(cron) == RUN_MINUTE_UTC
+    assert f"const RUN_MINUTE = {RUN_MINUTE_UTC};" in render_service_worker("0123456789ab")
+
+
+def test_service_worker_uses_navigation_preload_and_asks_the_server_for_pages():
+    worker = render_service_worker("0123456789ab")
+
+    assert "if (self.registration.navigationPreload) await self.registration.navigationPreload.enable();" in worker
+    assert "await event.preloadResponse" in worker
+    assert '{ cache: "no-cache", redirect: "manual", credentials: "same-origin" }' in worker

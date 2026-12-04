@@ -36,7 +36,8 @@ forecast, with a long climate archive (back to 1881). There is no server: a sche
 | **How it works** | The pipeline, the sources and how often each is downloaded, the rules of the mean |
 
 The site works as an app on a phone (PWA): it can be added to the home screen, and offline it shows the pages
-from the last visit.
+from the last visit. A saved page that no hourly run can have replaced yet opens at once, without a wait for the
+network (the service worker compares its `Last-Modified` with the run schedule).
 
 ## Architecture
 
