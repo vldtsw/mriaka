@@ -209,8 +209,10 @@ unit_tests:
   - name: the_station_uses_ghcnd_then_a_complete_ghcnh_day
     description: >
       10 Jan: GHCN-Daily has no TMIN, so the station uses GHCNh (a valid report in all 8 blocks) and keeps the
-      GHCN-Daily rain. 11 Jan: TMIN failed QC and GHCNh has only 7 valid blocks (the 8th report is flagged), so no
-      vote. 12 Jan: GHCN-Daily has both, so GHCNh is not used. 13 Jan: rain only, so a vote on rain only.
+      GHCN-Daily rain. 11 Jan: TMIN failed QC and GHCNh has only 7 valid blocks (the 8th report is flagged) and no
+      report at 03 or 12 UTC, so no vote. 12 Jan: GHCN-Daily has both, so GHCNh is not used. 13 Jan: rain only,
+      so a vote on rain only. 14 Jan: 7 blocks (no 00 UTC report) with 03 and 12 UTC, so a GHCNh vote. 15 Jan:
+      7 blocks without the 12 UTC report, so no vote.
     model: nrm_daily_station
     given:
       - input: ref('stg_noaa_ghcnd')
@@ -239,11 +241,19 @@ unit_tests:
           -- 13 Jan: only 3 blocks, so no GHCNh temperatures on a rain-only day.
           select timestamptz '2026-01-12 22:00:00+00' + to_hours(3 * range), 5.0, true
           from range(3)
+          union all
+          -- 14 and 15 Jan: the real report times (00, 03 ... 21 UTC), one report missing.
+          select timestamptz '2026-01-14 00:00:00+00' + to_hours(3 * range), 2.0 + range, true
+          from range(8) where range != 0
+          union all
+          select timestamptz '2026-01-15 00:00:00+00' + to_hours(3 * range), 0.0, true
+          from range(8) where range != 4
     expect:
       rows:
         - {kyiv_date: 2026-01-10, temperature_series: noaa_ghcnh, temperature_min_c: 1.0, temperature_max_c: 8.0, precipitation_mm: 3.0}
         - {kyiv_date: 2026-01-12, temperature_series: noaa_ghcnd, temperature_min_c: -2.0, temperature_max_c: 4.0, precipitation_mm: null}
         - {kyiv_date: 2026-01-13, temperature_series: null, temperature_min_c: null, temperature_max_c: null, precipitation_mm: 7.0}
+        - {kyiv_date: 2026-01-14, temperature_series: noaa_ghcnh, temperature_min_c: 3.0, temperature_max_c: 9.0, precipitation_mm: null}
 
   - name: ensemble_variables_become_columns
     description: Long rows become one row per model and day; wind km/h → m/s; a day after the horizon is dropped.
