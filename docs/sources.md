@@ -1,0 +1,210 @@
+# Data sources
+
+Every weather source that was evaluated for Kyiv (50.45 N, 30.52 E), with the evidence: `curl` answers, quoted terms
+and checks on the real data. Only free access, non-commercial use. Unless a line says otherwise, facts were checked
+on 2026-12-03 or 2026-12-04. "Not checked" marks what is still an assumption.
+
+How the sources are combined into one mean is in [data-model.md](data-model.md).
+
+## Summary
+
+| Need | Sources | Votes |
+|---|---|---|
+| Archive | Open-Meteo Archive (ERA5, 1940+, hourly), NASA POWER (1981+, daily, rain and wind only), NOAA station 33345 (1881+), ЦГО (monthly data and normals) | station, ERA5, NASA POWER: up to 3 |
+| Now | Open-Meteo `current=`, MET Norway | 2 |
+| Forecast, 1–16 days | Open-Meteo Forecast (ECMWF IFS, AIFS, GFS, ICON, GEM, JMA, UKMO), MET Norway | 8 |
+| Outlook, up to 45 days | Open-Meteo Seasonal EC46, Open-Meteo Ensemble GEFS and GEM | 3 |
+| Outlook, 6 months | Open-Meteo Seasonal SEAS5 (monthly anomalies) | 1 |
+
+- **No source needs an API key.** Five providers are in use: Open-Meteo, MET Norway, NASA POWER, NOAA NCEI, ЦГО.
+- **One independent model = one vote.** The whole ERA5 family is one vote. The station is one vote, although it
+  appears in three datasets. The KNMI and DMI models on Open-Meteo are probably filled with ECMWF for Kyiv, so they
+  are not used (not checked).
+- **Not used:** WeatherNext and Ogimet (licence terms, see [below](#evaluated-but-not-used)).
+
+## Archive
+
+### Open-Meteo Archive (ERA5)
+
+- **What:** ERA5 reanalysis, hourly, 50+ variables. Endpoint `https://archive-api.open-meteo.com/v1/archive`.
+  ERA5 from 1940 (0.25°), ERA5-Land from 1950 (0.1°), CERRA 1985–2021, ECMWF IFS from 2017 (9 km). All of them are
+  one vote (the ERA5 family).
+- **Always `models=era5`.** Without it the API gives `best_match`, which moves to IFS from 2017: up to 1.8 °C from
+  our ERA5 values.
+- **Delay:** the docs say "Daily with 5 days delay"; measured: 6 days. The newest day comes as HTTP 200 with only
+  nulls, so `to_frame` drops all-null hours and `lag_days = 5` is safe. The forecast API closes the gap with
+  `past_days` (allowed range 0–93).
+- **First hours:** ERA5 has no precipitation, snow and weather code for 1940-01-01 00:00–04:00 UTC (the first 5
+  hours of the dataset); the other variables are there. Cause not checked (probably accumulated values at the start).
+- **Time zones:** with `timezone=Europe/Kyiv` the API applies **one fixed offset to the whole answer** (GMT+2 even in
+  summer), and the time stamps carry no zone; only `utc_offset_seconds` shows it (checked on 2024-03-30..04-01 and
+  2024-10-26..28: `utc_offset_seconds: 7200`, 24 hours on each date). This is why the pipeline asks for and stores UTC.
+- **Its own daily values do not match ours, on purpose:**
+  - `precipitation_sum` adds the hours stamped 00:00–23:00 of the day, although an hourly value is the sum of the
+    *preceding* hour (docs). We follow the docs (the 00:00 value belongs to the day before), so daily rain differs
+    on 16 of 57 days, by up to 0.8 mm (2026-01-02..02-27).
+  - `temperature_2m_min/max` are not the min/max of the hourly values: no window of hours matches (closest:
+    44/57 and 33/57 days, up to 0.4 °C). Their min is never warmer and their max never colder than the hourly
+    values, probably extremes between the hours; the method is not checked.
+- **Cost:** full backfill 1940–2026: 87 requests, 2 494 calls, 350 s, 761 856 rows, 13.8 MB on disk (145–161 KB
+  per year). The daily 30-day refresh: 2.357 calls.
+
+### NASA POWER
+
+- **What:** MERRA-2 reanalysis, daily, 1981+: t max/min, rain, radiation, wind, humidity. The only second
+  reanalysis that is independent of ERA5. No key, CORS allowed, about 3 days of delay.
+- **The day is LST** (`time_standard: LST`, local solar time: about UTC+2:02 at 30.52° E), stored as is.
+- **Fill value** `-999` (`header.fill_value`); the last ~3 days are always `-999`. Radiation before 1984 has no key
+  at all, and `messages` says why.
+- **The model changes:** days up to 2026-10-31 came from MERRA-2, from 2026-11-01 from GEOS-IT (one-day requests,
+  2026-12-04). GEOS-IT fills the newest month until MERRA-2 arrives about one month after the month ends.
+  `header.sources` describes the whole request, not each day. So the daily refresh downloads 70 days, not 30.
+- **Backfill 1981–2026:** 46 requests, 106 s, 16 771 days, 0 duplicates, 0 nulls in the main parameters, 0 rows
+  that break `T2M_MIN ≤ T2M ≤ T2M_MAX`; 1.1 MB. A 1-second pause between requests: the docs give no rate limit,
+  only the code 429 (power.larc.nasa.gov/docs/services/api/).
+- **Cold winters:** NASA POWER winter nights are much colder than the station's, so it votes for rain and wind only.
+  The evidence is in [data-model.md](data-model.md#nasa-power-votes-for-rain-and-wind-only).
+- **Licence:** "There are no restrictions on the use, access, and/or download of data from the NASA POWER Project.
+  We request that you cite the NASA POWER Project…", plus CC BY 4.0 (AWS Open Data Registry,
+  `datasets/nasa-power.yaml`, line `License`). The power.larc.nasa.gov pages name no licence; they ask for a
+  citation (POWER's Reference + Data Reference with version and access date) at docs/referencing/.
+
+### NOAA station 33345 (GHCNh and GHCN-Daily)
+
+Station UKKK / WMO 33345 (GHCNh id `UPI0000UKKK`, GHCN-Daily id `UPM00033345`). Public domain, one file per station
+and year (GHCNh) or one file for the whole series (GHCN-Daily), no key.
+
+**GHCNh** (hourly reports):
+- A year file has 329 columns, the same in every year; 146 years 1881–2026, no 404; 569 387 rows, 8.7 MB. We keep 15
+  variables with their quality codes and `report_type`. Time is UTC (in 2026: only 00, 03 … 21 UTC).
+  `REM_Source_Station_ID = "WMO-33345"`.
+- **Almost no temperature before 1950:** 1880s–1920s: 0 values (only station pressure); 1930s: 6 years; 1940s: 4
+  years. The early temperature series comes only from GHCN-Daily.
+- **Raw values kept as the source gives them** (dbt filters them): impossible values 47.2 °C (1933-12-10),
+  −46.1 °C (1935-06-16), −45.0 °C (2010-03-07), all with quality code `2` or `"Null"`; the quality code is
+  sometimes the text `"Null"` (7 rows), not a real null; `wind_direction = 999` means "direction not defined":
+  34 187 rows with speed 0 (calm) and 13 491 with 1–4.6 m/s (variable wind? not checked); "33345 NIL" reports are
+  rows with no values (6 in 2026).
+- **Missing reports:** in the year before 2026-12-02, 87 Kyiv days miss at least one of the 8 three-hour reports
+  (most often 12 and 00 UTC; 2026-03-27…31 and 2026-11-10…12 have none). The NOAA files have the same gaps
+  (4 days compared), so the cause is the source. How this shapes the station day is in
+  [data-model.md](data-model.md#station-33345-one-vote).
+- Delay: about 5 days.
+
+**GHCN-Daily** (daily max/min thermometers):
+- 200 387 rows; TMAX, TMIN, TAVG, PRCP, SNWD (1973+). Values are tenths (°C, mm); SNWD is in mm. Quality flags are
+  kept (for example SNWD 1501 mm on 1973-01-17 with flag `G`).
+- Real daily max/min from 1881; large gaps after 2005 (2010s: TMAX 2 689 days, TMIN 927, PRCP 769; 2024: 308 days
+  without TMAX).
+- **It stops at 2025-08-24 and will not continue for Kyiv.** All 2025 values for Kyiv have SFLAG `S` = Global
+  Summary of the Day (GSOD), and GSOD has ended: the Kyiv GSOD file `global-summary-of-the-day/access/2025/
+  33345099999.csv` ends on 2025-08-24, and there are no 2026 GSOD files at all (404 for Kyiv and for New York
+  LaGuardia `72503014732`). The successor in GHCN-Daily is SFLAG `2` (Synoptic Summary of the Day v2): 21 Ukrainian
+  stations (Zhytomyr, Poltava, Chernihiv…) have data to 2026-11-25, while 11 stations with only `S` (Kyiv, Lviv,
+  Odesa, Kharkiv, Dnipro…) end on 2025-08-24. Our raw data matches the source (TMAX 2025-08-24, TMIN 08-23, PRCP
+  08-22). NOAA still rebuilds the file every day (`Last-Modified: Thu, 03 Dec 2026 09:13:05 GMT`). Whether Kyiv will
+  appear in SSOD v2: not checked. New station days now come only from GHCNh.
+
+**One station in three datasets.** Monthly mean temperature, ЦГО − GHCN-Daily TAVG: 0.00…0.01 °C on average in the
+1950s–1990s (max 0.24), 0.25…0.27 in the 1880s–1920s, −0.2…−0.3 from the 2000s. ЦГО − mean of all GHCNh reports:
+−0.49…+0.17 (a different way to average the day). Daily TMAX is 0.3–1.2 °C above the highest GHCNh report (the max
+thermometer catches the peak between reports). Conclusion: GHCNh, GHCN-Daily and ЦГО are the same station 33345.
+ECA&D describes it as an urban station on a hill; ISD/IEM label 33345 as Zhuliany airport, so the series may be
+merged (not checked).
+
+### ЦГО (Kyiv Central Geophysical Observatory)
+
+- **What:** the official Kyiv station (WMO 33345, "31. Київ 33345" on the page), monthly values: mean temperature
+  since 1881, monthly rain and wind, 1991–2020 normals (mean t 9.0 °C, rain 618 mm), records. Page
+  `cgo-sreznevskyi.kyiv.ua/uk/diialnist/klimatolohichna/klimatychni-dani-po-kyievu`.
+- **Only HTML tables**, one page, 5 tables: a long table of monthly t 1881–2025, and small tables for 2025 and 2026
+  (t, rain, normals). The current year and monthly rain are **only** in the small tables. 2025 is in both and must
+  match (the parser checks it). Gaps are `-` (1981: January and the year; 1991: April and the year). Numbers use a
+  decimal comma from 2013.
+- Parsed with the standard library `html.parser` (no new dependency), tables found by their heading text, not their
+  position; downloaded once a month.
+- **Terms** (page footer): "Використання матеріалів сайту можливе за умови посилання на джерело інформації" (use is
+  allowed with a link to the source). The "Open data" section has only administrative PDFs, no station archive.
+- Use: monthly charts and the official normal only; not in the daily mean.
+
+## Now and forecast
+
+### Open-Meteo Forecast
+
+- **Many models in one request** (`models=`): ECMWF IFS, AIFS, GFS, ICON, GEM, JMA, UKMO. The answer is wide:
+  `<variable>_<model>` columns; with one model there is no suffix (`temperature_2m`). Grid point (50.5, 30.5).
+- **Horizon** (first null hour of `temperature_2m`, request at ~09:30 UTC on 2026-12-04): UKMO 12-11T01 (≈ 6.6
+  days), ICON 12-11T13, GEM 12-14T01, JMA 12-14T18, ECMWF IFS 12-18T15 (≈ 14.6 days), AIFS 12-19T06, GFS: all 16
+  days. Nulls appear only after the horizon, never in the middle. In ECMWF, AIFS and JMA, rain and the weather code
+  end 2–5 hours before the temperature.
+- **Cost:** 7 models × 11 variables, `past_days=7`, `forecast_days=16` = 552 hours, 77 columns: 12.65 calls. The
+  same request with `current=` costs 25.3 (twice as much), so `current=` is a separate request.
+- **`current=` with `models=` returns the value of the FIRST model in the list, not `best_match`.** Without
+  `models=` it is `best_match` at another grid point (50.4233, 30.4912), every 15 minutes (`interval: 900`).
+  Evidence: no models 0.7 °C / 92 % cloud; `ecmwf_ifs025,gfs_seamless` 0.5 / 100; `gfs_seamless,ecmwf_ifs025`
+  0.8 / 13; `models=best_match` 0.7 / 92. So `open_meteo_current` never sends `models=`; it costs 1.1 calls.
+- The hourly `weather_code` is "Instant for clouds and fog, preceding hour for precipitation" (open-meteo.com/en/docs).
+
+### MET Norway (yr.no)
+
+- `api.met.no/weatherapi/locationforecast/2.0/compact`: about 9.5 days (90 steps); hourly for about 2.5 days, then
+  every 6 hours (only `next_6_hours`); the last step has only instant values. Wind in m/s, pressure in hPa.
+- **Terms** (api.met.no/doc/TermsOfService, revision 2026-11-05): a User-Agent with the app name and "a company email
+  address or a link to the company website where we can find contact information"; otherwise "you risk being blocked
+  without warning". Below 20 requests/s; respect `Expires`; send `If-Modified-Since` = the previous `Last-Modified`;
+  coordinates with at most 4 decimals (5+ → 403). CC BY 4.0.
+- Our User-Agent: `mriaka/0.1 (+https://github.com/vldtsw/mriaka)` (the repo link is the contact).
+- Measured: `Expires` = `Last-Modified` + 30 minutes.
+- Weather is a symbol (`lightsnow`, …), not a WMO code. The mapping uses MET's official list (github.com/metno/
+  weathericons, `weather/legend.csv`, 41 symbols).
+
+## Outlook (the "Months" page)
+
+| Source | What it gives | Horizon | Cost | Use |
+|---|---|---|---|---|
+| Open-Meteo Seasonal `ecmwf_ec46` | daily forecast, control + 50 members, weekly anomalies | 45 days; updated daily ~20:30 UTC | 1.0 call | the main source of "Months" |
+| Open-Meteo Ensemble: GEFS 0.5°, GEM | daily members: GEFS control + 30 (to ~34 days), GEM control + 20 (36 days) | 35 / 39 days; `forecast_days=46` → "Allowed range 0 to 36" | 66.86 calls for 5 daily variables, 36 days (members count) | second and third vote next to EC46 |
+| Open-Meteo Seasonal `ecmwf_seas5` | monthly anomalies of t and rain | 6 months; updated on the 5th | 1.0 call | the "next 6 months" block |
+
+- EC46 and SEAS5 use grid point (50.445, 30.414); the Ensemble uses (50.5, 30.5).
+- Sample: `monthly=temperature_2m_anomaly&models=ecmwf_seas5_ensemble_mean` → `[1.3,1.6,2.1,1.0,1.0,0.3]`
+  (December 2026 – May 2027).
+- SEAS5 rain is mm for the whole month (about 50 mm in winter; the ЦГО normal for December is 47 mm). Its "usual" is
+  ECMWF's own model climate, not the 1991–2020 normal; the page says so.
+- The ECMWF Ensemble is not used: it would be a second ECMWF vote.
+
+## Open-Meteo terms and budget
+
+- **Non-commercial only:** "You may only use the free API services for non-commercial purposes." (/en/terms)
+- **Limits:** "Less than 10'000 API calls per day, 5'000 per hour and 600 per minute." (/en/terms);
+  "300.000 calls / month" (/en/pricing).
+- **Fractional calls:** "2 weeks of data with 15 weather variables will be calculated as 1.5 API calls" (/en/pricing);
+  the header `X-RateLimit-Cost` gives the real cost of each request. The archive backfill pauses `cost × 0.12 s`
+  after each request (600 calls/minute with a 20 % margin).
+- **Licence:** CC BY 4.0: credit the source, link the licence, "indicate if changes were made", and "You must include
+  a link next to any location Open-Meteo data are displayed" (/en/licence).
+- **CORS:** with an `Origin` header the answer has `access-control-allow-origin: *`.
+- **Daily budget** (measured `X-RateLimit-Cost`): Forecast 24 × 12.65 ≈ 304 + current 24 × 1.1 ≈ 26 + archive 2.4 +
+  Ensemble 66.9 + EC46 1.0 ≈ **400 of 10 000 calls a day (4 %)**; SEAS5 once a month.
+
+## Evaluated but not used
+
+| Source | What it would add | Why not now |
+|---|---|---|
+| **WeatherNext 3** (Google DeepMind, via Open-Meteo `models=google_weathernext3_ensemble_mean`, 15 days, 384 hours checked) | an AI model independent of ECMWF and GFS; a forecast archive from 2024 for accuracy checks (GCS bucket `weathernext3_statistics_spatial`, access form) | Its real-time terms treat raw values (even "colouring, formatting … sub-setting") as "unmodified" data that may not be shown publicly; only data older than 1 hour is CC BY 4.0. It could be used only inside the mean, and its raw values could not go to the public `data` branch. Waiting for an answer from Google. |
+| **Ogimet** (raw SYNOP of station 33345, every 1–3 hours, ~2000 → today) | the last ~5 days of the station before GHCNh has them | "Los partes meteorológicos codificados son copyright del organismo o institución de cada país": the copyright of raw SYNOP is not clear; it needs a SYNOP decoder; a link to Ogimet is required and bulk downloads are not wanted. The config has it with `enabled = false`. |
+| **METAR of Zhuliany** | real-time station data | Stopped on 2022-02-26. So "now" comes from models, and the station is for the archive. |
+| **Copernicus C3S seasonal** | a multi-model monthly consensus (ECMWF, UKMO, Météo-France, DWD, CMCC, NCEP, JMA, ECCC) | needs an account and a token, GRIB/NetCDF, a request queue. Later. |
+
+## Later: a map of rain and wind
+
+A "Map" page (animated rain, wind particles, temperature, clouds around Kyiv) is not in the first version.
+Candidates, all **not checked** unless marked:
+- OpenWeatherMap Maps: rain, wind and cloud tiles are in the free plan (openweathermap.org/price: Free "… Air
+  Pollution, Maps and Geocoding").
+- Google PARDIG: rain every 15 minutes, ~10 km, "publicly accessible under CC BY 4.0" (developers.google.com/weathernext).
+- Wind particles: Leaflet + `leaflet-velocity` with a U/V wind grid from GFS or Open-Meteo, converted to JSON in the
+  pipeline (whether Open-Meteo gives a grid in a usable way: not checked).
+- RainViewer radar tiles; the Windy Map Forecast API (the Windy Point Forecast API is paid).
+
+To check before the start: tile limits, attribution, speed on a phone, radar coverage of Ukraine.

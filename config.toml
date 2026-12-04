@@ -26,7 +26,7 @@ monthly_day = 6
 # - [sources.<name>]: one section per source. <name> = module sources/<name>.py = partition source=<name>.
 #   Every source has provider, schedule and url; enabled = false turns a source off (default: true).
 #   The values below were checked with one curl request each on 2026-12-04, unless marked "не перевірено".
-# All 6 providers are keyless (SOURCES.md). Every provider must be attributed in the site footer.
+# All 6 providers are keyless (docs/sources.md). Every provider must be attributed in the site footer.
 # One User-Agent for all: app name + version + the GitHub repo link as contact (MET Norway asks for contact info, see below).
 
 [providers.open_meteo]
@@ -50,7 +50,7 @@ max_retries = 5
 # (power.larc.nasa.gov/docs/services/api/, checked 2026-12-04).
 # Citation: POWER's Reference + Data Reference with version and access date (power.larc.nasa.gov/docs/referencing/).
 # Data license: CC BY 4.0, and "We request that you cite the NASA POWER Project" (AWS Open Data Registry,
-# datasets/nasa-power.yaml; SOURCES.md, checked 2026-12-04). The power.larc.nasa.gov pages do not name a licence.
+# datasets/nasa-power.yaml; docs/sources.md, checked 2026-12-04). The power.larc.nasa.gov pages do not name a licence.
 name = "NASA POWER"
 short = "NASA"   # the footer line must fit a 360 px phone
 home = "https://power.larc.nasa.gov/"
@@ -76,14 +76,14 @@ max_retries = 5
 [providers.ogimet]
 # After the MVP (SYNOP copyright not clear, needs a decoder); no source module uses it yet.
 # Raw SYNOP for 33345, only the last ~5 days that GHCNh does not have yet.
-# Terms (SOURCES.md): a link to Ogimet is required; do not download much. Numeric limit: не перевірено.
+# Terms (docs/sources.md): a link to Ogimet is required; do not download much. Numeric limit: не перевірено.
 user_agent = "mriaka/0.1 (+https://github.com/vldtsw/mriaka)"
 timeout_s = 60
 max_retries = 3   # few retries: a small site that asks for light use
 
 [providers.cgo]
 # ЦГО ім. Срезневського (cgo-sreznevskyi.kyiv.ua): one HTML page with monthly data and 1991-2020 normals.
-# One request per month. Terms: use is allowed with a link to the source (site footer, SOURCES.md).
+# One request per month. Terms: use is allowed with a link to the source (site footer, docs/sources.md).
 name = "CGO"
 home = "https://cgo-sreznevskyi.kyiv.ua/"
 licence = "Use with a link to the source"
@@ -144,7 +144,7 @@ title = "Open-Meteo Forecast"
 provider = "open_meteo"
 schedule = "hourly"
 url = "https://api.open-meteo.com/v1/forecast"
-# 7 independent models = 7 votes (SOURCES.md). The response has one column per model: temperature_2m_<model>.
+# 7 independent models = 7 votes (docs/sources.md). The response has one column per model: temperature_2m_<model>.
 # Each model ends at its own horizon; after it the API returns nulls (to_frame drops all-null hours).
 # First all-null hour of temperature_2m, request on 2026-12-04 ~09:30 UTC: UKMO 12-11T01, ICON 12-11T13,
 # GEM 12-14T01, JMA 12-14T18, ECMWF IFS 12-18T15, AIFS 12-19T06, GFS none (all 16 days).
@@ -221,7 +221,7 @@ title = "Open-Meteo Seasonal EC46"
 provider = "open_meteo"
 schedule = "daily"
 url = "https://seasonal-api.open-meteo.com/v1/seasonal"
-# EC46: daily, 51 members, 45 days; updated daily ~20:30 UTC (SOURCES.md). Main source of the "Months" page.
+# EC46: daily, 51 members, 45 days; updated daily ~20:30 UTC (docs/sources.md). Main source of the "Months" page.
 # Note: the API snaps Kyiv to another grid point (50.445, 30.414) than the other Open-Meteo APIs (50.5, 30.5).
 models = ["ecmwf_ec46"]
 forecast_days = 45
@@ -255,7 +255,7 @@ title = "NASA POWER"
 provider = "nasa_power"
 schedule = "daily"
 url = "https://power.larc.nasa.gov/api/temporal/daily/point"
-# MERRA-2 reanalysis, daily; the only second reanalysis independent of ERA5. Lag ~3 days (SOURCES.md).
+# MERRA-2 reanalysis, daily; the only second reanalysis independent of ERA5. Lag ~3 days (docs/sources.md).
 community = "RE"
 start_date = "1981-01-01"
 lag_days = 3
