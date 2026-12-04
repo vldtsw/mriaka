@@ -13,6 +13,8 @@ const NETWORK_TIMEOUT_MS = 4000;
 // GitHub Pages answers with "Vary: Accept-Encoding"; the copy is the same for every encoding.
 const MATCH = { ignoreVary: true };
 const STATIC_PATH = new URL("static/", self.registration.scope).pathname;
+// The dbt docs (one big generated page) are not cached: the browser loads them as if there were no worker.
+const DOCS_PATH = new URL("docs/", self.registration.scope).pathname;
 
 self.addEventListener("install", (event) => {
   // Every page and the files that every page needs, so the whole site opens offline after one visit.
@@ -36,6 +38,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith(DOCS_PATH)) return;
   event.respondWith(url.pathname.startsWith(STATIC_PATH) ? cacheFirst(request) : networkFirst(request, event));
 });
 

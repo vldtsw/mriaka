@@ -3,6 +3,7 @@
 import json
 import re
 import struct
+from pathlib import Path
 
 import pytest
 
@@ -17,8 +18,10 @@ from mriaka.build import (
     code_version,
     render_service_worker,
 )
+from mriaka.config import load_config
 
 MANIFEST = STATIC / "manifest.webmanifest"
+CONFIG = Path(__file__).resolve().parents[1] / "config.toml"
 
 
 def png_size(path):
@@ -105,11 +108,18 @@ def test_service_worker_names_its_cache_and_precaches_every_page():
     assert "static/vendor/echarts.min.js" not in precache
 
 
+def test_service_worker_leaves_the_dbt_docs_alone():
+    worker = render_service_worker("0123456789ab")
+
+    assert 'const DOCS_PATH = new URL("docs/", self.registration.scope).pathname;' in worker
+    assert "if (url.pathname.startsWith(DOCS_PATH)) return;" in worker
+
+
 def test_build_site_writes_the_service_worker_at_the_site_root(tmp_path, monkeypatch):
     monkeypatch.setattr(mriaka.build, "PAGES", [])  # only the worker and the static files
     (tmp_path / "data").mkdir()
 
-    written = build_site({"storage": {"site_root": str(tmp_path)}, "providers": {}, "location": {"name": "Kyiv"}})
+    written = build_site(load_config(CONFIG) | {"storage": {"site_root": str(tmp_path)}})
 
     worker = tmp_path / SERVICE_WORKER
     assert worker in written
