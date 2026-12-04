@@ -14,8 +14,8 @@ Rules:
 - Idempotent: a second run with the same range adds no rows.
 - Respect each source's limits; a long backfill prints progress.
 
-Sources (one module each):
-- first: open_meteo_archive (ERA5), open_meteo_forecast (7 models + current)
-- then:  met_norway, nasa_power, noaa_ghcnh, noaa_ghcn_daily, cgo,
-         open_meteo_ensemble (GEFS, GEM), open_meteo_seasonal (EC46, SEAS5)
+Sources (one module each, the contract in sources/__init__.py; the details in docs/sources.md):
+- Open-Meteo: open_meteo_archive (ERA5), open_meteo_forecast (7 models), open_meteo_current,
+  open_meteo_ensemble (GEFS, GEM), open_meteo_seasonal_ec46, open_meteo_seasonal_seas5
+- others: met_norway, nasa_power, noaa_ghcnh (hourly station), noaa_ghcnd (daily station), cgo
 """

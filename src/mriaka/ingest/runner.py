@@ -21,10 +21,10 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from importlib import import_module
 from pathlib import Path
-from types import ModuleType
-from typing import Any
+from typing import Any, cast
 
 from mriaka.config import SCHEDULES
+from mriaka.ingest.sources import Source
 from mriaka.ingest.storage import atomic_write
 
 SOURCES_PACKAGE = "mriaka.ingest.sources"
@@ -72,7 +72,7 @@ def save_runs(raw_root: Path, runs: dict[str, datetime]) -> Path:
     return atomic_write(runs_path(raw_root), lambda tmp: tmp.write_text(text))
 
 
-def load_source(name: str) -> ModuleType | None:
+def load_source(name: str) -> Source | None:
     """The module sources/<name>.py, or None when it is not written yet.
 
     Only a missing sources/<name>.py means "not written yet". Any other import error (a missing package, a syntax
@@ -80,7 +80,7 @@ def load_source(name: str) -> ModuleType | None:
     """
     module_name = f"{SOURCES_PACKAGE}.{name}"
     try:
-        return import_module(module_name)
+        return cast(Source, import_module(module_name))
     except ModuleNotFoundError as e:
         if e.name == module_name:
             return None

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import logging
 import sys
-from datetime import date
+from datetime import UTC, date, datetime
 
 from mriaka.config import load_config
 from mriaka.ingest import runner
+from mriaka.ingest.sources import ArchiveSource
 
 
 def main() -> None:
@@ -20,8 +22,10 @@ def main() -> None:
     bf = sub.add_parser("backfill", help="The full history of one archive source, one request (or file) per year.")
     bf.add_argument("name", help="the source: open_meteo_archive, nasa_power or noaa_ghcnh")
     bf.add_argument("--from-year", type=int, default=None, help="default: the source's start_date in config.toml")
-    bf.add_argument("--to-year", type=int, default=date.today().year)
+    bf.add_argument("--to-year", type=int, default=datetime.now(UTC).year)
     args = parser.parse_args()
+    # The retry warnings of http.py go through logging; the progress lines are prints, so both reach the run's log.
+    logging.basicConfig(level=logging.INFO, format="%(name)s: %(levelname)s %(message)s")
 
     cfg = load_config()
     if args.command == "run":
@@ -30,7 +34,7 @@ def main() -> None:
         if args.name not in cfg["sources"]:
             parser.error(f"unknown source {args.name!r}; config.toml has {sorted(cfg['sources'])}")
         module = runner.load_source(args.name)
-        if module is None or not hasattr(module, "backfill"):
+        if not isinstance(module, ArchiveSource):
             parser.error(f"source {args.name!r} has no backfill (only archives have one)")
         first_year = args.from_year or date.fromisoformat(cfg["sources"][args.name]["start_date"]).year
         module.backfill(cfg, first_year, args.to_year)
