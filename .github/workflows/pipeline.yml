@@ -23,6 +23,7 @@ permissions: {} # nothing by default; each job asks for what it needs
 
 jobs:
   build:
+    name: Ingest, dbt, build the site
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -94,6 +95,7 @@ jobs:
           path: site
 
   deploy:
+    name: Deploy to GitHub Pages
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
