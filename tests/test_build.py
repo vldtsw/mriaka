@@ -100,7 +100,41 @@ NOW = {
     },
 }
 
-DATA = {"daily": DAILY, "now": NOW}
+HISTORY = {
+    "location": "Kyiv",
+    "timezone": "Europe/Kyiv",
+    "updated_at": "2026-12-04T09:17:03Z",
+    "warnings": [],
+    "today": "2026-12-04",
+    "normal": {"first_year": 1991, "last_year": 2020, "window_days": 7},
+    "on_this_day": {
+        "date": "2026-12-04",
+        "title": "4 December",
+        "leap_day": False,
+        "normal_min_c": -3.8,
+        "normal_max_c": 0.6,
+        "normal_precipitation_mm": 1.5,
+        "record_high": {"value_c": 12.0, "year": 2008},
+        "record_low": {"value_c": -18.4, "year": 1998},
+        "wettest": {"value_mm": 15.1, "year": 1886},
+        "first_year": 1881,
+        "years": 140,
+    },
+    "anomaly": {
+        "chart": "history-anomaly",
+        "newest_date": "2026-12-01",
+        "newest_title": "Tue 1 Dec",
+        "chart_days": 365,
+        "shown_days": 90,
+        "summary": "The last 30 days were 0.5° warmer than normal.",
+        "periods": [{"days": 30, "anomaly_c": 0.5, "text": "+0.5°", "warmer": True}],
+        "sources_per_day": [{"sources": 3, "days": 365}],
+        "newest_has_fewer_sources": False,
+    },
+    "sources": [{"name": "ERA5", "since": 1940}],
+}
+
+DATA = {"daily": DAILY, "now": NOW, "history": HISTORY}
 
 
 @pytest.fixture(scope="module")
@@ -158,7 +192,7 @@ def test_7_days_has_one_row_per_day_and_the_update_time(site):
 
 # Pages that show Open-Meteo data. Its licence asks for a link next to the data; the decision (2026-12-04) is one
 # link per page, in the header (the footer link does not count).
-OPEN_METEO_PAGES = {"index.html", "7-days.html"}
+OPEN_METEO_PAGES = {"index.html", "7-days.html", "history.html"}
 
 
 @pytest.mark.parametrize("name", [p.file for p in PAGES])
@@ -202,6 +236,7 @@ def test_build_site_writes_every_page_and_the_static_files(tmp_path):
     (tmp_path / "data").mkdir()
     (tmp_path / "data" / "daily.json").write_text(json.dumps(DAILY))
     (tmp_path / "data" / "now.json").write_text(json.dumps(NOW))
+    (tmp_path / "data" / "history.json").write_text(json.dumps(HISTORY))
     cfg = load_config(CONFIG) | {"storage": {"site_root": str(tmp_path)}}
 
     paths = build_site(cfg)

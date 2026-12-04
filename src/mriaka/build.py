@@ -54,12 +54,7 @@ PAGES = [
         "months",
         {"heading": "Months", "about": "The next 45 days and the next 6 months: ensembles and seasonal forecasts."},
     ),
-    Page(
-        "history.html",
-        "coming-soon.html.j2",
-        "history",
-        {"heading": "History", "about": "This day in history since 1881, and how far each day is from the normal."},
-    ),
+    Page("history.html", "history.html.j2", "history"),
     Page("sources.html", "sources.html.j2", None),
 ]
 
