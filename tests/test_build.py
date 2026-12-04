@@ -140,6 +140,9 @@ HISTORY = {
         "wettest": {"value_mm": 15.1, "year": 1886},
         "first_year": 1881,
         "years": 140,
+        "today_min_c": -1.0,
+        "today_max_c": 2.0,
+        "scale": {"normal": {"left": 47.9, "width": 14.4}, "today": {"left": 57.2, "width": 9.8}},
     },
     "anomaly": {
         "chart": "history-anomaly",
@@ -277,3 +280,14 @@ def test_build_site_writes_every_page_and_the_static_files(tmp_path):
     assert (tmp_path / "static" / "fonts" / "space-grotesk-latin.woff2").exists()
     assert (tmp_path / "static" / "now.js").exists()
     assert 'id="chart-history-anomaly"' in (tmp_path / "history.html").read_text()
+
+
+def test_history_shows_the_records_as_one_scale_and_no_update_time(site):
+    html = render(page("history.html"), site, DATA)
+
+    assert "Record low" in html and "Record high" in html
+    assert "left: 47.9%; width: 14.4%" in html  # the normal band
+    assert "left: 57.2%; width: 9.8%" in html  # today's frame
+    assert "today's forecast −1° … 2°" in html  # the scale's aria-label
+    assert "updated" not in html.split("</header>")[0]
+    assert "Records of the Kyiv" not in html

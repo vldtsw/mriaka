@@ -8,6 +8,7 @@ import pytest
 from mriaka.export_cgo import STRIPE_COLOURS, stripe_colour, warmest_years
 from mriaka.export_history import (
     export_history,
+    scale_part,
 )
 
 LOCATION = {"name": "Kyiv", "timezone": "Europe/Kyiv", "latitude": 50.45, "longitude": 30.52}
@@ -24,6 +25,7 @@ def cfg(tmp_path):
     mart_on_this_day: 1 Dec, 4 Dec and 29 Feb.
     mart_cgo_monthly: 14 months from Oct 2025, the newest without a mean yet; anomalies −2° … +10°.
     mart_cgo_yearly: 1881–2025 with only five years, so 1883 and 1885–2023 are gaps.
+    mart_daily: today's forecast for 4 Dec only (−1° … 2°).
     """
     database = tmp_path / "mriaka.duckdb"
     with duckdb.connect(database) as con:
@@ -68,6 +70,11 @@ def cfg(tmp_path):
             select * from (values (1881, -3.4), (1882, -1.0), (1884, 0.3), (2024, 2.4), (2025, 1.4))
                 as t(year, anomaly_temperature_mean_c)
         """)
+        con.execute("""
+            create table mart_daily as
+            select date '2026-12-04' as kyiv_date, 'forecast' as kind, -1.0::double as temperature_min_c,
+                   2.0::double as temperature_max_c
+        """)
         con.execute(
             "create table stg_open_meteo_forecast as select timestamptz '2026-12-04 09:17:03+00' as ingested_at"
         )
@@ -101,6 +108,27 @@ def test_on_this_day_is_the_kyiv_calendar_day(cfg):
     assert (day["normal_min_c"], day["normal_max_c"], day["normal_precipitation_mm"]) == (-3.8, 0.6, 1.5)
     assert (day["first_year"], day["years"]) == (1881, 140)
     assert data["updated_at"] == "2026-12-04T09:17:03Z"
+
+
+def test_the_normal_and_today_on_the_scale_of_the_records(cfg):
+    day = export(cfg, datetime(2026, 12, 4, 12, 0, tzinfo=UTC))[0]["on_this_day"]
+
+    # Record low −18.44 = 0 %, record high 12.04 = 100 %: the normal −3.84 … 0.55, today −1 … 2.
+    assert (day["today_min_c"], day["today_max_c"]) == (-1.0, 2.0)
+    assert day["scale"] == {"normal": {"left": 47.9, "width": 14.4}, "today": {"left": 57.2, "width": 9.8}}
+
+
+def test_without_a_forecast_for_today_the_scale_has_no_today(cfg):
+    day = export(cfg, datetime(2026, 12, 1, 12, 0, tzinfo=UTC))[0]["on_this_day"]
+
+    assert day["today_min_c"] is None and day["scale"]["today"] is None
+    assert day["scale"]["normal"] is not None
+
+
+def test_a_value_beyond_a_record_stays_at_the_end_of_the_scale():
+    assert scale_part(-25.0, -15.0, -20.0, 10.0) == {"left": 0.0, "width": 16.7}
+    assert scale_part(5.0, 14.0, -20.0, 10.0) == {"left": 83.3, "width": 16.7}
+    assert scale_part(None, 1.0, -20.0, 10.0) is None
 
 
 def test_the_last_12_months_of_the_station(cfg):
