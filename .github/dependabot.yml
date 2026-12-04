@@ -1,0 +1,21 @@
+# Weekly update pull requests, one per ecosystem (grouped), so the SHA-pinned actions and uv.lock do not age silently.
+# Each pull request runs ci.yml like any branch; nothing is merged without a review.
+# Not covered (pinned by hand, with a checksum): the uv version in the workflows, Tailwind (scripts/tailwind.sh) and
+# ECharts (scripts/build_echarts.sh).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        patterns: ["*"]

@@ -146,12 +146,16 @@ Rules:
 - **Only `main` writes:** the `data` push and the deploy run only on `main`, so a manual run on a work branch is a
   full test without side effects.
 - **dbt docs** run with `continue-on-error`: a failure there never stops the weather site.
+- **Updates:** [`dependabot.yml`](../.github/dependabot.yml) opens one grouped pull request a week for the actions
+  and one for `uv.lock`; CI checks it like any branch. The uv version, Tailwind and ECharts stay pinned by hand, each
+  with a checksum.
 
 **Red or green.** A run is red only when the site could not be updated: every hourly source that ran failed (the exit
 code of `ingest run`), or a later step broke. Checked on a clean copy: Forecast broken (404) → exit 0 and a warning on
 the page; both hourly sources broken → exit 1. A stale source shows on the page as "Open-Meteo Forecast: no new data
-since 11:19": `dbt source freshness` writes `dbt/target/sources.json`, and `export_common.py` turns it into warnings. The
-freshness limits live next to the source descriptions in dbt (`_sources.yml`), which is the idiomatic dbt tool for it.
+since 11:19": `dbt source freshness` writes `dbt/target/sources.json`, and `export_common.py` turns it into warnings.
+The freshness limits live next to the source descriptions in dbt (`_sources.yml`), which is the idiomatic dbt tool for
+it.
 
 **Audits** (2026-12-04): `zizmor` v1.33.1: no findings (the `pedantic` persona found 2 info items, jobs without
 `name:`, fixed). `actionlint` 1.7.12 + shellcheck 0.11.0: 0 findings. A control copy with an error in `steps.*` and
