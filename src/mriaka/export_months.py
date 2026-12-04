@@ -3,8 +3,8 @@
     uv run python -m mriaka.export_months [--now 2026-12-04T12:20]
 
 Reads data/mriaka.duckdb (read only): mart_extended, mart_extended_weekly, mart_seasonal, mart_cgo_monthly.
-Writes site/data/months.json (the page text and numbers, ready to show) and three ECharts options:
-site/data/charts/months-outlook.json, months-seasonal.json and months-cgo.json.
+Writes site/data/months.json (the page text and numbers, ready to show) and two ECharts options:
+site/data/charts/months-outlook.json and months-cgo.json.
 
 The texts ("1.2° warmer than normal") are made here, not in the template: one place for each rule, and a test for it.
 """
@@ -106,15 +106,21 @@ def near_normal(anomaly_c: float) -> bool:
     return abs(round(anomaly_c, 1)) < NEAR_NORMAL_C
 
 
-def difference_text(anomaly_c: float | None, reference: str | None = "normal", near: str = "near normal") -> str:
-    """1.24 -> '1.2° warmer than normal'; -0.3 -> `near`. `reference`: what the value is compared with; None = say
-    it elsewhere (a table header), and the text is only '1.2° warmer'."""
+def difference_text(anomaly_c: float, reference: str) -> str:
+    """1.24 -> '1.2° warmer than <reference>'; -0.3 -> 'near <reference>'."""
+    if near_normal(anomaly_c):
+        return f"near {reference}"
+    word = "warmer" if anomaly_c > 0 else "colder"
+    return f"{abs(anomaly_c):.1f}° {word} than {reference}"
+
+
+def short_difference_text(anomaly_c: float | None, near: str = "near normal") -> str:
+    """A table cell whose header says what it is compared with: 1.24 -> '+1.2°', -0.3 -> `near`."""
     if anomaly_c is None:
         return "no data"
     if near_normal(anomaly_c):
         return near
-    word = "warmer" if anomaly_c > 0 else "colder"
-    return f"{abs(anomaly_c):.1f}° {word}" + (f" than {reference}" if reference else "")
+    return degrees(anomaly_c, 1, plus=True)
 
 
 def difference_class(anomaly_c: float | None) -> str:
@@ -136,13 +142,13 @@ def models_text(count: int) -> str:
 
 
 def rain_difference_text(anomaly_mm: float | None) -> str:
-    """SEAS5 rain and snow against its own climate, mm per month: '13 mm more', '2 mm less', 'as usual'."""
+    """SEAS5 rain and snow against its own climate, mm per month: '+13 mm', '−2 mm', 'as usual'."""
     if anomaly_mm is None:
         return "no data"
     amount = half_up(anomaly_mm)
     if amount == 0:
         return "as usual"
-    return f"{abs(amount)} mm {'more' if amount > 0 else 'less'}"
+    return f"{amount:+d} mm".replace("-", "−")
 
 
 def model_spans(days: pl.DataFrame) -> list[dict[str, str]]:
@@ -173,8 +179,6 @@ def outlook_summary(days: pl.DataFrame) -> str:
     )
     if anomaly is None:
         return text
-    if near_normal(anomaly):
-        return f"{text} On average near the 1991–2020 normal."
     return f"{text} On average {difference_text(anomaly, 'the 1991–2020 normal')}."
 
 
@@ -251,66 +255,6 @@ def bar(value: float | None, label: str, colour: str) -> dict[str, Any]:
 def temperature_bar(anomaly: float | None) -> dict[str, Any]:
     colour = COLOURS["warm"] if (anomaly or 0) >= 0 else COLOURS["cold"]
     return bar(anomaly, "" if anomaly is None else degrees(anomaly, 1, plus=True), colour)
-
-
-def seasonal_chart(months: pl.DataFrame) -> dict[str, Any]:
-    """Two small bar charts on one shared month axis: temperature (top) and rain and snow (bottom), each as the
-    difference from ECMWF's climate. Warmer = orange above 0, colder = blue below; more rain = blue, less = grey."""
-    labels = [f"{m:%b}" for m in months["month_start"]]
-    rain = []
-    for value in months["precipitation_anomaly_mm"]:
-        colour = COLOURS["cold"] if (value or 0) >= 0 else COLOURS["muted"]
-        text = "" if value is None else f"{half_up(value):+d}".replace("-", "−")
-        rain.append(bar(value, text, colour))
-    label = {"show": True, "color": COLOURS["sec"], "fontSize": 11}
-    axis = {
-        "type": "category",
-        "data": labels,
-        "axisLine": {"lineStyle": {"color": COLOURS["line_2"]}},
-        "axisTick": {"show": False},
-        "axisLabel": {"color": COLOURS["muted"]},
-    }
-    value_axis = {
-        "type": "value",
-        "splitLine": {"lineStyle": {"color": COLOURS["line"]}},
-        "axisLabel": {"color": COLOURS["muted"]},
-        "splitNumber": 2,
-        # The name of each half sits above its axis (no title component: the site's ECharts build has none).
-        "nameLocation": "end",
-        "nameGap": 12,
-        "nameTextStyle": {"color": COLOURS["sec"], "align": "left", "fontSize": 12},
-    }
-    return charts.base_option(
-        labels,
-        grid=[
-            {"left": 8, "right": 8, "top": 30, "height": "32%", "containLabel": True},
-            {"left": 8, "right": 8, "top": "58%", "bottom": 4, "containLabel": True},
-        ],
-        xAxis=[axis, {**axis, "gridIndex": 1}],
-        yAxis=[
-            value_axis | {"name": "Temperature, °C", "axisLabel": {"color": COLOURS["muted"], "formatter": "{value}°"}},
-            {**value_axis, "gridIndex": 1, "name": "Rain and snow, mm per month"},
-        ],
-        dataZoom=[],  # six bars: nothing to zoom
-        series=[
-            {
-                "type": "bar",
-                "name": "Temperature",
-                "data": [temperature_bar(v) for v in months["temperature_anomaly_k"]],
-                "label": label,
-                "barMaxWidth": 28,
-            },
-            {
-                "type": "bar",
-                "name": "Rain and snow",
-                "xAxisIndex": 1,
-                "yAxisIndex": 1,
-                "data": rain,
-                "label": label,
-                "barMaxWidth": 28,
-            },
-        ],
-    )
 
 
 def month_axis_labels(months: pl.Series) -> list[str]:
@@ -408,17 +352,16 @@ def weeks_json(weeks: pl.DataFrame, max_sources: int) -> list[dict[str, Any]]:
                 "end": w["week_end"].isoformat(),
                 "label": week_label(w["week_start"], w["week_end"]),
                 "temperature_anomaly_c": round(anomaly, 1),
-                "temperature_text": difference_text(anomaly),
+                "temperature_text": short_difference_text(anomaly),
                 "temperature_class": difference_class(anomaly),
                 "precipitation_mm": round(w["precipitation_mm"], 1),
                 "normal_precipitation_mm": round(w["normal_precipitation_mm"], 1),
-                "precipitation_text": f"rain and snow {half_up(w['precipitation_mm'])} mm"
-                f" (normal {half_up(w['normal_precipitation_mm'])})",
+                "precipitation_text": f"{half_up(w['precipitation_mm'])} mm",
+                "normal_precipitation_text": f"{half_up(w['normal_precipitation_mm'])}",
                 "sources_min": w["sources_min"],
-                # Honest about the weeks after GEFS and GEM end: the fewest models on any day of the week.
-                "models_text": models_text(w["sources_min"])
-                if w["sources_min"] == max_sources
-                else f"down to {models_text(w['sources_min'])}",
+                # Honest about the weeks after GEFS and GEM end: the fewest models on any day of the week. The page
+                # shows it only for such a week.
+                "models_text": models_text(w["sources_min"]),
                 "fewer_models": w["sources_min"] < max_sources,
             }
         )
@@ -435,7 +378,7 @@ def seasonal_json(months: pl.DataFrame, issued: datetime | None) -> dict[str, An
                 "temperature_anomaly_c": None
                 if m["temperature_anomaly_k"] is None
                 else round(m["temperature_anomaly_k"], 1),
-                "temperature_text": difference_text(m["temperature_anomaly_k"], None, "as usual"),
+                "temperature_text": short_difference_text(m["temperature_anomaly_k"], "as usual"),
                 "temperature_class": difference_class(m["temperature_anomaly_k"]),
                 # Checked 2026-12-04: Open-Meteo's SEAS5 precipitation_mean is ~50 mm for Kyiv in winter, so the
                 # anomaly next to it is mm per MONTH, not per day.
@@ -492,7 +435,7 @@ def page_warnings(cfg: dict[str, Any]) -> list[dict[str, str | None]]:
 
 
 def export_months(cfg: dict[str, Any], now: datetime) -> list[Path]:
-    """Write site/data/months.json and the three charts of the Months page."""
+    """Write site/data/months.json and the charts of the Months page."""
     location = cfg["location"]
     today = kyiv_today(now, location["timezone"])
     with duckdb.connect(cfg["storage"]["database"], read_only=True) as con:
@@ -515,8 +458,6 @@ def export_months(cfg: dict[str, Any], now: datetime) -> list[Path]:
     }
     site_root = cfg["storage"]["site_root"]
     written = [write_json(cfg, "months", payload), charts.write_chart(site_root, "months-outlook", outlook_chart(days))]
-    if not marts["seasonal"].is_empty():
-        written.append(charts.write_chart(site_root, "months-seasonal", seasonal_chart(marts["seasonal"])))
     if not marts["cgo"].is_empty():
         written.append(charts.write_chart(site_root, "months-cgo", cgo_chart(marts["cgo"])))
     return written

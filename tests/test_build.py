@@ -170,8 +170,37 @@ MONTHS = {
         "models": [{"model": "EC46", "last": "2027-01-17"}],
         "models_text": "EC46 only.",
     },
-    "weeks": [],
-    "seasonal": {"issued": None, "months": []},
+    "weeks": [
+        {
+            "start": "2026-12-04",
+            "end": "2026-12-10",
+            "label": "4–10 Dec",
+            "temperature_anomaly_c": -1.2,
+            "temperature_text": "−1.2°",
+            "temperature_class": "text-cold",
+            "precipitation_mm": 8.2,
+            "normal_precipitation_mm": 10.6,
+            "precipitation_text": "8 mm",
+            "normal_precipitation_text": "11",
+            "sources_min": 1,
+            "models_text": "1 model",
+            "fewer_models": True,
+        }
+    ],
+    "seasonal": {
+        "issued": "2026-12-01T00:00:00Z",
+        "months": [
+            {
+                "month": "2026-12-01",
+                "label": "Dec 2026",
+                "temperature_anomaly_c": 1.3,
+                "temperature_text": "+1.3°",
+                "temperature_class": "text-warm",
+                "precipitation_anomaly_mm": 2.1,
+                "precipitation_text": "+2 mm",
+            }
+        ],
+    },
     "cgo": {"home": "https://cgo-sreznevskyi.kyiv.ua/", "summary": "", "months": []},
 }
 

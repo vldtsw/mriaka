@@ -9,7 +9,7 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 |---|---|---|
 | **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length); a calm "Tomorrow" card; details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
 | **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon, min … max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
-| **Months** | The 45-day outlook (EC46 + GEFS + GEM) with spread and "sources: N", weeks against the normal, the 6-month SEAS5 block, the observatory's last 12 months | `mart_extended*`, `mart_seasonal`, `mart_cgo_monthly` |
+| **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks against the normal, the next 6 months against SEAS5's own usual weather; the observatory's last 12 months | `mart_extended*`, `mart_seasonal`, `mart_cgo_monthly` |
 | **History** | "On this day" (the station's records since 1881 and the normal) and a chart of daily anomalies | `mart_on_this_day`, `mart_history_daily` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences; the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
 
@@ -50,8 +50,11 @@ stripes, wind rose, calendar heatmap, comparison of sources), and a Map page.
   footnote; the models' range and the rain votes are text in the opened day (`details` in `daily.json`, made by
   `export.py`). At 390×844 the chart, the 8 days and the footer fit above the menu (screenshot, 2026-12-04).
 - **Pressure trend** over 3 hours: a change below 1 hPa is "steady" (our rule; not compared with a standard).
-- **Months:** "near normal" = a rounded difference below 0.5° (our rule); a week with fewer than 3 models says "down
-  to N models"; only future days, weeks and months; the legend is HTML, visible without JavaScript.
+- **Months:** "near normal" = a rounded difference below 0.5° (our rule); a week with fewer models than the first
+  day says "N models" in the warning colour; only future days, weeks and months; the legend is HTML, visible without
+  JavaScript. Simplified on 2026-12-04 (user: too much text and too many charts): one chart (the 45 days), the
+  weeks and months as tables whose header says the reference, so a cell is only "+1.2°" or "+2 mm"; the SEAS5 bar
+  chart was removed (it repeated the table).
 - **History chart:** the anomaly of the day's mean temperature ((anomaly of min + anomaly of max) / 2), 365 days, the
   last 90 open; one bar series with a colour per bar. The window ends on the last observed day, not today, because
   the archives are late.
