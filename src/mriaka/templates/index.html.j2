@@ -51,7 +51,7 @@
     <path id="sun-path" d="{% if sun.x is not none %}M6 36 A 42 32 0 0 1 {{ sun.x }} {{ sun.y }}{% endif %}" fill="none" class="stroke-accent" stroke-width="2.5" stroke-linecap="round"/>
     <circle id="sun-dot" cx="{{ sun.x if sun.x is not none else 48 }}" cy="{{ sun.y if sun.y is not none else 36 }}" r="4.5" class="fill-accent{{ ' hidden' if sun.x is none }}"/>
     <path id="moon-path" d="{% if night and moon.up %}M6 36 A 42 32 0 0 1 {{ moon.x }} {{ moon.y }}{% endif %}" fill="none" class="stroke-sec" stroke-width="2" stroke-linecap="round" opacity=".6"/>
-    <g id="moon" transform="translate({{ moon.x }} {{ moon.y }})" class="{{ 'hidden' if not night }}{{ ' opacity-50' if not moon.up }}">
+    <g id="moon" transform="translate({{ moon.x }} {{ moon.y }})" class="{{ 'hidden' if not (night and moon.up) }}">
       <circle r="7" class="fill-line-2"/>
       <path d="{{ moon_phase_path(now.moon.lit_pct, now.moon.waxing) }}" class="fill-text"/>
     </g>

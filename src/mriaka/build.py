@@ -241,7 +241,7 @@ MOON_R = 7.0
 
 def moon_state(moon: dict[str, Any], at_iso: str, timezone: str) -> dict[str, Any]:
     """Where the moon is at a moment (the page shows it at night, when the sun is down): on the arc between its
-    rise and its set, the same way as the sun by day, or at the left end of the arc while it is below the horizon.
+    rise and its set, the same way as the sun by day; while it is below the horizon the page does not draw it.
     The text: "Moonset in 3 h 10 min" or "Moonrise at 04:00", and the lit share. static/now.js has the same rule."""
     at = datetime.fromisoformat(at_iso)
     events = [(datetime.fromisoformat(e["time"]), e["kind"]) for e in moon["events"]]

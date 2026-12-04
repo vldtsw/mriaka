@@ -44,8 +44,9 @@ and a Map page.
   once an hour. Without JavaScript the build values show.
 - **The moon at night** (2026-12-05, the user's choice: the real moon, not "the night" drawn as an arc): `astral`
   gives the moonrises and moonsets and the moon's age; the arc runs from the moon's own rise to its set, the same way
-  as the sun's by day, and while the moon is below the horizon it waits at the left end ("Moonrise at 04:00"). Some
-  nights have no moon in the sky; that is true, not a bug. The phase is drawn: the half disc on the lit side and the
+  as the sun's by day; while the moon is below the horizon it is not drawn, only "Moonrise at 04:00" (user,
+  2026-12-05: a moon waiting at the end of the arc looked stuck). Some nights have no moon in the sky; that is true.
+  The phase is drawn: the half disc on the lit side and the
   terminator as a half ellipse; waxing = lit on the right (the northern hemisphere). `now.json` carries the events of
   4 UTC dates, so `now.js` moves the moon in a page opened hours later; the phase is drawn at build time (it changes
   by less than 1 % an hour). Checked against the US Naval Observatory (`aa.usno.navy.mil/api/rstt/oneday`) on 5, 6, 12
