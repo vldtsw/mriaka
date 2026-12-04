@@ -1,18 +1,53 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- The app icon: a cloud with drizzle ("мряка") and the sun, in the colours of styles/app.css.
-       Full-bleed background, and everything inside the central circle of radius 205 (80 %), so Android can crop
-       it to a circle or a rounded square ("maskable"). scripts/render_icons.sh makes the PNG files from it. -->
-  <rect width="512" height="512" fill="#101418"/>
-  <circle cx="320" cy="196" r="62" fill="#ffb547"/>
-  <g fill="#eef2f5">
-    <circle cx="196" cy="272" r="50"/>
-    <circle cx="258" cy="238" r="70"/>
-    <circle cx="322" cy="274" r="48"/>
-    <rect x="196" y="272" width="126" height="50"/>
+  <!-- The app icon: Kyiv in drizzle ("мряка"): a low cloud over the Dnipro and the Great Lavra Bell Tower on the
+       right bank. A light sky, so that the icon stands out on a dark home screen (the old #101418 one did not).
+       Full-bleed background, and everything that matters inside the central circle of radius 205 (80 %), so Android
+       can crop it to a circle or a rounded square ("maskable"). scripts/render_icons.sh makes the PNG files from it. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8cc4f2"/>
+      <stop offset="1" stop-color="#3b7fd0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <!-- The river, the right bank (a hill), the left bank and its near shore. -->
+  <rect y="350" width="512" height="162" fill="#2a6fd0"/>
+  <path d="M222 512C250 420 270 360 330 330C380 306 440 300 512 300V512Z" fill="#2c6b45"/>
+  <path d="M0 512V380C80 372 150 400 222 512Z" fill="#2c6b45"/>
+  <path d="M0 512V430C60 424 110 450 160 512Z" fill="#1f5236"/>
+  <g stroke="#bfe0ff" stroke-width="8" stroke-linecap="round" fill="none">
+    <path d="M118 372q12 -6 24 0"/>
+    <path d="M150 410q12 -6 24 0"/>
+    <path d="M196 452q12 -6 24 0"/>
   </g>
-  <g stroke="#8fc3f7" stroke-width="16" stroke-linecap="round">
-    <line x1="204" y1="352" x2="194" y2="378"/>
-    <line x1="262" y1="352" x2="252" y2="378"/>
-    <line x1="320" y1="352" x2="310" y2="378"/>
+  <!-- The bell tower: three white tiers with windows, a gold dome and a cross. -->
+  <g fill="#f6f2e8">
+    <rect x="350" y="258" width="56" height="50"/>
+    <rect x="358" y="222" width="40" height="38"/>
+    <rect x="365" y="194" width="26" height="30"/>
+  </g>
+  <g fill="#8fa9c4">
+    <rect x="363" y="272" width="8" height="18" rx="4"/>
+    <rect x="385" y="272" width="8" height="18" rx="4"/>
+    <rect x="374" y="232" width="8" height="16" rx="4"/>
+  </g>
+  <path d="M378 150C392 164 400 174 400 184C400 194 390 196 378 196C366 196 356 194 356 184C356 174 364 164 378 150Z"
+        fill="#f2b632"/>
+  <g stroke="#f2b632" stroke-linecap="round">
+    <line x1="378" y1="128" x2="378" y2="152" stroke-width="6"/>
+    <line x1="370" y1="138" x2="386" y2="138" stroke-width="5"/>
+  </g>
+  <!-- The cloud and the drizzle under it. -->
+  <g fill="#ffffff">
+    <circle cx="140" cy="158" r="52"/>
+    <circle cx="220" cy="130" r="70"/>
+    <circle cx="300" cy="160" r="48"/>
+    <rect x="140" y="158" width="160" height="52"/>
+  </g>
+  <g stroke="#ffffff" stroke-opacity=".85" stroke-width="10" stroke-linecap="round">
+    <line x1="148" y1="232" x2="142" y2="250"/>
+    <line x1="192" y1="240" x2="186" y2="258"/>
+    <line x1="236" y1="232" x2="230" y2="250"/>
+    <line x1="280" y1="240" x2="274" y2="258"/>
   </g>
 </svg>

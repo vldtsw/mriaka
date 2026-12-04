@@ -153,6 +153,10 @@ The site can be installed on a phone and works offline. Checked on Android with 
   manifest is in `static/` (`start_url` / `scope` = `../`).
 - **Icons:** the PNG icons are rendered from `icon.svg` by `scripts/render_icons.sh` (Chromium) and committed; CI does
   not render them. The tab icon is `static/favicon.svg` (drawn for 16–32 px); the app icon is only in the manifest.
+- **The icon design** (2026-12-05): Kyiv in drizzle: a low cloud over the Dnipro and the Great Lavra Bell Tower on a
+  light blue sky; the favicon is the same scene simplified. The first icon (a cloud and the sun on `#101418`) blended
+  with a dark phone wallpaper (`#202124`): the two greys are almost the same lightness. The user chose this one from
+  25 drawn variants; it keeps everything that matters inside the maskable circle (radius 205 of 512).
 
 ## Build
 
