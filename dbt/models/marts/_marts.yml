@@ -59,3 +59,199 @@ models:
         constraints: [{type: not_null}]
       - name: source_names
         data_type: varchar
+
+  - name: mart_normals
+    description: >
+      The normal of each calendar day (366 rows; `calendar_day` on the leap year 2000): the mean of the observed
+      consensus 1991-2020 over ±7 days around the day (dbt vars normal_first_year, normal_last_year,
+      normal_window_days). °C and mm per day.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: calendar_day
+        data_type: date
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: month
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: day
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: temperature_min_c
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: temperature_max_c
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: precipitation_mm
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: days
+        data_type: bigint
+        description: How many observed days are in the mean (~450; 428 near 29 February).
+      - name: years
+        data_type: bigint
+
+  - name: mart_history_daily
+    description: >
+      Every observed Kyiv day with the number of sources behind it, the normal of its calendar day and the anomaly
+      (value − normal). The History page and the "sources: N" line.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: kyiv_date
+        data_type: date
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: sources
+        data_type: bigint
+        description: How many observed sources are in the value of the day, the N of "sources N" on the charts.
+        constraints: [{type: not_null}]
+      - name: source_names
+        data_type: varchar
+      - name: temperature_min_c
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: temperature_max_c
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: precipitation_mm
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: normal_temperature_min_c
+        data_type: double
+      - name: normal_temperature_max_c
+        data_type: double
+      - name: normal_precipitation_mm
+        data_type: double
+      - name: anomaly_temperature_min_c
+        data_type: double
+      - name: anomaly_temperature_max_c
+        data_type: double
+      - name: anomaly_precipitation_mm
+        data_type: double
+
+  - name: mart_on_this_day
+    description: >
+      Records per calendar day (366 rows) over the whole observed history, with the year that set each record (the
+      first year when several share it), and the normal of the day.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: calendar_day
+        data_type: date
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: month
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: day
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: record_high_c
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: record_high_year
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: record_low_c
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: record_low_year
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: record_precipitation_mm
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: record_precipitation_year
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: first_year
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: years
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: normal_temperature_min_c
+        data_type: double
+      - name: normal_temperature_max_c
+        data_type: double
+      - name: normal_precipitation_mm
+        data_type: double
+
+unit_tests:
+  - name: the_normal_of_29_february_and_its_window
+    description: >
+      One value on 1996-02-29 is in the window of 22 Feb - 7 Mar (±7 days) and in no other day. A day outside
+      1991-2020 is not in the normal.
+    model: mart_normals
+    given:
+      - input: ref('cns_daily_observed')
+        rows:
+          - {kyiv_date: 1996-02-29, temperature_max_c: 5.0}
+          - {kyiv_date: 2021-02-28, temperature_max_c: 1000.0}
+    expect:
+      # With format: sql the expected rows must give every column of the model.
+      format: sql
+      rows: |
+        select
+            cast(range as date) as calendar_day,
+            month(range) as month,
+            day(range) as day,
+            null::double as temperature_min_c,
+            5.0 as temperature_max_c,
+            null::double as precipitation_mm,
+            1 as days,
+            1 as years
+        from range(date '2000-02-22', date '2000-03-08', interval 1 day)
+
+  - name: the_normal_window_wraps_over_new_year
+    description: >
+      30 Dec is in the window of 23 Dec - 6 Jan, 1 Jan in the window of 25 Dec - 8 Jan; where both are, the normal
+      is their mean.
+    model: mart_normals
+    given:
+      - input: ref('cns_daily_observed')
+        rows:
+          - {kyiv_date: 1995-12-30, temperature_max_c: 10.0}
+          - {kyiv_date: 2001-01-01, temperature_max_c: 20.0}
+          - {kyiv_date: 1990-12-31, temperature_max_c: 1000.0}
+    expect:
+      format: sql
+      rows: |
+        with days as (
+            select
+                range as day_2000,
+                case
+                    when range >= date '2000-12-23' and range < date '2000-12-25' then 10.0
+                    when range >= date '2000-01-07' and range < date '2000-01-09' then 20.0
+                    else 15.0
+                end as temperature_max_c
+            from range(date '2000-01-01', date '2001-01-01', interval 1 day)
+            where range < date '2000-01-09' or range >= date '2000-12-23'
+        )
+        select
+            cast(day_2000 as date) as calendar_day,
+            month(day_2000) as month,
+            day(day_2000) as day,
+            null::double as temperature_min_c,
+            temperature_max_c,
+            null::double as precipitation_mm,
+            case when temperature_max_c = 15.0 then 2 else 1 end as days,
+            case when temperature_max_c = 15.0 then 2 else 1 end as years
+        from days
+
+  - name: a_shared_record_belongs_to_the_first_year
+    model: mart_on_this_day
+    given:
+      - input: ref('mart_history_daily')
+        rows:
+          - {kyiv_date: 2010-07-20, temperature_min_c: 15.0, temperature_max_c: 35.0, precipitation_mm: 0.0}
+          - {kyiv_date: 1990-07-20, temperature_min_c: 10.0, temperature_max_c: 35.0, precipitation_mm: 4.0}
+          - {kyiv_date: 2000-07-20, temperature_min_c: 10.0, temperature_max_c: 30.0, precipitation_mm: 9.0}
+      - input: ref('mart_normals')
+        rows: []
+    expect:
+      rows:
+        - {calendar_day: 2000-07-20, record_high_c: 35.0, record_high_year: 1990, record_low_c: 10.0, record_low_year: 1990, record_precipitation_mm: 9.0, record_precipitation_year: 2000, first_year: 1990, years: 3}
