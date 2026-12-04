@@ -201,5 +201,6 @@ def test_the_real_config_at_06_17_on_the_6th(tmp_path, capsys):
         "open_meteo_ensemble",
         "open_meteo_seasonal_ec46",
         "nasa_power",
+        "noaa_ghcnh",
         "open_meteo_seasonal_seas5",
     ]
