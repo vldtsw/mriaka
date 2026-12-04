@@ -4,6 +4,8 @@
    The texts ("1.2° warmer than normal") come ready from the export; the template only places them. #}
 {% block title %}{{ site.location }}: Months{% endblock %}
 {% block description %}{{ site.location }}: the next 45 days and the next 6 months, from weather-model ensembles and seasonal forecasts.{% endblock %}
+{# The chart is on the first screen: start the ECharts download with the HTML, not after the page has loaded. #}
+{% block preload %}<link rel="preload" href="static/vendor/echarts.min.js" as="script">{% endblock %}
 {% block main %}
 {% set m = months %}
 {% set tz = m.timezone %}

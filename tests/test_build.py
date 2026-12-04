@@ -270,6 +270,16 @@ def test_7_days_shows_the_chart_with_a_text_summary(site):
     assert "Warmest: Fri 11 Dec, 7°. Coldest: Today, −5°. Most rain or snow: Tomorrow, 1.0 mm." in html
 
 
+@pytest.mark.parametrize(
+    ("file", "preloads"),
+    [("7-days.html", True), ("months.html", True), ("index.html", False), ("history.html", False)],
+)
+def test_only_pages_with_a_chart_on_the_first_screen_preload_echarts(site, file, preloads):
+    html = render(page(file), site, DATA)
+
+    assert ('<link rel="preload" href="static/vendor/echarts.min.js" as="script">' in html) is preloads
+
+
 def test_7_days_marks_observed_days_and_skips_a_single_source_range(site):
     observed = DAILY["days"][0] | {"kind": "observed", "temperature_sources": 1}
     html = render(page("7-days.html"), site, {"daily": DAILY | {"days": [observed]}, "now": NOW})

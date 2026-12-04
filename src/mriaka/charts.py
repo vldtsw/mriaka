@@ -41,6 +41,9 @@ def base_option(categories: list[str], **extra: Any) -> dict[str, Any]:
     """What every chart shares: the dark colours, a category x axis, a tooltip on tap, two-finger zoom.
     `extra` (series, yAxis, legend, ...) is added on top; a given key replaces the default."""
     option: dict[str, Any] = {
+        # The start animation: 300 ms, not the ECharts default 1000 ms. It runs on every visit, also when ECharts
+        # comes from the cache, and on a phone it was the longest wait before a complete chart (2026-12-04).
+        "animationDuration": 300,
         "backgroundColor": "transparent",
         "textStyle": {"fontFamily": FONT, "color": COLOURS["sec"], "fontSize": 12},
         "grid": {"left": 8, "right": 8, "top": 24, "bottom": 8, "containLabel": True},

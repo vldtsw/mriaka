@@ -6,6 +6,8 @@
    A day opens its hours on tap with <details> (no JavaScript). #}
 {% block title %}{{ site.location }}: 7 days{% endblock %}
 {% block description %}{{ site.location }}: the next 7 days, the mean of several weather models.{% endblock %}
+{# The chart is on the first screen: start the ECharts download with the HTML, not after the page has loaded. #}
+{% block preload %}<link rel="preload" href="static/vendor/echarts.min.js" as="script">{% endblock %}
 
 {# A temperature and, under it, the range of the models (the lowest … the highest model). #}
 {% macro temperature(value, low, high, sources, what) -%}

@@ -1,6 +1,8 @@
 // Charts: draws every [data-chart] block (the `chart` macro in templates/_macros.html.j2) with ECharts.
 // ECharts is about 200 KB gzip, much more than the rest of a page, and most charts are below the first screen.
 // So it is loaded only when the first chart comes near the screen, and only once for all charts of the page.
+// A page with a chart on the first screen (7 days, Months) also preloads it in <head>: the download then starts
+// with the HTML, and the script below gets it from that download (same URL, no CORS mode).
 // The chart options are ready-made JSON (mriaka/charts.py): this script does not change them, except for the
 // animation (see below). Without JavaScript the page still shows each chart's text summary.
 (() => {
