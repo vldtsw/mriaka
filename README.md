@@ -69,7 +69,8 @@ One workflow runs every hour at :17, away from the busy :00. A Cloudflare Worker
 ([`trigger/worker.js`](trigger/worker.js)) starts it through the GitHub API (`workflow_dispatch`), because GitHub's
 own `schedule` trigger can start hours late or not at all
 ([community discussion](https://github.com/orgs/community/discussions/206019)), so the workflow does not use it.
-Each run:
+A merge into `main` also starts it, but then it only builds and deploys the new code from the stored raw data: data
+is downloaded only by the hourly run. Each hourly run:
 
 1. It checks out the `data` branch, which holds the raw Parquet files from earlier runs.
 2. It downloads only the sources that are due: forecasts every hour, archives once a day, and climate

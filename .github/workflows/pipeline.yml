@@ -4,14 +4,29 @@
 # again from zero on a clean machine. The run is red only when it could not update the site: all hourly sources
 # failed (exit code of `ingest run`), or a later step broke. One failed source keeps the run green: the site is built
 # from the other sources and shows a warning (dbt source freshness -> export.py -> the page).
+#
+# Two kinds of run:
+# - pipeline (workflow_dispatch): every hour at :17 a Cloudflare Worker calls it through the GitHub API
+#   (trigger/worker.js); the "Run workflow" button uses it too. It downloads the due sources, then builds and deploys.
+# - deploy code (push to main, that is a merged pull request): it builds and deploys the new code from the raw data
+#   already in the `data` branch, without ingest. So only the data decides "updated" on the pages, never a code change.
 name: pipeline
+run-name: ${{ github.event_name == 'push' && 'deploy code (no ingest)' || 'pipeline' }}
 
 on:
-  # Only workflow_dispatch: every hour at :17 a Cloudflare Worker calls it through the GitHub API (trigger/worker.js),
-  # and the "Run workflow" button uses it too. GitHub's own `schedule` trigger created no run for this repository, so
-  # it is not used. A missed hour is caught up by the next run, because a source is due by its last missed slot
-  # (src/mriaka/ingest/runner.py).
+  # GitHub's own `schedule` trigger created no run for this repository, so it is not used. A missed hour is caught up
+  # by the next run, because a source is due by its last missed slot (src/mriaka/ingest/runner.py).
   workflow_dispatch:
+    inputs:
+      ingest:
+        description: "Download the sources that are due (off = only build and deploy the current code)"
+        type: boolean
+        default: true # the Worker sends no inputs, so the hourly run always ingests
+  push:
+    branches: [main]
+    paths-ignore: # not used by the site (dbt/models/overview.md is: the /docs/ page)
+      - "docs/**"
+      - "README.md"
 
 # One run at a time: two runs must never replace the `data` branch together. A new run waits; it does not cancel the
 # one in progress (a cancelled run could leave the data branch behind the site).
@@ -57,11 +72,13 @@ jobs:
 
       - name: Ingest the sources that are due
         id: ingest
+        if: github.event_name != 'push' && inputs.ingest
         run: uv run python -m mriaka.ingest run
 
       # Also after a failed ingest: the sources that did succeed (and their time in _runs.json) must be kept.
       # Never when ingest did not run (e.g. the data checkout failed): data/raw would not hold the full history.
       # Only from main: a manual run on another branch (a work branch) is a test and must not replace the real data.
+      # Not in a run without ingest (outcome "skipped"): the data branch stays as it is.
       - name: Replace the data branch with one new commit
         if: >-
           ${{ !cancelled() && github.ref == 'refs/heads/main'

@@ -131,6 +131,16 @@ force-push of a branch: not checked.
 - `deploy` (`pages: write`, `id-token: write`): `deploy-pages`. Two jobs, so that only the deploy step has the Pages
   permission (least privilege, as in GitHub's own Pages examples).
 
+**Two kinds of run** (2026-12-04), told apart by their `run-name` in `gh run list`:
+- `pipeline` (`workflow_dispatch`): the Worker at :17, or "Run workflow". It ingests the due sources, then builds and
+  deploys. The input `ingest` (default on; the Worker sends no inputs) can switch the ingest off for a manual run.
+- `deploy code (no ingest)` (`push` to `main`, that is a merged pull request; not for `docs/**` or `README.md`): it
+  builds and deploys the new code from the raw data already in `data`, so a new page goes live at once. Why: before,
+  a manual run to publish code also downloaded the sources whose slot had passed (23:10 instead of 23:17 on
+  2026-12-04), so "updated" on the pages moved with a code change. Now only the data moves it.
+- Both share the `concurrency` group. GitHub keeps one pending run per group and cancels an older pending one (GitHub
+  docs, not tested here), so on a rare collision an hourly run can be dropped; the next :17 catches it up (due rule).
+
 Rules:
 - **`permissions: {}`** at the workflow level; each job asks for its own.
 - **Actions pinned to a commit SHA** (the tag in a comment): a tag can move, a SHA cannot.

@@ -5,7 +5,8 @@ locally are in the [README](../README.md#run-locally).
 
 ## Is it running?
 
-- `gh run list --workflow pipeline.yml --limit 5`: a `workflow_dispatch` run every hour at :17 UTC, all green.
+- `gh run list --workflow pipeline.yml --limit 5`: a `pipeline` run (`workflow_dispatch`) every hour at :17 UTC, all
+  green. A `deploy code (no ingest)` run after each merge into `main` is normal: it downloads nothing.
 - The `data` branch has exactly one commit.
 - The site's "updated HH:MM" is less than ~1 hour old. A stale source shows as a warning line on the page.
 - A missed hour is caught up by the next run (every source that is overdue runs).
