@@ -1,0 +1,110 @@
+{% extends "base.html.j2" %}
+{% from "_macros.html.j2" import page_header %}
+{# How the site is made: the pipeline as an ordered list (the order of the steps is the meaning, so <ol>), the sources
+   from config.toml, the rules of the mean, and links to the dbt docs and the workflows. No weather data here, so
+   no Open-Meteo link in the header. #}
+{% set repo = "https://github.com/vldtsw/mriaka" %}
+{% block title %}{{ site.location }}: how it works{% endblock %}
+{% block description %}How this weather site is made: an hourly data pipeline with Python, dbt and DuckDB, and static pages on GitHub Pages.{% endblock %}
+{% block main %}
+{{ page_header("How it works", daily.updated_at, daily.timezone) }}
+
+{# One step of the pipeline: a number, a title, the text (the call body) and the tools it uses. #}
+{% macro step(number, title, tools) -%}
+<li class="flex gap-3 rounded-2xl bg-card px-4 py-3">
+  <span aria-hidden="true" class="num flex size-7 shrink-0 items-center justify-center rounded-full border border-line-2 text-sm font-semibold text-accent">{{ number }}</span>
+  <div class="min-w-0">
+    <h3 class="text-[15px] font-semibold">{{ title }}</h3>
+    <p class="mt-1 text-sm text-pretty text-sec">{{ caller() }}</p>
+    <p class="mt-2 flex flex-wrap gap-1.5">
+    {% for name in tools %}
+      <span class="rounded-md border border-line px-1.5 py-0.5 text-[11px] text-muted">{{ name }}</span>
+    {% endfor %}
+    </p>
+  </div>
+</li>
+{%- endmacro %}
+
+<p class="mx-4 mt-3 px-2 text-[15px] text-pretty text-sec">This site has no server. Every hour, a GitHub Actions run
+  downloads new weather data, builds every table again from zero and publishes static pages. It costs nothing to run.</p>
+
+<section aria-labelledby="pipeline-title" class="mx-4 mt-5">
+  <h2 id="pipeline-title" class="px-2 pb-2 text-[13px] font-semibold">The pipeline, every hour</h2>
+  <ol class="flex flex-col gap-2">
+  {% call step(1, "Download", ["Python", "httpx", "Polars"]) %}
+    The sources that are due: some every hour, some once a day or once a month. Every answer becomes a table
+    with an explicit schema.
+  {% endcall %}
+  {% call step(2, "Store the raw data", ["Parquet", "git"]) %}
+    Each source as it came, in Parquet files in the <code>data</code> branch of the repository. Each run replaces
+    the branch with one new commit, so it does not grow.
+  {% endcall %}
+  {% call step(3, "Transform and test", ["dbt", "DuckDB", "SQL"]) %}
+    Every table is built again from zero in four layers: staging, normalized, consensus, marts. Data tests, unit
+    tests and contracts stop the run before bad data gets to the site.
+    <a href="docs/">See the models and the lineage graph</a>.
+  {% endcall %}
+  {% call step(4, "Export and build the pages", ["Jinja2", "Tailwind CSS", "ECharts"]) %}
+    The marts become small JSON files; the pages are made from templates. Python computes the numbers and the
+    chart settings, so the pages need little JavaScript.
+  {% endcall %}
+  {% call step(5, "Publish", ["GitHub Pages"]) %}
+    Static files over HTTPS. A failed run changes nothing: the last good site stays online.
+  {% endcall %}
+  </ol>
+</section>
+
+<section aria-labelledby="sources-title" class="mx-4 mt-5">
+  <h2 id="sources-title" class="px-2 pb-2 text-[13px] font-semibold">{{ site.sources | length }} sources</h2>
+  <div class="rounded-2xl bg-card px-4 py-2">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-xs text-muted">
+          <th scope="col" class="py-1.5 font-normal">Source</th>
+          <th scope="col" class="py-1.5 pl-3 text-right font-normal">Downloaded</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for s in site.sources %}
+        <tr class="border-t border-line">
+          <td class="py-2 text-sec">{{ s.title }}</td>
+          <td class="py-2 pl-3 text-right whitespace-nowrap text-muted">{{ s.schedule }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="mt-2 px-2 text-xs text-muted">Each source is stored as it came. A source that is late gives a note on the
+    page; the site is still built from the others. Licences: <a href="sources.html">Licences and sources</a>.</p>
+</section>
+
+<section aria-labelledby="rules-title" class="mx-4 mt-5">
+  <h2 id="rules-title" class="px-2 pb-2 text-[13px] font-semibold">The rules of the mean</h2>
+  <ul class="flex flex-col gap-2 rounded-2xl bg-card px-4 py-3 text-sm text-pretty text-sec">
+    <li><span class="text-text">One model, one vote.</span> Every independent source has the same weight; the pages
+      show the lowest and the highest value next to the mean.</li>
+    <li><span class="text-text">A day is a Kyiv day.</span> The data is stored in UTC and changed to Kyiv time only
+      in dbt, with the 23- and 25-hour days of the clock changes.</li>
+    <li><span class="text-text">History uses what existed.</span> The weather station from 1881, the ERA5
+      reanalysis from 1940, NASA POWER from 1981.</li>
+    <li><span class="text-text">Categories are not averaged.</span> The weather icon is the most common one, the wind
+      direction is a circular mean, and rain shows how many models expect it.</li>
+    <li><span class="text-text">Normal = 1991–2020.</span> The mean of the same days of the year (±7 days) over 30
+      years; the difference from it is the anomaly.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="checks-title" class="mx-4 mt-5">
+  <h2 id="checks-title" class="px-2 pb-2 text-[13px] font-semibold">Checks and code</h2>
+  <div class="rounded-2xl bg-card px-4 py-3 text-sm text-pretty text-sec">
+    <p>Every commit runs the Python tests, the linters and the whole dbt project on a sample of real data. Every
+      hourly run tests the tables again on all the data before it publishes them.</p>
+    <ul class="mt-2 flex flex-col gap-1">
+      <li><a href="docs/">dbt docs: every model, column and test, and the lineage graph</a></li>
+      <li><a href="{{ repo }}/blob/main/.github/workflows/pipeline.yml">The hourly pipeline (GitHub Actions)</a></li>
+      <li><a href="{{ repo }}/blob/main/.github/workflows/ci.yml">The checks on every commit</a></li>
+      <li><a href="{{ repo }}">The code on GitHub</a> (MIT)</li>
+    </ul>
+  </div>
+</section>
+{% endblock %}

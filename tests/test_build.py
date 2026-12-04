@@ -298,6 +298,28 @@ def test_footer_credits_every_provider_on_the_site(site):
     for provider in site["attribution"]:
         assert f'<a href="{provider["home"]}">{provider["short"]}</a>' in footer
     assert 'href="sources.html"' in footer
+    assert 'href="how-it-works.html"' in footer
+
+
+def test_how_it_works_lists_every_enabled_source_with_its_schedule(site):
+    html = render(page("how-it-works.html"), site, DATA)
+    body = html[: html.index("<footer")]
+
+    assert "11 sources" in body
+    assert body.count('<td class="py-2 text-sec">') == len(site["sources"]) == 11
+    assert '<td class="py-2 text-sec">Open-Meteo Forecast</td>' in body
+    assert "every hour" in body and "every day" in body and "every month" in body
+    assert "Ogimet" not in body  # enabled = false
+
+
+def test_how_it_works_shows_the_pipeline_in_order_and_links_the_dbt_docs(site):
+    html = render(page("how-it-works.html"), site, DATA)
+    steps = ["Download", "Store the raw data", "Transform and test", "Export and build the pages", "Publish"]
+
+    positions = [html.index(f">{title}</h3>") for title in steps]
+    assert positions == sorted(positions)
+    assert '<a href="docs/">' in html
+    assert "/blob/main/.github/workflows/ci.yml" in html
 
 
 def test_sources_page_names_each_licence(site):

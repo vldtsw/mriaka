@@ -50,7 +50,11 @@ PAGES = [
     Page("months.html", "months.html.j2", "months"),
     Page("history.html", "history.html.j2", "history"),
     Page("sources.html", "sources.html.j2", None),
+    Page("how-it-works.html", "how-it-works.html.j2", None),
 ]
+
+# How often each source is downloaded, as the How it works page says it (config.toml: schedule).
+SCHEDULE_TEXT = {"hourly": "every hour", "daily": "every day", "monthly": "every month"}
 
 
 def environment() -> Environment:
@@ -207,7 +211,8 @@ def sun_state(sun: dict[str, Any], at_iso: str) -> dict[str, Any]:
 
 
 def site_context(cfg: dict[str, Any]) -> dict[str, Any]:
-    """What every page shares: the city, the menu and the credits for every provider whose data is shown."""
+    """What every page shares: the city, the menu, the credits for every provider whose data is shown, and the
+    enabled sources (the How it works page)."""
     providers = cfg["providers"]
     return {
         "location": cfg["location"]["name"],
@@ -222,6 +227,11 @@ def site_context(cfg: dict[str, Any]) -> dict[str, Any]:
                 "credit": providers[p]["credit"],
             }
             for p in attributed_providers(cfg)
+        ],
+        "sources": [
+            {"title": src["title"], "schedule": SCHEDULE_TEXT[src["schedule"]]}
+            for src in cfg["sources"].values()
+            if src.get("enabled", True)
         ],
     }
 
