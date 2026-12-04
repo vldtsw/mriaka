@@ -1,0 +1,76 @@
+# Checks of the code on every pull request and every push to dev or main: lint, tests, the SQL linter, and the
+# whole dbt project built and tested on a small sample of real raw data (tests/fixtures/dbt_raw). Nothing is
+# downloaded from the weather APIs and nothing is published: this workflow only reads the repository.
+#
+# The sample, not the `data` branch: the result depends only on the commit, so a red run is a broken commit, never
+# a source outage. Push triggers too, not only pull requests: dev is merged into main locally, without a PR.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+  workflow_dispatch: # the "Run workflow" button
+
+# A newer push to the same branch cancels the older run: only the newest commit matters.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read # check out the code; nothing else
+
+jobs:
+  check:
+    name: Lint, tests, dbt on the sample
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      UV_LOCKED: "1" # fail if uv.lock does not match pyproject.toml
+      DBT_PROJECT_DIR: dbt
+      DBT_PROFILES_DIR: dbt
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.0"
+
+      - name: Install the environment (with the dev tools)
+        run: uv sync
+
+      - name: Lint the Python code (ruff)
+        run: uv run ruff check
+
+      - name: Check the Python format (ruff)
+        run: uv run ruff format --check
+
+      - name: Run the Python tests (pytest, HTTP mocked)
+        run: uv run pytest
+
+      - name: Lint the SQL (sqlfluff)
+        run: uv run sqlfluff lint dbt/models dbt/tests
+
+      - name: Put the sample raw data where dbt reads it (data/raw)
+        run: |
+          mkdir -p data
+          cp -r tests/fixtures/dbt_raw data/raw
+
+      # The sample has 2025-2026 only, so the normals are built on 2025 (the real run uses 1991-2020).
+      - name: Build every table from zero and test it (dbt, on the sample)
+        run: |
+          uv run dbt build --vars '{normal_first_year: 2025, normal_last_year: 2025}'
+
+      - name: Generate the dbt docs (the page the pipeline publishes at /docs/)
+        run: uv run dbt docs generate --static
+
+      # A fixed clock: the sample's newest forecast is from 2026-12-04.
+      - name: Export the marts to JSON
+        run: uv run python -m mriaka.export --now 2026-12-04T09:17
+
+      - name: Build the HTML pages
+        run: uv run python -m mriaka.build
