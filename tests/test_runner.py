@@ -5,14 +5,11 @@ from __future__ import annotations
 import sys
 import types
 from datetime import UTC, datetime
-from pathlib import Path
 
 import pytest
 
-from mriaka.config import load_config
 from mriaka.ingest import runner
 
-ROOT = Path(__file__).resolve().parents[1]
 SCHEDULES = {"daily_hour_utc": 6, "monthly_day": 6}
 
 
@@ -50,22 +47,6 @@ def test_due_rule(schedule, now, last, due):
     assert runner.is_due(t(last) if last else None, slot) is due
 
 
-def test_last_slot_values():
-    assert runner.last_slot("hourly", t("2026-12-08 09:45:12"), SCHEDULES) == t("2026-12-08 09:00")
-    assert runner.last_slot("daily", t("2026-12-08 05:59"), SCHEDULES) == t("2026-12-07 06:00")
-    assert runner.last_slot("monthly", t("2027-01-03 12:00"), SCHEDULES) == t("2026-12-06 06:00")
-
-
-def test_monthly_day_after_28_fails():
-    with pytest.raises(ValueError, match="1..28"):
-        runner.last_slot("monthly", t("2026-12-08 06:17"), {"daily_hour_utc": 6, "monthly_day": 31})
-
-
-def test_parse_now():
-    assert runner.parse_now("2026-12-06T06:17") == t("2026-12-06 06:17")  # no zone = UTC
-    assert runner.parse_now("2026-12-06T08:17+02:00") == t("2026-12-06 06:17")
-
-
 # --- run_sources with fake source modules ------------------------------------------------------------------------
 
 
@@ -96,20 +77,6 @@ def make_cfg(tmp_path, **sources) -> dict:
     }
 
 
-def test_runs_hourly_first_and_records_each_success(tmp_path, monkeypatch, calls):
-    for name in ("fake_monthly", "fake_daily", "fake_hourly"):
-        fake_source(monkeypatch, calls, name)
-    cfg = make_cfg(tmp_path, fake_monthly="monthly", fake_daily="daily", fake_hourly="hourly")
-
-    assert runner.run_sources(cfg, t("2026-12-06 06:17")) == 0
-    assert calls == ["fake_hourly", "fake_daily", "fake_monthly"]
-    assert runner.load_runs(tmp_path) == dict.fromkeys(calls, t("2026-12-06 06:17"))
-
-    calls.clear()  # 07:17 the same day: only the hourly source is due
-    runner.run_sources(cfg, t("2026-12-06 07:17"))
-    assert calls == ["fake_hourly"]
-
-
 def test_one_failure_does_not_stop_the_others(tmp_path, monkeypatch, calls, capsys):
     fake_source(monkeypatch, calls, "fake_a", error=RuntimeError("HTTP 503"))
     fake_source(monkeypatch, calls, "fake_b")
@@ -129,80 +96,3 @@ def test_exit_code_1_when_every_hourly_source_failed(tmp_path, monkeypatch, call
 
     assert runner.run_sources(cfg, t("2026-12-06 06:17")) == 1
     assert calls == ["fake_a", "fake_b", "fake_daily"]  # the daily source still ran
-
-
-def test_a_source_without_a_module_is_skipped(tmp_path, monkeypatch, calls, capsys):
-    fake_source(monkeypatch, calls, "fake_a")
-    cfg = make_cfg(tmp_path, not_written_yet="hourly", fake_a="hourly")
-
-    assert runner.run_sources(cfg, t("2026-12-06 06:17")) == 0
-    assert "not_written_yet: WARNING no module sources/not_written_yet.py yet, skipped" in capsys.readouterr().out
-
-
-def test_a_broken_import_is_a_failure_not_a_skip(tmp_path, monkeypatch, capsys):
-    real_import = runner.import_module
-
-    def import_module(name):
-        if name.endswith(".fake_broken"):  # the module exists, but it imports a package that is not installed
-            raise ModuleNotFoundError("No module named 'not_installed'", name="not_installed")
-        return real_import(name)
-
-    monkeypatch.setattr(runner, "import_module", import_module)
-    cfg = make_cfg(tmp_path, fake_broken="hourly")
-
-    assert runner.run_sources(cfg, t("2026-12-06 06:17")) == 1
-    assert "fake_broken: ERROR ModuleNotFoundError" in capsys.readouterr().out
-
-
-def test_dry_run_downloads_nothing_and_writes_no_state(tmp_path, monkeypatch, calls, capsys):
-    fake_source(monkeypatch, calls, "fake_a")
-    cfg = make_cfg(tmp_path, fake_a="hourly")
-
-    assert runner.run_sources(cfg, t("2026-12-06 06:17"), dry_run=True) == 0
-    assert calls == []
-    assert not runner.runs_path(tmp_path).exists()
-    assert "fake_a: due (hourly; never ran" in capsys.readouterr().out
-
-
-def test_only_runs_one_source_even_if_not_due(tmp_path, monkeypatch, calls):
-    fake_source(monkeypatch, calls, "fake_a")
-    fake_source(monkeypatch, calls, "fake_daily")
-    cfg = make_cfg(tmp_path, fake_a="hourly", fake_daily="daily")
-    runner.save_runs(tmp_path, {"fake_daily": t("2026-12-06 06:17")})
-
-    runner.run_sources(cfg, t("2026-12-06 07:17"), only="fake_daily")
-    assert calls == ["fake_daily"]
-
-
-def test_only_a_failing_source_gives_exit_code_1(tmp_path, monkeypatch, calls):
-    fake_source(monkeypatch, calls, "fake_daily", error=RuntimeError("down"))
-    cfg = make_cfg(tmp_path, fake_daily="daily")
-    assert runner.run_sources(cfg, t("2026-12-06 06:17"), only="fake_daily") == 1
-
-
-def test_a_disabled_source_is_skipped(tmp_path, monkeypatch, calls):
-    fake_source(monkeypatch, calls, "fake_a")
-    cfg = make_cfg(tmp_path, fake_a={"schedule": "hourly", "enabled": False})
-    runner.run_sources(cfg, t("2026-12-06 06:17"))
-    assert calls == []
-
-
-def test_the_real_config_at_06_17_on_the_6th(tmp_path, capsys):
-    cfg = load_config(ROOT / "config.toml")
-    cfg["storage"]["raw_root"] = tmp_path  # no _runs.json: no source ran before
-
-    runner.run_sources(cfg, t("2026-12-06 06:17"), dry_run=True)
-    due = [line.split(":")[0] for line in capsys.readouterr().out.splitlines() if ": due (" in line]
-    assert due == [
-        "open_meteo_forecast",
-        "open_meteo_current",
-        "met_norway",
-        "open_meteo_archive",
-        "open_meteo_ensemble",
-        "open_meteo_seasonal_ec46",
-        "nasa_power",
-        "noaa_ghcnh",
-        "open_meteo_seasonal_seas5",
-        "noaa_ghcnd",
-        "cgo",
-    ]

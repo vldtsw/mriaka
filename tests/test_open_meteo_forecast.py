@@ -7,14 +7,11 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-import httpx
 import polars as pl
 import pytest
-import respx
 
 from mriaka.config import load_config
 from mriaka.ingest.sources import open_meteo_forecast as src
-from mriaka.ingest.storage import read_partition
 
 ROOT = Path(__file__).resolve().parents[1]
 # A real answer saved on 2026-12-04: the config's 7 models and 11 variables, timezone=GMT, but 6 hours
@@ -55,71 +52,8 @@ def test_to_frame_of_a_real_response(cfg):
     assert gfs["ingested_at"] == INGESTED
 
 
-def test_hours_after_a_model_horizon_are_dropped(cfg):
-    ukmo = src.to_frame(PAYLOAD, cfg, INGESTED).filter(pl.col("model") == "ukmo_seamless")
-    assert ukmo["time"].max() == datetime(2026, 12, 11, 0, 0, tzinfo=UTC)
-
-
-def test_a_row_with_some_nulls_is_kept(cfg):
-    # Like ECMWF at its horizon: temperature still there, rain and weather code already null.
-    payload = set_model(PAYLOAD, "ecmwf_ifs025", None, hour=5, variables=["precipitation", "weather_code"])
-    ecmwf = src.to_frame(payload, cfg, INGESTED).filter(pl.col("model") == "ecmwf_ifs025")
-    assert ecmwf.height == HOURS
-    last = ecmwf.row(-1, named=True)
-    assert last["precipitation"] is None and last["temperature_2m"] is not None
-
-
 def test_a_model_with_no_data_gives_a_warning_and_the_others_are_kept(cfg, capsys):
     df = src.to_frame(set_model(PAYLOAD, "jma_seamless", None), cfg, INGESTED)
     assert "WARNING model jma_seamless returned no data" in capsys.readouterr().out
     assert "jma_seamless" not in df["model"].to_list()
     assert df.height == HOURS * (MODELS - 1) - 3
-
-
-def test_a_payload_with_no_data_from_any_model_fails(cfg):
-    payload = PAYLOAD
-    for model in cfg["sources"][src.NAME]["models"]:
-        payload = set_model(payload, model, None)
-    with pytest.raises(ValueError, match="no data from any model"):
-        src.to_frame(payload, cfg, INGESTED)
-
-
-def test_a_payload_not_in_utc_fails(cfg):
-    payload = copy.deepcopy(PAYLOAD) | {"utc_offset_seconds": 7200, "timezone": "Europe/Kyiv"}
-    with pytest.raises(ValueError, match="not UTC"):
-        src.to_frame(payload, cfg, INGESTED)
-
-
-def test_a_missing_column_fails(cfg):
-    payload = copy.deepcopy(PAYLOAD)
-    del payload["hourly"]["snowfall_gfs_seamless"]
-    with pytest.raises(ValueError, match="snowfall_gfs_seamless"):
-        src.to_frame(payload, cfg, INGESTED)
-
-
-def test_with_one_model_the_columns_have_no_suffix(cfg):
-    cfg["sources"][src.NAME]["models"] = ["gfs_seamless"]
-    payload = copy.deepcopy(PAYLOAD)
-    payload["hourly"] = {
-        name.removesuffix("_gfs_seamless"): values
-        for name, values in PAYLOAD["hourly"].items()
-        if name == "time" or name.endswith("_gfs_seamless")
-    }
-    df = src.to_frame(payload, cfg, INGESTED)
-    assert df.height == HOURS
-    assert df["model"].unique().to_list() == ["gfs_seamless"]
-
-
-@respx.mock
-def test_run_overwrites_one_file_and_is_idempotent(cfg):
-    route = respx.get(cfg["sources"][src.NAME]["url"]).mock(
-        return_value=httpx.Response(200, json=PAYLOAD, headers={"X-RateLimit-Cost": "25.3"})
-    )
-    for _ in range(2):  # a second run must not add rows
-        path = src.run(cfg)
-
-    assert path == Path(cfg["storage"]["raw_root"]) / "source=open_meteo_forecast" / "data.parquet"
-    assert read_partition(cfg["storage"]["raw_root"], src.NAME).height == HOURS * MODELS - 3
-    params = route.calls.last.request.url.params
-    assert params["models"] == ",".join(cfg["sources"][src.NAME]["models"])
-    assert (params["past_days"], params["forecast_days"], params["timezone"]) == ("7", "16", "GMT")

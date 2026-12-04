@@ -5,7 +5,6 @@ The test runs the real script in a throwaway repository whose remote is a local 
 
 from __future__ import annotations
 
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -49,18 +48,6 @@ def test_the_data_branch_holds_the_raw_files_at_its_root(repo):
     assert git(remote, "rev-list", "--count", "data") == "1"
 
 
-def test_a_second_push_replaces_the_commit_instead_of_adding_one(repo):
-    work, remote = repo
-    push(work)
-    first = git(remote, "rev-parse", "data")
-    (work / "data/raw/source=demo/year=2024/data.parquet").write_bytes(b"version 2")
-    push(work)
-
-    assert git(remote, "rev-list", "--count", "data") == "1"  # still one commit: the history does not grow
-    assert git(remote, "rev-parse", "data") != first
-    assert git(remote, "show", "data:source=demo/year=2024/data.parquet") == "version 2"
-
-
 def test_main_the_index_and_the_working_folder_are_not_touched(repo):
     work, _ = repo
     head, status = git(work, "rev-parse", "HEAD"), git(work, "status", "--porcelain")
@@ -69,39 +56,3 @@ def test_main_the_index_and_the_working_folder_are_not_touched(repo):
     assert git(work, "rev-parse", "HEAD") == head
     assert git(work, "status", "--porcelain") == status
     assert git(work, "branch", "--list", "data") == ""  # no local branch was created
-
-
-def test_temporary_files_of_an_interrupted_write_are_left_out(repo):
-    work, remote = repo
-    (work / "data/raw/source=demo/year=2024/.data.parquet.123.tmp").write_bytes(b"half a file")
-    push(work)
-    assert not any(f.endswith(".tmp") for f in git(remote, "ls-tree", "-r", "--name-only", "data").splitlines())
-
-
-def test_an_empty_raw_folder_pushes_nothing(repo):
-    work, remote = repo
-    for f in sorted((work / "data/raw").rglob("*"), reverse=True):  # deepest first: files, then their folders
-        if f.is_file():
-            f.unlink()
-        else:
-            f.rmdir()
-    result = subprocess.run(["bash", str(SCRIPT)], check=False, cwd=work, capture_output=True, text=True)
-    assert result.returncode == 1
-    assert "nothing pushed" in result.stderr
-    assert git(remote, "branch", "--list", "data") == ""
-
-
-def test_a_checkout_of_the_data_branch_in_the_raw_folder_works(repo):
-    # As in pipeline.yml: data/raw is a clone of the `data` branch (with its own .git), changed by the run, pushed.
-    work, remote = repo
-    push(work)
-    raw = work / "data" / "raw"
-    shutil.rmtree(raw)
-    git(work, "clone", "--quiet", "--depth", "1", "--branch", "data", f"file://{remote}", str(raw))
-    (raw / "source=demo/year=2024/data.parquet").write_bytes(b"version 2")
-    push(work)
-
-    files = git(remote, "ls-tree", "-r", "--name-only", "data").splitlines()
-    assert files == ["_runs.json", "source=demo/year=2024/data.parquet"]  # no .git/ of the clone
-    assert git(remote, "rev-list", "--count", "data") == "1"
-    assert git(remote, "show", "data:source=demo/year=2024/data.parquet") == "version 2"

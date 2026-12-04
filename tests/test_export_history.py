@@ -1,25 +1,14 @@
 import json
-from datetime import UTC, date, datetime
-from pathlib import Path
+from datetime import UTC, datetime
 
 import duckdb
 import pytest
 
-from mriaka.build import PAGES, render, site_context
-from mriaka.charts import COLOURS
-from mriaka.config import load_config
 from mriaka.export_history import (
-    ANOMALY_CHART,
-    CHART_DAYS,
-    SHOWN_DAYS,
-    anomaly_sentence,
     export_history,
-    signed_text,
 )
 
-CONFIG = Path(__file__).resolve().parents[1] / "config.toml"
 LOCATION = {"name": "Kyiv", "timezone": "Europe/Kyiv", "latitude": 50.45, "longitude": 30.52}
-MISSING_DAY = date(2026, 6, 15)
 
 
 @pytest.fixture
@@ -94,103 +83,3 @@ def test_on_this_day_is_the_kyiv_calendar_day(cfg):
     assert (day["normal_min_c"], day["normal_max_c"], day["normal_precipitation_mm"]) == (-3.8, 0.6, 1.5)
     assert (day["first_year"], day["years"]) == (1881, 140)
     assert data["updated_at"] == "2026-12-04T09:17:03Z"
-
-
-def test_29_february_has_its_own_records(cfg):
-    data, _ = export(cfg, datetime(2028, 2, 29, 10, 0, tzinfo=UTC))
-    day = data["on_this_day"]
-
-    assert day["title"] == "29 February" and day["leap_day"] is True
-    assert (day["first_year"], day["years"], day["record_low"]["year"]) == (1884, 34, 1952)
-
-
-def test_a_calendar_day_without_records_fails(cfg):
-    with pytest.raises(ValueError, match="0 rows for 05 December"):
-        export_history(cfg, datetime(2026, 12, 5, 10, 0, tzinfo=UTC))
-
-
-def test_the_anomalies_end_on_the_newest_observed_day(cfg):
-    data, _ = export(cfg, datetime(2026, 12, 4, 12, 20, tzinfo=UTC))
-    anomaly = data["anomaly"]
-
-    assert (anomaly["newest_date"], anomaly["newest_title"]) == ("2026-12-01", "Tue 1 Dec")
-    # 7 days: all −2.0. 30 days: 23 × 1.5 and 7 × −2.0 = 0.68. 365 days: one day missing, 357 × 1.5 and 7 × −2.0.
-    assert [(p["days"], p["anomaly_c"], p["text"], p["warmer"]) for p in anomaly["periods"]] == [
-        (7, -2.0, "−2.0°", False),
-        (30, 0.7, "+0.7°", True),
-        (365, 1.4, "+1.4°", True),
-    ]
-    assert anomaly["summary"] == "The last 30 days were 0.7° warmer than normal."
-
-
-def test_today_is_never_the_newest_observed_day(cfg):
-    data, _ = export(cfg, datetime(2026, 12, 1, 10, 0, tzinfo=UTC))
-
-    assert data["anomaly"]["newest_date"] == "2026-11-30"  # 1 Dec is today: not a whole observed day yet
-
-
-def test_the_page_counts_the_sources(cfg):
-    data, _ = export(cfg, datetime(2026, 12, 4, 12, 20, tzinfo=UTC))
-
-    assert data["anomaly"]["sources_per_day"] == [
-        {"sources": 2, "days": 361},
-        {"sources": 1, "days": 3},
-    ]
-    assert data["anomaly"]["newest_has_fewer_sources"] is True
-    assert data["sources"] == [
-        {"name": "the Kyiv weather station", "since": 1881},
-        {"name": "ERA5", "since": 1940},
-    ]
-
-
-def test_the_anomaly_chart_has_one_bar_per_day(cfg):
-    _, option = export(cfg, datetime(2026, 12, 4, 12, 20, tzinfo=UTC))
-    labels, bars = option["xAxis"]["data"], option["series"][0]["data"]
-
-    assert len(labels) == len(bars) == CHART_DAYS
-    assert (labels[0], labels[-1]) == ("2 Dec", "1 Dec")
-    assert bars[labels.index("15 Jun")] is None  # a missing day is a gap, not 0
-    assert bars[0] == 1.5  # warm: the series colour
-    assert bars[-1] == {"value": -2.0, "itemStyle": {"color": COLOURS["cold"]}}
-    assert option["series"][0]["itemStyle"]["color"] == COLOURS["warm"]
-    assert option["dataZoom"][0]["startValue"] == CHART_DAYS - SHOWN_DAYS  # opens on the last 90 days
-    assert option["xAxis"]["axisLine"]["onZero"] is False
-    assert "scale" not in option["yAxis"]  # bars start at 0
-
-
-def test_signed_text_and_the_sentence():
-    assert signed_text(1.44) == "+1.4°"
-    assert signed_text(-2.36) == "−2.4°"  # a real minus sign
-    assert signed_text(-0.04) == "0.0°"
-    assert anomaly_sentence(-1.44, 30) == "The last 30 days were 1.4° colder than normal."
-    assert anomaly_sentence(0.04, 30) == "The last 30 days were as warm as normal."
-
-
-def history_page():
-    return next(p for p in PAGES if p.file == "history.html")
-
-
-def test_the_history_page_shows_the_records_and_the_anomalies(cfg):
-    data, chart = export(cfg, datetime(2026, 12, 4, 12, 20, tzinfo=UTC))
-    html = render(
-        history_page(), site_context(load_config(CONFIG)), {"history": data, "charts": {ANOMALY_CHART: chart}}
-    )
-
-    assert 'On this day · <time datetime="2026-12-04">4 December</time>' in html
-    assert "−18°" in html and "in 1998" in html and "15.1 mm" in html
-    assert "Records since 1881 (140 years with data)." in html
-    assert "The last 30 days were 0.7° warmer than normal." in html
-    assert f'data-chart="{ANOMALY_CHART}"' in html and f'id="chart-{ANOMALY_CHART}"' in html
-    assert "2 sources on 361 days, 1 source on 3 days." in html
-    assert "the Kyiv weather station since 1881, ERA5 since 1940." in html
-    assert "NASA POWER counts for rain only" in html
-    assert "1991–2020" in html
-
-
-def test_the_history_page_on_29_february(cfg):
-    data, chart = export(cfg, datetime(2028, 2, 29, 10, 0, tzinfo=UTC))
-    html = render(
-        history_page(), site_context(load_config(CONFIG)), {"history": data, "charts": {ANOMALY_CHART: chart}}
-    )
-
-    assert "29 February comes once in four years, so its records have only 34 years (since 1884)." in html

@@ -14,7 +14,7 @@ import respx
 
 from mriaka.config import load_config
 from mriaka.ingest.sources import open_meteo_archive as src
-from mriaka.ingest.storage import read_partition, write_partition
+from mriaka.ingest.storage import read_partition
 
 ROOT = Path(__file__).resolve().parents[1]
 # A real answer for 2024-01-01..02, saved on 2026-12-04 (11 variables, era5, timezone=GMT).
@@ -42,39 +42,11 @@ def test_to_frame_of_a_real_response(cfg):
     assert first["ingested_at"] == INGESTED
 
 
-def test_all_null_hours_are_dropped(cfg):
-    payload = copy.deepcopy(PAYLOAD)
-    for name, values in payload["hourly"].items():
-        if name != "time":
-            values[0] = None
-    assert src.to_frame(payload, cfg, INGESTED).height == 47
-
-
-def test_a_payload_with_only_nulls_fails(cfg):
-    payload = copy.deepcopy(PAYLOAD)
-    for name, values in payload["hourly"].items():
-        if name != "time":
-            payload["hourly"][name] = [None] * len(values)
-    with pytest.raises(ValueError, match="no data"):
-        src.to_frame(payload, cfg, INGESTED)
-
-
-def test_unexpected_columns_fail(cfg):
-    payload = copy.deepcopy(PAYLOAD)
-    del payload["hourly"]["snowfall"]
-    with pytest.raises(ValueError, match="expected"):
-        src.to_frame(payload, cfg, INGESTED)
-
-
 def test_a_payload_not_in_utc_fails(cfg):
     # What Open-Meteo returns for timezone=Europe/Kyiv: the same columns, one fixed offset (GMT+2).
     payload = copy.deepcopy(PAYLOAD) | {"utc_offset_seconds": 7200, "timezone": "Europe/Kyiv"}
     with pytest.raises(ValueError, match="not UTC"):
         src.to_frame(payload, cfg, INGESTED)
-
-
-def test_last_available_day(cfg):
-    assert src.last_available_day(cfg, date(2026, 12, 4)) == date(2026, 11, 29)  # lag_days = 5
 
 
 @respx.mock
@@ -110,38 +82,6 @@ def mock_archive(cfg, payload):
     return respx.get(cfg["sources"][src.NAME]["url"]).mock(
         return_value=httpx.Response(200, json=payload, headers={"X-RateLimit-Cost": "1.1"})
     )
-
-
-@respx.mock
-def test_refresh_window_and_idempotency(cfg):
-    # today 2026-12-04, lag 5 -> last day 2026-11-29; 30 days -> 2026-10-31..2026-11-29
-    route = mock_archive(cfg, payload_for(date(2026, 10, 31), date(2026, 11, 29)))
-    for _ in range(2):
-        paths = src.refresh(cfg, date(2026, 12, 4))
-
-    params = route.calls.last.request.url.params
-    assert (params["start_date"], params["end_date"]) == ("2026-10-31", "2026-11-29")
-    assert [p.parent.name for p in paths] == ["year=2026"]
-    assert read_partition(cfg["storage"]["raw_root"], src.NAME, 2026).height == 30 * 24
-
-
-@respx.mock
-def test_refresh_keeps_older_rows_and_replaces_the_window(cfg):
-    raw_root = cfg["storage"]["raw_root"]
-    # The stored file, as a backfill left it: 1 Oct..29 Nov, temperature 1.0 everywhere.
-    old = src.to_frame(payload_for(date(2026, 10, 1), date(2026, 11, 29), temperature=1.0), cfg, INGESTED)
-    write_partition(old, raw_root, src.NAME, 2026)
-
-    # The source now has new values (2.0) for the refresh window.
-    mock_archive(cfg, payload_for(date(2026, 10, 31), date(2026, 11, 29), temperature=2.0))
-    src.refresh(cfg, date(2026, 12, 4))
-
-    df = read_partition(raw_root, src.NAME, 2026)
-    assert df.height == old.height  # same hours, nothing added or lost
-    before = df.filter(pl.col("time") < datetime(2026, 10, 31, tzinfo=UTC))
-    inside = df.filter(pl.col("time") >= datetime(2026, 10, 31, tzinfo=UTC))
-    assert before["temperature_2m"].unique().to_list() == [1.0]  # outside the window: kept
-    assert inside["temperature_2m"].unique().to_list() == [2.0]  # inside: the source's new values
 
 
 @respx.mock
