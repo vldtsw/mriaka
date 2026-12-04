@@ -6,8 +6,9 @@ A fast, mobile-first weather site for **Kyiv** that combines many free weather s
 forecast, with a long climate archive (back to 1881). There is no server: a scheduled data pipeline
 (Python + DuckDB + dbt) precomputes everything, and GitHub Pages serves static files at no cost.
 
-> **Status: work in progress.** Ingest works for Open-Meteo Archive (ERA5, hourly from 1940), Forecast
-> (7 models) and current weather, with a scheduled `run` command. The dbt models and the site are next.
+> **Status: work in progress.** The pipeline works end to end on a local machine: ingest for Open-Meteo
+> Archive (ERA5, hourly from 1940), Forecast (7 models) and current weather; dbt models from the raw Parquet
+> files to one daily table; and a first page (today + 7 days). The scheduled GitHub Actions workflow is next.
 > The site is not live yet.
 
 ## What the site will show
@@ -80,7 +81,13 @@ One workflow runs every hour (at :17, away from GitHub's busy :00):
   - weather icon: the most common weather code across the models;
   - wind direction: the circular mean (the mean of 350° and 10° is 0°, not 180°);
   - rain: the mean in mm, plus "rain in N of M models".
-- **Days are Kyiv days** (00:00–24:00 `Europe/Kyiv`); raw data is stored in UTC.
+- **Days are Kyiv days** (00:00–24:00 `Europe/Kyiv`); raw data is stored in UTC. A Kyiv day has 23, 24 or
+  25 hours (daylight saving time), and dbt unit tests cover both changes.
+- **Daily values per model first, then the average.** Each model's min, max and rain come from its own
+  hours; a model counts for a day only when it has every hour of that day. So a model that ends earlier
+  (its forecast horizon) never pulls the average of a day it only half covers.
+- **Rain belongs to the hour before its time stamp.** The hourly rain value at 00:00 is the rain from 23:00
+  to 24:00, so it counts for the day before.
 - **History** uses the sources that existed on each day: the station from 1881, plus ERA5 from 1940, plus
   NASA POWER from 1981. Charts show the number of sources.
 - **Normal** = the 1991–2020 mean (the WMO standard period); **anomaly** = actual − normal for the same day
@@ -112,8 +119,17 @@ uv run python -m mriaka.ingest run --only open_meteo_forecast   # one source, du
 uv run python -m mriaka.ingest backfill --from-year 1940 --to-year 2026
 uv run python -m mriaka.ingest refresh
 
-# Look at a raw file with DuckDB (a dev dependency).
+# Look at a raw file with DuckDB.
 uv run python -c "import duckdb; duckdb.sql(\"from 'data/raw/source=open_meteo_current/data.parquet'\").show()"
+
+# dbt: build every model from the raw files into data/mriaka.duckdb and run the tests (a few seconds).
+export DBT_PROJECT_DIR=dbt DBT_PROFILES_DIR=dbt
+uv run dbt build
+
+# The site: the marts -> site/data/*.json -> site/*.html, then a local preview at http://localhost:8000
+uv run python -m mriaka.export
+uv run python -m mriaka.build
+uv run python -m http.server -d site
 ```
 
 All settings (city, storage path, source settings and limits) are in [`config.toml`](config.toml). No source
@@ -125,6 +141,9 @@ needs an API key.
 config.toml                          # city, storage, one section per provider and per source
 src/mriaka/
   config.py                          # load_config()
+  export.py                          # marts (DuckDB) -> site/data/daily.json
+  build.py                           # site/data/*.json -> site/*.html (Jinja2)
+  templates/index.html.j2            # the page
   ingest/
     __main__.py                      # CLI: python -m mriaka.ingest run | backfill | refresh
     runner.py                        # which sources are due, catch-up, one failure does not stop the others
@@ -135,6 +154,11 @@ src/mriaka/
       open_meteo_archive.py          #   ERA5, hourly, one file per year
       open_meteo_forecast.py         #   7 models, one row per (model, hour)
       open_meteo_current.py          #   current weather, one row
+dbt/
+  models/staging/                    # one view per raw source: clear names with units
+  models/normalized/                 # Kyiv time and day; daily values per model (23/24/25-hour days)
+  models/marts/mart_daily.sql        # one row per Kyiv day: ERA5, then the forecast average
+  tests/                             # singular data tests (no missing days, min <= max, ...)
 tests/                               # pytest; fixtures/ holds real API answers
 data/raw/                            # not in main (raw data goes to the `data` branch)
   source=<name>/year=YYYY/data.parquet   # archives
@@ -143,7 +167,7 @@ data/raw/                            # not in main (raw data goes to the `data` 
 SOURCES.md                           # every evaluated data source, with evidence (in Ukrainian)
 ```
 
-Planned: `dbt/` (models and tests), `templates/` and `static/` (site), `.github/workflows/` (pipeline and CI).
+Planned: `.github/workflows/` (the hourly pipeline and CI), `static/` (CSS and charts).
 
 ## Data sources and attribution
 
