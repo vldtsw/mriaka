@@ -194,6 +194,38 @@ models:
       - name: normal_precipitation_mm
         data_type: double
 
+  - name: mart_cgo_monthly
+    description: >
+      ЦГО monthly values of station 33345 (1881+; rain only for the last two years on the page) with the official
+      1991-2020 normal of the month and the anomaly. °C, mm per month.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: year
+        data_type: integer
+        constraints: [{type: not_null}]
+      - name: month
+        data_type: integer
+        constraints: [{type: not_null}]
+      - name: month_start
+        data_type: date
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: temperature_mean_c
+        data_type: double
+      - name: precipitation_mm
+        data_type: double
+      - name: normal_temperature_mean_c
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: normal_precipitation_mm
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: anomaly_temperature_mean_c
+        data_type: double
+      - name: anomaly_precipitation_mm
+        data_type: double
+
 unit_tests:
   - name: the_normal_of_29_february_and_its_window
     description: >
