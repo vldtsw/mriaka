@@ -1,6 +1,7 @@
 """Shared storage layer: idempotent Parquet partitions under data/raw.
 
 - atomic_write / write_partition: overwrite one whole file, atomically (temp file + rename).
+- refresh_years: which year files a daily refresh must download again (sources that serve whole years cheaply).
 - replace_window: the daily refresh of archives. Inside a time window, the stored rows are replaced
   by exactly what the source returns now (decision 2026-12-04): corrected values are updated, and
   rows the source no longer returns are deleted. Rows outside the window are kept.
@@ -10,7 +11,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import polars as pl
@@ -54,6 +55,17 @@ def read_partition(raw_root: Path, source: str, year: int | None = None) -> pl.D
     """Read one partition; None if it does not exist yet."""
     path = partition_path(raw_root, source, year)
     return pl.read_parquet(path) if path.exists() else None
+
+
+def refresh_years(today: date, lag_days: int, days: int = 30) -> list[int]:
+    """The years that the last `days` available days touch; the newest available day is today - lag_days.
+
+    For sources that serve one whole year cheaply (NASA POWER: one request; NOAA GHCNh: one file per year), the daily
+    refresh downloads these years again and overwrites their files whole. Usually one year; in early January two.
+    """
+    last = today - timedelta(days=lag_days)
+    first = last - timedelta(days=days - 1)
+    return list(range(first.year, last.year + 1))
 
 
 def replace_window(df: pl.DataFrame, raw_root: Path, source: str, start: datetime, end: datetime) -> list[Path]:

@@ -122,9 +122,9 @@ uv run python -m mriaka.ingest run --dry-run   # only show which sources are due
 uv run python -m mriaka.ingest run             # download them into data/raw/
 uv run python -m mriaka.ingest run --only open_meteo_forecast   # one source, due or not
 
-# Open-Meteo Archive (ERA5): the full history once (one request per year), then the 30-day refresh.
-uv run python -m mriaka.ingest backfill --from-year 1940 --to-year 2026
-uv run python -m mriaka.ingest refresh
+# Archives: the full history once (one request or file per year); the daily run then refreshes the last 30 days.
+uv run python -m mriaka.ingest backfill open_meteo_archive --from-year 1940 --to-year 2026
+uv run python -m mriaka.ingest run --only open_meteo_archive   # the 30-day refresh, now
 
 # Look at a raw file with DuckDB.
 uv run python -c "import duckdb; duckdb.sql(\"from 'data/raw/source=open_meteo_current/data.parquet'\").show()"
@@ -155,7 +155,7 @@ src/mriaka/
   build.py                           # site/data/*.json -> site/*.html (Jinja2)
   templates/index.html.j2            # the page
   ingest/
-    __main__.py                      # CLI: python -m mriaka.ingest run | backfill | refresh
+    __main__.py                      # CLI: python -m mriaka.ingest run | backfill <name>
     runner.py                        # which sources are due, catch-up, one failure does not stop the others
     http.py                          # shared httpx client with retry/backoff
     storage.py                       # atomic, idempotent Parquet writes; 30-day window replace

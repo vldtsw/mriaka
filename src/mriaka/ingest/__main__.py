@@ -8,7 +8,6 @@ from datetime import date
 
 from mriaka.config import load_config
 from mriaka.ingest import runner
-from mriaka.ingest.sources import open_meteo_archive
 
 
 def main() -> None:
@@ -18,20 +17,23 @@ def main() -> None:
     rn.add_argument("--now", default=None, help="the clock for the due rule, ISO time, UTC (default: now)")
     rn.add_argument("--only", default=None, metavar="NAME", help="run only this source, due or not")
     rn.add_argument("--dry-run", action="store_true", help="only print which sources are due; download nothing")
-    bf = sub.add_parser("backfill", help="Open-Meteo Archive (ERA5) backfill, one request per year.")
-    bf.add_argument("--from-year", type=int, default=1940)
+    bf = sub.add_parser("backfill", help="The full history of one archive source, one request (or file) per year.")
+    bf.add_argument("name", help="the source: open_meteo_archive, nasa_power or noaa_ghcnh")
+    bf.add_argument("--from-year", type=int, default=None, help="default: the source's start_date in config.toml")
     bf.add_argument("--to-year", type=int, default=date.today().year)
-    rf = sub.add_parser("refresh", help="Open-Meteo Archive (ERA5): download the last 30 days again (daily run).")
-    rf.add_argument("--today", type=date.fromisoformat, default=None, help="UTC date, for tests (default: today)")
     args = parser.parse_args()
 
     cfg = load_config()
     if args.command == "run":
         sys.exit(runner.run_sources(cfg, runner.parse_now(args.now), only=args.only, dry_run=args.dry_run))
     elif args.command == "backfill":
-        open_meteo_archive.backfill(cfg, args.from_year, args.to_year)
-    elif args.command == "refresh":
-        open_meteo_archive.refresh(cfg, args.today)
+        if args.name not in cfg["sources"]:
+            parser.error(f"unknown source {args.name!r}; config.toml has {sorted(cfg['sources'])}")
+        module = runner.load_source(args.name)
+        if module is None or not hasattr(module, "backfill"):
+            parser.error(f"source {args.name!r} has no backfill (only archives have one)")
+        first_year = args.from_year or date.fromisoformat(cfg["sources"][args.name]["start_date"]).year
+        module.backfill(cfg, first_year, args.to_year)
 
 
 if __name__ == "__main__":

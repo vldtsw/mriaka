@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import polars as pl
 import pytest
 
-from mriaka.ingest.storage import partition_path, read_partition, replace_window, write_partition
+from mriaka.ingest.storage import partition_path, read_partition, refresh_years, replace_window, write_partition
 
 SRC = "test_source"
 
@@ -95,3 +95,16 @@ def test_window_end_is_excluded(tmp_path):
 def test_rows_outside_the_window_are_refused(tmp_path):
     with pytest.raises(ValueError, match="1 rows are outside the window"):
         replace_window(frame([("2026-10-01 00:00", 1.0)]), tmp_path, SRC, utc("2026-11-01"), utc("2026-12-01"))
+
+
+@pytest.mark.parametrize(
+    ("today", "lag", "years"),
+    [
+        (date(2026, 12, 4), 3, [2026]),
+        (date(2026, 1, 10), 3, [2025, 2026]),  # 30 days back from 7 Jan: 9 Dec 2025
+        (date(2026, 2, 3), 3, [2026]),  # 31 Jan .. 1 Jan: still one year
+        (date(2026, 1, 2), 5, [2025]),  # the newest available day is still in 2025
+    ],
+)
+def test_refresh_years(today, lag, years):
+    assert refresh_years(today, lag) == years
