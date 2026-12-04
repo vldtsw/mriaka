@@ -170,7 +170,27 @@ HISTORY = {
     "sources": [{"name": "ERA5", "since": 1940}],
 }
 
-DATA = {"daily": DAILY, "now": NOW, "history": HISTORY}
+MONTHS = {
+    "location": "Kyiv",
+    "timezone": "Europe/Kyiv",
+    "today": "2026-12-04",
+    "updated_at": "2026-12-04T12:03:11Z",
+    "warnings": [],
+    "outlook": {
+        "first": "2026-12-04",
+        "last": "2027-01-17",
+        "days": 45,
+        "range": "4 Dec – 17 Jan",
+        "summary": "Highs −5° to 2°, lows −8° to −1°. On average near the 1991–2020 normal.",
+        "models": [{"model": "EC46", "last": "2027-01-17"}],
+        "models_text": "EC46 only.",
+    },
+    "weeks": [],
+    "seasonal": {"issued": None, "months": []},
+    "cgo": {"home": "https://cgo-sreznevskyi.kyiv.ua/", "summary": "", "months": []},
+}
+
+DATA = {"daily": DAILY, "now": NOW, "history": HISTORY, "months": MONTHS}
 
 
 @pytest.fixture(scope="module")
@@ -260,7 +280,7 @@ def test_7_days_marks_observed_days_and_skips_a_single_source_range(site):
 
 # Pages that show Open-Meteo data. Its licence asks for a link next to the data; the decision (2026-12-04) is one
 # link per page, in the header (the footer link does not count).
-OPEN_METEO_PAGES = {"index.html", "7-days.html", "history.html"}
+OPEN_METEO_PAGES = {"index.html", "7-days.html", "months.html", "history.html"}
 
 
 @pytest.mark.parametrize("name", [p.file for p in PAGES])
@@ -305,6 +325,7 @@ def test_build_site_writes_every_page_and_the_static_files(tmp_path):
     (tmp_path / "data" / "daily.json").write_text(json.dumps(DAILY))
     (tmp_path / "data" / "now.json").write_text(json.dumps(NOW))
     (tmp_path / "data" / "history.json").write_text(json.dumps(HISTORY))
+    (tmp_path / "data" / "months.json").write_text(json.dumps(MONTHS))
     cfg = load_config(CONFIG) | {"storage": {"site_root": str(tmp_path)}}
 
     paths = build_site(cfg)
