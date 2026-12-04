@@ -1,0 +1,109 @@
+# The whole pipeline, every hour: ingest the due sources -> save the raw data -> dbt -> the site -> GitHub Pages.
+#
+# State between runs lives only in the `data` branch (the raw Parquet files and _runs.json); everything else is built
+# again from zero on a clean machine. The run is red only when it could not update the site: all hourly sources
+# failed (exit code of `ingest run`), or a later step broke. One failed source keeps the run green: the site is built
+# from the other sources and shows a warning (dbt source freshness -> export.py -> the page).
+name: pipeline
+
+on:
+  schedule:
+    # :17, not :00: GitHub delays (and may drop) scheduled runs most at the start of the hour. A dropped run is caught
+    # up by the next one, because a source is due by its last missed slot (src/mriaka/ingest/runner.py).
+    - cron: "17 * * * *"
+  workflow_dispatch: # the "Run workflow" button
+
+# One run at a time: two runs must never replace the `data` branch together. A new run waits; it does not cancel the
+# one in progress (a cancelled run could leave the data branch behind the site).
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+permissions: {} # nothing by default; each job asks for what it needs
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # push the `data` branch
+    env:
+      UV_LOCKED: "1" # fail if uv.lock does not match pyproject.toml
+      UV_NO_DEV: "1" # no pytest/ruff in the pipeline
+      DBT_PROJECT_DIR: dbt
+      DBT_PROFILES_DIR: dbt
+    steps:
+      - name: Check out the code (main)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # the token is given only to the step that pushes
+
+      - name: Check out the raw data (the data branch) into data/raw
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: data
+          path: data/raw
+          fetch-depth: 1 # the branch has one commit anyway
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.0"
+
+      - name: Install the environment
+        run: uv sync
+
+      - name: Ingest the sources that are due
+        id: ingest
+        run: uv run python -m mriaka.ingest run
+
+      # Also after a failed ingest: the sources that did succeed (and their time in _runs.json) must be kept.
+      # Never when ingest did not run (e.g. the data checkout failed): data/raw would not hold the full history.
+      - name: Replace the data branch with one new commit
+        if: ${{ !cancelled() && (steps.ingest.outcome == 'success' || steps.ingest.outcome == 'failure') }}
+        env:
+          TOKEN: ${{ github.token }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          # The same HTTP header actions/checkout would store in .git/config, but only for this step.
+          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          scripts/push_data_branch.sh data/raw
+
+      - name: Check the freshness of the sources (old data = a warning on the site, not an error)
+        run: uv run dbt source freshness
+
+      - name: Build every table from zero and test it (dbt)
+        run: uv run dbt build
+
+      - name: Export the marts to JSON
+        run: uv run python -m mriaka.export
+
+      - name: Build the HTML pages
+        run: uv run python -m mriaka.build
+
+      - name: Upload the site for GitHub Pages
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write # publish to GitHub Pages
+      id-token: write # prove to Pages that the upload comes from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

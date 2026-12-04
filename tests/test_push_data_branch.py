@@ -5,6 +5,7 @@ The test runs the real script in a throwaway repository whose remote is a local 
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -88,3 +89,19 @@ def test_an_empty_raw_folder_pushes_nothing(repo):
     assert result.returncode == 1
     assert "nothing pushed" in result.stderr
     assert git(remote, "branch", "--list", "data") == ""
+
+
+def test_a_checkout_of_the_data_branch_in_the_raw_folder_works(repo):
+    # As in pipeline.yml: data/raw is a clone of the `data` branch (with its own .git), changed by the run, pushed.
+    work, remote = repo
+    push(work)
+    raw = work / "data" / "raw"
+    shutil.rmtree(raw)
+    git(work, "clone", "--quiet", "--depth", "1", "--branch", "data", f"file://{remote}", str(raw))
+    (raw / "source=demo/year=2024/data.parquet").write_bytes(b"version 2")
+    push(work)
+
+    files = git(remote, "ls-tree", "-r", "--name-only", "data").splitlines()
+    assert files == ["_runs.json", "source=demo/year=2024/data.parquet"]  # no .git/ of the clone
+    assert git(remote, "rev-list", "--count", "data") == "1"
+    assert git(remote, "show", "data:source=demo/year=2024/data.parquet") == "version 2"

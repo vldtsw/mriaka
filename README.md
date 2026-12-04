@@ -6,10 +6,10 @@ A fast, mobile-first weather site for **Kyiv** that combines many free weather s
 forecast, with a long climate archive (back to 1881). There is no server: a scheduled data pipeline
 (Python + DuckDB + dbt) precomputes everything, and GitHub Pages serves static files at no cost.
 
-> **Status: work in progress.** The pipeline works end to end on a local machine: ingest for Open-Meteo
-> Archive (ERA5, hourly from 1940), Forecast (7 models) and current weather; dbt models from the raw Parquet
-> files to one daily table; and a first page (today + 7 days). The scheduled GitHub Actions workflow is next.
-> The site is not live yet.
+> **Status: work in progress.** Live site: **https://vldtsw.github.io/mriaka/** (today + 7 days, updated every
+> hour). The pipeline runs end to end in GitHub Actions: ingest for Open-Meteo Archive (ERA5, hourly from 1940),
+> Forecast (7 models) and current weather; dbt models from the raw Parquet files to one daily table; and a first
+> page. The other sources and pages come next.
 
 ## What the site will show
 
@@ -50,8 +50,13 @@ One workflow runs every hour (at :17, away from GitHub's busy :00):
 2. It downloads only the sources that are due: forecasts every hour, archives once a day, and climate
    tables once a month.
 3. It replaces the `data` branch with one new commit, so the git history does not grow.
-4. dbt builds every table from zero from the raw files and runs the data tests.
-5. A build script renders the HTML pages and small JSON files for the charts, and deploys them to GitHub Pages.
+4. `dbt source freshness` marks every source whose newest data is older than its schedule allows.
+5. dbt builds every table from zero from the raw files and runs the data tests.
+6. Export and build scripts write small JSON files and render the HTML pages; a second job deploys them to
+   GitHub Pages.
+
+The workflow is [`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml). The run is red only when the
+site could not be updated: every hourly source failed, or a later step broke.
 
 ### Design decisions
 
@@ -69,7 +74,9 @@ One workflow runs every hour (at :17, away from GitHub's busy :00):
   simpler and safer than keeping a database between runs. The rule: switch to incremental models only if a
   measured build takes longer than 5 minutes.
 - **One failed source does not stop the site.** The site updates with the other sources and shows a warning
-  for the missing one.
+  for the stale one ("Open-Meteo Forecast: no new data since 11:19"). The warning comes from
+  `dbt source freshness`: each source has a limit that follows its schedule (1 hour for hourly sources, 24 hours
+  for daily ones), and a source over its limit is a warning, never an error.
 
 ## How the average is calculated
 
@@ -124,6 +131,7 @@ uv run python -c "import duckdb; duckdb.sql(\"from 'data/raw/source=open_meteo_c
 
 # dbt: build every model from the raw files into data/mriaka.duckdb and run the tests (a few seconds).
 export DBT_PROJECT_DIR=dbt DBT_PROFILES_DIR=dbt
+uv run dbt source freshness                # stale sources -> dbt/target/sources.json -> warnings on the page
 uv run dbt build
 
 # The site: the marts -> site/data/*.json -> site/*.html, then a local preview at http://localhost:8000
@@ -139,9 +147,11 @@ needs an API key.
 
 ```
 config.toml                          # city, storage, one section per provider and per source
+.github/workflows/pipeline.yml       # the hourly run: ingest -> data branch -> dbt -> site -> GitHub Pages
+scripts/push_data_branch.sh          # replace the `data` branch with one commit of data/raw
 src/mriaka/
   config.py                          # load_config()
-  export.py                          # marts (DuckDB) -> site/data/daily.json
+  export.py                          # marts (DuckDB) + source freshness -> site/data/daily.json
   build.py                           # site/data/*.json -> site/*.html (Jinja2)
   templates/index.html.j2            # the page
   ingest/
@@ -167,7 +177,7 @@ data/raw/                            # not in main (raw data goes to the `data` 
 SOURCES.md                           # every evaluated data source, with evidence (in Ukrainian)
 ```
 
-Planned: `.github/workflows/` (the hourly pipeline and CI), `static/` (CSS and charts).
+Planned: `.github/workflows/ci.yml` (tests on every pull request), `static/` (CSS and charts).
 
 ## Data sources and attribution
 
