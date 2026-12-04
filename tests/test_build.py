@@ -9,11 +9,14 @@ from jinja2 import UndefinedError
 from mriaka.build import (
     PAGES,
     build_site,
+    moon_phase_path,
+    moon_state,
     render,
     site_context,
 )
 from mriaka.charts import base_option
 from mriaka.config import load_config
+from mriaka.sun import moon_summary
 
 CONFIG = Path(__file__).resolve().parents[1] / "config.toml"
 
@@ -74,6 +77,18 @@ SUN = {
     "day_length_change_min": -2,
 }
 
+# The moon of 4–5 Dec 2026 in Kyiv (astral, checked against the US Naval Observatory): a waning crescent.
+MOON = {
+    "events": [
+        {"time": "2026-12-04T00:46:00Z", "kind": "rise"},
+        {"time": "2026-12-04T11:14:00Z", "kind": "set"},
+        {"time": "2026-12-05T02:00:00Z", "kind": "rise"},
+        {"time": "2026-12-05T11:31:00Z", "kind": "set"},
+    ],
+    "lit_pct": 12,
+    "waxing": False,
+}
+
 NOW = {
     "location": "Kyiv",
     "timezone": "Europe/Kyiv",
@@ -112,6 +127,7 @@ NOW = {
         for i in range(6)
     ],
     "sun": SUN,
+    "moon": MOON,
     "tomorrow": {
         "date": "2026-12-05",
         "temperature_min_c": -8.0,
@@ -316,3 +332,22 @@ def test_stale_data_is_an_icon_in_the_weather_block_of_now_only(site):
     # Only Now shows it (user, 2026-12-05): the other pages stay as they are.
     for other in ("7-days.html", "months.html", "history.html"):
         assert "stale-data" not in render(page(other), site, data)
+
+
+def test_the_moon_matches_the_naval_observatory():
+    # aa.usno.navy.mil/api/rstt/oneday?date=2026-12-05&coords=50.45,30.52: rise 02:00, set 11:31 UTC, 12 % lit.
+    moon = moon_summary(datetime(2026, 12, 5, 12, tzinfo=UTC), 50.45, 30.52)
+    times = [(t.strftime("%d %H:%M"), kind) for t, kind in moon["events"]]
+    assert ("05 02:00", "rise") in times and ("05 11:31", "set") in times
+    assert 8 <= moon["lit_pct"] <= 12 and not moon["waxing"]
+
+
+def test_the_moon_on_the_arc_at_night():
+    # Night of 4–5 Dec: below the horizon until 04:00 Kyiv, then on the arc; halfway between rise and set at the top.
+    down = moon_state(MOON, "2026-12-04T20:00:00Z", "Europe/Kyiv")
+    assert (down["up"], down["x"], down["text"]) == (False, 6.0, "Moonrise at 04:00 · 12 % lit")
+    up = moon_state(MOON, "2026-12-05T06:45:30Z", "Europe/Kyiv")
+    assert up["up"] and (up["x"], up["y"]) == (48.0, 4.0)
+    assert up["text"] == "Moonset in 4 h 45 min · 12 % lit"
+    # A half moon: the terminator is a straight line (radius 0); a waning moon is lit on the left (sweep 0).
+    assert moon_phase_path(50, False) == "M0 -7A7 7 0 0 0 0 7A0 7 0 0 0 0 -7Z"

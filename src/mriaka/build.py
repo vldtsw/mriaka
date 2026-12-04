@@ -96,6 +96,8 @@ def environment() -> Environment:
     env.filters["weather_label"] = lambda code: weather(code).label
     env.filters["weather_icon"] = icon_name
     env.globals["sun_state"] = sun_state
+    env.globals["moon_state"] = moon_state
+    env.globals["moon_phase_path"] = moon_phase_path
     # `tojson` writes a chart option into its page (the `chart` macro): compact, and "−" as one character, not \u2212.
     env.policies["json.dumps_kwargs"] = {"sort_keys": False, "separators": (",", ":"), "ensure_ascii": False}
     return env
@@ -223,12 +225,48 @@ def sun_state(sun: dict[str, Any], at_iso: str) -> dict[str, Any]:
     else:
         next_sunrise = datetime.fromisoformat(sun["next_sunrise"])
         fraction, text = None, f"Sunrise in {duration((next_sunrise - at).total_seconds() // 60)}"
-    x = y = None
-    if fraction is not None:
-        angle = math.pi * fraction
-        x = round(ARC_CENTRE[0] - ARC_RX * math.cos(angle), 1)
-        y = round(ARC_CENTRE[1] - ARC_RY * math.sin(angle), 1)
+    x, y = arc_point(fraction) if fraction is not None else (None, None)
     return {"fraction": fraction, "x": x, "y": y, "text": text}
+
+
+def arc_point(fraction: float) -> tuple[float, float]:
+    """The point on the arc after `fraction` of the way from the left end (rise) to the right end (set)."""
+    angle = math.pi * fraction
+    return round(ARC_CENTRE[0] - ARC_RX * math.cos(angle), 1), round(ARC_CENTRE[1] - ARC_RY * math.sin(angle), 1)
+
+
+# The moon on the arc at night: a disc of this radius, its lit part drawn by moon_phase_path().
+MOON_R = 7.0
+
+
+def moon_state(moon: dict[str, Any], at_iso: str, timezone: str) -> dict[str, Any]:
+    """Where the moon is at a moment (the page shows it at night, when the sun is down): on the arc between its
+    rise and its set, the same way as the sun by day, or at the left end of the arc while it is below the horizon.
+    The text: "Moonset in 3 h 10 min" or "Moonrise at 04:00", and the lit share. static/now.js has the same rule."""
+    at = datetime.fromisoformat(at_iso)
+    events = [(datetime.fromisoformat(e["time"]), e["kind"]) for e in moon["events"]]
+    last = next(((t, kind) for t, kind in reversed(events) if t <= at), None)
+    following = [(t, kind) for t, kind in events if t > at]
+    lit = f"{moon['lit_pct']} % lit"
+    if last and last[1] == "rise" and following and following[0][1] == "set":
+        rise, moonset = last[0], following[0][0]
+        x, y = arc_point((at - rise) / (moonset - rise))
+        text = f"Moonset in {duration((moonset - at).total_seconds() // 60)} · {lit}"
+        return {"up": True, "x": x, "y": y, "text": text}
+    rise = next((t for t, kind in following if kind == "rise"), None)
+    text = f"Moonrise at {local_time(rise.isoformat(), timezone)} · {lit}" if rise else lit
+    return {"up": False, "x": ARC_CENTRE[0] - ARC_RX, "y": ARC_CENTRE[1], "text": text}
+
+
+def moon_phase_path(lit_pct: int, waxing: bool, r: float = MOON_R) -> str:
+    """The lit part of the moon as an SVG path around (0, 0): the half disc on the lit side (the right side while the
+    moon waxes, as seen from the northern hemisphere), closed by the terminator, a half ellipse of radius
+    r·|1 − 2·lit|. A crescent's terminator bulges toward the lit side, a gibbous moon's away from it."""
+    term = round(r * abs(1 - 2 * lit_pct / 100), 2)
+    crescent = lit_pct < 50
+    limb_sweep = 1 if waxing else 0  # from the top to the bottom: clockwise passes the right side
+    term_sweep = (0 if waxing else 1) if crescent else limb_sweep
+    return f"M0 {-r:g}A{r:g} {r:g} 0 0 {limb_sweep} 0 {r:g}A{term:g} {r:g} 0 0 {term_sweep} 0 {-r:g}Z"
 
 
 def site_context(cfg: dict[str, Any]) -> dict[str, Any]:

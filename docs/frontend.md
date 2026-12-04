@@ -7,7 +7,7 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 
 | Page | Content | Data |
 |---|---|---|
-| **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length); a calm "Tomorrow" card; details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
+| **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length; at night the moon in its phase on the same arc, "Moonset in …" or "Moonrise at …" and the lit %); a calm "Tomorrow" card; details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
 | **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon, min … max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks against the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and the day in every year as dots), a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
@@ -42,6 +42,15 @@ and a Map page.
   weather. They match Open-Meteo `daily=sunrise,sunset` to the minute (a test). The build computes the sun's position
   and "Sunset in …"; `static/now.js` (no library) recomputes them on open and every minute, because a page is built
   once an hour. Without JavaScript the build values show.
+- **The moon at night** (2026-12-05, the user's choice: the real moon, not "the night" drawn as an arc): `astral`
+  gives the moonrises and moonsets and the moon's age; the arc runs from the moon's own rise to its set, the same way
+  as the sun's by day, and while the moon is below the horizon it waits at the left end ("Moonrise at 04:00"). Some
+  nights have no moon in the sky; that is true, not a bug. The phase is drawn: the half disc on the lit side and the
+  terminator as a half ellipse; waxing = lit on the right (the northern hemisphere). `now.json` carries the events of
+  4 UTC dates, so `now.js` moves the moon in a page opened hours later; the phase is drawn at build time (it changes
+  by less than 1 % an hour). Checked against the US Naval Observatory (`aa.usno.navy.mil/api/rstt/oneday`) on 5, 6, 12
+  and 20 Dec 2026: rise and set to the minute, the lit share within 1–2 % (a test). `astral.moon.phase()` counts a
+  28-unit cycle (0 new, 14 full), not 29.53 days.
 - **A wet hour** is ≥ 0.1 mm in the model mean (the dbt var `wet_hour_mm`, which `export.py` reads from `dbt_project.yml`); below it
   the cell is empty, so "0.1 mm" (a rounded 0.05) never contradicts the word "dry".
 - **Stale data** (user, 2026-12-05): only Now shows it, as a warning icon in the top right corner of the weather

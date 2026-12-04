@@ -238,7 +238,7 @@ src/mriaka/
   export_months.py, export_history.py   # the Months and History data
   export_cgo.py                      # History: the official ЦГО monthly series
   charts.py                          # ECharts options as Python dicts -> site/data/charts/*.json -> the pages
-  sun.py, weather_codes.py           # sunrise / sunset (astral); WMO codes -> labels and icons
+  sun.py, weather_codes.py           # sun and moon (astral); WMO codes -> labels and icons
   build.py                           # site/data/*.json -> site/*.html (Jinja2), the service worker
   templates/                         # one template per page + the shared frame, footer and macros
   static/                            # fonts, icons, scripts (charts, Now, PWA), the ECharts build

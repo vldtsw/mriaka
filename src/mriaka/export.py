@@ -34,7 +34,7 @@ from mriaka.export_common import (
 )
 from mriaka.export_history import export_history
 from mriaka.export_months import export_months
-from mriaka.sun import is_daylight, sun_summary
+from mriaka.sun import is_daylight, moon_summary, sun_summary
 
 DAYS_AHEAD = 7  # today + 7 days
 # The hours of a day on the 7 days page: one cell per 3 Kyiv hours (00, 03, ... 21), so a day is 8 cells, 4 × 2 on a
@@ -368,12 +368,13 @@ def now_json(
     hours: pl.DataFrame,
     days: pl.DataFrame,
     sun: dict[str, Any],
+    moon: dict[str, Any],
     daylight: list[bool],
     updated_at: datetime,
     location: dict[str, Any],
     warnings: list[dict[str, str | None]],
 ) -> dict[str, Any]:
-    """The Now page: the weather now, the rest of today, the next HOURS_AHEAD hours, the sun and tomorrow.
+    """The Now page: the weather now, the rest of today, the next HOURS_AHEAD hours, the sun, the moon and tomorrow.
     Times are UTC text; the page shows them in Kyiv time."""
     today, tomorrow = days.row(0, named=True), days.row(1, named=True)
     next_hours = hours.slice(1, HOURS_AHEAD)  # hours[0] is the hour of now
@@ -421,6 +422,11 @@ def now_json(
             "day_length_min": sun["day_length_min"],
             "day_length_change_min": sun["day_length_change_min"],
         },
+        "moon": {
+            "events": [{"time": to_utc_text(t), "kind": kind} for t, kind in moon["events"]],
+            "lit_pct": moon["lit_pct"],
+            "waxing": moon["waxing"],
+        },
         "tomorrow": {
             "date": tomorrow["kyiv_date"].isoformat(),
             "temperature_min_c": round(tomorrow["temperature_min_c"], 1),
@@ -451,7 +457,8 @@ def export_now(cfg: dict[str, Any], now: datetime) -> Path:
     lat, lon = location["latitude"], location["longitude"]
     daylight = [is_daylight(t, lat, lon, t.astimezone(zone).date()) for t in hours.slice(1, HOURS_AHEAD)["time_utc"]]
     warnings = read_warnings(Path(cfg["storage"]["freshness"]), cfg["sources"])
-    payload = now_json(current, hours, days, sun_summary(today, lat, lon), daylight, updated_at, location, warnings)
+    sun, moon = sun_summary(today, lat, lon), moon_summary(now, lat, lon)
+    payload = now_json(current, hours, days, sun, moon, daylight, updated_at, location, warnings)
     return write_json(cfg, "now", payload)
 
 
