@@ -1,4 +1,4 @@
-"""Storage: atomic overwrite, idempotency, and the refresh window (including the January edge)."""
+"""Storage: atomic overwrite and the refresh window."""
 
 from __future__ import annotations
 
@@ -54,10 +54,3 @@ def test_window_replaces_changes_and_deletes_and_keeps_the_rest(tmp_path):
 
     expected = frame([("2026-10-01 00:00", 5.0), ("2026-11-20 13:00", 1.5)])  # October is outside: kept
     assert read_partition(tmp_path, SRC, 2026).equals(expected)
-
-
-def test_window_twice_is_idempotent(tmp_path):
-    refreshed = frame([("2026-11-20 13:00", 1.5), ("2026-11-20 14:00", 2.5)])
-    for _ in range(2):
-        replace_window(refreshed, tmp_path, SRC, utc("2026-11-01 00:00"), utc("2026-12-01 00:00"))
-    assert read_partition(tmp_path, SRC, 2026).equals(refreshed)

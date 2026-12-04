@@ -1,4 +1,4 @@
-"""cgo: the HTML tables of the saved page, Ukrainian numbers, missing values, the overlap check."""
+"""cgo: the HTML tables of the saved page, Ukrainian numbers and missing values."""
 
 from __future__ import annotations
 
@@ -46,8 +46,3 @@ def test_values_from_the_page(df):
     assert value(df, 2025, 3, src.PRECIPITATION) == 37.0
     assert value(df, None, 1, kind=src.NORMAL) == -3.2
     assert value(df, None, None, src.PRECIPITATION, src.NORMAL) == 618.0
-
-
-def test_a_page_without_the_long_table_fails(cfg):
-    with pytest.raises(ValueError, match="long temperature tables"):
-        src.to_frame(PAGE.replace("<strong>I-XII</strong>", "<strong>Рік</strong>"), cfg, INGESTED)

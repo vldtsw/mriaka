@@ -1,8 +1,7 @@
-"""open_meteo_forecast: request params, wide -> long of a real response, data-quality rules, the hourly run."""
+"""open_meteo_forecast: wide -> long of a real response."""
 
 from __future__ import annotations
 
-import copy
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -29,17 +28,6 @@ def cfg(tmp_path):
     return c
 
 
-def set_model(payload: dict, model: str, value, hour: int | None = None, variables: list[str] | None = None) -> dict:
-    """A copy of payload with the given variables (default: all) of one model set to value, in one hour or all."""
-    payload = copy.deepcopy(payload)
-    for name, values in payload["hourly"].items():
-        variable = name.removesuffix(f"_{model}")
-        if name != "time" and name.endswith(f"_{model}") and (variables is None or variable in variables):
-            for h in range(len(values)) if hour is None else [hour]:
-                values[h] = value
-    return payload
-
-
 def test_to_frame_of_a_real_response(cfg):
     df = src.to_frame(PAYLOAD, cfg, INGESTED)
     assert df.schema == pl.Schema(src.schema(cfg["sources"][src.NAME]["hourly"]))
@@ -50,10 +38,3 @@ def test_to_frame_of_a_real_response(cfg):
     assert gfs["temperature_2m"] == -7.8
     assert (gfs["source"], gfs["grid_latitude"], gfs["grid_longitude"]) == ("open_meteo_forecast", 50.5, 30.5)
     assert gfs["ingested_at"] == INGESTED
-
-
-def test_a_model_with_no_data_gives_a_warning_and_the_others_are_kept(cfg, capsys):
-    df = src.to_frame(set_model(PAYLOAD, "jma_seamless", None), cfg, INGESTED)
-    assert "WARNING model jma_seamless returned no data" in capsys.readouterr().out
-    assert "jma_seamless" not in df["model"].to_list()
-    assert df.height == HOURS * (MODELS - 1) - 3

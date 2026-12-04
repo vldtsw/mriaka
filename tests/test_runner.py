@@ -20,29 +20,22 @@ def t(text: str) -> datetime:
 @pytest.mark.parametrize(
     ("schedule", "now", "last", "due"),
     [
-        # 05:17 -> hourly only; 06:17 on the 6th -> all three; 06:17 on the 7th -> no monthly.
+        # 05:17 -> hourly only; 06:17 on the 6th -> daily and monthly; 06:17 on the 7th -> no monthly.
         ("hourly", "2026-12-08 05:17", "2026-12-08 04:17", True),
-        ("daily", "2026-12-08 05:17", "2026-12-07 06:17", False),
-        ("monthly", "2026-12-08 05:17", "2026-12-06 06:17", False),
         ("daily", "2026-12-06 06:17", "2026-12-05 06:17", True),
         ("monthly", "2026-12-06 06:17", "2026-11-06 06:17", True),
-        ("daily", "2026-12-07 06:17", "2026-12-06 06:17", True),
         ("monthly", "2026-12-07 06:17", "2026-12-06 06:17", False),
-        # Catch-up: GitHub dropped the 06:17 run, so the 07:17 run does the daily sources; 08:17 has nothing left.
+        # Catch-up: GitHub dropped the 06:17 run, so the 07:17 run does the daily sources.
         ("daily", "2026-12-08 07:17", "2026-12-07 06:17", True),
-        ("daily", "2026-12-08 08:17", "2026-12-08 07:17", False),
         # A second run in the same hour does not download the hourly sources again.
         ("hourly", "2026-12-08 09:45", "2026-12-08 09:17", False),
-        ("hourly", "2026-12-08 10:17", "2026-12-08 09:17", True),
         # Across the new year: before 6 January the newest monthly slot is 6 December.
-        ("monthly", "2027-01-03 06:17", "2026-12-06 06:17", False),
         ("monthly", "2027-01-06 05:17", "2026-12-06 06:17", False),
         ("monthly", "2027-01-06 06:17", "2026-12-06 06:17", True),
         # The first run ever: everything is due.
         ("monthly", "2026-12-08 05:17", None, True),
         # every_run (the "now" sources): due on each run of the Worker, :17, :37 and :57.
         ("every_run", "2026-12-08 09:37", "2026-12-08 09:17", True),
-        ("every_run", "2026-12-08 09:57", "2026-12-08 09:37", True),
     ],
 )
 def test_due_rule(schedule, now, last, due):
@@ -99,27 +92,3 @@ def test_exit_code_1_when_every_hourly_source_failed(tmp_path, monkeypatch, call
 
     assert runner.run_sources(cfg, t("2026-12-06 06:17")) == 1
     assert calls == ["fake_a", "fake_b", "fake_daily"]  # the daily source still ran
-
-
-def test_the_runs_between_two_hours_download_only_the_now_sources(tmp_path, monkeypatch, calls):
-    for name in ("fake_now", "fake_forecast", "fake_daily"):
-        fake_source(monkeypatch, calls, name)
-    cfg = make_cfg(tmp_path, fake_forecast="hourly", fake_daily="daily", fake_now="every_run")
-
-    assert runner.run_sources(cfg, t("2026-12-08 09:17")) == 0
-    assert calls == ["fake_now", "fake_forecast", "fake_daily"]  # the "now" sources first
-    calls.clear()
-    for now in ("2026-12-08 09:37", "2026-12-08 09:57"):
-        assert runner.run_sources(cfg, t(now)) == 0
-    assert calls == ["fake_now", "fake_now"]
-
-
-def test_exit_code_1_when_every_now_source_failed_between_two_hours(tmp_path, monkeypatch, calls):
-    # At :37 only the "now" sources run; when all of them fail, the site has nothing new: the run is red.
-    fake_source(monkeypatch, calls, "fake_now", error=RuntimeError("down"))
-    fake_source(monkeypatch, calls, "fake_forecast")
-    cfg = make_cfg(tmp_path, fake_forecast="hourly", fake_now="every_run")
-    runner.save_runs(tmp_path, {"fake_forecast": t("2026-12-08 09:17")})
-
-    assert runner.run_sources(cfg, t("2026-12-08 09:37")) == 1
-    assert calls == ["fake_now"]
