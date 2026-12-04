@@ -1,7 +1,8 @@
-"""noaa_ghcnh: the kept columns of a real year file, text numbers, 404 years and the daily refresh."""
+"""noaa_ghcnh: the kept columns of a real year file, text numbers, an empty file and the daily refresh."""
 
 from __future__ import annotations
 
+import io
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -51,4 +52,17 @@ def test_run_downloads_the_touched_year_and_is_idempotent(cfg):
     for _ in range(2):
         src.run(cfg, today=date(2026, 12, 4))
     assert route.call_count == 2
+    assert read_partition(cfg["storage"]["raw_root"], src.NAME, 2026).height == 6
+
+
+@respx.mock
+def test_a_file_with_no_rows_keeps_the_stored_year(cfg):
+    """An empty answer (all rows dropped or none sent) must not overwrite a year that is already stored."""
+    respx.get(src.url(cfg, 2026)).mock(return_value=httpx.Response(200, content=SAMPLE))
+    src.run(cfg, today=date(2026, 12, 4))
+    empty = io.BytesIO()
+    pl.read_parquet(io.BytesIO(SAMPLE)).clear().write_parquet(empty)
+    respx.get(src.url(cfg, 2026)).mock(return_value=httpx.Response(200, content=empty.getvalue()))
+    with pytest.raises(ValueError, match="no file with rows"):
+        src.run(cfg, today=date(2026, 12, 4))
     assert read_partition(cfg["storage"]["raw_root"], src.NAME, 2026).height == 6

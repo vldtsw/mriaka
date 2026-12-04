@@ -140,7 +140,8 @@ def to_frame(content: bytes, cfg: dict[str, Any], ingested_at: datetime | None =
 def download_years(cfg: dict[str, Any], years: list[int], pause_s: float = PAUSE_S) -> list[Path]:
     """Download whole year files and overwrite their partitions (idempotent). Prints progress per year.
 
-    A year without a file (404) is skipped with a message; it is an error only when no year has a file.
+    A year without a file (404) or with a file of no rows is skipped with a message, so an empty answer never
+    overwrites a stored year; it is an error only when no year has rows.
     """
     src = cfg["sources"][NAME]
     paths = []
@@ -152,6 +153,9 @@ def download_years(cfg: dict[str, Any], years: list[int], pause_s: float = PAUSE
                 print(f"{NAME}: {i}/{len(years)} year={year} no file (404), skipped", flush=True)
                 continue
             df = to_frame(resp.content, cfg)
+            if df.is_empty():
+                print(f"{NAME}: {i}/{len(years)} year={year} the file has no rows, the stored year is kept", flush=True)
+                continue
             if (df["time"].dt.year() != year).any():
                 raise ValueError(f"{NAME}: the file for {year} has rows of other years")
             paths.append(write_partition(df, cfg["storage"]["raw_root"], NAME, year))
@@ -164,7 +168,7 @@ def download_years(cfg: dict[str, Any], years: list[int], pause_s: float = PAUSE
             if i < len(years):
                 time.sleep(pause_s)
     if not paths:
-        raise ValueError(f"{NAME}: no file for any of the years {years}")
+        raise ValueError(f"{NAME}: no file with rows for any of the years {years}")
     return paths
 
 
