@@ -9,13 +9,13 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 |---|---|---|
 | **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length); a calm "Tomorrow" card; details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
 | **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon, min … max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
-| **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks against the normal, the next 6 months against SEAS5's own usual weather; the observatory's last 12 months | `mart_extended*`, `mart_seasonal`, `mart_cgo_monthly` |
-| **History** | "On this day" (the station's records since 1881 and the normal) and a chart of daily anomalies | `mart_on_this_day`, `mart_history_daily` |
+| **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks against the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
+| **History** | "On this day" (the station's records since 1881 and the normal), a chart of daily anomalies, and the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past) | `mart_on_this_day`, `mart_history_daily`, `mart_cgo_monthly` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences; the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
 
 Sources and How it works are linked from the footer, not from the bottom menu. The bottom menu has the four main
-pages. History has only "on this day" and anomalies so far; more charts are planned (records, past years, warming
-stripes, wind rose, calendar heatmap, comparison of sources), and a Map page.
+pages. More History charts are planned (records, past years, wind rose, calendar heatmap, comparison of sources),
+and a Map page.
 
 ## Design
 
@@ -125,8 +125,9 @@ The site can be installed on a phone and works offline. Checked on Android with 
 
 - `build.py`: Jinja2 with `StrictUndefined` (a missing field fails the build instead of an empty cell); it reads every
   `site/data/*.json` and `site/data/charts/*.json` by file name.
-- Export: `export.py` (Now, 7 days), `export_months.py`, `export_history.py`, and `export_common.py` for what they
-  share (reading the marts, the dbt vars, the freshness warnings); DuckDB read-only → Polars with an explicit schema
+- Export: `export.py` (Now, 7 days), `export_months.py`, `export_history.py` (with `export_cgo.py` for the blocks of
+  the official ЦГО series), and `export_common.py` for what they share (reading the marts, the dbt vars, the freshness
+  warnings, the text rules for degrees and "near normal"); DuckDB read-only → Polars with an explicit schema
   → JSON. The thresholds (`wet_day_mm`, `wet_hour_mm`, the normal period) are read from `dbt_project.yml`, so the
   pages and the SQL use one rule. No row for today = an error.
 - **Tailwind v4 standalone CLI** (no npm, no daisyUI): `scripts/tailwind.sh` downloads the pinned binary into

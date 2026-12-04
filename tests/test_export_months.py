@@ -21,7 +21,7 @@ NOW = datetime(2026, 12, 4, 12, 20, tzinfo=UTC)
 @pytest.fixture
 def cfg(tmp_path):
     """A tiny DuckDB file with the relations export_months.py reads: 21 outlook days from 3 Dec (UTC) whose models
-    drop from 3 to 1, three weeks, two SEAS5 months and 14 ЦГО months."""
+    drop from 3 to 1, three weeks and two SEAS5 months."""
     database = tmp_path / "mriaka.duckdb"
     with duckdb.connect(database) as con:
         con.execute("set TimeZone = 'UTC'")
@@ -55,14 +55,6 @@ def cfg(tmp_path):
             ) as t(month_start, model, temperature_anomaly_k, precipitation_anomaly_mm),
             (select timestamptz '2026-12-04 12:03:05+00' as ingested_at)
         """)
-        con.execute("""
-            create table mart_cgo_monthly as
-            select cast(date '2025-10-01' + to_months(cast(i as integer)) as date) as month_start,
-                   case when i = 13 then null else -1.0 + i end as temperature_mean_c,
-                   1.0 as normal_temperature_mean_c,
-                   case when i = 13 then null else -2.0 + i end as anomaly_temperature_mean_c
-            from range(14) as t(i)
-        """)
         con.execute(
             "create table stg_open_meteo_ensemble as select timestamptz '2026-12-04 12:03:05+00' as ingested_at"
         )
@@ -77,7 +69,6 @@ def cfg(tmp_path):
             "freshness": str(tmp_path / "sources.json"),
         },
         "sources": SOURCES,
-        "providers": {"cgo": {"home": "https://cgo-sreznevskyi.kyiv.ua/"}},
     }
 
 
@@ -89,14 +80,21 @@ def export(cfg):
 def test_export_writes_the_page_and_its_charts(cfg):
     paths, data = export(cfg)
 
-    assert [p.name for p in paths] == ["months.json", "months-outlook.json", "months-cgo.json"]
+    assert [p.name for p in paths] == ["months.json", "months-outlook.json"]
     assert data["updated_at"] == "2026-12-04T12:03:11Z"  # the newest ensemble download, not the hourly forecast
     assert data["today"] == "2026-12-04"
 
 
 @pytest.mark.parametrize(
     ("anomaly", "text"),
-    [(1.24, "+1.2°"), (-2.06, "−2.1°"), (0.49, "+0.5°"), (0.44, "near normal"), (-0.44, "near normal"), (None, "no data")],
+    [
+        (1.24, "+1.2°"),
+        (-2.06, "−2.1°"),
+        (0.49, "+0.5°"),
+        (0.44, "near normal"),
+        (-0.44, "near normal"),
+        (None, "no data"),
+    ],
 )
 def test_short_difference_text(anomaly, text):
     assert short_difference_text(anomaly) == text

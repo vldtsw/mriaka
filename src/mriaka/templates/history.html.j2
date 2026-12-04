@@ -62,6 +62,42 @@
            "One bar per day: orange = warmer than normal, blue = colder. It shows the last %d days; pinch or drag to see the last %d." | format(a.shown_days, a.chart_days)) }}
 </section>
 
+{% if history.cgo.months %}
+{% set c = history.cgo %}
+<section aria-labelledby="months-title" class="mt-5">
+  <div class="flex items-baseline justify-between gap-3 px-5">
+    <h2 id="months-title" class="text-[13px] font-semibold">The last {{ c.months | length }} months</h2>
+    <span class="num text-xs text-muted">{{ c.months[0].label }} – {{ c.months[-1].label }}</span>
+  </div>
+  <p class="mt-1 px-5 text-sm text-pretty text-sec">{{ c.summary }}</p>
+  {{ chart(c.chart, "How far the mean temperature of each of the last " ~ (c.months | length) ~ " months was from the normal", "Monthly means of the Kyiv weather station against the official 1991–2020 normal.", "h-44") }}
+  <details class="mx-4 mt-2 rounded-2xl bg-card px-4 text-sm">
+    <summary class="flex min-h-11 cursor-pointer items-center text-sec">Every month</summary>
+    <table class="mb-2 w-full border-collapse num">
+      <thead>
+        <tr class="text-left text-xs text-muted">
+          <th scope="col" class="py-2 font-sans font-normal">Month</th>
+          <th scope="col" class="py-2 text-right font-sans font-normal">Mean</th>
+          <th scope="col" class="py-2 text-right font-sans font-normal">Normal</th>
+          <th scope="col" class="py-2 text-right font-sans font-normal">Difference</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for row in c.months | reverse %}
+        <tr class="border-t border-line">
+          <th scope="row" class="h-9 text-left font-sans font-medium"><time datetime="{{ row.month[:7] }}">{{ row.label }}</time></th>
+          <td class="text-right">{{ row.mean_text }}</td>
+          <td class="text-right text-muted">{{ row.normal_text }}</td>
+          <td class="text-right {{ row.temperature_class }}">{{ row.difference_text }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  <p class="mt-2 px-5 text-xs text-muted">Data: <a href="{{ c.home }}">Central Geophysical Observatory (CGO)</a>.</p>
+</section>
+{% endif %}
+
 <section aria-labelledby="words-title" class="mx-4 mt-5 rounded-2xl bg-card px-4 py-3 text-sm text-pretty text-sec">
   <h2 id="words-title" class="text-[13px] font-semibold text-text">What the numbers mean</h2>
   <dl class="mt-1">

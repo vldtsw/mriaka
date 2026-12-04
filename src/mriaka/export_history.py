@@ -1,10 +1,11 @@
-"""Export the History page: this calendar day in history, and how far each past day was from the normal.
+"""Export the History page: this calendar day in history, how far each past day was from the normal, and the
+official monthly series of the station (export_cgo.py).
 
     uv run python -m mriaka.export_history [--now 2026-12-04T12:20]
 
 Reads data/mriaka.duckdb (read only) after `dbt build`: mart_on_this_day (the records of station 33345 and the
-normal of each calendar day) and mart_history_daily (every observed day with its anomaly). Writes
-site/data/history.json and the chart site/data/charts/history-anomaly.json.
+normal of each calendar day), mart_history_daily (every observed day with its anomaly) and mart_cgo_monthly. Writes
+site/data/history.json and the charts site/data/charts/history-anomaly.json and history-months.json.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from typing import Any
 import duckdb
 import polars as pl
 
+from mriaka import export_cgo
 from mriaka.charts import COLOURS, base_option, write_chart
 from mriaka.export_common import (
     day_label,
@@ -259,7 +261,7 @@ def history_json(
 
 
 def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
-    """Write site/data/history.json and the anomaly chart; return both paths."""
+    """Write site/data/history.json and the charts; return the paths."""
     location = cfg["location"]
     today = kyiv_today(now, location["timezone"])
     with duckdb.connect(cfg["storage"]["database"], read_only=True) as con:
@@ -270,14 +272,19 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
         days = read_history(con, newest - timedelta(days=span - 1), newest)
         source_starts = read_source_starts(con)
         updated_at = read_updated_at(con)
+        months = export_cgo.read_last_months(con)
     warnings = read_warnings(Path(cfg["storage"]["freshness"]), cfg["sources"])
     payload = history_json(today, on_this_day, days, newest, source_starts, updated_at, location, warnings)
+    payload["cgo"] = export_cgo.months_json(months) | {"home": cfg["providers"]["cgo"]["home"]}
     site_root = cfg["storage"]["site_root"]
     first = newest - timedelta(days=CHART_DAYS - 1)
     chart = write_chart(
         site_root, ANOMALY_CHART, anomaly_option(days.filter(pl.col("kyiv_date") >= first), first, newest)
     )
-    return [write_json(cfg, "history", payload), chart]
+    written = [write_json(cfg, "history", payload), chart]
+    if not months.is_empty():
+        written.append(write_chart(site_root, export_cgo.MONTHS_CHART, export_cgo.months_chart(months)))
+    return written
 
 
 def main(argv: list[str] | None = None) -> None:

@@ -152,6 +152,24 @@ HISTORY = {
         "sources_per_day": [{"sources": 3, "days": 365}],
         "newest_has_fewer_sources": False,
     },
+    "cgo": {
+        "chart": "history-months",
+        "home": "https://cgo-sreznevskyi.kyiv.ua/",
+        "summary": "1 warmer than normal, 0 colder. Warmest: Nov 2026 (+1.2°); coldest: Nov 2026 (+1.2°).",
+        "months": [
+            {
+                "month": "2026-11-01",
+                "label": "Nov 2026",
+                "temperature_mean_c": 3.4,
+                "normal_temperature_mean_c": 2.2,
+                "temperature_anomaly_c": 1.2,
+                "mean_text": "3.4°",
+                "normal_text": "2.2°",
+                "difference_text": "+1.2°",
+                "temperature_class": "text-warm",
+            }
+        ],
+    },
     "sources": [{"name": "ERA5", "since": 1940}],
 }
 
@@ -201,11 +219,12 @@ MONTHS = {
             }
         ],
     },
-    "cgo": {"home": "https://cgo-sreznevskyi.kyiv.ua/", "summary": "", "months": []},
 }
 
-# One option per chart of the pages above (the Months fixture has no seasonal and no ЦГО months, so no such charts).
-CHARTS = {name: base_option(["Fri 4", "Sat 5"]) for name in ("7-days", "months-outlook", "history-anomaly")}
+# One option per chart of the pages above.
+CHARTS = {
+    name: base_option(["Fri 4", "Sat 5"]) for name in ("7-days", "months-outlook", "history-anomaly", "history-months")
+}
 
 DATA = {"daily": DAILY, "now": NOW, "history": HISTORY, "months": MONTHS, "charts": CHARTS}
 
