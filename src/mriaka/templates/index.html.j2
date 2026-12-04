@@ -23,10 +23,7 @@
 </section>
 
 <section aria-labelledby="hours-title" class="mx-4 mt-4">
-  <div class="flex items-baseline justify-between px-1 pb-2">
-    <h2 id="hours-title" class="text-[13px] font-semibold">Next hours</h2>
-    <span class="text-xs text-muted">darker = after sunset</span>
-  </div>
+  <h2 id="hours-title" class="px-1 pb-2 text-[13px] font-semibold">Next hours</h2>
   <ol class="grid grid-cols-6 gap-2">
   {% for h in now.hours %}
     <li class="flex flex-col items-center gap-0.5 rounded-2xl pt-2 pb-1.5 {{ 'bg-day' if h.is_day else 'bg-night' }}">
@@ -55,15 +52,14 @@
 </section>
 
 {% set t = now.tomorrow %}
-<a href="7-days.html" class="mx-4 mt-3 flex min-h-11 items-center gap-3 rounded-2xl bg-card px-4 py-3 text-text no-underline">
+<section aria-label="Tomorrow" class="mx-4 mt-3 flex min-h-11 items-center gap-3 rounded-2xl bg-card px-4 py-3">
   <span class="opacity-80">{{ weather_icon(t.weather_code | weather_icon, 28) }}</span>
   <span class="flex min-w-0 flex-col gap-0.5">
     <span class="text-xs text-muted">Tomorrow</span>
     <span class="text-sm text-sec"><span class="num font-semibold">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
       · <span class="whitespace-nowrap">{{ t.weather_code | precipitation_text(t.precipitation_mm) }}</span></span>
   </span>
-  <span class="ml-auto flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[13px] text-accent">7 days {{ icon("chevron", 20, stroke_width=2) }}</span>
-</a>
+</section>
 
 {% set trend = c.pressure_change_3h_hpa | pressure_trend %}
 <section aria-label="Details" class="mx-6 mt-3">
