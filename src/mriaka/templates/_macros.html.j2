@@ -28,12 +28,14 @@
 {# The page header: the city, the date and when the newest forecast was downloaded (`show_updated`: History shows only
    the date, because its numbers change once a day). The Open-Meteo credit is only in the footer (the user's decision
    2026-12-04), as for every other provider. #}
-{% macro page_header(title, updated_at, timezone, show_updated=true) -%}
+{% macro page_header(title, updated_at, timezone, show_updated=true, show_date=true) -%}
 <header class="flex items-start justify-between px-6 pt-4">
   <div>
     <h1 class="text-xl font-semibold tracking-tight">{{ title }}</h1>
+    {% if show_date %}
     <p class="text-[13px] text-muted">{{ updated_at | local_day(timezone) }}
       {%- if show_updated %} · updated {{ updated_at | local_time(timezone) }}{% endif %}</p>
+    {% endif %}
   </div>
 </header>
 {%- endmacro %}

@@ -12,13 +12,13 @@
 {% set moon = moon_state(now.moon, c.time, tz) %}
 {{ page_header(now.location, now.updated_at, tz) }}
 
-<section aria-label="The weather now" class="relative flex flex-col items-center px-6 pt-6 pb-2 text-center">
-  {# The stale-data icon: its middle on the middle of the 48 px weather icon (pt-6 + 24 px − 22 px), its glyph's
+<section aria-label="The weather now" class="relative flex flex-col items-center px-6 pt-3 pb-1 text-center">
+  {# The stale-data icon: its middle on the middle of the 48 px weather icon (pt-3 + 24 px − 22 px), its glyph's
      right edge 24 px from the page edge, like the header text on the left. #}
-  {% if now.warnings %}{{ warnings(now.warnings, tz, today.date, cls="absolute top-[26px] right-[13px]") }}{% endif %}
+  {% if now.warnings %}{{ warnings(now.warnings, tz, today.date, cls="absolute top-[14px] right-[13px]") }}{% endif %}
   {{ weather_icon(c.weather_code | weather_icon(c.is_day), 48, c.weather_code | weather_label) }}
   <p class="num mt-1 text-8xl font-medium leading-none tracking-tighter">{{ c.temperature_c | signed }}°</p>
-  <p class="mt-2 text-[15px] text-sec">{{ c.weather_code | weather_label }}
+  <p class="mt-1.5 text-[15px] text-sec">{{ c.weather_code | weather_label }}
     {%- if c.apparent_temperature_c is not none %} · feels like {{ c.apparent_temperature_c | signed }}°{% endif %}</p>
   <p class="mt-1 text-[13px] text-muted">Today
     <span class="num font-semibold {{ today.temperature_min_c | temperature_class }}">{{ today.temperature_min_c | signed }}°</span> …
@@ -26,11 +26,11 @@
     · {{ today.next_wet_hour | wet_hour_text(tz) }}</p>
 </section>
 
-<section aria-labelledby="hours-title" class="mx-4 mt-4">
-  <h2 id="hours-title" class="px-1 pb-2 text-[13px] font-semibold">Next hours</h2>
+<section aria-labelledby="hours-title" class="mx-4 mt-3">
+  <h2 id="hours-title" class="px-1 pb-1.5 text-[13px] font-semibold">Next hours</h2>
   <ol class="grid grid-cols-6 gap-2">
   {% for h in now.hours %}
-    <li class="flex flex-col items-center gap-0.5 rounded-2xl pt-2 pb-1.5 {{ 'bg-day' if h.is_day else 'bg-night' }}">
+    <li class="flex flex-col items-center gap-0.5 rounded-2xl py-1.5 {{ 'bg-day' if h.is_day else 'bg-night' }}">
       <time datetime="{{ h.time }}" class="text-xs text-muted">{{ h.time | hour(tz) }}</time>
       {{ weather_icon(h.weather_code | weather_icon(h.is_day), 24, h.weather_code | weather_label) }}
       <span class="num text-[15px] font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
@@ -44,7 +44,7 @@
    By day the arc shows the sun; at night the moon, in its phase, between its own rise and set. #}
 <section aria-label="Sunrise and sunset" id="sun" data-sunrise="{{ now.sun.sunrise }}" data-sunset="{{ now.sun.sunset }}" data-next-sunrise="{{ now.sun.next_sunrise }}"
          data-moon-events='{{ now.moon.events | tojson }}' data-moon-lit="{{ now.moon.lit_pct }}" data-tz="{{ tz }}"
-         class="mx-4 mt-3 flex items-center gap-4 rounded-2xl bg-card px-4 py-3">
+         class="mx-4 mt-2.5 flex items-center gap-4 rounded-2xl bg-card px-4 py-2.5">
   <svg width="96" height="40" viewBox="0 0 96 40" aria-hidden="true" overflow="visible" class="shrink-0">
     <line x1="2" x2="94" y1="36" y2="36" class="stroke-line-2" stroke-width="1"/>
     <path d="M6 36 A 42 32 0 0 1 90 36" fill="none" class="stroke-line-2" stroke-width="2" stroke-dasharray="2 4"/>
@@ -64,20 +64,19 @@
 </section>
 
 {% set t = now.tomorrow %}
-<section aria-label="Tomorrow" class="mx-4 mt-3 flex min-h-11 items-center gap-3 rounded-2xl bg-card px-4 py-3">
+{# One line (two only when the weather text is long): the page fits one phone screen, as 7 days does. #}
+<section aria-label="Tomorrow" class="mx-4 mt-2.5 flex min-h-11 items-center gap-3 rounded-2xl bg-card px-4 py-2">
   <span class="opacity-80">{{ weather_icon(t.weather_code | weather_icon, 28) }}</span>
-  <span class="flex min-w-0 flex-col gap-0.5">
-    <span class="text-xs text-muted">Tomorrow</span>
-    <span class="text-sm text-sec"><span class="num font-semibold">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
-      · <span class="whitespace-nowrap">{{ t.weather_code | precipitation_text(t.precipitation_mm) }}</span></span>
-  </span>
+  <span class="min-w-0 text-sm text-sec"><span class="text-muted">Tomorrow</span>
+    <span class="num font-semibold">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
+    · <span class="whitespace-nowrap">{{ t.weather_code | precipitation_text(t.precipitation_mm) }}</span></span>
 </section>
 
 {% set trend = c.pressure_change_3h_hpa | pressure_trend %}
-<section aria-label="Details" class="mx-6 mt-3">
+<section aria-label="Details" class="mx-6 mt-1.5">
   <dl class="grid grid-cols-2 gap-x-6">
     {% macro detail(label, value, icon_name, cls="text-muted", style="", icon_label=none) %}
-    <div class="flex items-center gap-2 border-b border-line py-2">
+    <div class="flex items-center gap-2 border-b border-line py-1.5">
       {# A <div> in a <dl> may hold only <dt> and <dd>, so the icon is inside the <dt>. #}
       <dt class="flex items-center gap-2 whitespace-nowrap text-[13px] text-muted">
         <span class="{{ cls }}">{{ icon(icon_name, 16, label=icon_label, stroke_width=2, style=style) }}</span>{{ label }}</dt>

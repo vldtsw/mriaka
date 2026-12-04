@@ -17,7 +17,7 @@
 <div class="px-5 pb-2">
   <div class="flex items-baseline justify-between gap-3">
     <h2 id="{{ id }}" class="text-[13px] font-semibold">{{ title }}</h2>
-    <span class="num shrink-0 text-xs text-muted">{{ range }}</span>
+    {% if range %}<span class="num shrink-0 text-xs text-muted">{{ range }}</span>{% endif %}
   </div>
   {% if note %}<p class="mt-0.5 text-xs text-pretty text-muted">{{ note }}</p>{% endif %}
 </div>
@@ -67,8 +67,17 @@
     </p>
     {% endif %}
   </div>
-  {{ chart(day.chart, "Dot chart: the highest and lowest temperature of %s in every year from %d, with the normal as dashed lines" | format(day.title, day.first_year),
-           "Every year since %d: orange = the day's max, blue = its min, dashes = the normal, big dots = the records, amber = today's forecast." | format(day.first_year), "h-48") }}
+  {# Today among the years: one dot per year at the mean temperature of the day, a line at today's forecast; the
+     share of colder years comes from the export. #}
+  {% set pl = day.place %}
+  {% if pl.warmer_than_pct is none %}{% set place_text = "" %}
+  {% elif pl.warmer_than_pct == 0 %}{% set place_text = "Today is colder than every year since %d. " | format(pl.first_year) %}
+  {% elif pl.warmer_than_pct == 100 %}{% set place_text = "Today is warmer than every year since %d. " | format(pl.first_year) %}
+  {% else %}{% set place_text = "Today is warmer than %d %% of the years since %d. " | format(pl.warmer_than_pct, pl.first_year) %}{% endif %}
+  {% if pl.years %}
+  {{ chart(day.chart, "Dot chart: the mean temperature of %s in each of %d years since %d, from the coldest to the warmest%s" | format(day.title, pl.years, pl.first_year, ", with a line at today's forecast" if pl.warmer_than_pct is not none else ""),
+           place_text ~ "One dot = one year: the mean of the day's min and max; orange = warmer than normal.", "h-32") }}
+  {% endif %}
   {% if day.leap_day %}<p class="mt-2 px-5 text-xs text-pretty text-muted">29 February: only {{ day.years }} years.</p>{% endif %}
 </section>
 
@@ -84,7 +93,7 @@
   {% endfor %}
   </dl>
   {{ chart(a.chart, "Bar chart: how many degrees warmer or colder than normal each day was, the last %d days" | format(a.chart_days),
-           "One bar per day: orange = warmer, blue = colder. Pinch to see the whole year.") }}
+           "One bar per day: orange = warmer, blue = colder.") }}
 </section>
 
 {% if history.cgo.months %}
@@ -101,7 +110,7 @@
 {% if history.stripes.years %}
 {% set st = history.stripes %}
 <section aria-labelledby="stripes-title" class="mt-6">
-  {{ section_head("stripes-title", "Every year since " ~ st.first_year, st.first_year ~ " – " ~ st.last_year) }}
+  {{ section_head("stripes-title", "Every year since " ~ st.first_year, "") }}
   <p class="px-5 text-sm text-pretty text-sec">{{ st.summary }}</p>
   {{ chart(st.chart, "Warming stripes: one stripe per year from %d to %d, blue = colder and red = warmer than the %s normal" | format(st.first_year, st.last_year, normal_years),
            "One stripe per year: blue = colder, red = warmer than normal. Tap a stripe for its year.", "h-28") }}

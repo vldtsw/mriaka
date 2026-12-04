@@ -9,6 +9,7 @@ from mriaka.charts import COLOURS
 from mriaka.export_cgo import STRIPE_COLOURS, stripe_colour, warmest_years
 from mriaka.export_history import (
     export_history,
+    place_json,
     scale_part,
 )
 
@@ -185,24 +186,42 @@ def test_the_warming_stripes(cfg):
     assert values[-2:] == [2.4, 1.4]
 
 
-def test_this_day_in_every_year_ends_with_today(cfg):
+def test_today_among_the_years(cfg):
     paths = export_history(cfg, datetime(2026, 12, 4, 12, 0, tzinfo=UTC))
+    place = json.loads(paths[0].read_text())["on_this_day"]["place"]
     chart = json.loads(paths[2].read_text())
-    highs, lows = (series["data"] for series in chart["series"])
 
-    years = chart["xAxis"]["data"]
-    assert (years[0], years[-1], len(years)) == ("1998", "2026", 29)  # the first year with a value .. this year
-    assert highs[years.index("2000")] is None and highs[years.index("1999")] is None  # gaps, not zero
-    assert highs[years.index("2008")] == {"value": 12.0, "symbolSize": 9, "itemStyle": {"color": COLOURS["warm"]}}
-    assert lows[0] == {"value": -18.4, "symbolSize": 9, "itemStyle": {"color": COLOURS["cold"]}}  # the record low
-    assert (highs[years.index("2023")], lows[years.index("2023")]) == (1.0, -2.0)  # 5 Dec is another day
-    assert (highs[years.index("2024")], lows[years.index("2024")]) == (None, -3.9)  # the min only
-    # This year holds today's forecast (−1° … 2°), in the accent colour.
-    assert highs[-1]["value"] == 2.0 and lows[-1]["value"] == -1.0
-    assert highs[-1]["itemStyle"]["color"] == COLOURS["accent"]
-    # The normal of the day as a dashed line of each colour.
-    assert [s["markLine"]["data"] for s in chart["series"]] == [[{"yAxis": 0.6}], [{"yAxis": -3.8}]]
-    assert all(s["type"] == "line" and s["lineStyle"]["width"] == 0 for s in chart["series"])
+    # The years with both values: 1998 (mean −13.72), 2023 (−0.5), 2008 (8.52); not 2000 (none), 2024 (the min only)
+    # and not 2023-12-05 (another day). Today's forecast −1 … 2 has the mean 0.5: warmer than 2 of the 3 years.
+    assert place == {"warmer_than_pct": 67, "first_year": 1998, "years": 3}
+    (dots,) = chart["series"]
+    assert [d["name"] for d in dots["data"]] == ["1998: −13.7°", "2023: −0.5°", "2008: +8.5°"]  # coldest first
+    assert [d["value"] for d in dots["data"]] == [[-13.5, 1], [-0.5, 1], [8.5, 1]]  # the middle of a 1° column
+    # Above the normal mean of the day ((−3.84 + 0.55) / 2 = −1.6) warm, below it cold.
+    assert [d["itemStyle"]["color"] for d in dots["data"]] == [COLOURS["cold"], COLOURS["warm"], COLOURS["warm"]]
+    assert dots["markLine"]["data"] == [{"xAxis": 0.5}]  # today
+    assert (chart["xAxis"]["min"], chart["xAxis"]["max"]) == (-15, 10)
+    assert chart["dataZoom"] == [] and chart["tooltip"]["formatter"] == "{b}"
+
+
+def test_without_a_forecast_today_is_not_placed(cfg):
+    paths = export_history(cfg, datetime(2026, 12, 1, 12, 0, tzinfo=UTC))
+
+    assert json.loads(paths[0].read_text())["on_this_day"]["place"]["warmer_than_pct"] is None
+    assert json.loads(paths[2].read_text())["series"][0]["markLine"] == {"data": []}
+
+
+@pytest.mark.parametrize(("today_mean", "share"), [(-20.0, 0), (-0.5, 33), (9.0, 100), (None, None)])
+def test_a_tie_is_not_colder(today_mean, share):
+    means = [(1998, -13.72), (2023, -0.5), (2008, 8.52)]
+
+    assert place_json(means, today_mean)["warmer_than_pct"] == share
+
+
+def test_the_anomaly_chart_shows_the_whole_year_without_zoom(cfg):
+    _, chart = export(cfg, datetime(2026, 12, 4, 12, 0, tzinfo=UTC))
+
+    assert len(chart["xAxis"]["data"]) == 365 and chart["dataZoom"] == []
 
 
 @pytest.mark.parametrize(

@@ -161,6 +161,7 @@ HISTORY = {
         "today_min_c": -1.0,
         "today_max_c": 2.0,
         "scale": {"normal": {"left": 47.9, "width": 14.4}, "today": {"left": 57.2, "width": 9.8}},
+        "place": {"warmer_than_pct": 36, "first_year": 1881, "years": 141},
     },
     "anomaly": {
         "chart": "history-anomaly",
@@ -321,8 +322,33 @@ def test_history_says_the_range_of_each_section_and_folds_nothing(site):
     assert "<details" not in html and "About the numbers" not in html
     assert "1881 – 2023" in html  # on this day: the years of the records
     assert "to 1 Dec 2026" in html  # warmer or colder: the newest observed day
-    assert "Nov 2026 – Nov 2026" in html and "1881 – 2025" in html  # the months and the stripes
+    assert "Nov 2026 – Nov 2026" in html  # the months
+    assert "1881 – 2025" not in html  # the stripes: the title says the first year, the chart the rest (user)
     assert 'id="chart-history-this-day"' in html
+    assert "Today is warmer than 36 % of the years since 1881." in html
+    assert "Pinch" not in html  # the anomaly chart has no zoom
+
+
+@pytest.mark.parametrize(("pct", "text"), [(0, "colder than every year"), (100, "warmer than every year")])
+def test_today_at_an_end_of_the_years_says_every_year(site, pct, text):
+    day = HISTORY["on_this_day"] | {"place": {"warmer_than_pct": pct, "first_year": 1881, "years": 141}}
+    html = render(page("history.html"), site, DATA | {"history": HISTORY | {"on_this_day": day}})
+
+    assert f"Today is {text} since 1881." in html
+
+
+@pytest.mark.parametrize("name", [p.file for p in PAGES])
+def test_the_link_to_the_code_is_only_in_how_it_works(site, name):
+    # The user's decision (2026-12-05): not in the footer and not on Licences and sources.
+    html = render(page(name), site, DATA)
+
+    assert ("github.com/vldtsw/mriaka" in html) == (name == "how-it-works.html")
+
+
+def test_licences_and_sources_has_no_date_in_its_header(site):
+    header = render(page("sources.html"), site, DATA).split("</header>")[0]
+
+    assert "Licences and sources" in header and "Dec" not in header and "updated" not in header
 
 
 def test_stale_data_is_an_icon_in_the_weather_block_of_now_only(site):
