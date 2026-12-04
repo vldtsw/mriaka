@@ -35,6 +35,12 @@ monthly_day = 6
 # A request with > 10 variables or > 2 weeks counts as several calls: 1 year x 11 variables = 28.76 calls
 # (X-RateLimit-Cost, checked 2026-12-03). So the archive backfill is ~2 500 calls in total.
 # License: CC BY 4.0; a link to open-meteo.com next to every place its data is shown.
+# Attribution on the site (footer and the Sources page): name, home, licence, licence_url, credit.
+name = "Open-Meteo"
+home = "https://open-meteo.com/"
+licence = "CC BY 4.0"
+licence_url = "https://creativecommons.org/licenses/by/4.0/"
+credit = "Weather data by Open-Meteo.com: forecasts of 7 models, the current weather, ERA5 reanalysis, ensembles and seasonal forecasts."
 user_agent = "mriaka/0.1 (+https://github.com/vldtsw/mriaka)"
 timeout_s = 60
 max_retries = 5
@@ -43,7 +49,14 @@ max_retries = 5
 # POWER API (MERRA-2, daily, 1981+). Rate limit: not stated in the docs; the API can answer 429
 # (power.larc.nasa.gov/docs/services/api/, checked 2026-12-04).
 # Citation: POWER's Reference + Data Reference with version and access date (power.larc.nasa.gov/docs/referencing/).
-# Data license: not stated on the pages checked (не перевірено).
+# Data license: CC BY 4.0, and "We request that you cite the NASA POWER Project" (AWS Open Data Registry,
+# datasets/nasa-power.yaml; SOURCES.md, checked 2026-12-04). The power.larc.nasa.gov pages do not name a licence.
+name = "NASA POWER"
+short = "NASA"   # the footer line must fit a 360 px phone
+home = "https://power.larc.nasa.gov/"
+licence = "CC BY 4.0"
+licence_url = "https://creativecommons.org/licenses/by/4.0/"
+credit = "Daily data from the NASA Langley Research Center POWER Project, 1981 to today."
 user_agent = "mriaka/0.1 (+https://github.com/vldtsw/mriaka)"
 timeout_s = 60
 max_retries = 5
@@ -51,6 +64,11 @@ max_retries = 5
 [providers.noaa]
 # NCEI files for station 33345: GHCNh (hourly) and GHCN-Daily (by_station/UPM00033345.csv.gz).
 # Public domain. Static files, no stated rate limit (не перевірено).
+name = "NOAA"
+home = "https://www.ncei.noaa.gov/"
+licence = "Public domain"
+licence_url = ""
+credit = "Kyiv station 33345 (since 1881): NOAA NCEI Global Historical Climatology Network, hourly (GHCNh) and daily (GHCN-Daily)."
 user_agent = "mriaka/0.1 (+https://github.com/vldtsw/mriaka)"
 timeout_s = 120   # whole-station files; size not checked
 max_retries = 5
@@ -66,6 +84,11 @@ max_retries = 3   # few retries: a small site that asks for light use
 [providers.cgo]
 # ЦГО ім. Срезневського (cgo-sreznevskyi.kyiv.ua): one HTML page with monthly data and 1991-2020 normals.
 # One request per month. Terms: use is allowed with a link to the source (site footer, SOURCES.md).
+name = "CGO"
+home = "https://cgo-sreznevskyi.kyiv.ua/"
+licence = "Use with a link to the source"
+licence_url = ""
+credit = "Monthly temperature since 1881 and the official 1991-2020 normals: the Central Geophysical Observatory named after Borys Sreznevskyi (Kyiv)."
 user_agent = "mriaka/0.1 (+https://github.com/vldtsw/mriaka)"
 timeout_s = 60
 max_retries = 3
@@ -79,6 +102,11 @@ max_retries = 3
 #   send If-Modified-Since = the previous Last-Modified.
 # - Coordinates: max 4 decimals (5+ decimals return 403). Clients must support gzip.
 # - License: CC BY 4.0.
+name = "MET Norway"
+home = "https://api.met.no/"
+licence = "CC BY 4.0"
+licence_url = "https://creativecommons.org/licenses/by/4.0/"
+credit = "Hourly forecast from the Norwegian Meteorological Institute (MET Norway)."
 user_agent = "mriaka/0.1 (+https://github.com/vldtsw/mriaka)"
 timeout_s = 30
 max_retries = 3

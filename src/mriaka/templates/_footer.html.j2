@@ -1,0 +1,10 @@
+{# Two lines: every provider whose data is on the site (from config.toml), then the licences and the code.
+   Each line stays one line on a 360 px phone: short names here, the full credit on the Sources page. #}
+<footer class="mx-4 mt-4 mb-3 text-center text-xs leading-normal text-muted">
+  <p>Data:
+  {% for p in site.attribution %}
+    <a href="{{ p.home }}">{{ p.short }}</a>{% if not loop.last %} ·{% endif %}
+  {% endfor %}
+  </p>
+  <p><a href="sources.html">Licences and sources</a> · <a href="https://github.com/vldtsw/mriaka">Code</a> (MIT)</p>
+</footer>

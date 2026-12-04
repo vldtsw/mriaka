@@ -27,6 +27,8 @@ def validate_config(cfg: dict[str, Any]) -> None:
     - "url" is missing;
     - "title" (the name the site shows, e.g. in a warning) is missing or empty.
     "enabled" is optional (default True); if present, it must be a bool.
+    Every provider of an enabled source must have the attribution keys (ATTRIBUTION_KEYS), because the site must
+    credit every source whose data it shows.
     Return None when everything is valid.
     """
     providers = cfg.get("providers", {})
@@ -44,3 +46,17 @@ def validate_config(cfg: dict[str, Any]) -> None:
         if not isinstance(src.get("enabled", True), bool):
             # One exception type for every config problem, so callers catch one thing.
             raise ValueError(f"[sources.{name}]: enabled must be true or false, not {src['enabled']!r}")  # noqa: TRY004
+    for provider in attributed_providers(cfg):
+        missing = [key for key in ATTRIBUTION_KEYS if not str(providers[provider].get(key, "")).strip()]
+        if missing:
+            raise ValueError(f"[providers.{provider}]: attribution {missing} missing (its data is on the site)")
+
+
+# What the site needs to credit a provider (footer and Sources page). licence_url may be "" (public domain).
+ATTRIBUTION_KEYS = ("name", "home", "licence", "credit")
+
+
+def attributed_providers(cfg: dict[str, Any]) -> list[str]:
+    """The providers of the enabled sources, in config order: every one of them must be credited on the site."""
+    used = {src["provider"] for src in cfg.get("sources", {}).values() if src.get("enabled", True)}
+    return [provider for provider in cfg.get("providers", {}) if provider in used]

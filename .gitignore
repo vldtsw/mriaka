@@ -33,6 +33,9 @@ logs/
 # Local notes, backups, one-time scripts
 tmp/
 
+# Downloaded tools (scripts/tailwind.sh)
+.cache/
+
 # Secrets
 .env
 .env.*

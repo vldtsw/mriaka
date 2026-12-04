@@ -1,0 +1,24 @@
+{% from "_icons.html.j2" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  {# viewport-fit=cover: the page may draw under the phone's rounded corners; the menu pads itself (safe-area). #}
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{{ site.location }} weather{% endblock %} · mriaka</title>
+  <meta name="description" content="{% block description %}{{ site.location }}: the weather now, the next days and the history, the mean of several weather models.{% endblock %}">
+  <meta name="theme-color" content="#101418">
+  <link rel="preload" href="static/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="static/app.css">
+</head>
+{# The bottom menu is fixed; the padding keeps the footer above it. #}
+<body class="bg-bg font-sans text-text antialiased pb-[calc(4.25rem+env(safe-area-inset-bottom))]">
+<div class="mx-auto max-w-md">
+  <main>
+{% block main %}{% endblock %}
+  </main>
+{% include "_footer.html.j2" %}
+</div>
+{% include "_nav.html.j2" %}
+</body>
+</html>

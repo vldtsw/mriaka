@@ -1,0 +1,16 @@
+{% from "_icons.html.j2" import icon %}
+{# The bottom menu: one tap target per tab, 52 px high (minimum 44 px). aria-current marks the open tab. #}
+<nav aria-label="Main" class="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-nav pb-[env(safe-area-inset-bottom)]">
+  <ul class="mx-auto grid max-w-md grid-cols-4 px-1 pt-1.5 pb-2">
+  {% for tab in site.tabs %}
+    {% set current = tab.page == page %}
+    <li>
+      <a href="{{ tab.href }}"{% if current %} aria-current="page"{% endif %}
+         class="flex min-h-13 flex-col items-center justify-center gap-0.5 text-xs no-underline {{ 'font-semibold text-accent' if current else 'text-muted hover:text-text' }}">
+        {{ icon(tab.icon) }}
+        {{ tab.label }}
+      </a>
+    </li>
+  {% endfor %}
+  </ul>
+</nav>

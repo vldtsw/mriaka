@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from mriaka.config import load_config, validate_config
+from mriaka.config import attributed_providers, load_config, validate_config
 
 CONFIG = Path(__file__).resolve().parents[1] / "config.toml"
 
@@ -45,3 +45,16 @@ def test_missing_title_fails(cfg):
     del bad["sources"]["nasa_power"]["title"]
     with pytest.raises(ValueError, match="nasa_power"):
         validate_config(bad)
+
+
+def test_a_provider_on_the_site_without_attribution_fails(cfg):
+    bad = copy.deepcopy(cfg)
+    del bad["providers"]["noaa"]["credit"]
+    with pytest.raises(ValueError, match=r"providers\.noaa.*credit"):
+        validate_config(bad)
+
+
+def test_a_provider_of_disabled_sources_needs_no_attribution(cfg):
+    # Ogimet is disabled (after the MVP): nothing of it is on the site, so it has no attribution yet.
+    assert "ogimet" not in attributed_providers(cfg)
+    assert attributed_providers(cfg) == ["open_meteo", "nasa_power", "noaa", "cgo", "met_norway"]

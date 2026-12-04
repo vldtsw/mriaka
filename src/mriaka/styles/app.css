@@ -1,0 +1,64 @@
+/* Tailwind input: scripts/tailwind.sh builds site/static/app.css from it.
+   The colours are the "E3 / D4 charcoal" design (PLAN.md «Сторінки»); every text colour has a contrast of
+   at least 6:1 on every background colour (WCAG minimum: 4.5:1). */
+@import "tailwindcss";
+
+/* Tailwind writes only the classes that the templates use. */
+@source "../templates";
+@source "../build.py";  /* classes that Python filters return, e.g. temperature_class */
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 500 600;
+  font-display: swap;
+  src: url("fonts/space-grotesk-latin.woff2") format("woff2");
+}
+
+@theme {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-num: "Space Grotesk", system-ui, sans-serif;
+
+  --color-bg: #101418;       /* page */
+  --color-card: #181e24;     /* cards, hour cells in daylight */
+  --color-night: #12161c;    /* hour cells after sunset */
+  --color-day: #1c2632;      /* hour cells in daylight */
+  --color-nav: #0b0e11;      /* bottom menu */
+  --color-line: #26303a;     /* borders */
+  --color-line-2: #36424f;   /* dashed lines, the pill border */
+  --color-text: #eef2f5;     /* main text, 14.9:1 on card */
+  --color-sec: #c8d0d8;      /* secondary text, 10.8:1 on card */
+  --color-muted: #9aa6b2;    /* labels, 6.8:1 on card */
+  --color-accent: #ffb547;   /* links, the active menu item, the sun */
+  --color-cold: #8fc3f7;     /* temperatures below 0 °C, rain and snow */
+  --color-warm: #ff9f43;     /* temperatures of 0 °C and more */
+  --color-warn: #f5c46b;     /* the "data is not fresh" note */
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-bg);
+    color: var(--color-text);
+    -webkit-text-size-adjust: 100%;
+  }
+  /* A link in text must not look like text (WCAG 1.4.1: colour alone is not enough), so it is underlined. */
+  a {
+    color: var(--color-sec);
+    text-decoration-line: underline;
+    text-decoration-color: var(--color-line-2);
+    text-underline-offset: 3px;
+  }
+  a:hover {
+    color: var(--color-text);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+@utility num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}

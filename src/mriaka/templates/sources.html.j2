@@ -1,0 +1,19 @@
+{% extends "base.html.j2" %}
+{% from "_macros.html.j2" import page_header %}
+{% block title %}{{ site.location }}: licences and sources{% endblock %}
+{% block description %}Where the weather data on this site comes from, and its licences.{% endblock %}
+{% block main %}
+{{ page_header("Licences and sources", daily.updated_at, daily.timezone) }}
+<section aria-label="Data sources" class="mx-4 mt-4 flex flex-col gap-3">
+{% for p in site.attribution %}
+  <article class="rounded-2xl bg-card px-4 py-3">
+    <h2 class="text-[15px] font-semibold"><a href="{{ p.home }}">{{ p.name }}</a></h2>
+    <p class="mt-1 text-sm text-sec">{{ p.credit }}</p>
+    <p class="mt-1 text-xs text-muted">Licence:
+      {% if p.licence_url %}<a href="{{ p.licence_url }}">{{ p.licence }}</a>{% else %}{{ p.licence }}{% endif %}</p>
+  </article>
+{% endfor %}
+  <p class="px-2 text-xs text-muted">The site shows the mean of these sources; it does not change their data in
+    any other way. The code is MIT-licensed: <a href="https://github.com/vldtsw/mriaka">github.com/vldtsw/mriaka</a>.</p>
+</section>
+{% endblock %}
