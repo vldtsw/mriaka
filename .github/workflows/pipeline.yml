@@ -34,7 +34,7 @@ jobs:
       DBT_PROJECT_DIR: dbt
       DBT_PROFILES_DIR: dbt
     steps:
-      - name: Check out the code (main)
+      - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false # the token is given only to the step that pushes
@@ -61,8 +61,11 @@ jobs:
 
       # Also after a failed ingest: the sources that did succeed (and their time in _runs.json) must be kept.
       # Never when ingest did not run (e.g. the data checkout failed): data/raw would not hold the full history.
+      # Only from main: a manual run on another branch (e.g. dev) is a test and must not replace the real data.
       - name: Replace the data branch with one new commit
-        if: ${{ !cancelled() && (steps.ingest.outcome == 'success' || steps.ingest.outcome == 'failure') }}
+        if: >-
+          ${{ !cancelled() && github.ref == 'refs/heads/main'
+          && (steps.ingest.outcome == 'success' || steps.ingest.outcome == 'failure') }}
         env:
           TOKEN: ${{ github.token }}
           GIT_AUTHOR_NAME: github-actions[bot]
@@ -97,6 +100,8 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: build
+    # Only from main (the github-pages environment also allows only main). A run on dev stops after the build.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

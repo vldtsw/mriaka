@@ -58,6 +58,13 @@ One workflow runs every hour (at :17, away from GitHub's busy :00):
 The workflow is [`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml). The run is red only when the
 site could not be updated: every hourly source failed, or a later step broke.
 
+Branches:
+
+- `main` — the live code. Scheduled runs always use it; a merge into `main` changes the live pipeline.
+- `dev` — work in progress. A manual run on `dev` ("Run workflow") tests the whole pipeline on a clean machine, but
+  it does not replace the `data` branch and does not deploy the site.
+- `data` — the raw data, written only by runs on `main` (one commit, replaced on every run).
+
 ### Design decisions
 
 - **No server.** One city means that all data and analytics can be computed in advance; the site is static
