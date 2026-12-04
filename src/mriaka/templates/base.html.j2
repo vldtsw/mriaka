@@ -20,5 +20,8 @@
 {% include "_footer.html.j2" %}
 </div>
 {% include "_nav.html.j2" %}
+{# On every page: it is small, stops at once on a page without a chart, and a page with a chart needs nothing more
+   than the `chart` macro. ECharts itself loads only when a chart comes near the screen. #}
+<script src="static/charts.js" defer></script>
 </body>
 </html>
