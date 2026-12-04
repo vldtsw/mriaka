@@ -7,11 +7,11 @@
 name: pipeline
 
 on:
-  schedule:
-    # :17, not :00: GitHub delays (and may drop) scheduled runs most at the start of the hour. A dropped run is caught
-    # up by the next one, because a source is due by its last missed slot (src/mriaka/ingest/runner.py).
-    - cron: "17 * * * *"
-  workflow_dispatch: # the "Run workflow" button
+  # Only workflow_dispatch: every hour at :17 a Cloudflare Worker calls it through the GitHub API (trigger/worker.js),
+  # and the "Run workflow" button uses it too. GitHub's own `schedule` trigger created no run for this repository, so
+  # it is not used. A missed hour is caught up by the next run, because a source is due by its last missed slot
+  # (src/mriaka/ingest/runner.py).
+  workflow_dispatch:
 
 # One run at a time: two runs must never replace the `data` branch together. A new run waits; it does not cancel the
 # one in progress (a cancelled run could leave the data branch behind the site).

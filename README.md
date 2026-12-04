@@ -65,8 +65,8 @@ flowchart LR
 One workflow runs every hour at :17, away from the busy :00. A Cloudflare Worker with a Cron Trigger
 ([`trigger/worker.js`](trigger/worker.js)) starts it through the GitHub API (`workflow_dispatch`), because GitHub's
 own `schedule` trigger can start hours late or not at all
-([community discussion](https://github.com/orgs/community/discussions/206019)); the `schedule` trigger stays in the
-workflow as a backup. Each run:
+([community discussion](https://github.com/orgs/community/discussions/206019)), so the workflow does not use it.
+Each run:
 
 1. It checks out the `data` branch, which holds the raw Parquet files from earlier runs.
 2. It downloads only the sources that are due: forecasts every hour, archives once a day, and climate
@@ -107,8 +107,8 @@ clock.
   first and is then renamed, so a failed run never leaves a broken file. The daily archive run downloads the
   last 30 days again and replaces those rows by key, to pick up late data and corrections from the source.
 - **Missed runs catch up.** A source runs when its last success is older than its last planned time (the
-  start of the hour, 06:00 UTC each day, the 6th of each month). GitHub can delay or drop a scheduled run;
-  the next run then does the missed work. The last success of each source is kept next to the raw data.
+  start of the hour, 06:00 UTC each day, the 6th of each month). If an hourly run is missed,
+  the next run does the missed work. The last success of each source is kept next to the raw data.
 - **dbt builds from zero.** Every Actions run starts on a clean machine. With this data size, a full build is
   simpler and safer than keeping a database between runs: about 10 seconds for all 106 dbt nodes (models, tests
   and seeds). The rule: switch to incremental models only if a measured build takes longer than 5 minutes.
@@ -162,7 +162,7 @@ uv run pytest                              # tests (HTTP is mocked with respx; f
 uv run ruff check && uv run ruff format --check   # lint and format the Python code
 uv run sqlfluff lint dbt/models dbt/tests  # lint the SQL
 
-# The scheduled run (GitHub Actions calls it every hour): every source that is due now.
+# The hourly run (GitHub Actions runs it every hour): every source that is due now.
 uv run python -m mriaka.ingest run --dry-run   # only show which sources are due, and why
 uv run python -m mriaka.ingest run             # download them into data/raw/
 uv run python -m mriaka.ingest run --only open_meteo_forecast   # one source, due or not
