@@ -44,6 +44,8 @@ and a Map page.
   once an hour. Without JavaScript the build values show.
 - **A wet hour** is ≥ 0.1 mm in the model mean (the dbt var `wet_hour_mm`, which `export.py` reads from `dbt_project.yml`); below it
   the cell is empty, so "0.1 mm" (a rounded 0.05) never contradicts the word "dry".
+- **Stale data** (user, 2026-12-05): only Now shows it, as a warning icon on the right of its header; a tap opens
+  the list of stale sources over the page (the HTML `popover`), so no page gets taller.
 - **The rain line of Now** ("snow from 18:00", "snow now"): when no hour of the rest of today reaches `wet_hour_mm`
   but together they do, it says "light snow on and off", not "dry" (2026-12-05: the forecast of 5 Dec had 0.86 mm in
   24 hours, the wettest hour 0.093 mm, while the page showed 0.9 mm today and snow icons). Dry is "dry for the rest of

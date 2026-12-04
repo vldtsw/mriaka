@@ -8,7 +8,7 @@ locally are in the [README](../README.md#run-locally).
 - `gh run list --workflow pipeline.yml --limit 5`: a `pipeline` run (`workflow_dispatch`) at :17, :37 and :57 UTC,
   all green. A `deploy code (no ingest)` run after each merge into `main` is normal: it downloads nothing.
 - The `data` branch has exactly one commit.
-- "updated HH:MM" on Now is less than ~20 minutes old, on 7 days less than ~1 hour. A stale source shows as a warning line on the page.
+- "updated HH:MM" on Now is less than ~20 minutes old, on 7 days less than ~1 hour. A stale source shows as a warning icon in the header of Now.
 - A missed run is caught up by the next run (every source that is overdue runs).
 
 ## The Cloudflare Worker
@@ -62,7 +62,7 @@ the delay in the local server.
 |---|---|---|
 | The Worker token expires (~2027-12-04) | no runs, the site freezes | renew it (above); the page shows "updated HH:MM" |
 | Cloudflare or GitHub skips a run | "now" is 20 minutes older | the next run catches up; the page shows the time |
-| One source fails | stale data from that source | the others still update the site; a warning on the page |
+| One source fails | stale data from that source | the others still update the site; a warning icon on Now |
 | Most sources are Open-Meteo | one provider outage hits many votes | each request fails on its own; the run is red only when every "now" and hourly source that ran failed |
 | Two runs at once | a broken `data` branch | `concurrency` in `pipeline.yml` |
 | The `data` branch is public | data with strict terms would be published | only sources whose licences allow it are stored there |

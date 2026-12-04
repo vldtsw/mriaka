@@ -35,7 +35,7 @@
 {% block main %}
 {% set tz = daily.timezone %}
 {% set today = daily.days[0].date %}
-{{ page_header(site.location ~ " · 7 days", daily.updated_at, tz, stale=daily.warnings, today=today) }}
+{{ page_header(site.location ~ " · 7 days", daily.updated_at, tz) }}
 
 {# The chart takes the free height of the screen (svh: the height with the browser bars shown, so it does not jump
    while the page scrolls): the page then ends at the bottom menu on any phone, without an empty band. #}

@@ -10,7 +10,7 @@
 {% set m = months %}
 {% set tz = m.timezone %}
 {% set o = m.outlook %}
-{{ page_header(site.location ~ " · Months", m.updated_at, tz, stale=m.warnings, today=m.today) }}
+{{ page_header(site.location ~ " · Months", m.updated_at, tz) }}
 
 {# A small legend in HTML, not in the chart: it is there before the chart loads and also without JavaScript. #}
 {% macro key(colour_class, text, dashed=False, shade=False) -%}

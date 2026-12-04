@@ -118,7 +118,7 @@ Each decision has its reason and evidence in [`docs/`](#docs).
   run does the work of a missed one.
 - **dbt builds from zero** in about 3 seconds (107 nodes); incremental models only if a build takes over 5 minutes.
 - **One failed source does not stop the site.** The others update it, and `dbt source freshness` puts a warning on
-  the page ("Open-Meteo Forecast: no new data since 11:19").
+  Now ("Open-Meteo Forecast: no new data since 11:19").
 - **Python computes, the browser draws.** The chart settings are built in Python and embedded in the page; a custom
   ECharts build loads only when a chart comes near the screen ([front end](docs/frontend.md#charts)).
 
