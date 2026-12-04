@@ -1,0 +1,27 @@
+version: 2
+
+# The raw Parquet files written by `python -m mriaka.ingest` (in GitHub Actions: the `data` branch, checked out into
+# data/raw). dbt-duckdb reads them in place through `external_location`; nothing is copied into the database.
+# Paths are relative to the repository root, where dbt runs. All times are UTC.
+sources:
+  - name: raw
+    description: Raw weather data, one folder per source (data/raw/source=<name>/), stored exactly as each API returned it.
+    loaded_at_field: ingested_at
+    tables:
+      - name: open_meteo_archive
+        description: >
+          Open-Meteo Archive, model ERA5: hourly reanalysis for the grid point (50.5, 30.5) near Kyiv, from 1940.
+          One file per year; `year` comes from the folder name (hive partitioning). The newest ~6 days are missing
+          (archive delay).
+        meta:
+          external_location: "read_parquet('data/raw/source=open_meteo_archive/year=*/data.parquet', hive_partitioning = true)"
+      - name: open_meteo_forecast
+        description: >
+          Open-Meteo Forecast: the newest hourly forecast of 7 independent models, one row per (model, hour),
+          7 past days + 16 days ahead. Hours after a model's horizon are not stored.
+        meta:
+          external_location: "read_parquet('data/raw/source=open_meteo_forecast/data.parquet')"
+      - name: open_meteo_current
+        description: Open-Meteo current weather (best_match), one row, a 15-minute step; the "Now" page.
+        meta:
+          external_location: "read_parquet('data/raw/source=open_meteo_current/data.parquet')"

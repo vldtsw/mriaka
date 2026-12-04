@@ -10,6 +10,9 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "dbt-core>=1.12,<2",
+    "dbt-duckdb>=1.11",
+    "duckdb>=2.0.1",
     "httpx>=0.29.0",
     "polars>=2.2.0",
 ]
@@ -20,7 +23,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "duckdb>=2.0.1",
     "pytest>=9.2.0",
     "respx>=0.23.1",
     "ruff>=0.17.6",

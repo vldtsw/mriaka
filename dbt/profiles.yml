@@ -1,0 +1,15 @@
+# The connection is a local DuckDB file, so there is nothing secret here and the profile lives in the repository.
+# One file holds every table dbt builds; export.py reads the marts from it after dbt finishes (decision 2026-12-04).
+# data/ is not in git; each run builds every table again from zero.
+mriaka:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('MRIAKA_DUCKDB', 'data/mriaka.duckdb') }}"
+      threads: 4
+      settings:
+        # Always UTC, as the raw data is stored. Without it DuckDB uses the computer's zone (locally Kyiv,
+        # in GitHub Actions UTC), so a date cast could differ between the two. Only the normalized layer converts
+        # UTC -> Europe/Kyiv, explicitly.
+        TimeZone: UTC
