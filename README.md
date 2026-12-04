@@ -95,10 +95,11 @@ clock.
 
 ### Branches
 
-- `main` — the live code. The hourly runs always use it; a merge into `main` changes the live pipeline.
-- work branches — one per task (for example `fix/known-issues`), merged into `main` locally when the task is done.
-  A manual run on a work branch ("Run workflow") tests the whole pipeline on a clean machine, but it does not replace
-  the `data` branch and does not deploy the site.
+- `main` — the live code. The hourly runs always use it. It changes only through a pull request with a green CI
+  (a ruleset, no bypass), so a merge into `main` is the one way to change the live pipeline.
+- `dev` — the one work branch, for every task. A pull request `dev` → `main` is merged with a merge commit, so `dev`
+  never needs a force push. A manual run on `dev` ("Run workflow") tests the whole pipeline on a clean machine, but it
+  does not replace the `data` branch and does not deploy the site.
 - `data` — the raw data, written only by runs on `main` (one commit, replaced on every run).
 
 ### Design decisions
