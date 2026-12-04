@@ -7,10 +7,14 @@ import polars as pl
 import pytest
 
 from mriaka.export import (
+    DAILY_SCHEMA,
     DAYS_AHEAD,
     HOURLY_SCHEMA,
+    daily_chart,
     export_daily,
     export_now,
+    extremes,
+    hour_blocks,
     kyiv_today,
     next_wet_hour,
     read_warnings,
@@ -31,9 +35,15 @@ def cfg(tmp_path):
             create table mart_daily as
             select cast(date '2026-11-28' + to_days(cast(i as integer)) as date) as kyiv_date,
                    case when i < 2 then 'observed' else 'forecast' end as kind,
-                   -1.25 - i as temperature_min_c, 2.04 + i as temperature_max_c, 0.06 * i as precipitation_mm,
+                   -1.25 - i as temperature_min_c, -3.04 - i as temperature_min_c_low, -0.46 - i as temperature_min_c_high,
+                   2.04 + i as temperature_max_c, 1.0 + i as temperature_max_c_low, 3.96 + i as temperature_max_c_high,
+                   0.06 * i as precipitation_mm,
+                   case when i < 2 then 1 else 7 end as precipitation_sources,
+                   case when i < 2 then 0 else 2 end as wet_sources,
+                   3.34 as wind_speed_ms,
                    73 as weather_code,
                    case when i < 2 then 1 else 7 end as sources,
+                   case when i < 2 then 1 else 7 end as temperature_sources,
                    case when i < 2 then 'era5' else 'ecmwf_ifs025,gfs_seamless' end as source_names
             from range(20) as t(i)
         """)
@@ -111,17 +121,113 @@ def test_export_writes_today_and_the_next_7_days(cfg):
 def test_export_rounds_and_splits_the_model_names(cfg):
     data = json.loads(export_daily(cfg, now=datetime(2026, 12, 4, 9, 0, tzinfo=UTC)).read_text())
     day = data["days"][0]  # 2026-12-04 = i 6
+    del day["hours"]  # test_export_daily_hours_in_blocks_of_3
 
     assert day == {
         "date": "2026-12-04",
         "kind": "forecast",
         "temperature_min_c": -7.2,
+        "temperature_min_c_low": -9.0,
+        "temperature_min_c_high": -6.5,
         "temperature_max_c": 8.0,
+        "temperature_max_c_low": 7.0,
+        "temperature_max_c_high": 10.0,
+        "temperature_sources": 7,
         "precipitation_mm": 0.4,
+        "precipitation_sources": 7,
+        "wet_sources": 2,
+        "wind_speed_ms": 3.3,
         "weather_code": 73,
         "sources": 7,
         "source_names": ["ecmwf_ifs025", "gfs_seamless"],
     }
+    assert data["hour_step"] == 3 and data["wet_day_mm"] == 1.0
+    # i 6..13: the highest maximum is the last day, the lowest minimum too; the most rain also.
+    assert data["extremes"] == {
+        "warmest": {"date": "2026-12-11", "value": 15.0},
+        "coldest": {"date": "2026-12-11", "value": -14.2},
+        "wettest": {"date": "2026-12-11", "value": 0.8},
+    }
+
+
+def test_export_daily_hours_in_blocks_of_3(cfg):
+    # 09:00 UTC = 11:00 in Kyiv: today starts with the block 09–12 (Kyiv), which has not ended yet.
+    data = json.loads(export_daily(cfg, now=datetime(2026, 12, 4, 9, 0, tzinfo=UTC)).read_text())
+    today, tomorrow, after = (data["days"][i]["hours"] for i in range(3))
+
+    assert [h["time"] for h in today] == [f"2026-12-04T{h:02d}:00:00Z" for h in (7, 10, 13, 16, 19)]
+    assert [h["is_day"] for h in today] == [True, True, False, False, False]  # middles 08:30, 11:30, 14:30 UTC
+    assert today[0]["temperature_c"] == -2.7  # the first hour of the block: 07:00 UTC
+    assert today[1]["precipitation_mm"] == 0.0  # 0.05 mm in 10:00–13:00 UTC: below a wet hour
+    assert today[3] | {"temperature_c": None} == {
+        "time": "2026-12-04T16:00:00Z",
+        "temperature_c": None,
+        "precipitation_mm": 0.5,  # the sum of its 3 hours
+        "weather_code": 71,  # the highest code of its 3 hours
+        "is_day": False,
+    }
+    # Tomorrow in Kyiv starts at 22:00 UTC; the fixture ends at 2026-12-05 23:00 UTC.
+    assert [h["time"][11:13] for h in tomorrow] == ["22", "01", "04", "07", "10", "13", "16", "19"]
+    assert [h["time"] for h in after] == ["2026-12-05T22:00:00Z"]  # 2 hours: only hours that exist
+    assert data["days"][3]["hours"] == []
+
+
+def test_export_daily_writes_the_chart(cfg):
+    export_daily(cfg, now=datetime(2026, 12, 4, 9, 0, tzinfo=UTC))
+    option = json.loads((Path(cfg["storage"]["site_root"]) / "data" / "charts" / "7-days.json").read_text())
+
+    assert option["xAxis"]["data"][:3] == ["Fri 4", "Sat 5", "Sun 6"]
+    assert len(option["xAxis"]["data"]) == DAYS_AHEAD + 1
+
+
+def chart_days(rows):
+    schema = {k: DAILY_SCHEMA[k] for k in ("kyiv_date", "precipitation_mm")} | {
+        f"temperature_{m}_c{s}": pl.Float64 for m in ("min", "max") for s in ("", "_low", "_high")
+    }
+    return pl.DataFrame(rows, schema=schema, orient="row")
+
+
+def test_daily_chart_bands_lines_and_bars():
+    days = chart_days(
+        [
+            (date(2026, 12, 4), 0.84, -1.4, -2.04, -0.5, 1.6, 0.8, 2.7),
+            (date(2026, 12, 5), None, -4.4, None, None, 0.4, 0.0, 1.1),
+        ]
+    )
+    option = daily_chart(days)
+    series = {s["name"]: s for s in option["series"]}
+
+    assert option["xAxis"]["data"] == ["Fri 4", "Sat 5"]
+    assert series["Max °C"]["data"] == [1.6, 0.4] and series["Min °C"]["data"] == [-1.4, -4.4]
+    # The band: the low line, then the width on top of it, stacked also below 0 °C.
+    assert series["temperature_min_c_low"]["data"] == [-2.0, None]
+    assert series["temperature_min_c_range"]["data"] == [1.5, None]  # a missing range is a gap, not 0
+    assert series["temperature_max_c_range"]["data"] == [1.9, 1.1]
+    for name in ("temperature_min_c_low", "temperature_min_c_range"):
+        assert series[name]["stack"] == "temperature_min_c" and series[name]["stackStrategy"] == "all"
+        assert series[name]["tooltip"] == {"show": False}
+    assert series["Precip. mm"]["yAxisIndex"] == 1 and series["Precip. mm"]["data"] == [0.8, None]
+    assert option["yAxis"][1]["max"] == 4  # at least 2 mm, doubled: the bars stay in the lower half
+    assert option["yAxis"][0]["axisLabel"]["formatter"] == "{value}°"
+    assert "function" not in json.dumps(option)
+
+
+def test_daily_chart_precipitation_axis_follows_the_wettest_day():
+    days = chart_days([(date(2026, 12, 4), 7.2, -1.0, -2.0, 0.0, 1.0, 0.0, 2.0)])
+    assert daily_chart(days)["yAxis"][1]["max"] == 16
+
+
+def test_no_wettest_day_when_all_days_are_dry():
+    days = chart_days([(date(2026, 12, 4), 0.0, -1.0, -2.0, 0.0, 1.0, 0.0, 2.0)])
+    assert extremes(days)["wettest"] is None
+
+
+def test_hour_blocks_without_rain_values_are_unknown_not_dry():
+    t = datetime(2026, 12, 4, 22, 0, tzinfo=UTC)  # 00:00 on 5 Dec in Kyiv
+    hours = hours_frame([(t + timedelta(hours=i), datetime(2026, 12, 5, i), -1.0, None, 3) for i in range(3)])
+
+    (block,) = hour_blocks(hours, t, LOCATION["latitude"], LOCATION["longitude"])[date(2026, 12, 5)]
+    assert block["precipitation_mm"] is None
 
 
 def test_export_fails_without_a_row_for_today(cfg):

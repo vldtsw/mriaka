@@ -1,4 +1,6 @@
 import json
+import re
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -26,23 +28,57 @@ from mriaka.config import load_config
 
 CONFIG = Path(__file__).resolve().parents[1] / "config.toml"
 
+
+def daily_hours(day, first_block):
+    """The 3-hour blocks of one Kyiv day (00:00 Kyiv = 22:00 UTC the day before), from block `first_block` on."""
+    start = datetime(2026, 12, day - 1, 22, tzinfo=UTC)
+    return [
+        {
+            "time": (start + timedelta(hours=3 * b)).isoformat().replace("+00:00", "Z"),
+            "temperature_c": -3.0 + b / 2,
+            "precipitation_mm": 0.3 if b == 6 else 0.0,
+            "weather_code": 71 if b == 6 else 3,
+            "is_day": 3 <= b <= 4,
+        }
+        for b in range(first_block, 8)
+    ]
+
+
 DAILY = {
     "location": "Kyiv",
     "timezone": "Europe/Kyiv",
     "updated_at": "2026-12-04T09:17:03Z",
     "warnings": [],
+    "hour_step": 3,
+    "wet_day_mm": 1.0,
     "days": [
         {
             "date": f"2026-12-{4 + i:02d}",
             "kind": "forecast",
             "temperature_min_c": -4.6 + i,
+            "temperature_min_c_low": -6.4 + i,
+            "temperature_min_c_high": -3.2 + i,
             "temperature_max_c": 0.4 + i,
-            "precipitation_mm": 1.0,
+            "temperature_max_c_low": -0.8 + i,
+            "temperature_max_c_high": 1.6 + i,
+            "temperature_sources": 7,
+            "precipitation_mm": 0.0 if i == 2 else 1.0,
+            "precipitation_sources": 7,
+            "wet_sources": 0 if i == 2 else 3,
+            "wind_speed_ms": 3.6,
+            "weather_code": 73,
             "sources": 7,
             "source_names": ["ecmwf_ifs025", "gfs_seamless"],
+            # Today from the block 12:00 (Kyiv) on; the last day has no hours yet.
+            "hours": daily_hours(4 + i, 4 if i == 0 else 0) if i < 7 else [],
         }
         for i in range(8)
     ],
+    "extremes": {
+        "warmest": {"date": "2026-12-11", "value": 7.4},
+        "coldest": {"date": "2026-12-04", "value": -4.6},
+        "wettest": {"date": "2026-12-05", "value": 1.0},
+    },
 }
 
 SUN = {
@@ -184,10 +220,42 @@ def test_since_shows_the_date_only_for_an_earlier_day():
 def test_7_days_has_one_row_per_day_and_the_update_time(site):
     html = render(page("7-days.html"), site, DATA)
 
-    assert html.count('<th scope="row"') == 8
+    assert len(re.findall(r'<time datetime="2026-12-\d\d"', html)) == 8  # days; the hours have a full time
     assert "Fri 4 Dec · updated 11:17" in html
-    assert ">Today<" in html and ">Tomorrow<" in html
-    assert "−5" in html  # the first minimum, with a real minus
+    assert ">Today<" in html and ">Tomorrow<" in html and ">Sat 5 Dec<" not in html and ">Sun 6 Dec<" in html
+    assert "−5°" in html  # the first minimum, with a real minus
+    assert "−6…−3" in html and "−1…2" in html  # the range of the models under the minimum and the maximum
+    assert "1.0 mm" in html and "in 3 of 7" in html and "4 m/s" in html
+    assert ">dry<" in html and "in 0 of 7" not in html  # a dry day: no "in 0 of 7"
+    assert "observed" not in html
+
+
+def test_7_days_opens_the_hours_of_a_day_without_javascript(site):
+    html = render(page("7-days.html"), site, DATA)
+
+    assert html.count("<details") == 7  # the last day has no hours: a plain block, nothing to open
+    assert html.count("<summary") == 7
+    assert "<script" not in html[: html.index("<footer")]
+    today = html[html.index("<details") : html.index("</details>")]
+    assert today.count('<time datetime="2026-12-04T') == 4  # 12:00, 15:00, 18:00, 21:00 Kyiv
+    assert ">12:00<" in today and ">21:00<" in today and ">09:00<" not in today
+    assert today.count("bg-day") == 1 and today.count("bg-night") == 3
+    assert ">0.3<" in today  # the rain of the 18:00 block
+
+
+def test_7_days_shows_the_chart_with_a_text_summary(site):
+    html = render(page("7-days.html"), site, DATA)
+
+    assert 'data-chart="data/charts/7-days.json"' in html
+    assert "Warmest: Fri 11 Dec, 7°. Coldest: Today, −5°. Most rain or snow: Tomorrow, 1.0 mm." in html
+
+
+def test_7_days_marks_observed_days_and_skips_a_single_source_range(site):
+    observed = DAILY["days"][0] | {"kind": "observed", "temperature_sources": 1}
+    html = render(page("7-days.html"), site, {"daily": DAILY | {"days": [observed]}, "now": NOW})
+
+    assert ">observed<" in html
+    assert "−6…−3" not in html  # one source: no range of the models
 
 
 # Pages that show Open-Meteo data. Its licence asks for a link next to the data; the decision (2026-12-04) is one
@@ -227,7 +295,7 @@ def test_the_menu_marks_only_the_open_tab(site):
 
 
 def test_a_missing_field_fails_the_build(site):
-    broken = {**DAILY, "days": [{k: v for k, v in DAILY["days"][0].items() if k != "sources"}]}
+    broken = {**DAILY, "days": [{k: v for k, v in DAILY["days"][0].items() if k != "wind_speed_ms"}]}
     with pytest.raises(UndefinedError):
         render(page("7-days.html"), site, {"daily": broken, "now": NOW})
 

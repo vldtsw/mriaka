@@ -1,36 +1,104 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, warnings %}
+{% from "_macros.html.j2" import chart, page_header, warnings %}
+{% from "_icons.html.j2" import icon %}
+{% from "_weather_icons.html.j2" import weather_icon %}
+{# The 7 days page: data from site/data/daily.json, the chart from site/data/charts/7-days.json.
+   A day opens its hours on tap with <details> (no JavaScript). #}
 {% block title %}{{ site.location }}: 7 days{% endblock %}
 {% block description %}{{ site.location }}: the next 7 days, the mean of several weather models.{% endblock %}
-{% block main %}
-{% set today = daily.days[0].date %}
-{{ page_header(site.location ~ " · 7 days", daily.updated_at, daily.timezone, open_meteo=True) }}
-{{ warnings(daily.warnings, daily.timezone, today) }}
 
-<section aria-labelledby="days-title" class="mx-4 mt-4 rounded-2xl bg-card px-4 py-3">
-  <h2 id="days-title" class="text-[13px] font-semibold">Day by day</h2>
-  <table class="mt-1 w-full border-collapse num text-sm">
-    <thead>
-      <tr class="text-left text-xs text-muted">
-        <th scope="col" class="py-2 font-normal">Day</th>
-        <th scope="col" class="py-2 text-right font-normal">Min °C</th>
-        <th scope="col" class="py-2 text-right font-normal">Max °C</th>
-        <th scope="col" class="py-2 text-right font-normal">Rain mm</th>
-        <th scope="col" class="py-2 text-right font-normal">Models</th>
-      </tr>
-    </thead>
-    <tbody>
-    {% for day in daily.days %}
-      <tr class="border-t border-line">
-        <th scope="row" class="h-11 text-left font-sans font-medium"><time datetime="{{ day.date }}">{{ day.date | day_label(today) }}</time></th>
-        <td class="text-right {{ day.temperature_min_c | temperature_class }}">{{ day.temperature_min_c | signed }}</td>
-        <td class="text-right {{ day.temperature_max_c | temperature_class }}">{{ day.temperature_max_c | signed }}</td>
-        <td class="text-right text-sec">{{ "%.1f" | format(day.precipitation_mm) }}</td>
-        <td class="text-right text-muted" title="{{ day.source_names | join(', ') }}">{{ day.sources }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  <p class="mt-2 text-xs text-muted">The mean of the weather models for each Kyiv day (00:00–24:00).</p>
+{# A temperature and, under it, the range of the models (the lowest … the highest model). #}
+{% macro temperature(value, low, high, sources, what) -%}
+<span class="flex flex-col items-center">
+  <span class="num text-lg font-semibold leading-tight {{ value | temperature_class }}"><span class="sr-only">{{ what }} </span>{{ value | signed }}°</span>
+  {% if sources > 1 and low is not none and high is not none %}
+  <span class="num whitespace-nowrap text-[11px] leading-tight text-muted"><span class="sr-only">models from </span>{{ low | signed }}…{{ high | signed }}</span>
+  {% endif %}
+</span>
+{%- endmacro %}
+
+{# What a day shows when it is closed: the summary of a <details>, or a plain block for a day without hours. #}
+{% macro day_summary(day, today, open_hint) -%}
+<span class="flex items-center justify-between">
+  <span class="flex items-center gap-2">
+    <time datetime="{{ day.date }}" class="text-[15px] font-medium">{{ day.date | day_label(today) }}</time>
+    {% if day.kind == "observed" %}<span class="rounded-full border border-line-2 px-2 text-[11px] text-muted">observed</span>{% endif %}
+  </span>
+  {% if open_hint %}
+  <span class="flex items-center gap-0.5 text-xs text-muted">hours {{ icon("chevron", 16, cls="transition-transform group-open:rotate-90", stroke_width=2) }}</span>
+  {% endif %}
+</span>
+<span class="mt-1 grid grid-cols-[2rem_1fr_4.5rem_3.25rem] items-center gap-x-3">
+  <span class="flex justify-center">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, 32, day.weather_code | weather_label) }}{% endif %}</span>
+  <span class="flex items-start gap-1.5">
+    {{ temperature(day.temperature_min_c, day.temperature_min_c_low, day.temperature_min_c_high, day.temperature_sources, "lowest") }}
+    <span class="num text-lg leading-tight text-muted" aria-hidden="true">…</span>
+    {{ temperature(day.temperature_max_c, day.temperature_max_c_low, day.temperature_max_c_high, day.temperature_sources, "highest") }}
+  </span>
+  <span class="flex flex-col items-end">
+    {% if day.precipitation_mm is none %}
+    <span class="text-sm text-muted">–</span>
+    {% elif day.precipitation_mm %}
+    <span class="num whitespace-nowrap text-sm font-medium text-cold">{{ "%.1f" | format(day.precipitation_mm) }} mm</span>
+    {% if day.precipitation_sources %}
+    <span class="whitespace-nowrap text-[11px] text-muted">in {{ day.wet_sources }} of {{ day.precipitation_sources }}<span class="sr-only"> models</span></span>
+    {% endif %}
+    {% else %}
+    <span class="text-sm text-muted">dry</span>
+    {% endif %}
+  </span>
+  <span class="flex flex-col items-end">
+    <span class="num whitespace-nowrap text-sm text-sec">{% if day.wind_speed_ms is not none %}{{ "%.0f" | format(day.wind_speed_ms) }} m/s{% else %}–{% endif %}</span>
+    <span class="text-[11px] text-muted">wind</span>
+  </span>
+</span>
+{%- endmacro %}
+
+{% block main %}
+{% set tz = daily.timezone %}
+{% set today = daily.days[0].date %}
+{% set x = daily.extremes %}
+{{ page_header(site.location ~ " · 7 days", daily.updated_at, tz, open_meteo=True) }}
+{{ warnings(daily.warnings, tz, today) }}
+
+{% set summary -%}
+  {% if x.warmest %}Warmest: {{ x.warmest.date | day_label(today) }}, {{ x.warmest.value | signed }}°.{% endif %}
+  {% if x.coldest %} Coldest: {{ x.coldest.date | day_label(today) }}, {{ x.coldest.value | signed }}°.{% endif %}
+  {% if x.wettest %} Most rain or snow: {{ x.wettest.date | day_label(today) }}, {{ "%.1f" | format(x.wettest.value) }} mm.{% else %} No rain or snow.{% endif %}
+{%- endset %}
+{{ chart("7-days", label="Chart: the lowest and highest temperature of each day with the range of the models, and the rain or snow", summary=summary | trim) }}
+
+<section aria-labelledby="days-title" class="mx-4 mt-3 rounded-2xl bg-card px-4 pt-3 pb-1">
+  <div class="flex items-baseline justify-between">
+    <h2 id="days-title" class="text-[13px] font-semibold">Day by day</h2>
+    <span class="text-xs text-muted">small numbers: the models' range</span>
+  </div>
+  <ul>
+  {% for day in daily.days %}
+    <li class="border-b border-line last:border-b-0">
+    {% if day.hours %}
+      <details class="group">
+        <summary class="block min-h-11 cursor-pointer list-none py-2.5 [&::-webkit-details-marker]:hidden">{{ day_summary(day, today, true) }}</summary>
+        <ol class="grid grid-cols-4 gap-2 pb-3" aria-label="{{ day.date | day_label(today) }}, every {{ daily.hour_step }} hours">
+        {% for h in day.hours %}
+          <li class="flex flex-col items-center gap-0.5 rounded-2xl pt-2 pb-1.5 {{ 'bg-day' if h.is_day else 'bg-night' }}">
+            <time datetime="{{ h.time }}" class="text-xs text-muted">{{ h.time | local_time(tz) }}</time>
+            {{ weather_icon(h.weather_code | weather_icon(h.is_day), 24, h.weather_code | weather_label) }}
+            <span class="num text-[15px] font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
+            <span class="num min-h-3.5 text-[11px] text-cold">{% if h.precipitation_mm %}{{ "%.1f" | format(h.precipitation_mm) }}<span class="sr-only"> mm</span>{% endif %}</span>
+          </li>
+        {% endfor %}
+        </ol>
+      </details>
+    {% else %}
+      <div class="py-2.5">{{ day_summary(day, today, false) }}</div>
+    {% endif %}
+    </li>
+  {% endfor %}
+  </ul>
 </section>
+<p class="mx-6 mt-2 text-xs leading-relaxed text-muted">The mean of the weather models for each Kyiv day <span class="whitespace-nowrap">(00:00–24:00)</span>.
+  <span class="whitespace-nowrap">“In 2 of 7”</span>: the models with at least {{ "%.0f" | format(daily.wet_day_mm) }} mm of rain or snow that day.
+  Tap a day for its hours: every {{ daily.hour_step }} hours, Kyiv time; the small blue number is the rain or snow (mm)
+  in those {{ daily.hour_step }} hours; darker = after sunset.</p>
 {% endblock %}
