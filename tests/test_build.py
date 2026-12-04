@@ -303,12 +303,16 @@ def test_history_says_the_range_of_each_section_and_folds_nothing(site):
     assert 'id="chart-history-this-day"' in html
 
 
-def test_stale_data_is_an_icon_in_the_header_that_opens_a_popover(site):
+def test_stale_data_is_an_icon_in_the_header_of_now_only(site):
     stale = [{"source": "MET Norway", "since": "2026-12-03T10:00:00Z"}]
-    html = render(page("7-days.html"), site, DATA | {"daily": DAILY | {"warnings": stale}})
+    data = DATA | {key: DATA[key] | {"warnings": stale} for key in ("now", "daily", "history", "months")}
+    html = render(page("index.html"), site, data)
     header = html.split("<header")[1].split("</header>")[0]
 
     # In the header (no block that makes the page taller), and the list opens over the page.
     assert 'popovertarget="stale-data"' in header and 'id="stale-data" popover' in header
     assert "MET Norway: no new data since" in header
-    assert "stale-data" not in render(page("7-days.html"), site, DATA)  # no warning: no icon
+    assert "stale-data" not in render(page("index.html"), site, DATA)  # no warning: no icon
+    # Only Now shows it (user, 2026-12-05): the other pages stay as they are.
+    for other in ("7-days.html", "months.html", "history.html"):
+        assert "stale-data" not in render(page(other), site, data)
