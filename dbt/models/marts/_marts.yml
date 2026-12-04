@@ -117,10 +117,15 @@ models:
         description: How many observed sources are in the value of the day, the N of "sources N" on the charts.
         constraints: [{type: not_null}]
       - name: temperature_sources
-        description: How many of them have temperatures (fewer than `sources` when the station has rain only).
+        description: >
+          How many of them have temperatures: the N of the temperature charts. Fewer than `sources` when the station
+          has rain only, and on every day of NASA POWER, which votes for rain and wind only.
         data_type: bigint
         constraints: [{type: not_null}]
       - name: source_names
+        data_type: varchar
+      - name: temperature_source_names
+        description: The models of `temperature_sources`, comma-separated.
         data_type: varchar
       - name: temperature_min_c
         data_type: double

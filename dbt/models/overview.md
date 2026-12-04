@@ -22,7 +22,8 @@ Open the lineage graph with the round button in the bottom right corner.
 - **One independent model = one vote**, all with the same weight. The whole ERA5 family is one vote; station
   33345 (NOAA GHCN-Daily, else GHCNh) is one vote.
 - The forecast mean: 7 Open-Meteo models + MET Norway. Ensembles are only on "Months".
-- History uses the sources that existed on each day: the station from 1881, ERA5 from 1940, NASA POWER from 1981.
+- History uses the sources that existed on each day: the station from 1881, ERA5 from 1940, NASA POWER from 1981
+  (NASA POWER for rain and wind only: its winters are much colder than the station's).
 - The weather code is the most common code (a tie goes to the more severe code); the wind direction is a circular
   mean; rain is the mean in mm plus "rain in N of M models" (a wet day is 1 mm or more).
 - The normal is the 1991–2020 mean over a ±7-day window; the anomaly is the value minus the normal.

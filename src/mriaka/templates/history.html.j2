@@ -72,9 +72,10 @@
     <dd>A day's temperature minus its normal: +2° means 2° warmer than usual for that time of year. The day's
       temperature here is the middle of its minimum and maximum.</dd>
     <dt class="mt-2 font-semibold text-text">Sources</dt>
-    <dd>Each past day is the mean of the sources that existed on that day:
+    <dd>Each past day's temperature is the mean of the sources that existed on that day:
       {% for s in history.sources %}{{ s.name }} since {{ s.since }}{{ ", " if not loop.last else "." }}{% endfor %}
-      In the chart:
+      NASA POWER counts for rain only: its winters are about 3 °C colder than the station's, and that would make
+      the normal too cold. In the chart:
       {% for s in a.sources_per_day %}{{ s.sources }} source{{ "s" if s.sources != 1 }} on {{ s.days }} day{{ "s" if s.days != 1 }}{{ ", " if not loop.last else "." }}{% endfor %}
       {% if a.newest_has_fewer_sources %} The newest days have fewer sources, because some archives publish their data days later.{% endif %}</dd>
   </dl>

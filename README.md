@@ -141,6 +141,10 @@ clock.
   to 24:00, so it counts for the day before.
 - **History** uses the sources that existed on each day: the station from 1881, plus ERA5 from 1940, plus
   NASA POWER from 1981. Charts show the number of sources.
+- **NASA POWER votes for rain and wind, not for temperature.** In 1991–2020 its January nights are about 4 °C
+  colder than the Kyiv station's (mean minimum −9.3 vs −5.4 °C), while July is close. Such a seasonal error does
+  not cancel in a mean: with NASA, the January normal was −4.3 °C against the official −3.2 °C. Without it, every
+  month of the normal is within 0.5 °C of the official one (a dbt test checks 0.75 °C).
 - **Normal** = the 1991–2020 mean (the WMO standard period) over a ±7-day window; **anomaly** = actual − normal
   for the same day of the year.
 
@@ -249,7 +253,7 @@ docs/screenshots/                    # the phone screenshots in this README
 |---|---|---|
 | [Open-Meteo](https://open-meteo.com/) — Archive (ERA5), Forecast, Ensemble, Seasonal | History, current weather, forecasts | [CC BY 4.0](https://open-meteo.com/en/licence); free API for non-commercial use |
 | [MET Norway](https://api.met.no/) | Current weather and forecast | CC BY 4.0 ([terms of service](https://api.met.no/doc/TermsOfService)) |
-| [NASA POWER](https://power.larc.nasa.gov/) | History (from 1981) | Cited as described at [power.larc.nasa.gov/docs/referencing](https://power.larc.nasa.gov/docs/referencing/) |
+| [NASA POWER](https://power.larc.nasa.gov/) | History: rain and wind (from 1981) | Cited as described at [power.larc.nasa.gov/docs/referencing](https://power.larc.nasa.gov/docs/referencing/) |
 | [NOAA NCEI](https://www.ncei.noaa.gov/) — GHCNh, GHCN-Daily (station 33345) | Measured history (from 1881) | Public domain |
 | [ЦГО ім. Б. Срезневського](https://cgo-sreznevskyi.kyiv.ua/) (Kyiv Central Geophysical Observatory) | Monthly data and the official 1991–2020 normals | Use allowed with a link to the source |
 

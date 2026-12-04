@@ -19,8 +19,9 @@ models:
   - name: cns_daily_observed
     description: >
       The observed consensus: one vote per source that has the day (nrm_daily_observed): station 33345 (1881+),
-      ERA5 (1940+), NASA POWER (1981+). The station has no rain on some days: `precipitation_sources` counts the
-      votes with rain.
+      ERA5 (1940+), NASA POWER (1981+, rain and wind only: no temperature vote). The station has no rain on some
+      days: `precipitation_sources` counts the votes with rain; `temperature_sources` counts the votes with
+      temperatures.
     columns:
       - name: kyiv_date
         data_tests: [not_null, unique]
@@ -80,13 +81,13 @@ unit_tests:
         rows:
           - {kyiv_date: 2026-01-10, model: era5, temperature_max_c: 1.0, precipitation_mm: 2.0, is_wet_day: true}
           - {kyiv_date: 2026-01-10, model: station_33345, temperature_max_c: 2.0, precipitation_mm: null, is_wet_day: null}
-          - {kyiv_date: 2026-01-10, model: nasa_power, temperature_max_c: 3.0, precipitation_mm: 0.0, is_wet_day: false}
+          - {kyiv_date: 2026-01-10, model: nasa_power, temperature_max_c: null, precipitation_mm: 0.0, is_wet_day: false}
           - {kyiv_date: 2026-01-11, model: station_33345, temperature_max_c: null, precipitation_mm: 4.0, is_wet_day: true}
           - {kyiv_date: 2026-01-11, model: era5, temperature_max_c: 1.0, precipitation_mm: 0.0, is_wet_day: false}
     expect:
       rows:
-        - {kyiv_date: 2026-01-10, sources: 3, temperature_sources: 3, temperature_max_c: 2.0, precipitation_mm: 1.0, precipitation_sources: 2, wet_sources: 1}
-        - {kyiv_date: 2026-01-11, sources: 2, temperature_sources: 1, temperature_max_c: 1.0, precipitation_mm: 2.0, precipitation_sources: 2, wet_sources: 1}
+        - {kyiv_date: 2026-01-10, sources: 3, temperature_sources: 2, temperature_source_names: "era5,station_33345", temperature_max_c: 1.5, precipitation_mm: 1.0, precipitation_sources: 2, wet_sources: 1}
+        - {kyiv_date: 2026-01-11, sources: 2, temperature_sources: 1, temperature_source_names: era5, temperature_max_c: 1.0, precipitation_mm: 2.0, precipitation_sources: 2, wet_sources: 1}
 
   - name: extended_mean_and_member_range
     model: cns_daily_extended

@@ -31,8 +31,9 @@ SHOWN_DAYS = 90  # ... and opens on the last 90 (a bar is ~3 px wide on a phone)
 PERIODS = (7, 30, 365)  # the "warmer / colder than normal" tiles, in days
 SUMMARY_DAYS = 30  # the period of the sentence under the heading
 
-# The observed sources of mart_history_daily.source_names, as the page names them.
-SOURCE_TITLES = {"station_33345": "the Kyiv weather station", "era5": "ERA5", "nasa_power": "NASA POWER"}
+# The temperature sources of mart_history_daily.temperature_source_names, as the page names them. NASA POWER is
+# not one of them: it votes for rain and wind only (its winters are much colder than the station's).
+SOURCE_TITLES = {"station_33345": "the Kyiv weather station", "era5": "ERA5"}
 
 ON_THIS_DAY_SCHEMA = {
     "record_high_c": pl.Float64,
@@ -50,7 +51,7 @@ ON_THIS_DAY_SCHEMA = {
 
 HISTORY_SCHEMA = {
     "kyiv_date": pl.Date,
-    "sources": pl.Int64,
+    "temperature_sources": pl.Int64,
     "anomaly_temperature_min_c": pl.Float64,
     "anomaly_temperature_max_c": pl.Float64,
 }
@@ -86,10 +87,13 @@ def read_newest_day(con: duckdb.DuckDBPyConnection, today: date) -> date:
 
 
 def read_source_starts(con: duckdb.DuckDBPyConnection) -> pl.DataFrame:
-    """The first day of each observed source: the page says since when each source is in the history."""
+    """The first day of each temperature source: the page says since when each source is in the history."""
     sql = """
         select source, min(kyiv_date) as first_date
-        from (select kyiv_date, unnest(string_split(source_names, ',')) as source from mart_history_daily)
+        from (
+            select kyiv_date, unnest(string_split(temperature_source_names, ',')) as source
+            from mart_history_daily
+        )
         group by source
         order by first_date
     """
@@ -130,9 +134,9 @@ def period_anomalies(days: pl.DataFrame, newest: date) -> list[dict[str, Any]]:
 
 
 def sources_per_day(days: pl.DataFrame) -> list[dict[str, int]]:
-    """How many chart days have 3, 2, 1 sources: the chart says it in words, most sources first."""
-    counts = days.group_by("sources").len().sort("sources", descending=True)
-    return [{"sources": row["sources"], "days": row["len"]} for row in counts.iter_rows(named=True)]
+    """How many chart days have 2 or 1 temperature sources: the chart says it in words, most sources first."""
+    counts = days.group_by("temperature_sources").len().sort("temperature_sources", descending=True)
+    return [{"sources": row["temperature_sources"], "days": row["len"]} for row in counts.iter_rows(named=True)]
 
 
 def chart_label(day: date) -> str:
@@ -244,7 +248,7 @@ def history_json(
             "periods": periods,
             "sources_per_day": per_day,
             # The newest day has fewer sources than the best chart days: some archives publish days later.
-            "newest_has_fewer_sources": chart_days["sources"][-1] < max(p["sources"] for p in per_day),
+            "newest_has_fewer_sources": chart_days["temperature_sources"][-1] < max(p["sources"] for p in per_day),
         },
         "sources": [
             {"name": SOURCE_TITLES.get(row["source"], row["source"]), "since": row["first_date"].year}

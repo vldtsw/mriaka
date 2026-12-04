@@ -6,6 +6,7 @@ select
     observed.sources,
     observed.temperature_sources,
     observed.source_names,
+    observed.temperature_source_names,
     observed.temperature_min_c,
     observed.temperature_max_c,
     observed.precipitation_mm,

@@ -27,8 +27,9 @@ def cfg(tmp_path):
     """A tiny DuckDB file with the relations export_history.py reads.
 
     mart_history_daily: 2025-11-01 … 2026-12-01 without MISSING_DAY. The mean anomaly is +1.5° (min +1, max +2),
-    and −2.0° (min −3, max −1) on the last 7 days. 3 sources, 2 on 29-30 Nov and 1 on 1 Dec (the archives come
-    late); two old rows give the first year of the station (1881) and of ERA5 (1940).
+    and −2.0° (min −3, max −1) on the last 7 days. 2 temperature sources, 1 on 29 Nov - 1 Dec (ERA5 comes late);
+    two old rows give the first year of the station (1881) and of ERA5 (1940). NASA POWER is never a temperature
+    source.
     mart_on_this_day: 1 Dec, 4 Dec and 29 Feb.
     """
     database = tmp_path / "mriaka.duckdb"
@@ -41,11 +42,9 @@ def cfg(tmp_path):
                 from range(date '2025-11-01', date '2026-12-02', interval 1 day)
             )
             select kyiv_date,
-                   case when kyiv_date = date '2026-12-01' then 1
-                        when kyiv_date >= date '2026-11-29' then 2 else 3 end as sources,
-                   case when kyiv_date = date '2026-12-01' then 'nasa_power'
-                        when kyiv_date >= date '2026-11-29' then 'nasa_power,station_33345'
-                        else 'era5,nasa_power,station_33345' end as source_names,
+                   case when kyiv_date >= date '2026-11-29' then 1 else 2 end as temperature_sources,
+                   case when kyiv_date >= date '2026-11-29' then 'station_33345'
+                        else 'era5,station_33345' end as temperature_source_names,
                    case when kyiv_date >= date '2026-11-25' then -3.0 else 1.0 end as anomaly_temperature_min_c,
                    case when kyiv_date >= date '2026-11-25' then -1.0 else 2.0 end as anomaly_temperature_max_c
             from days
@@ -134,15 +133,13 @@ def test_the_page_counts_the_sources(cfg):
     data, _ = export(cfg, datetime(2026, 12, 4, 12, 20, tzinfo=UTC))
 
     assert data["anomaly"]["sources_per_day"] == [
-        {"sources": 3, "days": 361},
-        {"sources": 2, "days": 2},
-        {"sources": 1, "days": 1},
+        {"sources": 2, "days": 361},
+        {"sources": 1, "days": 3},
     ]
     assert data["anomaly"]["newest_has_fewer_sources"] is True
     assert data["sources"] == [
         {"name": "the Kyiv weather station", "since": 1881},
         {"name": "ERA5", "since": 1940},
-        {"name": "NASA POWER", "since": 2025},
     ]
 
 
@@ -182,8 +179,9 @@ def test_the_history_page_shows_the_records_and_the_anomalies(cfg):
     assert "Records since 1881 (140 years with data)." in html
     assert "The last 30 days were 0.7° warmer than normal." in html
     assert f'data-chart="data/charts/{ANOMALY_CHART}.json"' in html
-    assert "3 sources on 361 days, 2 sources on 2 days, 1 source on 1 day." in html
-    assert "the Kyiv weather station since 1881, ERA5 since 1940, NASA POWER since 2025." in html
+    assert "2 sources on 361 days, 1 source on 3 days." in html
+    assert "the Kyiv weather station since 1881, ERA5 since 1940." in html
+    assert "NASA POWER counts for rain only" in html
     assert "1991–2020" in html
 
 

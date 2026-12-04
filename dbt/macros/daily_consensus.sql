@@ -3,7 +3,8 @@
     `votes` is the name of a CTE with one row per (kyiv_date, model): the daily values of one independent model or
     source (columns as in nrm_daily_by_model). The caller writes `with votes as (...), {{ daily_consensus('votes') }}`.
     - Numbers: the equal mean, and the spread next to it: `_low` / `_high` = the lowest / highest vote.
-      `sources` = every vote; `temperature_sources` = the votes with temperatures (a station day can have rain only).
+      `sources` = every vote; `temperature_sources` = the votes with temperatures (a station day can have rain only;
+      NASA POWER never has them), and `temperature_source_names` names them.
     - Weather code (a category, not a number): the most common code; a tie goes to the more severe (higher) code.
     - Wind direction: the circular mean of the votes' directions.
     - Rain: the mean mm of the votes that have rain (`precipitation_sources`, M), and `wet_sources` = how many of
@@ -29,6 +30,8 @@ select
     count(*) as sources,
     count(votes.temperature_max_c) as temperature_sources,
     string_agg(votes.model, ',' order by votes.model) as source_names,
+    string_agg(votes.model, ',' order by votes.model) filter (where votes.temperature_max_c is not null)
+        as temperature_source_names,
     {{ mean_with_spread('temperature_min_c') }},
     {{ mean_with_spread('temperature_max_c') }},
     {{ mean_with_spread('precipitation_mm') }},
