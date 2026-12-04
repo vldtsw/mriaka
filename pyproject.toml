@@ -3,7 +3,7 @@ name = "mriaka"
 version = "0.1.0"
 description = "mriaka - a puddle-sized data lake for Kyiv weather"
 readme = "README.md"
-license = "MIT"
+license = "LicenseRef-Proprietary"
 license-files = ["LICENSE"]
 authors = [
     { name = "Vlad Tsvigun", email = "80686015+vldtsw@users.noreply.github.com" }

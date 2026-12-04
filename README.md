@@ -263,4 +263,6 @@ the full credits and licences.
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The data keeps the licence of its source (see the table above).
+The code is not open source: all rights reserved (see [LICENSE](LICENSE)). You may read it on GitHub, but you may not
+copy it or use it, commercially or otherwise, without written permission. The ECharts build in
+`src/mriaka/static/vendor/` keeps its own licences. The data keeps the licence of its source (see the table above).

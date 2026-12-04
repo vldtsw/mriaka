@@ -33,5 +33,5 @@ Open the lineage graph with the round button in the bottom right corner.
 Data tests, unit tests for the mean rules, enforced contracts on every mart, singular tests in `tests/`, and
 source freshness (a stale source is a warning on the site, not a failed run).
 
-Code: [github.com/vldtsw/mriaka](https://github.com/vldtsw/mriaka) (MIT).
+Code: [github.com/vldtsw/mriaka](https://github.com/vldtsw/mriaka) (all rights reserved).
 {% enddocs %}
