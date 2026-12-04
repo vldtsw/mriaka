@@ -3,12 +3,13 @@ import json
 import pytest
 from jinja2 import UndefinedError
 
-from mriaka.build import build_site, day_label, local_time, render, signed
+from mriaka.build import build_site, day_label, local_time, render, signed, since
 
 DAILY = {
     "location": "Kyiv",
     "timezone": "Europe/Kyiv",
     "updated_at": "2026-12-04T09:17:03Z",
+    "warnings": [],
     "days": [
         {
             "date": f"2026-12-{4 + i:02d}",
@@ -72,3 +73,23 @@ def test_build_site_writes_index_html(tmp_path):
 
     assert path == tmp_path / "index.html"
     assert "<!DOCTYPE html>" in path.read_text()
+
+
+def test_since_shows_the_date_only_for_an_earlier_day():
+    assert since("2026-12-04T09:17:03Z", "Europe/Kyiv", "2026-12-04") == "11:17"
+    assert since("2026-12-03T06:17:00Z", "Europe/Kyiv", "2026-12-04") == "3 Dec 08:17"
+    assert since("2026-12-03T22:30:00Z", "Europe/Kyiv", "2026-12-04") == "00:30"  # already 4 Dec in Kyiv
+
+
+def test_page_shows_a_warning_per_stale_source():
+    daily = DAILY | {
+        "warnings": [
+            {"source": "Open-Meteo Archive (ERA5)", "since": "2026-12-03T06:17:00Z"},
+            {"source": "MET Norway", "since": None},
+        ]
+    }
+    html = render(daily)
+
+    assert "Open-Meteo Archive (ERA5): no new data since 3 Dec 08:17" in html
+    assert "MET Norway: could not be read" in html
+    assert 'class="warning"' not in render(DAILY)  # no warnings, no block

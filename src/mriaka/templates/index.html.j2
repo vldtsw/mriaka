@@ -20,6 +20,8 @@
     th, td { padding: 0 0.5rem; height: 44px; border-bottom: 1px solid var(--line); }
     th:first-child, td:first-child { padding-left: 0; }
     .num { text-align: right; }
+    .warning { border-left: 4px solid #d97706; padding: 0.5rem 0.75rem; margin: 0 0 1rem; font-size: 0.875rem; }
+    .warning ul { margin: 0.25rem 0 0; padding-left: 1.25rem; }
     .min { color: var(--cold); }
     .max { color: var(--warm); }
     a { color: inherit; }
@@ -31,6 +33,17 @@
   <p class="updated">Updated {{ daily.updated_at | local_time(daily.timezone) }}</p>
 
   {% set today = daily.days[0].date %}
+  {# A source that failed in the last runs: the page is still built from the others, and says so. #}
+  {% if daily.warnings %}
+  <div class="warning" role="status">
+    Some data is not fresh:
+    <ul>
+    {% for w in daily.warnings %}
+      <li>{{ w.source }}: {% if w.since %}no new data since {{ w.since | since(daily.timezone, today) }}{% else %}could not be read{% endif %}</li>
+    {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
   <table>
     <thead>
       <tr><th scope="col">Day</th><th scope="col" class="num">Min °C</th><th scope="col" class="num">Max °C</th><th scope="col" class="num">Rain mm</th><th scope="col" class="num">Models</th></tr>

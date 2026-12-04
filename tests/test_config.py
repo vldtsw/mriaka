@@ -38,3 +38,10 @@ def test_unknown_schedule_fails(cfg):
     bad["sources"]["cgo"]["schedule"] = "weekly"
     with pytest.raises(ValueError, match="cgo"):
         validate_config(bad)
+
+
+def test_missing_title_fails(cfg):
+    bad = copy.deepcopy(cfg)
+    del bad["sources"]["nasa_power"]["title"]
+    with pytest.raises(ValueError, match="nasa_power"):
+        validate_config(bad)

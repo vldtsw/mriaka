@@ -10,6 +10,7 @@ timezone = "Europe/Kyiv"   # for display only; raw data is stored in UTC
 raw_root = "data/raw"      # archives: source=<name>/year=YYYY/data.parquet; forecasts: source=<name>/data.parquet
 database = "data/mriaka.duckdb"   # built by dbt (the default path in dbt/profiles.yml); export.py reads the marts
 site_root = "site"         # the static site: data/*.json (export.py) and *.html (build.py)
+freshness = "dbt/target/sources.json"   # written by `dbt source freshness`; export.py turns it into site warnings
 
 [schedules]
 # The pipeline runs every hour at :17. Each [sources.*] has schedule = "hourly" | "daily" | "monthly":
@@ -83,6 +84,7 @@ timeout_s = 30
 max_retries = 3
 
 [sources.open_meteo_archive]
+title = "Open-Meteo Archive (ERA5)"   # shown on the site (warnings, attribution)
 provider = "open_meteo"
 schedule = "daily"
 url ="https://archive-api.open-meteo.com/v1/archive"
@@ -110,6 +112,7 @@ hourly = [
 ]
 
 [sources.open_meteo_forecast]
+title = "Open-Meteo Forecast"
 provider = "open_meteo"
 schedule = "hourly"
 url = "https://api.open-meteo.com/v1/forecast"
@@ -145,6 +148,7 @@ hourly = [
 ]
 
 [sources.open_meteo_current]
+title = "Open-Meteo current weather"
 provider = "open_meteo"
 schedule = "hourly"
 url = "https://api.open-meteo.com/v1/forecast"
@@ -167,6 +171,7 @@ current = [
 ]
 
 [sources.open_meteo_ensemble]
+title = "Open-Meteo Ensemble"
 provider = "open_meteo"
 schedule = "daily"
 url = "https://ensemble-api.open-meteo.com/v1/ensemble"
@@ -184,6 +189,7 @@ daily = [
 ]
 
 [sources.open_meteo_seasonal_ec46]
+title = "Open-Meteo Seasonal EC46"
 provider = "open_meteo"
 schedule = "daily"
 url = "https://seasonal-api.open-meteo.com/v1/seasonal"
@@ -200,6 +206,7 @@ daily = [
 ]
 
 [sources.open_meteo_seasonal_seas5]
+title = "Open-Meteo Seasonal SEAS5"
 provider = "open_meteo"
 schedule = "monthly"
 url = "https://seasonal-api.open-meteo.com/v1/seasonal"
@@ -208,6 +215,7 @@ models = ["ecmwf_seas5_ensemble_mean"]
 monthly = ["temperature_2m_anomaly", "precipitation_anomaly"]
 
 [sources.met_norway]
+title = "MET Norway"
 provider = "met_norway"
 schedule = "hourly"
 url = "https://api.met.no/weatherapi/locationforecast/2.0/compact"
@@ -215,6 +223,7 @@ url = "https://api.met.no/weatherapi/locationforecast/2.0/compact"
 # ~9 days ahead. One more independent vote in the 7-day mean.
 
 [sources.nasa_power]
+title = "NASA POWER"
 provider = "nasa_power"
 schedule = "daily"
 url = "https://power.larc.nasa.gov/api/temporal/daily/point"
@@ -237,6 +246,7 @@ parameters = [
 ]
 
 [sources.noaa_ghcnh]
+title = "NOAA GHCNh"
 provider = "noaa"
 schedule = "daily"
 # GHCNh station list (doc/ghcnh-station-list.txt): UPI0000UKKK = ZHULIANY INTL, 50.4019, 30.4511.
@@ -248,6 +258,7 @@ start_date = "1881-01-01"
 lag_days = 5
 
 [sources.noaa_ghcnd]
+title = "NOAA GHCN-Daily"
 provider = "noaa"
 schedule = "monthly"
 # One gzip CSV with the whole series. No new dates after 2025-08-24 (checked 2026-12-03).
@@ -255,12 +266,14 @@ station_id = "UPM00033345"
 url = "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/UPM00033345.csv.gz"
 
 [sources.cgo]
+title = "Central Geophysical Observatory of Ukraine"
 provider = "cgo"
 schedule = "monthly"
 # One HTML page: monthly mean temperature 1881+, 1991-2020 normals. Monthly charts and the official normal only.
 url = "https://cgo-sreznevskyi.kyiv.ua/uk/diialnist/klimatolohichna/klimatychni-dani-po-kyievu"
 
 [sources.ogimet]
+title = "Ogimet"
 provider = "ogimet"
 schedule = "daily"
 enabled = false   # after the MVP: SYNOP copyright not clear, needs a decoder

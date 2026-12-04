@@ -34,6 +34,7 @@ def environment() -> Environment:
     env.filters["day_label"] = day_label
     env.filters["local_time"] = local_time
     env.filters["signed"] = signed
+    env.filters["since"] = since
     return env
 
 
@@ -51,6 +52,14 @@ def day_label(iso_date: str, today: str) -> str:
 def local_time(iso_utc: str, timezone: str) -> str:
     """'2026-12-04T09:17:03Z' -> '11:17' (Kyiv)."""
     return datetime.fromisoformat(iso_utc).astimezone(ZoneInfo(timezone)).strftime("%H:%M")
+
+
+def since(iso_utc: str, timezone: str, today: str) -> str:
+    """The Kyiv time of a past moment: '11:17' today, '3 Dec 11:17' on an earlier day."""
+    moment = datetime.fromisoformat(iso_utc).astimezone(ZoneInfo(timezone))
+    if moment.date() == date.fromisoformat(today):
+        return f"{moment:%H:%M}"
+    return f"{moment.day} {moment:%b %H:%M}"
 
 
 def signed(value: float) -> str:
