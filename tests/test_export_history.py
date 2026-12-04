@@ -22,7 +22,8 @@ def cfg(tmp_path):
     mart_history_daily: 2025-11-01 … 2026-12-01 without 2026-06-15. The mean anomaly is +1.5° (min +1, max +2),
     and −2.0° (min −3, max −1) on the last 7 days.
     mart_on_this_day: 1 Dec, 4 Dec and 29 Feb.
-    mart_station_daily: 4 Dec of 1998 (the record low), 2000 (no temperature), 2008 (the record high) and 2023.
+    mart_station_daily: 4 Dec of 1998 (the record low), 2000 (no temperature), 2008 (the record high), 2023 and
+    2024 (the min only).
     mart_cgo_monthly: 14 months from Oct 2025, the newest without a mean yet; anomalies −2° … +10°.
     mart_cgo_yearly: 1881–2025 with only five years, so 1883 and 1885–2023 are gaps.
     mart_daily: today's forecast for 4 Dec only (−1° … 2°).
@@ -62,7 +63,8 @@ def cfg(tmp_path):
                 (date '2000-12-04', null, null),
                 (date '2008-12-04', 5.0, 12.04),
                 (date '2023-12-04', -2.0, 1.0),
-                (date '2023-12-05', -30.0, 30.0)
+                (date '2023-12-05', -30.0, 30.0),
+                (date '2024-12-04', -3.9, null)
             ) as t(kyiv_date, temperature_min_c, temperature_max_c)
         """)
         con.execute("""
@@ -194,6 +196,7 @@ def test_this_day_in_every_year_ends_with_today(cfg):
     assert highs[years.index("2008")] == {"value": 12.0, "symbolSize": 9, "itemStyle": {"color": COLOURS["warm"]}}
     assert lows[0] == {"value": -18.4, "symbolSize": 9, "itemStyle": {"color": COLOURS["cold"]}}  # the record low
     assert (highs[years.index("2023")], lows[years.index("2023")]) == (1.0, -2.0)  # 5 Dec is another day
+    assert (highs[years.index("2024")], lows[years.index("2024")]) == (None, -3.9)  # the min only
     # This year holds today's forecast (−1° … 2°), in the accent colour.
     assert highs[-1]["value"] == 2.0 and lows[-1]["value"] == -1.0
     assert highs[-1]["itemStyle"]["color"] == COLOURS["accent"]

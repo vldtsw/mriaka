@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, warnings, chart with context %}
+{% from "_macros.html.j2" import page_header, chart with context %}
 {# The Months page: data from site/data/months.json and data/charts/months-*.json (export_months.py).
    The texts ("1.2° warmer than normal") come ready from the export; the template only places them. #}
 {% block title %}{{ site.location }}: Months{% endblock %}
@@ -10,8 +10,7 @@
 {% set m = months %}
 {% set tz = m.timezone %}
 {% set o = m.outlook %}
-{{ page_header(site.location ~ " · Months", m.updated_at, tz) }}
-{{ warnings(m.warnings, tz, m.today) }}
+{{ page_header(site.location ~ " · Months", m.updated_at, tz, stale=m.warnings, today=m.today) }}
 
 {# A small legend in HTML, not in the chart: it is there before the chart loads and also without JavaScript. #}
 {% macro key(colour_class, text, dashed=False, shade=False) -%}

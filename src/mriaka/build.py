@@ -193,10 +193,13 @@ def precipitation_text(code: int | None, mm: float | None) -> str:
 
 
 def wet_hour_text(next_wet_hour: dict[str, Any] | None, timezone: str) -> str:
-    """'snow from 18:00', 'snow now' or 'dry until midnight' (the line under the temperature)."""
+    """'snow from 18:00', 'snow now', 'light snow on and off' or 'dry for the rest of today' (the line under the
+    temperature). Not "until midnight": a page built just after midnight would mean the next one, 24 hours away."""
     if next_wet_hour is None:
-        return "dry until midnight"
+        return "dry for the rest of today"
     kind = weather(next_wet_hour["weather_code"]).kind or "rain or snow"
+    if next_wet_hour.get("on_and_off"):
+        return f"light {kind} on and off"
     if next_wet_hour["now"]:
         return f"{kind} now"
     return f"{kind} from {local_time(next_wet_hour['time'], timezone)}"

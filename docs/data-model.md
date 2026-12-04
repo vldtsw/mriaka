@@ -97,6 +97,16 @@ report): without 12 UTC the day's max is 0.57 °C lower on average (p95 2.0), wi
 (p95 2.1), without any other hour ≤ 0.17 °C. The 7-block rule added 116 days (5 421 GHCNh days in total, 1965–2026)
 and cut the days without station temperature in the last year from 87 to 62; the rest are real gaps in the source.
 
+**With 7 blocks, each value needs only its own report** (2026-12-05): the min the 03 UTC report, the max the 12 UTC
+one, so a day without one of them keeps the other value. Why: on 1 415 days with all 8 blocks (2021–2026), removing
+12 UTC moved the min by 0.00 °C on average (p95 0.0, largest 0.4), and removing 03 UTC moved the max by 0.001 °C.
+NOAA misses the 12 UTC report on ~110 days a year (2025: 113 of 363), for example 4 December of 2024 and 2025. The
+rule added 111 days with the min only and 9 with the max only; on 4 December the records now run to 2025, and every
+calendar day has a value in 2024 or later (before: 7 days ended in 2021–2023). A day with one value does not vote
+in the consensus (`nrm_daily_observed` keeps the station's temperatures only as a pair): otherwise the mean min and
+the mean max would come from different sources. It counts in `mart_station_daily` (records, "this day in every
+year").
+
 **Station rain only from GHCN-Daily PRCP:** GHCNh has only scattered 12-hour sums (2024+: ~570 rows in 3 years). A day
 can have rain without temperature, so the station votes only for rain on that day (this brought back 95 rainy station
 days in the 2020s, 663 mm). Days with rain only (before 1940, 49 days) do not reach the marts: they have no
@@ -146,8 +156,7 @@ the temperature has 2 votes, not 3.
   belongs to the first year. The normal next to it comes from the consensus. `mart_station_daily` (one row per
   station day, with its calendar day) is the one input of the records and of the History chart "this day in every
   year", so a record is always one of the chart's dots. `last_year` is the newest year with a temperature for the day
-  (2023 for 4 December on 2026-12-04: 2024 has rain only and 2025 no row, because neither NOAA series has a complete
-  day there).
+  (2025 for 4 December, a year with the min only: see the 7-block rule above).
 - **Warming stripes come from ЦГО's official year means** (`mart_cgo_yearly`), not from the daily consensus: one
   homogeneous series of one station, while the consensus changes its sources (ERA5 from 1940). Checked 2026-12-04:
   143 years 1881–2025; ЦГО gives no year value for 1981 and 1991 (each misses a month), so they are gaps; every year

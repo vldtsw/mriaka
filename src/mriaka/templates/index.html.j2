@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, warnings %}
+{% from "_macros.html.j2" import page_header %}
 {% from "_icons.html.j2" import icon %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The Now page, design E3: data from site/data/now.json. #}
@@ -8,8 +8,7 @@
 {% set c = now.now %}
 {% set today = now.today %}
 {% set sun = sun_state(now.sun, c.time) %}
-{{ page_header(now.location, now.updated_at, tz) }}
-{{ warnings(now.warnings, tz, today.date) }}
+{{ page_header(now.location, now.updated_at, tz, stale=now.warnings, today=today.date) }}
 
 <section aria-label="The weather now" class="flex flex-col items-center px-6 pt-6 pb-2 text-center">
   {{ weather_icon(c.weather_code | weather_icon(c.is_day), 48, c.weather_code | weather_label) }}

@@ -75,10 +75,11 @@ def read_on_this_day(con: duckdb.DuckDBPyConnection, day: date) -> dict[str, Any
 
 def read_day_by_year(con: duckdb.DuckDBPyConnection, day: date) -> pl.DataFrame:
     """The station's lowest and highest temperature on the calendar day of `day`, one row per year, oldest first.
-    The same rows as the records of mart_on_this_day."""
+    The same rows as the records of mart_on_this_day; a year can have only one of the two values."""
     sql = f"""
         select {", ".join(DAY_BY_YEAR_SCHEMA)} from mart_station_daily
-        where month(calendar_day) = ? and day(calendar_day) = ? and temperature_max_c is not null
+        where month(calendar_day) = ? and day(calendar_day) = ?
+            and (temperature_min_c is not null or temperature_max_c is not null)
         order by year
     """
     return read_rows(con, sql, DAY_BY_YEAR_SCHEMA, [day.month, day.day])

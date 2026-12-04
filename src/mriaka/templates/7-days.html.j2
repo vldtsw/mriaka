@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import chart, page_header, warnings with context %}
+{% from "_macros.html.j2" import chart, page_header with context %}
 {% from "_icons.html.j2" import icon %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The 7 days page: data from site/data/daily.json, the chart from site/data/charts/7-days.json.
@@ -35,8 +35,7 @@
 {% block main %}
 {% set tz = daily.timezone %}
 {% set today = daily.days[0].date %}
-{{ page_header(site.location ~ " · 7 days", daily.updated_at, tz) }}
-{{ warnings(daily.warnings, tz, today) }}
+{{ page_header(site.location ~ " · 7 days", daily.updated_at, tz, stale=daily.warnings, today=today) }}
 
 {# The chart takes the free height of the screen (svh: the height with the browser bars shown, so it does not jump
    while the page scrolls): the page then ends at the bottom menu on any phone, without an empty band. #}

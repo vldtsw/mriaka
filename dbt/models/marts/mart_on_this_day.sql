@@ -2,7 +2,7 @@
 -- and the normal. Records come from the station only (mart_station_daily), not from the consensus: a mean of 2-3
 -- sources is smoother than one source, so the years with one source (1881-1939) would win records unfairly. A record
 -- shared by several years belongs to the first year that set it. `first_year` .. `last_year` is the range of years
--- with a temperature; `years` counts them (some years have no value for a day).
+-- with a temperature (a min or a max: a station day can have one of them); `years` counts them.
 with records as (
     select
         calendar_day,
@@ -12,9 +12,9 @@ with records as (
         first(year order by temperature_min_c asc, kyiv_date asc) as record_low_year,
         max(precipitation_mm) as record_precipitation_mm,
         first(year order by precipitation_mm desc, kyiv_date asc) as record_precipitation_year,
-        min(year) filter (where temperature_max_c is not null) as first_year,
-        max(year) filter (where temperature_max_c is not null) as last_year,
-        count(temperature_max_c) as years
+        min(year) filter (where temperature_min_c is not null or temperature_max_c is not null) as first_year,
+        max(year) filter (where temperature_min_c is not null or temperature_max_c is not null) as last_year,
+        count(*) filter (where temperature_min_c is not null or temperature_max_c is not null) as years
     from {{ ref('mart_station_daily') }}
     group by all
 )
