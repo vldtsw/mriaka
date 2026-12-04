@@ -2,7 +2,8 @@
   <!-- The app icon: Kyiv in drizzle ("мряка"): a low cloud over the Dnipro and the Great Lavra Bell Tower on the
        right bank. A light sky, so that the icon stands out on a dark home screen (the old #101418 one did not).
        Full-bleed background, and everything that matters inside the central circle of radius 205 (80 %), so Android
-       can crop it to a circle or a rounded square ("maskable"). scripts/render_icons.sh makes the PNG files from it. -->
+       can crop it to a circle or a rounded square ("maskable"). scripts/render_icons.sh makes the PNG files from it. A new design gets new file names
+       (see scripts/render_icons.sh). -->
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#8cc4f2"/>

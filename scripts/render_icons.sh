@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Render the app icons (PNG) from src/mriaka/static/icons/icon.svg with headless Chromium.
-# Run it again after a change of icon.svg; the PNG files are committed, CI does not render them.
+# Render the app icons (PNG) from src/mriaka/static/icons/icon-kyiv.svg with headless Chromium.
+# Run it again after a change of the SVG; the PNG files are committed, CI does not render them.
+#
+# A new icon design gets new file names (here, in the manifest, base.html.j2 and PRECACHE_STATIC in build.py):
+# browsers and launchers keep an icon by its URL, so a new picture under the old name can stay hidden on a phone.
 #
 #   scripts/render_icons.sh
 #
@@ -13,10 +16,10 @@ chromium="${CHROMIUM:-chromium}"
 work="$HOME/snap/chromium/common/mriaka-icons-$$"
 mkdir -p "$work"
 trap 'rm -rf "$work"' EXIT
-cp "$icons/icon.svg" "$work/icon.svg"
+cp "$icons/icon-kyiv.svg" "$work/icon.svg"
 
 # name size: the files that the manifest and base.html.j2 name.
-for spec in "icon-192.png 192" "icon-512.png 512" "apple-touch-icon.png 180"; do
+for spec in "icon-kyiv-192.png 192" "icon-kyiv-512.png 512" "apple-touch-icon-kyiv.png 180"; do
     read -r name size <<<"$spec"
     printf '<!DOCTYPE html><style>html,body{margin:0;background:#101418}img{display:block}</style><img src="icon.svg" width="%s" height="%s">' \
         "$size" "$size" >"$work/page.html"

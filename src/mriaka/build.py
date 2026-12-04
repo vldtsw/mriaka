@@ -280,9 +280,9 @@ PRECACHE_STATIC = [
     "static/now.js",
     "static/pwa.js",
     "static/manifest.webmanifest",
-    "static/favicon.svg",
-    "static/icons/icon.svg",
-    "static/icons/icon-192.png",
+    "static/favicon-kyiv.svg",
+    "static/icons/icon-kyiv.svg",
+    "static/icons/icon-kyiv-192.png",
 ]
 
 

@@ -57,7 +57,10 @@ function madeBeforeLastRun(response, now) {
 self.addEventListener("install", (event) => {
   // Every page and the files that every page needs, so the whole site opens offline after one visit.
   // ECharts (about 200 KB gzip) is not here: it is cached the first time a chart is drawn.
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));
+  // cache: "reload" goes to the network: the browser's HTTP cache (max-age=600 on GitHub Pages) could still hold a
+  // file of the old code, and cache first would then keep it until the next change of the code.
+  const requests = PRECACHE.map((url) => new Request(url, { cache: "reload" }));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(requests)));
   self.skipWaiting();
 });
 

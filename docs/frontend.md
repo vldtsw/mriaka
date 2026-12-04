@@ -133,7 +133,9 @@ The site can be installed on a phone and works offline. Checked on Android with 
   offline), and **`static/` is cache first**. An offline page still says "updated 11:17"; `pwa.js` adds "Offline".
 - **Cache version = a hash of the code** (`static/`, `templates/`, `styles/app.css`), not the build time: a
   deploy does not make the phone download ECharts again. Precache: 5 pages, CSS, the font, `charts.js`, `now.js`;
-  ECharts is cached at runtime, once a chart was opened.
+  ECharts is cached at runtime, once a chart was opened. The precache asks the network with `cache: "reload"`
+  (2026-12-05): a plain `cache.addAll` takes a file from the browser's HTTP cache (`max-age=600`), so an old file could
+  enter the new cache and stay there, cache first, until the next change of the code.
 - **Network first waits 4 s**, then shows the cache (slow mobile internet); a late answer still updates the cache.
 - **Fast start from the home screen.** A saved page is still current until the first run (:17, :37 or :57 UTC)
   after its `Last-Modified` (GitHub Pages gives the deploy time; a run takes 60–91 s). Then the service worker shows it at once
@@ -151,8 +153,11 @@ The site can be installed on a phone and works offline. Checked on Android with 
 - **The dbt docs (`/docs/`) are not cached:** it is one big page (2.9 MB, 0.63 MB gzip), too much for a phone cache.
 - Project page `…github.io/mriaka/`: all paths are relative; `sw.js` is at the site root (scope `/mriaka/`); the
   manifest is in `static/` (`start_url` / `scope` = `../`).
-- **Icons:** the PNG icons are rendered from `icon.svg` by `scripts/render_icons.sh` (Chromium) and committed; CI does
-  not render them. The tab icon is `static/favicon.svg` (drawn for 16–32 px); the app icon is only in the manifest.
+- **Icons:** the PNG icons are rendered from `icons/icon-kyiv.svg` by `scripts/render_icons.sh` (Chromium) and
+  committed; CI does not render them. The tab icon is `static/favicon-kyiv.svg` (drawn for 16–32 px); the app icon is
+  only in the manifest. **A new design gets new file names** (2026-12-05): after the first change of the design, a
+  phone still installed the old icon from the same URLs, although the site served the new files (checked by sha256).
+  Which cache kept it on the phone is not checked; a new URL misses all of them.
 - **The icon design** (2026-12-05): Kyiv in drizzle: a low cloud over the Dnipro and the Great Lavra Bell Tower on a
   light blue sky; the favicon is the same scene simplified. The first icon (a cloud and the sun on `#101418`) blended
   with a dark phone wallpaper (`#202124`): the two greys are almost the same lightness. The user chose this one from
