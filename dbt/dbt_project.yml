@@ -20,5 +20,7 @@ models:
     # Every run builds every table from zero (decision 2026-12-04): no incremental models.
     staging:
       +materialized: view
+    normalized:
+      +materialized: table
     marts:
       +materialized: table

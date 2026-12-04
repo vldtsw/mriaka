@@ -1,0 +1,125 @@
+version: 2
+
+models:
+  - name: nrm_hourly
+    description: >
+      Every hourly source in one table (ERA5 archive + 7 forecast models), with the Kyiv wall-clock time and the Kyiv
+      day of each value. `kyiv_date` is for instant variables; `precipitation_kyiv_date` is for precipitation and
+      snowfall, which are the sum of the preceding hour.
+    columns:
+      - name: time_kyiv
+        description: Kyiv wall-clock time (no zone). In the autumn DST change two UTC hours have the same 03:00.
+
+  - name: nrm_daily_by_model
+    description: >
+      Daily values per (source, model, Kyiv day), from that model's own hours. `is_complete` = every hour of the day
+      is there (23, 24 or 25, see `expected_hours`) for temperature and for precipitation.
+    data_tests:
+      - unique:
+          column_name: "source || '|' || model || '|' || cast(kyiv_date as varchar)"
+
+unit_tests:
+  - name: utc_to_kyiv_in_the_spring_dst_change
+    description: >
+      2026-03-29: Kyiv goes from UTC+2 to UTC+3 at 01:00 UTC, so 03:00 local does not exist. Rain stamped 00:00 Kyiv
+      belongs to the day before.
+    model: nrm_hourly
+    given:
+      - input: ref('stg_open_meteo_archive')
+        rows:
+          - {time_utc: "2026-03-28 21:00:00+00"}
+          - {time_utc: "2026-03-28 22:00:00+00"}
+          - {time_utc: "2026-03-29 00:00:00+00"}
+          - {time_utc: "2026-03-29 01:00:00+00"}
+          - {time_utc: "2026-03-29 20:00:00+00"}
+          - {time_utc: "2026-03-29 21:00:00+00"}
+      - input: ref('stg_open_meteo_forecast')
+        rows: []
+    expect:
+      rows:
+        - {time_utc: "2026-03-28 21:00:00+00", time_kyiv: "2026-03-28 23:00:00", kyiv_date: 2026-03-28, precipitation_kyiv_date: 2026-03-28}
+        - {time_utc: "2026-03-28 22:00:00+00", time_kyiv: "2026-03-29 00:00:00", kyiv_date: 2026-03-29, precipitation_kyiv_date: 2026-03-28}
+        - {time_utc: "2026-03-29 00:00:00+00", time_kyiv: "2026-03-29 02:00:00", kyiv_date: 2026-03-29, precipitation_kyiv_date: 2026-03-29}
+        - {time_utc: "2026-03-29 01:00:00+00", time_kyiv: "2026-03-29 04:00:00", kyiv_date: 2026-03-29, precipitation_kyiv_date: 2026-03-29}
+        - {time_utc: "2026-03-29 20:00:00+00", time_kyiv: "2026-03-29 23:00:00", kyiv_date: 2026-03-29, precipitation_kyiv_date: 2026-03-29}
+        - {time_utc: "2026-03-29 21:00:00+00", time_kyiv: "2026-03-30 00:00:00", kyiv_date: 2026-03-30, precipitation_kyiv_date: 2026-03-29}
+
+  - name: utc_to_kyiv_in_the_autumn_dst_change
+    description: 2026-10-25, Kyiv goes from UTC+3 to UTC+2 at 01:00 UTC, so 03:00 local happens twice.
+    model: nrm_hourly
+    given:
+      - input: ref('stg_open_meteo_archive')
+        rows:
+          - {time_utc: "2026-10-24 21:00:00+00"}
+          - {time_utc: "2026-10-25 00:00:00+00"}
+          - {time_utc: "2026-10-25 01:00:00+00"}
+          - {time_utc: "2026-10-25 22:00:00+00"}
+      - input: ref('stg_open_meteo_forecast')
+        rows: []
+    expect:
+      rows:
+        - {time_utc: "2026-10-24 21:00:00+00", time_kyiv: "2026-10-25 00:00:00", kyiv_date: 2026-10-25, precipitation_kyiv_date: 2026-10-24}
+        - {time_utc: "2026-10-25 00:00:00+00", time_kyiv: "2026-10-25 03:00:00", kyiv_date: 2026-10-25, precipitation_kyiv_date: 2026-10-25}
+        - {time_utc: "2026-10-25 01:00:00+00", time_kyiv: "2026-10-25 03:00:00", kyiv_date: 2026-10-25, precipitation_kyiv_date: 2026-10-25}
+        - {time_utc: "2026-10-25 22:00:00+00", time_kyiv: "2026-10-26 00:00:00", kyiv_date: 2026-10-26, precipitation_kyiv_date: 2026-10-25}
+
+  - name: a_23_hour_day_with_23_hours_is_complete
+    description: The spring DST day has 23 hours; 23 rows make it complete.
+    model: nrm_daily_by_model
+    given:
+      - input: ref('nrm_hourly')
+        format: sql
+        rows: |
+          select 'open_meteo_archive' as source, 'era5' as model,
+                 timestamptz '2026-03-28 22:00:00+00' + to_hours(range) as time_utc, null::timestamp as time_kyiv,
+                 date '2026-03-29' as kyiv_date, date '2026-03-29' as precipitation_kyiv_date,
+                 1.0 + range as temperature_c, null::double as relative_humidity_pct, null::double as dew_point_c,
+                 null::double as apparent_temperature_c, 0.5 as precipitation_mm, null::double as snowfall_cm,
+                 null::double as pressure_msl_hpa, null::double as cloud_cover_pct, null::double as wind_speed_kmh,
+                 null::double as wind_direction_deg, null::smallint as weather_code, null::double as grid_latitude,
+                 null::double as grid_longitude, null::timestamptz as ingested_at
+          from range(23)
+    expect:
+      rows:
+        - {kyiv_date: 2026-03-29, expected_hours: 23, temperature_hours: 23, temperature_min_c: 1.0, temperature_max_c: 23.0, precipitation_hours: 23, precipitation_mm: 11.5, is_complete: true}
+
+  - name: a_24_hour_day_with_23_hours_is_not_complete
+    model: nrm_daily_by_model
+    given:
+      - input: ref('nrm_hourly')
+        format: sql
+        rows: |
+          select 'open_meteo_archive' as source, 'era5' as model,
+                 timestamptz '2026-12-03 22:00:00+00' + to_hours(range) as time_utc, null::timestamp as time_kyiv,
+                 date '2026-12-04' as kyiv_date, date '2026-12-04' as precipitation_kyiv_date,
+                 1.0 as temperature_c, null::double as relative_humidity_pct, null::double as dew_point_c,
+                 null::double as apparent_temperature_c, 0.0 as precipitation_mm, null::double as snowfall_cm,
+                 null::double as pressure_msl_hpa, null::double as cloud_cover_pct, null::double as wind_speed_kmh,
+                 null::double as wind_direction_deg, null::smallint as weather_code, null::double as grid_latitude,
+                 null::double as grid_longitude, null::timestamptz as ingested_at
+          from range(23)
+    expect:
+      rows:
+        - {kyiv_date: 2026-12-04, expected_hours: 24, temperature_hours: 23, precipitation_hours: 23, is_complete: false}
+
+  - name: rain_counts_on_its_own_day
+    description: >
+      The hour 00:00 Kyiv of 5 December: its temperature belongs to 5 December, its rain (23:00-24:00) to 4 December.
+    model: nrm_daily_by_model
+    given:
+      - input: ref('nrm_hourly')
+        format: sql
+        rows: |
+          select 'open_meteo_archive' as source, 'era5' as model,
+                 timestamptz '2026-12-04 22:00:00+00' as time_utc, timestamp '2026-12-05 00:00:00' as time_kyiv,
+                 date '2026-12-05' as kyiv_date, date '2026-12-04' as precipitation_kyiv_date,
+                 3.0 as temperature_c, null::double as relative_humidity_pct, null::double as dew_point_c,
+                 null::double as apparent_temperature_c, 2.0 as precipitation_mm, null::double as snowfall_cm,
+                 null::double as pressure_msl_hpa, null::double as cloud_cover_pct, null::double as wind_speed_kmh,
+                 null::double as wind_direction_deg, null::smallint as weather_code, null::double as grid_latitude,
+                 null::double as grid_longitude, null::timestamptz as ingested_at
+    expect:
+      rows:
+        # Every row must have the same keys: dbt takes the columns from the first row.
+        - {kyiv_date: 2026-12-04, temperature_hours: null, temperature_max_c: null, precipitation_hours: 1, precipitation_mm: 2.0, is_complete: false}
+        - {kyiv_date: 2026-12-05, temperature_hours: 1, temperature_max_c: 3.0, precipitation_hours: null, precipitation_mm: null, is_complete: false}
