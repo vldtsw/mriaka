@@ -1,0 +1,200 @@
+# Architecture
+
+How the data gets from 11 sources to a static site every hour, at no cost, and why each part is built this way.
+The data model is in [data-model.md](data-model.md); the sources are in [sources.md](sources.md).
+
+## Overview
+
+One city means that all data and analytics can be computed in advance: there is no server, only static files on
+GitHub Pages. One GitHub Actions workflow ([`pipeline.yml`](../.github/workflows/pipeline.yml)) runs every hour at :17:
+
+```
+Cloudflare Worker (cron 17 * * * *) --workflow_dispatch--> pipeline.yml (one run at a time)
+  1. check out the `data` branch       -> data/raw/ (raw Parquet from earlier runs)
+  2. ingest the sources that are due   -> data/raw/source=<name>/...
+       hourly                Open-Meteo Forecast, Open-Meteo current, MET Norway
+       daily (06:17 UTC)     Open-Meteo Archive (ERA5), NASA POWER, NOAA GHCNh, EC46, Ensemble GEFS/GEM
+       monthly (the 6th)     ЦГО, SEAS5, NOAA GHCN-Daily
+  3. replace the `data` branch with one new commit
+  4. dbt source freshness              -> stale sources become warnings on the page
+  5. dbt build from zero               -> data/mriaka.duckdb (staging -> normalized -> consensus -> marts + tests)
+  6. dbt docs generate --static        -> site/docs/index.html
+  7. export (marts -> JSON), build (Jinja2 -> HTML), Tailwind (CSS)
+  8. deploy (second job)               -> GitHub Pages
+```
+
+The full history (backfill) ran once, locally; the data was checked and then pushed to the `data` branch.
+
+## Ingest
+
+Code: `src/mriaka/ingest/`. Settings: [`config.toml`](../config.toml).
+
+- **One module per source** (`sources/<name>.py`, `NAME` = the config section = the partition `source=<name>`), with
+  `fetch` (the request) and `to_frame` (an explicit Polars schema). The runner finds a module with `importlib` by
+  its name, so a new source is one new file and one config section; the shared code does not change.
+- **Config** has `[providers.<provider>]` for what the APIs of one provider share (User-Agent, timeout, retries,
+  rate limits, attribution) and `[sources.<name>]` for one source (`provider`, `schedule`, `url`, optional
+  `enabled = false`). `validate_config` checks it on load, so a broken `config.toml` fails at once with the source's
+  name, not in the middle of an hourly run. A provider of an enabled source without attribution is an error.
+- **HTTP** (`http.py`): one `httpx` client per provider; retry on 429, 5xx and network errors; backoff 1, 2, 4 … s
+  with "equal jitter", at most 60 s; the server's `Retry-After` wins (longer than 60 s = fail at once); 304 is a
+  normal answer, not an error.
+- **Open-Meteo shared code** (`open_meteo.py`, provider level): base parameters (city, `timezone=GMT`), the UTC check,
+  column types, lineage columns, the pause per call.
+
+### Storage: raw Parquet, one file per year
+
+- Archives: `data/raw/source=<name>/year=YYYY/data.parquet`; forecasts: `data/raw/source=<name>/data.parquet` with
+  **only the newest forecast** (no forecast history; it is needed only for an accuracy check, which is future work).
+- **Every write is atomic:** a temporary file in the same folder, then `os.replace`. A failed run leaves the old file.
+- **Raw data per source, unchanged:** the raw layer keeps the source's codes and bad values; dbt filters them.
+  The mean is computed on top, so a new source or a new rule never needs a new download.
+
+### Idempotency: three refresh patterns
+
+A second run with the same range adds no rows. How each source picks up late data and corrections:
+
+| Pattern | Sources | How |
+|---|---|---|
+| **Upsert window** (`storage.replace_window`) | Open-Meteo Archive | The daily run downloads the last 30 days, reads the year file, replaces the rows in the window `[start, end)` by the key `(source, point/station, time)` and writes the whole year back. A plain overwrite would delete the rest of the year. In early January the window touches two years (on 10 January: 11 December – 10 January), so both files are rewritten. |
+| **Whole years again** (`storage.refresh_years`) | NASA POWER (70 days), NOAA GHCNh (30 days) | A year is one cheap request or file, so the run downloads every year the window touches and overwrites those files: simpler than an upsert. ERA5 stays on the window, because a year of ERA5 costs ~29 Open-Meteo calls against 2.4 for 30 days. NASA needs 70 days because MERRA-2 replaces GEOS-IT about a month after the month ends. |
+| **Whole series** | ЦГО, GHCN-Daily, SEAS5 | One page or one file has the whole series, so the monthly run reads everything again. |
+| **Newest only** | Forecasts, current | Overwrite the single file. |
+
+**MET Norway conditional requests.** The terms ask to respect `Expires` and to send `If-Modified-Since`. The state
+(`last_modified`, `expires`) is stored as columns of MET Norway's own Parquet file, so it travels with the data on the
+`data` branch, with no extra state file. Before `Expires` there is no request (a success); a 304 keeps the same rows
+with a new `ingested_at` and `expires` (the forecast is confirmed as the newest, so freshness does not warn).
+
+**Ensembles** store only mean / min / max over the members (control included) and the member count per day, model and
+variable (`open_meteo.member_stats`). A column with only nulls (a model after its horizon) is cast to Float64
+explicitly; the Null type broke the concat.
+
+**Forecast shape.** The forecast is stored long: one row per (model, time). Hours after a model's horizon (all
+variables null) are dropped. A model without data is a warning; only all models empty is an error.
+
+### Schedule and catch-up
+
+A source is **due** when its last success is older than its newest schedule slot: the start of the hour (hourly),
+`daily_hour_utc` = 06:00 UTC (daily), `monthly_day` = the 6th at that hour (monthly; SEAS5 updates on the 5th).
+The last successes are in `data/raw/_runs.json`, which travels on the `data` branch.
+
+Why not "run the daily sources only at 06:xx": GitHub documents that runs "can be delayed during periods of high
+loads … High load times include the start of every hour" and that "some queued jobs may be dropped". With a fixed
+hour, one lost run would lose a day; with the slot rule, the next run does the missed work.
+
+Hourly sources run first; one failure does not stop the others. `ingest run --dry-run` prints what is due and why;
+`--now` sets the clock; `--only <name>` runs one source.
+
+### Why a Cloudflare Worker starts the run
+
+GitHub's `schedule` trigger created **no runs at all** (slots 14:17 and 15:17 on 2026-12-04;
+`actions/runs?event=schedule` → `total_count` 0), although the workflow was active and the cron was on `main`.
+The cause is on GitHub's side: in [community discussion 206019](https://github.com/orgs/community/discussions/206019),
+since 2026-08-26 many repositories (also new, public, Free) get no cron runs or runs 2–11 hours late. What did not help
+(2–4 people each): another cron minute, disable/enable the workflow, a push to the default branch. What helped (~5
+people): an external scheduler that calls the `workflow_dispatch` API.
+
+So a Cloudflare Worker ([`trigger/worker.js`](../trigger/worker.js), free plan, Cron Trigger `17 * * * *` UTC) sends
+`POST /repos/vldtsw/mriaka/actions/workflows/pipeline.yml/dispatches` with `{"ref":"main"}`. It uses a fine-grained
+token (only this repository, "Actions: Read and write"), stored as a Worker secret, not in the repo. 204 = run
+created; any other answer throws (visible in the Worker logs). The `schedule` trigger was removed, because it never
+fired. :17 and not :00: away from the busy start of the hour. How to renew the token: [operations.md](operations.md).
+
+## The `data` branch
+
+Each Actions run starts on a clean machine, so the raw files must live somewhere between runs.
+
+**Decision (2026-12-04): the `data` branch of the same repository.** `scripts/push_data_branch.sh` builds a commit
+**without a parent** directly from `data/raw` (a temporary index + `git write-tree` + `git commit-tree`, so the
+working folder and `main` are never touched) and force-pushes only `data`. The git history does not grow. The branch
+root is the contents of `data/raw`, so the workflow checks it out with `path: data/raw`. No account, no secrets.
+
+The data is public, which the licences allow with attribution (Open-Meteo, MET Norway, NASA POWER: CC BY 4.0; NOAA:
+public domain; ЦГО: with a link). Data with stricter terms (WeatherNext, raw SYNOP from Ogimet) could not go there;
+it would need a private bucket (Cloudflare R2 or Hugging Face Storage Buckets were the candidates).
+
+Rejected: Actions cache (an entry is deleted after 7 days without access), Actions artifacts (90 days at most),
+commits to `main` or Release assets (the history grows with every overwrite), Backblaze B2 (sources disagree about
+paid transactions), Tigris (10 000 class A requests a month: too close), MotherDuck Lite (blocks queries after the
+limit).
+
+Sizes after the backfill: `data/raw` 25 MB; the branch 288 files, 23.8 MB. Whether GitHub limits an hourly
+force-push of a branch: not checked.
+
+## GitHub Actions
+
+**`pipeline.yml`**, two jobs:
+- `build` (`contents: write`): check out `main` → check out `data` into `data/raw` (`fetch-depth: 1`) → `uv sync` →
+  `ingest run` → `push_data_branch.sh` → `dbt source freshness` → `dbt build` → `dbt docs generate` → export →
+  build → Tailwind → upload the Pages artifact.
+- `deploy` (`pages: write`, `id-token: write`): `deploy-pages`. Two jobs, so that only the deploy step has the Pages
+  permission (least privilege, as in GitHub's own Pages examples).
+
+Rules:
+- **`permissions: {}`** at the workflow level; each job asks for its own.
+- **Actions pinned to a commit SHA** (the tag in a comment): a tag can move, a SHA cannot.
+- **The token only for the push step:** `persist-credentials: false` in both checkouts; the push step gets the token
+  as an HTTP header through `GIT_CONFIG_*` (as checkout itself does). `uv sync` and the other steps never see a
+  token with write access.
+- **`concurrency: pipeline`, `cancel-in-progress: false`:** a new run waits; two runs never replace `data` together.
+- **The `data` push runs also after a failed ingest** (`!cancelled()` and the ingest step ran), so the successful
+  sources and their times in `_runs.json` are kept. **Never** when the ingest did not run (for example the `data`
+  checkout failed): then `data/raw` is not the full history, and a push would erase the archive.
+- `UV_LOCKED=1` (`uv.lock` must match `pyproject.toml`), `UV_NO_DEV=1` (no pytest/ruff in the pipeline);
+  `ubuntu-24.04`, not `latest`.
+- **Only `main` writes:** the `data` push and the deploy run only on `main`, so a manual run on a work branch is a
+  full test without side effects.
+- **dbt docs** run with `continue-on-error`: a failure there never stops the weather site.
+
+**Red or green.** A run is red only when the site could not be updated: every hourly source that ran failed (the exit
+code of `ingest run`), or a later step broke. Checked on a clean copy: Forecast broken (404) → exit 0 and a warning on
+the page; both hourly sources broken → exit 1. A stale source shows on the page as "Open-Meteo Forecast: no new data
+since 11:19": `dbt source freshness` writes `dbt/target/sources.json`, and `export.py` turns it into warnings. The
+freshness limits live next to the source descriptions in dbt (`_sources.yml`), which is the idiomatic dbt tool for it.
+
+**Audits** (2026-12-04): `zizmor` v1.33.1: no findings (the `pedantic` persona found 2 info items, jobs without
+`name:`, fixed). `actionlint` 1.7.12 + shellcheck 0.11.0: 0 findings. A control copy with an error in `steps.*` and
+`$undefined_var` in `run:` gave 2 findings, so shellcheck really checks the `run:` scripts.
+
+### CI
+
+[`ci.yml`](../.github/workflows/ci.yml) runs on every pull request and on every push to any branch except `data`
+(`branches: ["**", "!data"]`), with `contents: read` and the same pinned actions. Steps: ruff, ruff format, pytest,
+sqlfluff, `dbt build` + `dbt docs generate` on a sample, export with a fixed clock (`--now 2026-12-04T09:17`) and
+build. Why every branch: a work branch is checked before the merge; CI only on `main` would be too late, because the
+hourly run uses `main` at :17.
+
+**CI runs dbt on a sample, not on the `data` branch:** `tests/fixtures/dbt_raw/` (595 KB of real files from
+2025–2026, made by `scripts/make_dbt_sample.py`). So the result depends only on the commit, and a source outage never
+turns a pull request red. The models do not use `now()`, so the build is deterministic. GHCN-Daily in the sample
+starts in 2000: the contract of `mart_on_this_day` (not null) needs a station record for all 366 days, and 2005+ gives
+rain on 365 days (2010+ only on 240). The normal uses `--vars '{normal_first_year: 2025, normal_last_year: 2025}'`.
+
+### Tests
+
+pytest has about 40 tests (cut from 224 on 2026-12-04, to keep only the important rules): one "real answer → table"
+test per source (fixtures are real API answers, HTTP is mocked with `respx`), plus the rules that are easy to break
+without notice: the UTC check, idempotency, the upsert window (and January with two years), retry and 400, the "due"
+rule, the `data` push, the Kyiv day, the Open-Meteo credit, the size of the ECharts build, and the service-worker run
+minute = the Worker cron. The dbt tests are in [data-model.md](data-model.md#tests).
+
+## Branches
+
+- `main` is the live code; the hourly runs always use it. It changes only by a merge of a work branch.
+- One work branch per task, merged into `main` when the task is done. A manual "Run workflow" on a work branch tests
+  the whole pipeline on a clean machine without writing `data` or deploying.
+- `data` holds the raw data and is written only by runs on `main`.
+
+## Stack
+
+| Area | Choice | Why |
+|---|---|---|
+| Ingest | Python 3.12, `uv`, `httpx`, Polars (explicit schemas), Parquet | Retry/backoff and conditional requests are simple in `httpx`; explicit schemas catch API changes. DuckDB `.pl()` needs `pyarrow`, which the project does not have, so code uses `fetchall()` + a Polars schema. |
+| Transform | DuckDB + dbt-core + dbt-duckdb | Tests, contracts, freshness and docs in one tool; DuckDB reads Parquet in place. |
+| Quality | `pytest` + `respx`, `ruff`, `sqlfluff`, dbt tests | |
+| Site | Jinja2, Tailwind v4 standalone CLI, ECharts 6 custom build | No npm, no front-end framework: all logic stays in Python. See [frontend.md](frontend.md). |
+| Platform | GitHub Actions, GitHub Pages, a Cloudflare Worker | 0 € a month. |
+
+Later: migrate the storage to DuckLake 1.0 (upsert with `MERGE INTO`, snapshots such as "what the forecast said
+yesterday"; the catalogue must then also persist between runs). DuckLake has no primary keys.

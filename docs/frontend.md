@@ -1,0 +1,132 @@
+# Front end
+
+A static, mobile-first, multi-page site in English. All logic and data stay in Python: the browser only draws.
+The pipeline that produces the data is in [architecture.md](architecture.md).
+
+## Pages
+
+| Page | Content | Data |
+|---|---|---|
+| **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length); a calm "Tomorrow" card; details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
+| **7 days** | A chart of max/min with the spread band of the models, rain on a second axis; a row per day (min/max, rain "in N of M", wind, icon); the hours of a day in 3-hour blocks on tap | `mart_daily`, `mart_hourly` |
+| **Months** | The 45-day outlook (EC46 + GEFS + GEM) with spread and "sources: N", weeks against the normal, the 6-month SEAS5 block, the observatory's last 12 months | `mart_extended*`, `mart_seasonal`, `mart_cgo_monthly` |
+| **History** | "On this day" (the station's records since 1881 and the normal) and a chart of daily anomalies | `mart_on_this_day`, `mart_history_daily` |
+| **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences; the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
+
+Sources and How it works are linked from the footer, not from the bottom menu. The bottom menu has the four main
+pages. History has only "on this day" and anomalies so far; more charts are planned (records, past years, warming
+stripes, wind rose, calendar heatmap, comparison of sources), and a Map page.
+
+## Design
+
+- **Layout:** one column, a bottom navigation bar, touch targets of at least 44 px, chart tooltips on tap, chart zoom
+  with two fingers (`dataZoom` inside, no slider).
+- **Dark theme only.** The chosen design is dark, and the text contrast was checked for one palette: a script checked
+  every text/background pair against WCAG, each ≥ 6:1. Colours (Tailwind `@theme` tokens in
+  `src/mriaka/styles/app.css`): background `#101418`, cards `#181E24`, amber accent `#FFB547`, cold `#8FC3F7`, warm
+  `#FF9F43`.
+- **Temperature colour:** below 0 °C (by the shown, rounded value) cold blue, ≥ 25 °C warm orange, else normal text.
+  Colour is never the only signal: the number is next to it.
+- **Links in text are underlined** (WCAG 1.4.1: colour alone must not mark a link); the menu is not.
+- **Number font:** Space Grotesk (OFL), served from the site (Latin subset, 22 KB, `font-display: swap`, preload), not
+  from Google Fonts: one origin, nothing sent to a third party. Text uses the phone's system font.
+- **Units:** °C, mm, hPa, wind in m/s. The wind arrow shows where the wind goes (direction "from" + 180°); the text
+  says where it comes from (NW, 8 points).
+- **Footer:** exactly 2 lines with the short names of all sources and the links to Sources, How it works and the
+  code. Attribution is data, not template text: each `[providers.*]` in `config.toml` has `name`, `home`, `licence`,
+  `licence_url`, `credit` and `short`.
+
+## Small rules on the pages
+
+- **Sunrise and sunset** are computed with `astral` (Apache-2.0, NOAA equations), not downloaded: it is astronomy, not
+  weather. They match Open-Meteo `daily=sunrise,sunset` to the minute (a test). The build computes the sun's position
+  and "Sunset in …"; `static/now.js` (no library) recomputes them on open and every minute, because a page is built
+  once an hour. Without JavaScript the build values show.
+- **A wet hour** is ≥ 0.1 mm in the model mean (`WET_HOUR_MM` in `export.py` = the dbt var `wet_hour_mm`); below it
+  the cell is empty, so "0.1 mm" (a rounded 0.05) never contradicts the word "dry".
+- **Rain on a day:** "in N of M" counts the models with ≥ 1 mm; a dry day says "dry", not "in 0 of M". The spread is
+  hidden when there is only one source.
+- **Pressure trend** over 3 hours: a change below 1 hPa is "steady" (our rule; not compared with a standard).
+- **Months:** "near normal" = a rounded difference below 0.5° (our rule); a week with fewer than 3 models says "down
+  to N models"; only future days, weeks and months; the legend is HTML, visible without JavaScript.
+- **History chart:** the anomaly of the day's mean temperature ((anomaly of min + anomaly of max) / 2), 365 days, the
+  last 90 open; one bar series with a colour per bar. The window ends on the last observed day, not today, because
+  the archives are late.
+- **Weather codes:** WMO code 97 ("Heavy thunderstorm") is in `weather_codes.py` although Open-Meteo never gives it:
+  the MET Norway mapping uses it. An unknown code never breaks the build: "Unknown weather" + a message on stderr.
+- **7 days hour blocks:** 8 blocks of 3 hours (00, 03 … 21 Kyiv) in a `<details>` element, no JavaScript. A block shows
+  the temperature of its first hour, the rain sum, the most severe code, and day or night at its middle. Today starts
+  with the block that contains "now".
+
+## Charts
+
+- **Contract:** `src/mriaka/charts.py` builds ECharts options as Python dicts (`base_option`, `write_chart` →
+  `site/data/charts/<name>.json`). The JSON has no JavaScript functions, and the X axis uses categories with labels
+  made in Python, so the browser never computes time zones.
+- **The options are embedded in the page** as `<script type="application/json" id="chart-<name>">` (Jinja `tojson`:
+  `<` becomes `<`). Why: as a separate JSON file, the service worker fetched it network-first, so every visit
+  waited for one more round trip. Measured on a repeat visit (CPU ×4, 1.6 Mbit/s, median of 5): RTT 150 ms: 7 days
+  529 → 420 ms, Months 493 → 387, History 512 → 402; RTT 600 ms: 1457 → 866, 1408 → 837, 1387 → 828.
+- **Custom ECharts 6.1.0 build** (`scripts/build_echarts.sh` + `scripts/echarts_entry.js`): it downloads the npm
+  tarballs with `curl`, checks `dist.integrity` (sha512) and bundles with esbuild: no npm. Only Line, Bar, Grid,
+  Tooltip, DataZoomInside, MarkLine, MarkArea, Legend and the Canvas renderer; it exports only `init`. 198 KB gzip
+  against 240 KB for `echarts.common.min.js` (−17 %). The file is committed in `static/vendor/` with its LICENSE and
+  NOTICE (Apache-2.0 §4; d3 and zrender parts: BSD-3). A new chart type = a new part in `echarts_entry.js` + a
+  rebuild. The build has no `title` and no `visualMap`.
+- **Loading:** `static/charts.js` loads ECharts once, when the first chart comes within 200 px of the screen; 7 days
+  and Months preload it (`<link rel=preload>`), because their chart is on the first screen.
+- **Start animation 300 ms**, not the default 1000 ms, which ran on every visit. With the preload, the 7 days chart
+  was ready in 2.14 s instead of 3.04 s on the first visit and 0.81 s instead of 1.39 s on a repeat visit (CPU ×4,
+  RTT 150 ms, 1.6 Mbit/s).
+- **The 7 days spread band** = two stacked lines with `stackStrategy: "all"` (otherwise the band breaks below 0 °C).
+  The rain axis max = 2 × max(2, ceil(largest mm)), so 0.3 mm never looks like a downpour.
+- **A real minus sign:** ECharts writes negative numbers with a hyphen, and a string template cannot change that.
+  `charts.js` turns every `formatter` string into a function that fills the same placeholders (`{value}`, `{a}`/
+  `{b}`/`{c}`) and writes "−"; a tooltip without a template gets a `valueFormatter`. `write_chart` refuses any other
+  placeholder.
+
+## PWA
+
+The site can be installed on a phone and works offline. Checked on Android with Firefox: it opens as a separate app
+(no address bar), offline pages work, and the "Offline" line shows.
+
+- **The data is inside the HTML**, so **pages and `data/` are network first** (fresh when online, the cache only
+  offline), and **`static/` is cache first**. An offline page still says "updated 11:17"; `pwa.js` adds "Offline".
+- **Cache version = a hash of the code** (`static/`, `templates/`, `styles/app.css`), not the build time: the hourly
+  deploy does not make the phone download ECharts again. Precache: 5 pages, CSS, the font, `charts.js`, `now.js`;
+  ECharts is cached at runtime, once a chart was opened.
+- **Network first waits 4 s**, then shows the cache (slow mobile internet); a late answer still updates the cache.
+- **Fast start from the home screen.** A saved page is still current until the first :17 UTC after its
+  `Last-Modified` (GitHub Pages gives the deploy time; a run takes 60–91 s). Then the service worker shows it at once
+  and updates the cache in the background; otherwise it is network first as before. No safety margin is needed:
+  between :17 and the end of the deploy the network still serves the old page with the old `Last-Modified`. A manual
+  run between two :17s shows one visit later. `RUN_MINUTE_UTC = 17` in `build.py`; a test compares it with the
+  Worker's cron. Navigation preload is used where available (`self.registration.navigationPreload`); pages are
+  fetched with `{cache: "no-cache", redirect: "manual"}` (a navigation `Request` cannot be passed with options:
+  TypeError); a preload answer whose `Date` is before the last :17 is fetched again (GitHub Pages sends
+  `max-age=600`). Measured (snap Chromium, CPU ×4, the service worker stopped before each open, like a start from
+  the icon; FCP of Now, median of 5): a current copy: RTT 600 ms 744 → 140 ms, RTT 3000 ms 3124 → 124 ms.
+- **`ignoreVary`** in cache lookups: GitHub Pages answers `vary: Accept-Encoding`.
+- **The dbt docs (`/docs/`) are not cached:** it is one big page (2.9 MB, 0.63 MB gzip), too much for a phone cache.
+- Project page `…github.io/mriaka/`: all paths are relative; `sw.js` is at the site root (scope `/mriaka/`); the
+  manifest is in `static/` (`start_url` / `scope` = `../`).
+- **Icons:** the PNG icons are rendered from `icon.svg` by `scripts/render_icons.sh` (Chromium) and committed; CI does
+  not render them. The tab icon is `static/favicon.svg` (drawn for 16–32 px); the app icon is only in the manifest.
+
+## Build
+
+- `build.py`: Jinja2 with `StrictUndefined` (a missing field fails the build instead of an empty cell); it reads every
+  `site/data/*.json` and `site/data/charts/*.json` by file name.
+- Export: `export.py` (Now, 7 days, warnings), `export_months.py`, `export_history.py`; DuckDB read-only → Polars with
+  an explicit schema → JSON. No row for today = an error.
+- **Tailwind v4 standalone CLI** (no npm, no daisyUI): `scripts/tailwind.sh` downloads the pinned binary into
+  `.cache/tools/` and checks its SHA-256 against the release's `sha256sums.txt` (a changed file fails the build).
+  The CSS is built in the pipeline on every run, not committed, so it can never drift from the templates. Classes
+  from Python filters are found through `@source "../build.py"`.
+
+## Quality checks
+
+- **Lighthouse** (mobile, local): 99–100 in Performance, Accessibility and Best practices on every page.
+- Phone checks (Firefox Android): pinch zoom on the 7 days chart, screen rotation, speed on mobile internet: all fine.
+- **Phone screenshots** in the README come from a local build on fresh data: snap Chromium at 390×844, scale 2, only
+  the first screen, WebP quality 82 (251 KB instead of 632 KB of PNG).
