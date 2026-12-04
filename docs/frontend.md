@@ -105,7 +105,9 @@ The site can be installed on a phone and works offline. Checked on Android with 
   fetched with `{cache: "no-cache", redirect: "manual"}` (a navigation `Request` cannot be passed with options:
   TypeError); a preload answer whose `Date` is before the last :17 is fetched again (GitHub Pages sends
   `max-age=600`). Measured (snap Chromium, CPU ×4, the service worker stopped before each open, like a start from
-  the icon; FCP of Now, median of 5): a current copy: RTT 600 ms 744 → 140 ms, RTT 3000 ms 3124 → 124 ms.
+  the icon; FCP of Now, median of 5): a current copy: RTT 600 ms 744 → 140 ms, RTT 3000 ms 3124 → 124 ms. On a phone
+  with Firefox Android the start from the icon did not feel faster; the cause is not checked (probably the start of
+  Firefox itself, because the cached page draws in ~0.1 s in Chromium).
 - **`ignoreVary`** in cache lookups: GitHub Pages answers `vary: Accept-Encoding`.
 - **The dbt docs (`/docs/`) are not cached:** it is one big page (2.9 MB, 0.63 MB gzip), too much for a phone cache.
 - Project page `…github.io/mriaka/`: all paths are relative; `sw.js` is at the site root (scope `/mriaka/`); the
