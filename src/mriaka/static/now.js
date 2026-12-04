@@ -33,7 +33,7 @@
     return [(CX - RX * Math.cos(angle)).toFixed(1), (CY - RY * Math.sin(angle)).toFixed(1)];
   };
 
-  // The moon at night: on the arc between its rise and its set, else at the left end until it rises.
+  // The moon at night: on the arc between its rise and its set; below the horizon it is not drawn, only the text.
   const updateMoon = (at) => {
     const last = moonEvents.filter((e) => e.time <= at).pop();
     const following = moonEvents.filter((e) => e.time > at);
@@ -42,13 +42,12 @@
       const [x, y] = point((at - last.time) / (set - last.time));
       moonPath.setAttribute("d", `M6 36 A 42 32 0 0 1 ${x} ${y}`);
       moon.setAttribute("transform", `translate(${x} ${y})`);
-      moon.classList.remove("opacity-50");
+      moon.classList.remove("hidden");
       moonText.textContent = `Moonset in ${duration(set - at)} · ${lit}`;
     } else {
       const rise = following.find((e) => e.kind === "rise");
       moonPath.setAttribute("d", "");
-      moon.setAttribute("transform", `translate(${CX - RX} ${CY})`);
-      moon.classList.add("opacity-50");
+      moon.classList.add("hidden");
       moonText.textContent = rise ? `Moonrise at ${clock.format(rise.time)} · ${lit}` : lit;
     }
   };
