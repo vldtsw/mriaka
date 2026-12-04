@@ -17,6 +17,15 @@ forecast, with a long climate archive (back to 1881). There is no server: a sche
 
 ## What the site shows
 
+<p>
+  <img src="docs/screenshots/now.webp" width="200" alt="Now: the current temperature, the next hours, sunrise and sunset, tomorrow, wind and humidity">
+  <img src="docs/screenshots/7-days.webp" width="200" alt="7 days: a chart of the daily max and min with the spread of the models, then one row per day">
+  <img src="docs/screenshots/months.webp" width="200" alt="Months: the 45-day outlook of three ensemble models against the normal, then week by week">
+  <img src="docs/screenshots/history.webp" width="200" alt="History: the normal and the records of this day since 1881, and how far recent days were from the normal">
+</p>
+
+*Phone screenshots of the four main pages, 4 December 2026.*
+
 | Page | Content |
 |---|---|
 | **Now** | The weather now (temperature, "feels like", wind, humidity, pressure and its trend), the next 6 hours, the sun, tomorrow |
@@ -229,6 +238,7 @@ data/raw/                            # not in main (raw data goes to the `data` 
   source=<name>/data.parquet         # forecasts: only the newest one
   _runs.json                         # last success of each source
 SOURCES.md                           # every evaluated data source, with evidence (in Ukrainian)
+docs/screenshots/                    # the phone screenshots in this README
 ```
 
 ## Data sources and attribution
