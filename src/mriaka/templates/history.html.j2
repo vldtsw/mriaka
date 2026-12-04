@@ -1,7 +1,7 @@
 {% extends "base.html.j2" %}
 {% from "_macros.html.j2" import page_header, warnings, chart with context %}
-{# The History page (MVP: on this day, and the difference from the normal): data from site/data/history.json and
-   site/data/charts/history-anomaly.json. #}
+{# The History page: data from site/data/history.json and the charts site/data/charts/history-*.json. Nothing is
+   folded away: each section says its range of years in its header and what its numbers mean in one line under it. #}
 {% block title %}{{ site.location }}: history{% endblock %}
 {% block description %}{{ site.location }}: this day in history since 1881, and how far each past day was from the normal.{% endblock %}
 {% block main %}
@@ -9,15 +9,28 @@
 {% set day = history.on_this_day %}
 {% set a = history.anomaly %}
 {% set n = history.normal %}
+{% set normal_years = n.first_year ~ "–" ~ n.last_year %}
 {{ page_header(site.location ~ " · History", history.updated_at, tz, show_updated=false) }}
 {{ warnings(history.warnings, tz, history.today) }}
 
-<section aria-labelledby="day-title" class="mx-4 mt-4">
-  <h2 id="day-title" class="px-1 pb-2 text-[13px] font-semibold">On this day · <time datetime="{{ day.date }}">{{ day.title }}</time></h2>
+{# The header of a section: the title on the left, the range of its data on the right, one line of meaning under it. #}
+{% macro section_head(id, title, range, note="") -%}
+<div class="px-5 pb-2">
+  <div class="flex items-baseline justify-between gap-3">
+    <h2 id="{{ id }}" class="text-[13px] font-semibold">{{ title }}</h2>
+    <span class="num shrink-0 text-xs text-muted">{{ range }}</span>
+  </div>
+  {% if note %}<p class="mt-0.5 text-xs text-pretty text-muted">{{ note }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+<section aria-labelledby="day-title" class="mt-4">
+  {{ section_head("day-title", "On this day · " ~ day.title, day.first_year ~ " – " ~ day.last_year,
+                  "Station records, %d years · normal %s" | format(day.years, normal_years)) }}
   {# One block: a scale from the record low (left) to the record high (right); the normal of the day is a white
      band on it and today's forecast an amber frame. The positions in % come from the export. #}
   {% set sc = day.scale %}
-  <div class="rounded-2xl bg-card px-4 pt-3.5 pb-3">
+  <div class="mx-4 rounded-2xl bg-card px-4 pt-3.5 pb-3">
     <dl class="flex items-start justify-between gap-3">
       <div class="flex flex-col gap-0.5">
         <dt class="text-xs text-muted">Record low</dt>
@@ -47,93 +60,52 @@
       <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-3.5 rounded-xs border-2 border-accent" aria-hidden="true"></span><span class="whitespace-nowrap">today <span class="num">{{ today_text }}</span></span></span>
       {% endif %}
     </p>
+    {% if day.wettest %}
+    <p class="mt-2.5 flex items-baseline justify-between gap-3 border-t border-line pt-2.5 text-[13px]">
+      <span class="text-muted">Wettest</span>
+      <span><span class="num font-semibold text-cold">{{ "%.1f mm" | format(day.wettest.value_mm) }}</span>
+        <span class="text-muted">in {{ day.wettest.year }} · normal {{ "%.1f mm" | format(day.normal_precipitation_mm) }}</span></span>
+    </p>
+    {% endif %}
   </div>
-  {% if day.wettest %}
-  <p class="mt-2 flex items-baseline justify-between gap-3 rounded-2xl bg-card px-4 py-2.5 text-[13px]">
-    <span class="text-muted">Wettest</span>
-    <span><span class="num font-semibold text-cold">{{ "%.1f mm" | format(day.wettest.value_mm) }}</span>
-      <span class="text-muted">in {{ day.wettest.year }} · normal {{ "%.1f mm" | format(day.normal_precipitation_mm) }}</span></span>
-  </p>
-  {% endif %}
-  {% if day.leap_day %}<p class="mt-2 px-1 text-xs text-pretty text-muted">29 February: records of {{ day.years }} years only, since {{ day.first_year }}.</p>{% endif %}
+  {{ chart(day.chart, "Dot chart: the highest and lowest temperature of %s in every year from %d, with the normal as dashed lines" | format(day.title, day.first_year),
+           "Every year since %d: orange = the day's max, blue = its min, dashes = the normal, big dots = the records, amber = today's forecast." | format(day.first_year), "h-48") }}
+  {% if day.leap_day %}<p class="mt-2 px-5 text-xs text-pretty text-muted">29 February: only {{ day.years }} years.</p>{% endif %}
 </section>
 
-<section aria-labelledby="anomaly-title" class="mt-5">
-  <div class="mx-4 px-1 pb-2">
-    <h2 id="anomaly-title" class="text-[13px] font-semibold">Warmer or colder than normal</h2>
-  </div>
+<section aria-labelledby="anomaly-title" class="mt-6">
+  {{ section_head("anomaly-title", "Warmer or colder than normal", "to " ~ a.newest_title,
+                  "Each day minus its %s normal. The archives come a few days late." | format(normal_years)) }}
   <dl class="mx-4 grid grid-cols-3 gap-2">
   {% for p in a.periods %}
     <div class="flex flex-col items-center gap-0.5 rounded-2xl bg-card px-2 py-2">
-      <dt class="text-xs text-muted">Last {{ p.days }} days</dt>
+      <dt class="text-xs text-muted">{{ p.days }} days</dt>
       <dd class="num text-lg font-semibold {{ 'text-warm' if p.warmer else 'text-cold' if p.anomaly_c is not none and p.anomaly_c < 0 else 'text-text' }}">{{ p.text }}</dd>
     </div>
   {% endfor %}
   </dl>
   {{ chart(a.chart, "Bar chart: how many degrees warmer or colder than normal each day was, the last %d days" | format(a.chart_days),
-           "One bar per day up to %s, the newest observed day: orange = warmer, blue = colder. Pinch to see the year." | format(a.newest_title)) }}
+           "One bar per day: orange = warmer, blue = colder. Pinch to see the whole year.") }}
 </section>
 
 {% if history.cgo.months %}
 {% set c = history.cgo %}
-<section aria-labelledby="months-title" class="mt-5">
-  <div class="flex items-baseline justify-between gap-3 px-5">
-    <h2 id="months-title" class="text-[13px] font-semibold">The last {{ c.months | length }} months</h2>
-    <span class="num text-xs text-muted">{{ c.months[0].label }} – {{ c.months[-1].label }}</span>
-  </div>
-  <p class="mt-1 px-5 text-sm text-pretty text-sec">{{ c.summary }}</p>
-  {{ chart(c.chart, "How far the mean temperature of each of the last " ~ (c.months | length) ~ " months was from the normal", "Monthly means of the Kyiv weather station against the official 1991–2020 normal.", "h-44") }}
-  <details class="mx-4 mt-2 rounded-2xl bg-card px-4 text-sm">
-    <summary class="flex min-h-11 cursor-pointer items-center text-sec">Every month</summary>
-    <table class="mb-2 w-full border-collapse num">
-      <thead>
-        <tr class="text-left text-xs text-muted">
-          <th scope="col" class="py-2 font-sans font-normal">Month</th>
-          <th scope="col" class="py-2 text-right font-sans font-normal">Mean</th>
-          <th scope="col" class="py-2 text-right font-sans font-normal">Normal</th>
-          <th scope="col" class="py-2 text-right font-sans font-normal">Difference</th>
-        </tr>
-      </thead>
-      <tbody>
-      {% for row in c.months | reverse %}
-        <tr class="border-t border-line">
-          <th scope="row" class="h-9 text-left font-sans font-medium"><time datetime="{{ row.month[:7] }}">{{ row.label }}</time></th>
-          <td class="text-right">{{ row.mean_text }}</td>
-          <td class="text-right text-muted">{{ row.normal_text }}</td>
-          <td class="text-right {{ row.temperature_class }}">{{ row.difference_text }}</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </details>
-  <p class="mt-2 px-5 text-xs text-muted">Data: <a href="{{ c.home }}">Central Geophysical Observatory (CGO)</a>.</p>
+<section aria-labelledby="months-title" class="mt-6">
+  {{ section_head("months-title", "The last %d months" | format(c.months | length), c.months[0].label ~ " – " ~ c.months[-1].label) }}
+  <p class="px-5 text-sm text-pretty text-sec">{{ c.summary }}</p>
+  {{ chart(c.chart, "How far the mean temperature of each of the last " ~ (c.months | length) ~ " months was from the normal",
+           "", "h-48") }}
+  <p class="mt-1.5 px-5 text-xs text-pretty text-muted">Monthly means of the station by the <a href="{{ c.home }}">Central Geophysical Observatory</a>, against the official {{ normal_years }} normal.</p>
 </section>
 {% endif %}
 
 {% if history.stripes.years %}
 {% set st = history.stripes %}
-<section aria-labelledby="stripes-title" class="mt-5">
-  <div class="flex items-baseline justify-between gap-3 px-5">
-    <h2 id="stripes-title" class="text-[13px] font-semibold">Every year since {{ st.first_year }}</h2>
-    <span class="num text-xs text-muted">{{ st.first_year }} – {{ st.last_year }}</span>
-  </div>
-  <p class="mt-1 px-5 text-sm text-pretty text-sec">{{ st.summary }}</p>
-  {{ chart(st.chart, "Warming stripes: one stripe per year from %d to %d, blue = colder and red = warmer than the 1991–2020 normal" | format(st.first_year, st.last_year),
-           "One stripe per year: blue = colder, red = warmer than the official 1991–2020 normal. Tap a stripe for its year.", "h-28") }}
+<section aria-labelledby="stripes-title" class="mt-6">
+  {{ section_head("stripes-title", "Every year since " ~ st.first_year, st.first_year ~ " – " ~ st.last_year) }}
+  <p class="px-5 text-sm text-pretty text-sec">{{ st.summary }}</p>
+  {{ chart(st.chart, "Warming stripes: one stripe per year from %d to %d, blue = colder and red = warmer than the %s normal" | format(st.first_year, st.last_year, normal_years),
+           "One stripe per year: blue = colder, red = warmer than normal. Tap a stripe for its year.", "h-28") }}
 </section>
 {% endif %}
-
-<details class="mx-4 mt-5 rounded-2xl bg-card px-4 text-sm text-pretty text-sec">
-  <summary class="flex min-h-11 cursor-pointer items-center font-semibold text-text">About the numbers</summary>
-  <dl class="pb-3">
-    <dt class="font-semibold text-text">Normal</dt>
-    <dd>The mean of {{ n.first_year }}–{{ n.last_year }} for the day and {{ n.window_days }} days on each side.</dd>
-    <dt class="mt-2 font-semibold text-text">Warmer or colder than normal</dt>
-    <dd>The day's temperature (the middle of its min and max) minus its normal.</dd>
-    <dt class="mt-2 font-semibold text-text">Sources</dt>
-    <dd>The mean of the sources of each day:
-      {% for s in history.sources %}{{ s.name }} since {{ s.since }}{{ ", " if not loop.last else "." }}{% endfor %}
-      {% if a.newest_has_fewer_sources %}The newest days have fewer, because some archives are late.{% endif %}</dd>
-  </dl>
-</details>
 {% endblock %}

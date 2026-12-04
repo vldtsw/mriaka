@@ -153,8 +153,9 @@ models:
 
   - name: mart_on_this_day
     description: >
-      Records per calendar day (366 rows) of station 33345 (1881+), with the year that set each record (the first
-      year when several share it), and the normal of the day (from the consensus).
+      Records per calendar day (366 rows) of station 33345 (1881+, from mart_station_daily), with the year that set
+      each record (the first year when several share it), the first and last year with a temperature, and the normal
+      of the day (from the consensus).
     config:
       contract: {enforced: true}
     columns:
@@ -189,6 +190,9 @@ models:
       - name: first_year
         data_type: bigint
         constraints: [{type: not_null}]
+      - name: last_year
+        data_type: bigint
+        constraints: [{type: not_null}]
       - name: years
         data_type: bigint
         constraints: [{type: not_null}]
@@ -197,6 +201,30 @@ models:
       - name: normal_temperature_max_c
         data_type: double
       - name: normal_precipitation_mm
+        data_type: double
+
+  - name: mart_station_daily
+    description: >
+      Station 33345 alone, one row per Kyiv day with temperatures or rain (1881+), with its calendar day (on the leap
+      year 2000): the records of mart_on_this_day and the History chart "this day in every year". °C, mm.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: kyiv_date
+        data_type: date
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: calendar_day
+        data_type: date
+        constraints: [{type: not_null}]
+      - name: year
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: temperature_min_c
+        data_type: double
+      - name: temperature_max_c
+        data_type: double
+      - name: precipitation_mm
         data_type: double
 
   - name: mart_cgo_monthly

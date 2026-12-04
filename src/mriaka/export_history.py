@@ -1,12 +1,13 @@
-"""Export the History page: this calendar day in history, how far each past day was from the normal, and the
-official monthly series of the station (export_cgo.py).
+"""Export the History page: this calendar day in history (its records, and its temperatures in every year), how far
+each past day was from the normal, and the official monthly series of the station (export_cgo.py).
 
     uv run python -m mriaka.export_history [--now 2026-12-04T12:20]
 
 Reads data/mriaka.duckdb (read only) after `dbt build`: mart_on_this_day (the records of station 33345 and the
-normal of each calendar day), mart_history_daily (every observed day with its anomaly), mart_cgo_monthly and mart_cgo_yearly. Writes
-site/data/history.json and the charts site/data/charts/history-anomaly.json, history-months.json and
-history-stripes.json.
+normal of each calendar day), mart_station_daily (the station's days, for "this day in every year"),
+mart_history_daily (every observed day with its anomaly), mart_cgo_monthly and mart_cgo_yearly. Writes
+site/data/history.json and the charts site/data/charts/history-anomaly.json, history-this-day.json,
+history-months.json and history-stripes.json.
 """
 
 from __future__ import annotations
@@ -34,13 +35,10 @@ from mriaka.export_common import (
 )
 
 ANOMALY_CHART = "history-anomaly"
+THIS_DAY_CHART = "history-this-day"
 CHART_DAYS = 365  # the chart has one year of days ...
 SHOWN_DAYS = 90  # ... and opens on the last 90 (a bar is ~3 px wide on a phone); pinch out to see the year
 PERIODS = (7, 30, 365)  # the "warmer / colder than normal" tiles, in days
-
-# The temperature sources of mart_history_daily.temperature_source_names, as the page names them. NASA POWER is
-# not one of them: it votes for rain and wind only (its winters are much colder than the station's).
-SOURCE_TITLES = {"station_33345": "the Kyiv weather station", "era5": "ERA5"}
 
 ON_THIS_DAY_SCHEMA = {
     "record_high_c": pl.Float64,
@@ -50,6 +48,7 @@ ON_THIS_DAY_SCHEMA = {
     "record_precipitation_mm": pl.Float64,
     "record_precipitation_year": pl.Int64,
     "first_year": pl.Int64,
+    "last_year": pl.Int64,
     "years": pl.Int64,
     "normal_temperature_min_c": pl.Float64,
     "normal_temperature_max_c": pl.Float64,
@@ -58,12 +57,11 @@ ON_THIS_DAY_SCHEMA = {
 
 HISTORY_SCHEMA = {
     "kyiv_date": pl.Date,
-    "temperature_sources": pl.Int64,
     "anomaly_temperature_min_c": pl.Float64,
     "anomaly_temperature_max_c": pl.Float64,
 }
 
-SOURCE_START_SCHEMA = {"source": pl.String, "first_date": pl.Date}
+DAY_BY_YEAR_SCHEMA = {"year": pl.Int64, "temperature_min_c": pl.Float64, "temperature_max_c": pl.Float64}
 
 
 def read_on_this_day(con: duckdb.DuckDBPyConnection, day: date) -> dict[str, Any]:
@@ -73,6 +71,17 @@ def read_on_this_day(con: duckdb.DuckDBPyConnection, day: date) -> dict[str, Any
     if rows.height != 1:
         raise ValueError(f"mart_on_this_day has {rows.height} rows for {day:%d %B}, not 1")
     return rows.row(0, named=True)
+
+
+def read_day_by_year(con: duckdb.DuckDBPyConnection, day: date) -> pl.DataFrame:
+    """The station's lowest and highest temperature on the calendar day of `day`, one row per year, oldest first.
+    The same rows as the records of mart_on_this_day."""
+    sql = f"""
+        select {", ".join(DAY_BY_YEAR_SCHEMA)} from mart_station_daily
+        where month(calendar_day) = ? and day(calendar_day) = ? and temperature_max_c is not null
+        order by year
+    """
+    return read_rows(con, sql, DAY_BY_YEAR_SCHEMA, [day.month, day.day])
 
 
 def read_history(con: duckdb.DuckDBPyConnection, first: date, last: date) -> pl.DataFrame:
@@ -116,20 +125,6 @@ def read_newest_day(con: duckdb.DuckDBPyConnection, today: date) -> date:
     return newest
 
 
-def read_source_starts(con: duckdb.DuckDBPyConnection) -> pl.DataFrame:
-    """The first day of each temperature source: the page says since when each source is in the history."""
-    sql = """
-        select source, min(kyiv_date) as first_date
-        from (
-            select kyiv_date, unnest(string_split(temperature_source_names, ',')) as source
-            from mart_history_daily
-        )
-        group by source
-        order by first_date
-    """
-    return read_rows(con, sql, SOURCE_START_SCHEMA, [])
-
-
 def signed_text(value: float, unit: str = "°") -> str:
     """+1.4°, −2.3° (a real minus sign), 0.0° (no sign, no '−0.0')."""
     text = f"{value:+.1f}"
@@ -153,12 +148,6 @@ def period_anomalies(days: pl.DataFrame, newest: date) -> list[dict[str, Any]]:
             }
         )
     return periods
-
-
-def sources_per_day(days: pl.DataFrame) -> list[dict[str, int]]:
-    """How many chart days have 2 or 1 temperature sources: the chart says it in words, most sources first."""
-    counts = days.group_by("temperature_sources").len().sort("temperature_sources", descending=True)
-    return [{"sources": row["temperature_sources"], "days": row["len"]} for row in counts.iter_rows(named=True)]
 
 
 def anomaly_option(days: pl.DataFrame, first: date, last: date) -> dict[str, Any]:
@@ -203,6 +192,83 @@ def anomaly_option(days: pl.DataFrame, first: date, last: date) -> dict[str, Any
     return option
 
 
+# Dots without a line: a line series with an invisible line, because the site's ECharts build has line and bar charts
+# only (scripts/echarts_entry.js; a scatter series would draw nothing). `showAllSymbol`: ECharts hides some dots of a
+# dense category axis by default.
+DOTS = {
+    "type": "line",
+    "lineStyle": {"width": 0},
+    "symbol": "circle",
+    "showAllSymbol": True,
+    "emphasis": {"disabled": True},
+}
+
+
+def normal_line(value: float | None, colour: str) -> dict[str, Any]:
+    """A dashed horizontal line at the normal of the day (none when the normal is missing)."""
+    if value is None:
+        return {"data": []}
+    return {
+        "silent": True,
+        "symbol": "none",
+        "label": {"show": False},
+        "lineStyle": {"color": colour, "type": "dashed", "opacity": 0.8},
+        "data": [{"yAxis": round(value, 1)}],
+    }
+
+
+def day_by_year_option(years: pl.DataFrame, today: date, row: dict[str, Any]) -> dict[str, Any]:
+    """'This day in every year': one dot for the highest (warm) and the lowest (cold) temperature of the calendar day
+    in each year, from the first year of the station to this year; a year without a value is a gap (null). The
+    records are bigger dots, the normal is a dashed line of each colour, and this year holds today's forecast (the
+    accent colour), so the reader sees today against 140 years. `row` is the on-this-day row of export_history."""
+    first = int(years["year"].min()) if years.height else today.year
+    by_year = {y: (low, high) for y, low, high in years.iter_rows()}
+    if row.get("today_max_c") is not None:
+        by_year[today.year] = (row["today_min_c"], row["today_max_c"])
+    records = {"max": row["record_high_year"], "min": row["record_low_year"]}
+
+    def dots(kind: str, index: int, colour: str) -> list[Any]:
+        data: list[Any] = []
+        for year in range(first, today.year + 1):
+            value = by_year.get(year, (None, None))[index]
+            if value is None:
+                data.append(None)
+            elif year == today.year:
+                data.append({"value": round(value, 1), "symbolSize": 8, "itemStyle": {"color": COLOURS["accent"]}})
+            elif year == records[kind]:
+                data.append({"value": round(value, 1), "symbolSize": 9, "itemStyle": {"color": colour}})
+            else:
+                data.append(round(value, 1))
+        return data
+
+    option = base_option(
+        [str(year) for year in range(first, today.year + 1)],
+        series=[
+            {
+                **DOTS,
+                "name": "Max",
+                "data": dots("max", 1, COLOURS["warm"]),
+                "symbolSize": 4,
+                "itemStyle": {"color": COLOURS["warm"], "opacity": 0.85},
+                "markLine": normal_line(row["normal_temperature_max_c"], COLOURS["warm"]),
+            },
+            {
+                **DOTS,
+                "name": "Min",
+                "data": dots("min", 0, COLOURS["cold"]),
+                "symbolSize": 4,
+                "itemStyle": {"color": COLOURS["cold"], "opacity": 0.85},
+                "markLine": normal_line(row["normal_temperature_min_c"], COLOURS["cold"]),
+            },
+        ],
+    )
+    option["grid"]["right"] = 14  # today's dot is the last one: room for all of it
+    option["yAxis"]["axisLabel"]["formatter"] = "{value}°"
+    option["tooltip"]["formatter"] = "{b}<br/>max {c0}° · min {c1}°"
+    return option
+
+
 def day_title(day: date) -> str:
     """'4 December'."""
     return f"{day.day} {day:%B}"
@@ -228,6 +294,7 @@ def on_this_day_json(day: date, row: dict[str, Any]) -> dict[str, Any]:
             else {"value_mm": round_or_none(row["record_precipitation_mm"]), "year": row["record_precipitation_year"]}
         ),
         "first_year": row["first_year"],
+        "last_year": row["last_year"],
         "years": row["years"],
         # The scale of the page: the record low at 0 %, the record high at 100 %; the normal and today on it.
         "today_min_c": round_or_none(row.get("today_min_c")),
@@ -244,14 +311,10 @@ def history_json(
     on_this_day: dict[str, Any],
     days: pl.DataFrame,
     newest: date,
-    source_starts: pl.DataFrame,
     updated_at: datetime,
     location: dict[str, Any],
     warnings: list[dict[str, str | None]],
 ) -> dict[str, Any]:
-    chart_days = days.filter(pl.col("kyiv_date") > newest - timedelta(days=CHART_DAYS))
-    periods = period_anomalies(days, newest)
-    per_day = sources_per_day(chart_days)
     return {
         "location": location["name"],
         "timezone": location["timezone"],
@@ -263,20 +326,15 @@ def history_json(
             "last_year": dbt_var("normal_last_year"),
             "window_days": dbt_var("normal_window_days"),
         },
-        "on_this_day": on_this_day_json(today, on_this_day),
+        "on_this_day": on_this_day_json(today, on_this_day) | {"chart": THIS_DAY_CHART},
         "anomaly": {
             "chart": ANOMALY_CHART,
+            # The tiles and the chart end on the newest observed day; the page says which day that is.
             "newest_date": newest.isoformat(),
-            "newest_title": f"{newest:%a} {newest.day} {newest:%b}",
+            "newest_title": f"{newest.day} {newest:%b %Y}",
             "chart_days": CHART_DAYS,
-            "periods": periods,
-            # The newest day has fewer sources than the best chart days: some archives publish days later.
-            "newest_has_fewer_sources": chart_days["temperature_sources"][-1] < max(p["sources"] for p in per_day),
+            "periods": period_anomalies(days, newest),
         },
-        "sources": [
-            {"name": SOURCE_TITLES.get(row["source"], row["source"]), "since": row["first_date"].year}
-            for row in source_starts.iter_rows(named=True)
-        ],
     }
 
 
@@ -290,12 +348,12 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
         # The longest of PERIODS and CHART_DAYS: the tiles and the chart read the same days.
         span = max(*PERIODS, CHART_DAYS)
         days = read_history(con, newest - timedelta(days=span - 1), newest)
-        source_starts = read_source_starts(con)
+        day_by_year = read_day_by_year(con, today)
         updated_at = read_updated_at(con)
         months = export_cgo.read_last_months(con)
         years = export_cgo.read_years(con)
     warnings = read_warnings(Path(cfg["storage"]["freshness"]), cfg["sources"])
-    payload = history_json(today, on_this_day, days, newest, source_starts, updated_at, location, warnings)
+    payload = history_json(today, on_this_day, days, newest, updated_at, location, warnings)
     payload["cgo"] = export_cgo.months_json(months) | {"home": cfg["providers"]["cgo"]["home"]}
     payload["stripes"] = export_cgo.stripes_json(years)
     site_root = cfg["storage"]["site_root"]
@@ -303,7 +361,8 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
     chart = write_chart(
         site_root, ANOMALY_CHART, anomaly_option(days.filter(pl.col("kyiv_date") >= first), first, newest)
     )
-    written = [write_json(cfg, "history", payload), chart]
+    this_day = write_chart(site_root, THIS_DAY_CHART, day_by_year_option(day_by_year, today, on_this_day))
+    written = [write_json(cfg, "history", payload), chart, this_day]
     if not months.is_empty():
         written.append(write_chart(site_root, export_cgo.MONTHS_CHART, export_cgo.months_chart(months)))
     if not years.is_empty():

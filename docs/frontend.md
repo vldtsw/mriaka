@@ -10,7 +10,7 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 | **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length); a calm "Tomorrow" card; details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
 | **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon, min … max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks against the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
-| **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it), a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
+| **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and the day in every year as dots), a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences; the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
 
 Sources and How it works are linked from the footer, not from the bottom menu. The bottom menu has the four main
@@ -46,27 +46,39 @@ and a Map page.
   the cell is empty, so "0.1 mm" (a rounded 0.05) never contradicts the word "dry".
 - **Rain on a day:** "in N of M models" counts the models with ≥ 1 mm; a dry day says "dry" and has no "in 0 of M".
   The models' range is not shown when there is only one source.
-- **7 days on one screen** (user, 2026-12-04): a day is one line (min 44 px), the chart is `h-48`, and the page has no
-  footnote; the models' range and the rain votes are text in the opened day (`details` in `daily.json`, made by
-  `export.py`). At 390×844 the chart, the 8 days and the footer fit above the menu (screenshot, 2026-12-04).
+- **7 days on one screen** (user, 2026-12-04): a day is one line (min 44 px), and the page has no footnote; the
+  models' range and the rain votes are text in the opened day (`details` in `daily.json`, made by `export.py`).
+  The chart takes the free height of the screen: `clamp(12rem, 100svh − 37.5rem, 20rem)` (user: no empty band under
+  the footer, a bigger chart). `svh` is the height with the browser bars shown, so the chart does not change while the
+  page scrolls; `static/charts.js` redraws it on a resize. Checked 2026-12-04 (screenshots): 412×839 (the user's
+  Pixel 7a in Chrome) ends exactly at the menu, 412×915 and 1280×800 fill the screen with a bigger chart, 360×640
+  keeps the 12rem minimum and scrolls.
 - **Pressure trend** over 3 hours: a change below 1 hPa is "steady" (our rule; not compared with a standard).
 - **Months:** "near normal" = a rounded difference below 0.5° (our rule); a week with fewer models than the first
   day says "N models" in the warning colour; only future days, weeks and months; the legend is HTML, visible without
   JavaScript. Simplified on 2026-12-04 (user: too much text and too many charts): one chart (the 45 days), the
   weeks and months as tables whose header says the reference, so a cell is only "+1.2°" or "+2 mm"; the SEAS5 bar
   chart was removed (it repeated the table).
-- **History text** (simplified 2026-12-04, user: less text): the definitions (normal, anomaly, sources) in a closed
-  "About the numbers"; no "updated" time in the header (the page changes once a day; only the date). Why the records
-  come from the station alone is in [data-model.md](data-model.md).
+- **History text** (user, 2026-12-04: nothing folded, the range next to each block): no `<details>`; each section
+  header has the range of its data on the right (on this day: the first and last year of the station for the day;
+  the anomaly: "to" the newest observed day; months and stripes: their months and years) and one short line under it
+  that says what the numbers are (this replaced the closed "About the numbers" and its list of sources). No "updated"
+  time in the header (the page changes once a day; only the date). Why the records come from the station alone is in
+  [data-model.md](data-model.md).
 - **History records block** (user's choice 2026-12-04, from 5 variants): one card with a scale from the record low
   (left, 0 %) to the record high (right, 100 %), a cold → warm gradient; the day's normal min … max is a white band
   on it and today's forecast (`mart_daily`, the 7 days numbers) an amber frame. The export computes the positions in %
   (`scale_part`, a value beyond a record stays at the end), so the template only writes `left`/`width`; without a
-  forecast row for today the frame is left out. The wettest day is one line under the card. The note "Records of the
-  Kyiv weather station since …" was removed (user); only 29 February keeps its note (records of fewer years).
+  forecast row for today the frame is left out. The wettest day is the last line of the card.
+- **This day in every year** (user's choice 2026-12-04): under the card, a dot chart of the station's max (warm) and
+  min (cold) of the calendar day in every year (`mart_station_daily`, the same rows as the records), the normal as a
+  dashed line of each colour, the records as bigger dots and today's forecast in the accent colour in this year. The
+  dots are a `line` series with a 0-width line: the ECharts build has no scatter chart.
 - **History chart:** the anomaly of the day's mean temperature ((anomaly of min + anomaly of max) / 2), 365 days, the
   last 90 open; one bar series with a colour per bar. The window ends on the last observed day, not today, because
   the archives are late.
+- **The last 12 months:** each bar carries its number (above a warm bar, below a cold one); this replaced the closed
+  table "Every month", which only repeated the chart (user, 2026-12-04).
 - **Warming stripes** (Ed Hawkins' design, showyourstripes.info): one stripe per year, 1881 to the last full year;
   the 8 classes of ColorBrewer RdBu on a scale of ±2.6 standard deviations of the yearly anomalies (the same as
   showyourstripes.info; ±3.2 °C now); a year without a value has no stripe. One full-height bar series and an invisible

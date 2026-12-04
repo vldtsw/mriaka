@@ -38,7 +38,9 @@
 {{ page_header(site.location ~ " · 7 days", daily.updated_at, tz) }}
 {{ warnings(daily.warnings, tz, today) }}
 
-{{ chart("7-days", label="Chart: the lowest and highest temperature of each day with the range of the models, and the rain or snow", height="h-48") }}
+{# The chart takes the free height of the screen (svh: the height with the browser bars shown, so it does not jump
+   while the page scrolls): the page then ends at the bottom menu on any phone, without an empty band. #}
+{{ chart("7-days", label="Chart: the lowest and highest temperature of each day with the range of the models, and the rain or snow", height="h-[clamp(12rem,calc(100svh-37.5rem),20rem)]") }}
 
 <section aria-labelledby="days-title" class="mx-4 mt-3 rounded-2xl bg-card px-4 py-1">
   <h2 id="days-title" class="sr-only">Day by day</h2>

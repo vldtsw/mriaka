@@ -139,7 +139,9 @@ HISTORY = {
         "record_low": {"value_c": -18.4, "year": 1998},
         "wettest": {"value_mm": 15.1, "year": 1886},
         "first_year": 1881,
+        "last_year": 2023,
         "years": 140,
+        "chart": "history-this-day",
         "today_min_c": -1.0,
         "today_max_c": 2.0,
         "scale": {"normal": {"left": 47.9, "width": 14.4}, "today": {"left": 57.2, "width": 9.8}},
@@ -147,10 +149,9 @@ HISTORY = {
     "anomaly": {
         "chart": "history-anomaly",
         "newest_date": "2026-12-01",
-        "newest_title": "Tue 1 Dec",
+        "newest_title": "1 Dec 2026",
         "chart_days": 365,
         "periods": [{"days": 30, "anomaly_c": 0.5, "text": "+0.5°", "warmer": True}],
-        "newest_has_fewer_sources": False,
     },
     "stripes": {
         "chart": "history-stripes",
@@ -177,7 +178,6 @@ HISTORY = {
             }
         ],
     },
-    "sources": [{"name": "ERA5", "since": 1940}],
 }
 
 MONTHS = {
@@ -231,7 +231,7 @@ MONTHS = {
 # One option per chart of the pages above.
 CHARTS = {
     name: base_option(["Fri 4", "Sat 5"])
-    for name in ("7-days", "months-outlook", "history-anomaly", "history-months", "history-stripes")
+    for name in ("7-days", "months-outlook", "history-anomaly", "history-this-day", "history-months", "history-stripes")
 }
 
 DATA = {"daily": DAILY, "now": NOW, "history": HISTORY, "months": MONTHS, "charts": CHARTS}
@@ -290,4 +290,14 @@ def test_history_shows_the_records_as_one_scale_and_no_update_time(site):
     assert "left: 57.2%; width: 9.8%" in html  # today's frame
     assert "today's forecast −1° … 2°" in html  # the scale's aria-label
     assert "updated" not in html.split("</header>")[0]
-    assert "Records of the Kyiv" not in html
+    assert "Station records, 140 years · normal 1991–2020" in html  # one short line, not the old paragraph
+
+
+def test_history_says_the_range_of_each_section_and_folds_nothing(site):
+    html = render(page("history.html"), site, DATA)
+
+    assert "<details" not in html and "About the numbers" not in html
+    assert "1881 – 2023" in html  # on this day: the years of the records
+    assert "to 1 Dec 2026" in html  # warmer or colder: the newest observed day
+    assert "Nov 2026 – Nov 2026" in html and "1881 – 2025" in html  # the months and the stripes
+    assert 'id="chart-history-this-day"' in html
