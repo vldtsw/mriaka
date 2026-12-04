@@ -58,7 +58,9 @@ flowchart LR
 
     RAW[(data branch<br/>raw Parquet)]
     PAGES[GitHub Pages]
+    CRON[Cloudflare Worker<br/>cron :17]
 
+    CRON -. workflow_dispatch .-> GHA
     Sources --> ING --> RAW --> DBT --> BUILD --> PAGES
 ```
 
