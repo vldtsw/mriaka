@@ -24,8 +24,8 @@ models:
   - name: nrm_daily_station
     description: >
       Station 33345, one vote per day with temperatures or rain: GHCN-Daily TMIN / TMAX when both passed QC, else
-      GHCNh min / max when all eight 3-hour Kyiv blocks have a valid report (`temperature_series` says which; null =
-      rain only). Rain only from GHCN-Daily PRCP. °C, mm.
+      GHCNh min / max when all eight 3-hour Kyiv blocks have a valid report, or seven with the reports at 03 and
+      12 UTC (`temperature_series` says which; null = rain only). Rain only from GHCN-Daily PRCP. °C, mm.
     columns:
       - name: kyiv_date
         data_tests: [not_null, unique]
