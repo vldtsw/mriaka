@@ -171,6 +171,10 @@ the temperature has 2 votes, not 3.
   code 2 or `"Null"`. The empty code: 1 898 values, all from 2026-04-01 (not checked by NOAA yet), −7.8…38.5 °C.
 - **GHCN-Daily:** keep only an empty QFLAG ("Blank = did not fail any quality assurance check", readme.txt v3.35).
 - **The raw layer keeps the source as it is** (bad values, source codes, `999` wind direction); only dbt filters.
+- **Open-Meteo negative rain becomes 0** in staging (`open_meteo_hourly_columns`, 2026-12-05): the forecast of
+  5 December 00:17 had `jma_seamless` at precipitation −0.02 mm and snowfall −0.01 cm in six hours of 6 December
+  (in the raw file), and the day's −0.12 mm stopped the hourly run at `assert_mart_daily_values_are_sane` (two runs
+  failed). Why JMA gives negative values is not checked. A null stays null.
 - **Known gaps:** before 1940 the station is the only source, and GHCN-Daily has real gaps (319 days in 1881–1939, for
   example January–February 1916, January 1938); `mart_daily.precipitation_mm` can be null (31 days: January 1884,
   1936-01-31).
