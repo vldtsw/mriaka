@@ -41,3 +41,13 @@ sources:
             warn_after: {count: 1, period: hour}
         meta:
           external_location: "read_parquet('data/raw/source=open_meteo_current/data.parquet')"
+      - name: met_norway
+        description: >
+          MET Norway Locationforecast 2.0 (yr.no), the newest forecast for the point (50.45, 30.52): hourly for
+          ~2.5 days, then 6-hourly, ~9 days. A 304 Not Modified answer writes the same rows with a new `ingested_at`,
+          so an unchanged forecast is still fresh.
+        config:
+          freshness:
+            warn_after: {count: 1, period: hour}
+        meta:
+          external_location: "read_parquet('data/raw/source=met_norway/data.parquet')"

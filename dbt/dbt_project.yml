@@ -9,8 +9,18 @@ require-dbt-version: [">=1.12.0", "<2.0.0"]
 model-paths: ["models"]
 test-paths: ["tests"]
 macro-paths: ["macros"]
+seed-paths: ["seeds"]
 target-path: "target"
 clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # A day with at least this much rain (mm) is a wet day: "rain in N of M models". 1 mm is the ETCCDI "wet day"
+  # (index R1mm); smaller sums are often only model drizzle.
+  wet_day_mm: 1.0
+  # Normals: the WMO standard period, and the half-width of the window of days around each calendar day.
+  normal_first_year: 1991
+  normal_last_year: 2020
+  normal_window_days: 7
 
 flags:
   send_anonymous_usage_stats: false
@@ -21,6 +31,8 @@ models:
     staging:
       +materialized: view
     normalized:
+      +materialized: table
+    consensus:
       +materialized: table
     marts:
       +materialized: table

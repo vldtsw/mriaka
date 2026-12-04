@@ -3,9 +3,10 @@ version: 2
 models:
   - name: nrm_hourly
     description: >
-      Every hourly source in one table (ERA5 archive + 7 forecast models), with the Kyiv wall-clock time and the Kyiv
-      day of each value. `kyiv_date` is for instant variables; `precipitation_kyiv_date` is for precipitation and
-      snowfall, which are the sum of the preceding hour.
+      Every hourly source in one table (ERA5 archive + 7 Open-Meteo forecast models + MET Norway), in common units
+      (wind in m/s), with the Kyiv wall-clock time and the Kyiv day of each value. `kyiv_date` is for instant
+      variables; `precipitation_kyiv_date` is for precipitation, snowfall and the weather code, which describe an
+      hour: the hour before `time_utc` (Open-Meteo) or after it (MET Norway).
     columns:
       - name: time_kyiv
         description: Kyiv wall-clock time (no zone). In the autumn DST change two UTC hours have the same 03:00.
@@ -13,7 +14,9 @@ models:
   - name: nrm_daily_by_model
     description: >
       Daily values per (source, model, Kyiv day), from that model's own hours. `is_complete` = every hour of the day
-      is there (23, 24 or 25, see `expected_hours`) for temperature and for precipitation.
+      is there (23, 24 or 25, see `expected_hours`) for temperature and for precipitation. `weather_code` = the most
+      severe (highest) WMO code of the day; `wind_direction_deg` = the circular mean of the hours; `is_wet_day` =
+      at least `wet_day_mm` (dbt var) of rain.
     data_tests:
       - unique:
           column_name: "source || '|' || model || '|' || cast(kyiv_date as varchar)"
@@ -27,13 +30,17 @@ unit_tests:
     given:
       - input: ref('stg_open_meteo_archive')
         rows:
-          - {time_utc: "2026-03-28 21:00:00+00"}
-          - {time_utc: "2026-03-28 22:00:00+00"}
-          - {time_utc: "2026-03-29 00:00:00+00"}
-          - {time_utc: "2026-03-29 01:00:00+00"}
-          - {time_utc: "2026-03-29 20:00:00+00"}
-          - {time_utc: "2026-03-29 21:00:00+00"}
+          - {time_utc: "2026-03-28 21:00:00+00", precipitation_start_utc: "2026-03-28 20:00:00+00"}
+          - {time_utc: "2026-03-28 22:00:00+00", precipitation_start_utc: "2026-03-28 21:00:00+00"}
+          - {time_utc: "2026-03-29 00:00:00+00", precipitation_start_utc: "2026-03-28 23:00:00+00"}
+          - {time_utc: "2026-03-29 01:00:00+00", precipitation_start_utc: "2026-03-29 00:00:00+00"}
+          - {time_utc: "2026-03-29 20:00:00+00", precipitation_start_utc: "2026-03-29 19:00:00+00"}
+          - {time_utc: "2026-03-29 21:00:00+00", precipitation_start_utc: "2026-03-29 20:00:00+00"}
       - input: ref('stg_open_meteo_forecast')
+        rows: []
+      - input: ref('stg_met_norway')
+        rows: []
+      - input: ref('met_norway_symbols')
         rows: []
     expect:
       rows:
@@ -50,11 +57,15 @@ unit_tests:
     given:
       - input: ref('stg_open_meteo_archive')
         rows:
-          - {time_utc: "2026-10-24 21:00:00+00"}
-          - {time_utc: "2026-10-25 00:00:00+00"}
-          - {time_utc: "2026-10-25 01:00:00+00"}
-          - {time_utc: "2026-10-25 22:00:00+00"}
+          - {time_utc: "2026-10-24 21:00:00+00", precipitation_start_utc: "2026-10-24 20:00:00+00"}
+          - {time_utc: "2026-10-25 00:00:00+00", precipitation_start_utc: "2026-10-24 23:00:00+00"}
+          - {time_utc: "2026-10-25 01:00:00+00", precipitation_start_utc: "2026-10-25 00:00:00+00"}
+          - {time_utc: "2026-10-25 22:00:00+00", precipitation_start_utc: "2026-10-25 21:00:00+00"}
       - input: ref('stg_open_meteo_forecast')
+        rows: []
+      - input: ref('stg_met_norway')
+        rows: []
+      - input: ref('met_norway_symbols')
         rows: []
     expect:
       rows:
@@ -75,7 +86,7 @@ unit_tests:
                  date '2026-03-29' as kyiv_date, date '2026-03-29' as precipitation_kyiv_date,
                  1.0 + range as temperature_c, null::double as relative_humidity_pct, null::double as dew_point_c,
                  null::double as apparent_temperature_c, 0.5 as precipitation_mm, null::double as snowfall_cm,
-                 null::double as pressure_msl_hpa, null::double as cloud_cover_pct, null::double as wind_speed_kmh,
+                 null::double as pressure_msl_hpa, null::double as cloud_cover_pct, null::double as wind_speed_ms,
                  null::double as wind_direction_deg, null::smallint as weather_code, null::double as grid_latitude,
                  null::double as grid_longitude, null::timestamptz as ingested_at
           from range(23)
@@ -94,7 +105,7 @@ unit_tests:
                  date '2026-12-04' as kyiv_date, date '2026-12-04' as precipitation_kyiv_date,
                  1.0 as temperature_c, null::double as relative_humidity_pct, null::double as dew_point_c,
                  null::double as apparent_temperature_c, 0.0 as precipitation_mm, null::double as snowfall_cm,
-                 null::double as pressure_msl_hpa, null::double as cloud_cover_pct, null::double as wind_speed_kmh,
+                 null::double as pressure_msl_hpa, null::double as cloud_cover_pct, null::double as wind_speed_ms,
                  null::double as wind_direction_deg, null::smallint as weather_code, null::double as grid_latitude,
                  null::double as grid_longitude, null::timestamptz as ingested_at
           from range(23)
@@ -115,7 +126,7 @@ unit_tests:
                  date '2026-12-05' as kyiv_date, date '2026-12-04' as precipitation_kyiv_date,
                  3.0 as temperature_c, null::double as relative_humidity_pct, null::double as dew_point_c,
                  null::double as apparent_temperature_c, 2.0 as precipitation_mm, null::double as snowfall_cm,
-                 null::double as pressure_msl_hpa, null::double as cloud_cover_pct, null::double as wind_speed_kmh,
+                 null::double as pressure_msl_hpa, null::double as cloud_cover_pct, null::double as wind_speed_ms,
                  null::double as wind_direction_deg, null::smallint as weather_code, null::double as grid_latitude,
                  null::double as grid_longitude, null::timestamptz as ingested_at
     expect:
@@ -123,3 +134,45 @@ unit_tests:
         # Every row must have the same keys: dbt takes the columns from the first row.
         - {kyiv_date: 2026-12-04, temperature_hours: null, temperature_max_c: null, precipitation_hours: 1, precipitation_mm: 2.0, is_complete: false}
         - {kyiv_date: 2026-12-05, temperature_hours: 1, temperature_max_c: 3.0, precipitation_hours: null, precipitation_mm: null, is_complete: false}
+
+  - name: met_norway_rain_and_symbols
+    description: >
+      MET Norway gives rain for the NEXT hour: 23:00 Kyiv (21:00 UTC in winter) is rain of 23:00-24:00, the same day.
+      Its symbols become WMO codes without the day / night ending. Open-Meteo wind 36 km/h = 10 m/s.
+    model: nrm_hourly
+    given:
+      - input: ref('stg_open_meteo_archive')
+        rows:
+          - {time_utc: "2026-12-04 21:00:00+00", precipitation_start_utc: "2026-12-04 20:00:00+00", wind_speed_kmh: 36.0}
+      - input: ref('stg_open_meteo_forecast')
+        rows: []
+      - input: ref('stg_met_norway')
+        rows:
+          - {model: met_norway, time_utc: "2026-12-04 21:00:00+00", precipitation_start_utc: "2026-12-04 21:00:00+00", weather_symbol: lightsnow, wind_speed_ms: 3.0}
+          - {model: met_norway, time_utc: "2026-12-04 22:00:00+00", precipitation_start_utc: "2026-12-04 22:00:00+00", weather_symbol: partlycloudy_night, wind_speed_ms: 4.0}
+      - input: ref('met_norway_symbols')
+        rows:
+          - {symbol: lightsnow, wmo_code: 71}
+          - {symbol: partlycloudy, wmo_code: 2}
+    expect:
+      rows:
+        - {model: null, kyiv_date: 2026-12-04, precipitation_kyiv_date: 2026-12-04, weather_code: null, wind_speed_ms: 10.0}
+        - {model: met_norway, kyiv_date: 2026-12-04, precipitation_kyiv_date: 2026-12-04, weather_code: 71, wind_speed_ms: 3.0}
+        - {model: met_norway, kyiv_date: 2026-12-05, precipitation_kyiv_date: 2026-12-05, weather_code: 2, wind_speed_ms: 4.0}
+
+  - name: wind_direction_and_weather_code_of_a_day
+    description: >
+      The mean of 350° and 10° is 0° (not 180°); 90° and 270° cancel out, so there is no mean direction. The weather
+      code of the day is the most severe one. 1.0 mm of rain is a wet day, 0.9 mm is not.
+    model: nrm_daily_by_model
+    given:
+      - input: ref('nrm_hourly')
+        rows:
+          - {source: s, model: a, kyiv_date: 2026-12-04, precipitation_kyiv_date: 2026-12-04, wind_direction_deg: 350.0, weather_code: 3, precipitation_mm: 0.5}
+          - {source: s, model: a, kyiv_date: 2026-12-04, precipitation_kyiv_date: 2026-12-04, wind_direction_deg: 10.0, weather_code: 71, precipitation_mm: 0.5}
+          - {source: s, model: b, kyiv_date: 2026-12-04, precipitation_kyiv_date: 2026-12-04, wind_direction_deg: 90.0, weather_code: 2, precipitation_mm: 0.9}
+          - {source: s, model: b, kyiv_date: 2026-12-04, precipitation_kyiv_date: 2026-12-04, wind_direction_deg: 270.0, weather_code: 0, precipitation_mm: 0.0}
+    expect:
+      rows:
+        - {model: a, wind_direction_deg: 0.0, weather_code: 71, precipitation_mm: 1.0, is_wet_day: true}
+        - {model: b, wind_direction_deg: null, weather_code: 2, precipitation_mm: 0.9, is_wet_day: false}

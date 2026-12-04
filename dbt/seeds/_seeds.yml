@@ -1,0 +1,22 @@
+version: 2
+
+seeds:
+  - name: met_norway_symbols
+    description: >
+      MET Norway weather symbols → WMO weather codes (the codes Open-Meteo uses), so that every forecast model gives
+      the same kind of code. The 41 symbols are MET's official list
+      (github.com/metno/weathericons, weather/legend.csv, read 2026-12-04), without the `_day` / `_night` /
+      `_polartwilight` ending. Two MET spellings with a double "s" (`lightssleetshowersandthunder`,
+      `lightssnowshowersandthunder`) are kept as MET writes them.
+      The match is not exact, because the WMO list of Open-Meteo has no codes for sleet and for thunder with snow:
+      sleet = snow of the same strength (71 / 73 / 75, showers 85 / 86); any thunder = 95, heavy thunder = 97.
+    config:
+      column_types:
+        symbol: varchar
+        wmo_code: smallint
+        description: varchar
+    columns:
+      - name: symbol
+        data_tests: [not_null, unique]
+      - name: wmo_code
+        data_tests: [not_null]

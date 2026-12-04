@@ -1,0 +1,42 @@
+symbol,wmo_code,description
+clearsky,0,Clear sky
+fair,1,Fair
+partlycloudy,2,Partly cloudy
+cloudy,3,Cloudy
+fog,45,Fog
+lightrainshowers,80,Light rain showers
+rainshowers,81,Rain showers
+heavyrainshowers,82,Heavy rain showers
+lightrainshowersandthunder,95,Light rain showers and thunder
+rainshowersandthunder,95,Rain showers and thunder
+heavyrainshowersandthunder,97,Heavy rain showers and thunder
+lightsleetshowers,85,Light sleet showers
+sleetshowers,85,Sleet showers
+heavysleetshowers,86,Heavy sleet showers
+lightssleetshowersandthunder,95,Light sleet showers and thunder
+sleetshowersandthunder,95,Sleet showers and thunder
+heavysleetshowersandthunder,97,Heavy sleet showers and thunder
+lightsnowshowers,85,Light snow showers
+snowshowers,85,Snow showers
+heavysnowshowers,86,Heavy snow showers
+lightssnowshowersandthunder,95,Light snow showers and thunder
+snowshowersandthunder,95,Snow showers and thunder
+heavysnowshowersandthunder,97,Heavy snow showers and thunder
+lightrain,61,Light rain
+rain,63,Rain
+heavyrain,65,Heavy rain
+lightrainandthunder,95,Light rain and thunder
+rainandthunder,95,Rain and thunder
+heavyrainandthunder,97,Heavy rain and thunder
+lightsleet,71,Light sleet
+sleet,73,Sleet
+heavysleet,75,Heavy sleet
+lightsleetandthunder,95,Light sleet and thunder
+sleetandthunder,95,Sleet and thunder
+heavysleetandthunder,97,Heavy sleet and thunder
+lightsnow,71,Light snow
+snow,73,Snow
+heavysnow,75,Heavy snow
+lightsnowandthunder,95,Light snow and thunder
+snowandthunder,95,Snow and thunder
+heavysnowandthunder,97,Heavy snow and thunder

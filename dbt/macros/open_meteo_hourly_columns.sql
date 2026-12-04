@@ -1,10 +1,12 @@
 {#
     The 11 hourly Open-Meteo variables, renamed so that each name says its unit (units from the API's
     `hourly_units`: the same for the archive and the forecast). No value is converted here.
-    Valid time (open-meteo.com/en/docs): precipitation and snowfall are the sum of the PRECEDING hour;
-    the other variables are instant values at `time`.
+    Valid time (open-meteo.com/en/docs, "Hourly Parameter Definition"): precipitation and snowfall are the sum of the
+    PRECEDING hour, so their hour starts at `time - 1 hour` (`precipitation_start_utc`). weather_code is "instant for
+    clouds and fog, preceding hour for precipitation". The other variables are instant values at `time`.
 #}
 {% macro open_meteo_hourly_columns() %}
+    time - interval 1 hour as precipitation_start_utc,
     temperature_2m as temperature_c,
     relative_humidity_2m as relative_humidity_pct,
     dew_point_2m as dew_point_c,
