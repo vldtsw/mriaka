@@ -1,16 +1,67 @@
--- The weather now, one row: the equal mean of two independent "now" values.
--- Votes: Open-Meteo `current=` (best_match, a 15-minute step) and MET Norway's hour that contains it (its first
--- forecast hour). MET Norway is missing when its file has no such hour; then `sources` = 1.
+-- The weather now, one row: the equal mean of up to 8 "now" values, the same 8 models as the hourly consensus.
+-- Votes:
+-- - Open-Meteo `current=` (best_match, a 15-minute step). best_match is ICON (docs/sources.md «More votes for "now"»),
+--   so this is the ICON vote, and icon_seamless is not taken again from the hourly forecast.
+-- - The 6 other Open-Meteo Forecast models and MET Norway, each at the time of `current=`: on a straight line between
+--   the hour before and the hour after (macro interpolate), as Open-Meteo makes its own 15-minute values. The weather
+--   code is a category, so it is the model's code for the hour that contains now.
+-- A model without the hour (MET Norway's file can start later) has no vote; `sources` counts the votes.
 -- Only Open-Meteo has "feels like" (apparent temperature) and day / night. The dew point is computed from the mean
 -- temperature and humidity, so the three numbers on the page agree.
 with current_weather as (
     select * from {{ ref('stg_open_meteo_current') }}
 ),
 
--- The hour that contains the current weather: MET Norway's vote and the pressure tendency are read at this hour.
+-- The hour that contains the current weather, and how far into it `current=` is (0 at :00, 0.25 at :15).
 now_hour as (
-    select date_trunc('hour', time_utc) as time_utc
+    select
+        date_trunc('hour', time_utc) as time_utc,
+        (epoch(time_utc) - epoch(date_trunc('hour', time_utc))) / 3600.0 as weight
     from current_weather
+),
+
+model_hours as (
+    select hourly.*
+    from {{ ref('nrm_hourly') }} as hourly
+    cross join now_hour
+    where
+        hourly.source in ('open_meteo_forecast', 'met_norway')
+        and hourly.model != 'icon_seamless'
+        and (
+            hourly.time_utc in (now_hour.time_utc, now_hour.time_utc + interval 1 hour)
+            -- The code of the hour that contains now: Open-Meteo stores it at the end of the hour, MET Norway at
+            -- its start (nrm_hourly), so it is found by the start of the hour.
+            or hourly.precipitation_start_utc = now_hour.time_utc
+        )
+),
+
+model_votes as (
+    select
+        hour_before.model,
+        {{ interpolate('hour_before.temperature_c', 'hour_after.temperature_c', 'weight') }}
+            as temperature_c,
+        {{ interpolate('hour_before.relative_humidity_pct', 'hour_after.relative_humidity_pct', 'weight') }}
+            as relative_humidity_pct,
+        {{ interpolate('hour_before.pressure_msl_hpa', 'hour_after.pressure_msl_hpa', 'weight') }}
+            as pressure_msl_hpa,
+        {{ interpolate('hour_before.cloud_cover_pct', 'hour_after.cloud_cover_pct', 'weight') }}
+            as cloud_cover_pct,
+        {{ interpolate('hour_before.wind_speed_ms', 'hour_after.wind_speed_ms', 'weight') }}
+            as wind_speed_ms,
+        {{ interpolate_deg('hour_before.wind_direction_deg', 'hour_after.wind_direction_deg', 'weight') }}
+            as wind_direction_deg,
+        this_hour.weather_code
+    from model_hours as hour_before
+    cross join now_hour
+    left join model_hours as hour_after
+        on
+            hour_before.model = hour_after.model
+            and now_hour.time_utc + interval 1 hour = hour_after.time_utc
+    left join model_hours as this_hour
+        on
+            hour_before.model = this_hour.model
+            and now_hour.time_utc = this_hour.precipitation_start_utc
+    where hour_before.time_utc = now_hour.time_utc
 ),
 
 votes as (
@@ -27,21 +78,10 @@ votes as (
 
     union all
 
-    select
-        hourly.model,
-        hourly.temperature_c,
-        hourly.relative_humidity_pct,
-        hourly.pressure_msl_hpa,
-        hourly.cloud_cover_pct,
-        hourly.wind_speed_ms,
-        hourly.wind_direction_deg,
-        hourly.weather_code
-    from {{ ref('nrm_hourly') }} as hourly
-    inner join now_hour on hourly.time_utc = now_hour.time_utc
-    where hourly.source = 'met_norway'
+    select * from model_votes
 ),
 
--- A category, as in the daily consensus: the most common code; with two votes a tie goes to the more severe code.
+-- A category, as in the hourly consensus: the most common code; a tie goes to the more severe (higher) code.
 most_common_code as (
     select weather_code
     from votes
@@ -63,8 +103,8 @@ pressure_change as (
 
 mean as (
     select
-        count(*) as sources,
-        string_agg(model, ',' order by model) as source_names,
+        count(temperature_c) as sources,
+        string_agg(model, ',' order by model) filter (where temperature_c is not null) as source_names,
         avg(temperature_c) as temperature_c,
         avg(relative_humidity_pct) as relative_humidity_pct,
         avg(pressure_msl_hpa) as pressure_msl_hpa,
@@ -94,5 +134,5 @@ select
 from current_weather
 cross join mean
 cross join pressure_change
--- No code at all (both votes without one) keeps the row: a null code, not a missing "now".
+-- No code at all (no vote with one) keeps the row: a null code, not a missing "now".
 left join most_common_code on true

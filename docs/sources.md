@@ -11,7 +11,7 @@ How the sources are combined into one mean is in [data-model.md](data-model.md).
 | Need | Sources | Votes |
 |---|---|---|
 | Archive | Open-Meteo Archive (ERA5, 1940+, hourly), NASA POWER (1981+, daily, rain and wind only), NOAA station 33345 (1881+), ЦГО (monthly data and normals) | station, ERA5, NASA POWER: up to 3 |
-| Now | Open-Meteo `current=`, MET Norway | 2 |
+| Now | Open-Meteo `current=` (ICON), the other 6 Open-Meteo Forecast models and MET Norway at the time of now | 8 |
 | Forecast, 1–16 days | Open-Meteo Forecast (ECMWF IFS, AIFS, GFS, ICON, GEM, JMA, UKMO), MET Norway | 8 |
 | Outlook, up to 45 days | Open-Meteo Seasonal EC46, Open-Meteo Ensemble GEFS and GEM | 3 |
 | Outlook, 6 months | Open-Meteo Seasonal SEAS5 (monthly anomalies) | 1 |
@@ -160,7 +160,7 @@ merged (not checked).
 - Weather is a symbol (`lightsnow`, …), not a WMO code. The mapping uses MET's official list (github.com/metno/
   weathericons, `weather/legend.csv`, 41 symbols).
 
-### More votes for "now" (research, 2026-12-04, not built)
+### More votes for "now" (research, 2026-12-04)
 
 - **Open-Meteo `current=` without `models=` is ICON.** At 21:15 UTC, `best_match` and `models=icon_seamless` gave the
   same grid point (50.423317, 30.491209) and the same five values (0.3 °C, 91 %, 86 % cloud, 10.6 km/h,
@@ -169,6 +169,10 @@ merged (not checked).
   21:00–22:00 UTC: ECMWF IFS −0.0, −0.1, −0.2, −0.2, −0.3 between the hourly −0.0 and −0.3; JMA and GFS the same
   pattern. `current=` with `models=ecmwf_ifs025` at 21:15 = −0.1, the same value. So "now" per model can be computed
   from the stored hourly forecast, with no extra request (checked for 3 models and 1 hour).
+- **Built (2026-12-05):** `mart_now` = the equal mean of `current=` (the ICON vote) and the 6 other Open-Meteo models
+  and MET Norway, each interpolated on a straight line to the time of `current=` (macro `interpolate`); ICON is not
+  taken again from the hourly forecast. Check on the local data at 14:00 UTC 2026-12-04: hourly `icon_seamless`
+  0.6 °C = `current=` 0.6 °C; 8 votes, mean 1.01 °C (the old 2-vote mean: 0.75 °C).
 - **Sensor.Community** (citizen sensors, `data.sensor.community/airrohr/v1/filter/area=50.45,30.52,15`): 8 outdoor
   temperature sensors within 15 km at 21:21 UTC, newest readings ≤ 5 min old. One sensor (89389) reported
   −140.45 °C. Compared with station 33345 (GHCNh) on 2026-11-28 (8 reports, `archive.sensor.community` day files):

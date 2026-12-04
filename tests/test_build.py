@@ -272,6 +272,12 @@ def test_open_meteo_is_credited_only_in_the_footer(site, name):
     assert '<a href="https://open-meteo.com/">' in html[html.index("<footer") :]
 
 
+@pytest.mark.parametrize("name", [p.file for p in PAGES])
+def test_every_page_starts_with_the_doctype(site, name):
+    # 2026-12-05: a stray line pasted above `{% extends %}` went live as text at the top of Now.
+    assert render(page(name), site, DATA).lstrip().startswith("<!DOCTYPE html>")
+
+
 def test_a_missing_field_fails_the_build(site):
     broken = {**DAILY, "days": [{k: v for k, v in DAILY["days"][0].items() if k != "wind_speed_ms"}]}
     with pytest.raises(UndefinedError):
