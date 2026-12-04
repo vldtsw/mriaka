@@ -48,12 +48,7 @@ TABS = [
 PAGES = [
     Page("index.html", "index.html.j2", "now"),
     Page("7-days.html", "7-days.html.j2", "7-days"),
-    Page(
-        "months.html",
-        "coming-soon.html.j2",
-        "months",
-        {"heading": "Months", "about": "The next 45 days and the next 6 months: ensembles and seasonal forecasts."},
-    ),
+    Page("months.html", "months.html.j2", "months"),
     Page(
         "history.html",
         "coming-soon.html.j2",
