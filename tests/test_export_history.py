@@ -171,14 +171,16 @@ def history_page():
 
 
 def test_the_history_page_shows_the_records_and_the_anomalies(cfg):
-    data, _ = export(cfg, datetime(2026, 12, 4, 12, 20, tzinfo=UTC))
-    html = render(history_page(), site_context(load_config(CONFIG)), {"history": data})
+    data, chart = export(cfg, datetime(2026, 12, 4, 12, 20, tzinfo=UTC))
+    html = render(
+        history_page(), site_context(load_config(CONFIG)), {"history": data, "charts": {ANOMALY_CHART: chart}}
+    )
 
     assert 'On this day · <time datetime="2026-12-04">4 December</time>' in html
     assert "−18°" in html and "in 1998" in html and "15.1 mm" in html
     assert "Records since 1881 (140 years with data)." in html
     assert "The last 30 days were 0.7° warmer than normal." in html
-    assert f'data-chart="data/charts/{ANOMALY_CHART}.json"' in html
+    assert f'data-chart="{ANOMALY_CHART}"' in html and f'id="chart-{ANOMALY_CHART}"' in html
     assert "2 sources on 361 days, 1 source on 3 days." in html
     assert "the Kyiv weather station since 1881, ERA5 since 1940." in html
     assert "NASA POWER counts for rain only" in html
@@ -186,7 +188,9 @@ def test_the_history_page_shows_the_records_and_the_anomalies(cfg):
 
 
 def test_the_history_page_on_29_february(cfg):
-    data, _ = export(cfg, datetime(2028, 2, 29, 10, 0, tzinfo=UTC))
-    html = render(history_page(), site_context(load_config(CONFIG)), {"history": data})
+    data, chart = export(cfg, datetime(2028, 2, 29, 10, 0, tzinfo=UTC))
+    html = render(
+        history_page(), site_context(load_config(CONFIG)), {"history": data, "charts": {ANOMALY_CHART: chart}}
+    )
 
     assert "29 February comes once in four years, so its records have only 34 years (since 1884)." in html

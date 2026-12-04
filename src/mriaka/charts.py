@@ -1,9 +1,9 @@
 """ECharts chart options as Python dicts: all chart logic stays in Python, the browser only draws.
 
 export code builds an option with `base_option()` + its series and writes it with `write_chart()` to
-site/data/charts/<name>.json. A page shows it with the `chart` macro (templates/_macros.html.j2):
+site/data/charts/<name>.json. build.py puts that JSON into the page with the `chart` macro (templates/_macros.html.j2):
 static/charts.js loads ECharts (static/vendor/echarts.min.js) once, when the first chart scrolls into view,
-fetches the JSON and calls setOption.
+reads the JSON from the page and calls setOption.
 
 Rules for the options (they travel as JSON, so there are no JavaScript functions in them):
 - the x axis is a "category" axis with labels made in Python ("Fri 4", "Dec"): the browser does no time-zone work;
@@ -76,7 +76,7 @@ def base_option(categories: list[str], **extra: Any) -> dict[str, Any]:
 
 
 def write_chart(site_root: Path | str, name: str, option: dict[str, Any]) -> Path:
-    """site/data/charts/<name>.json; compact, because the phone downloads it."""
+    """site/data/charts/<name>.json; compact, because build.py puts it into the page that the phone downloads."""
     path = Path(site_root) / "data" / "charts" / f"{name}.json"
     text = json.dumps(option, ensure_ascii=False, separators=(",", ":"))
     return atomic_write(path, lambda tmp: tmp.write_text(text, encoding="utf-8"))

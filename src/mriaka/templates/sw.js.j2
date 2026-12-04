@@ -2,7 +2,8 @@
 // do not edit site/sw.js. A service worker is a script that the browser runs between the page and the network.
 //
 // The data is in the HTML (build.py writes it into the pages), so a page must be fresh when there is a network:
-// - pages and data/ (chart JSON): network first; the cached copy only when the network fails or is too slow;
+// - pages and data/: network first; the cached copy only when the network fails or is too slow (the chart options
+//   are in the pages, so a chart never waits for data/);
 // - static/ (CSS, fonts, scripts, icons): cache first. These files change only with the code, and then the cache
 //   name changes too (CACHE ends with a hash of the code), so the browser installs this worker again and the
 //   new files replace the old ones.

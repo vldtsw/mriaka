@@ -6,7 +6,7 @@ import duckdb
 import polars as pl
 import pytest
 
-from mriaka.build import PAGES, render, site_context
+from mriaka.build import PAGES, read_data, render, site_context
 from mriaka.charts import COLOURS
 from mriaka.config import load_config
 from mriaka.export_months import (
@@ -259,12 +259,13 @@ def test_seasonal_chart_colours_and_labels_each_bar():
 
 def test_months_page_renders_the_exported_data(cfg):
     export(cfg)
-    data = {"months": json.loads((Path(cfg["storage"]["site_root"]) / "data" / "months.json").read_text())}
+    data = read_data(Path(cfg["storage"]["site_root"]))
     page = next(p for p in PAGES if p.file == "months.html")
     html = render(page, site_context(load_config(CONFIG)), data)
 
     assert "Kyiv · Months" in html and "Fri 4 Dec · updated 14:03" in html
-    assert html.count('data-chart="data/charts/months-') == 3
+    assert html.count('data-chart="months-') == 3
+    assert html.count('<script type="application/json" id="chart-months-') == 3
     assert "GEFS until 16 Dec, GEM until 19 Dec; then EC46 alone." in html  # the outlook chart's text
     assert html.count("<li class=") >= 3 and "down to 1 model" in html
     assert "called the <em>anomaly</em>" in html

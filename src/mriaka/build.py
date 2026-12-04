@@ -2,7 +2,8 @@
 
     uv run python -m mriaka.build        (then scripts/tailwind.sh builds site/static/app.css)
 
-Reads site/data/*.json (daily, now); writes one HTML file per page into site/, the service worker site/sw.js, and copies
+Reads site/data/*.json (daily, now, ...) and the chart options site/data/charts/*.json; writes one HTML file per page
+into site/ (each chart's option goes into its page), the service worker site/sw.js, and copies
 src/mriaka/static/ (fonts, scripts, icons, the web app manifest) to site/static/. No data logic here: the pages show what the JSON says.
 """
 
@@ -83,6 +84,8 @@ def environment() -> Environment:
     env.filters["weather_label"] = lambda code: weather(code).label
     env.filters["weather_icon"] = icon_name
     env.globals["sun_state"] = sun_state
+    # `tojson` writes a chart option into its page (the `chart` macro): compact, and "−" as one character, not \u2212.
+    env.policies["json.dumps_kwargs"] = {"sort_keys": False, "separators": (",", ":"), "ensure_ascii": False}
     return env
 
 
@@ -239,7 +242,7 @@ def site_context(cfg: dict[str, Any]) -> dict[str, Any]:
 
 
 def render(page: Page, site: dict[str, Any], data: dict[str, Any]) -> str:
-    """`data` = the JSON files of site/data by name: data["daily"], data["now"]."""
+    """`data` = the JSON files of site/data by name: data["daily"], data["now"], and data["charts"][<chart name>]."""
     template = environment().get_template(page.template)
     return template.render(site=site, page=page.tab, **data)
 
@@ -292,11 +295,19 @@ def render_service_worker(version: str) -> str:
     )
 
 
+def read_data(site_root: Path) -> dict[str, Any]:
+    """What the export wrote, for `render`: site/data/<name>.json as data[<name>], and every chart option
+    site/data/charts/<name>.json as data["charts"][<name>]."""
+
+    def read(folder: Path) -> dict[str, Any]:
+        return {path.stem: json.loads(path.read_text(encoding="utf-8")) for path in sorted(folder.glob("*.json"))}
+
+    return read(site_root / "data") | {"charts": read(site_root / "data" / "charts")}
+
+
 def build_site(cfg: dict[str, Any]) -> list[Path]:
     site_root = Path(cfg["storage"]["site_root"])
-    data = {
-        path.stem: json.loads(path.read_text(encoding="utf-8")) for path in sorted((site_root / "data").glob("*.json"))
-    }
+    data = read_data(site_root)
     site = site_context(cfg)
     written = []
     for page in PAGES:
