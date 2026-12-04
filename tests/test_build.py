@@ -352,8 +352,8 @@ def test_build_site_writes_every_page_and_the_static_files(tmp_path):
 
     paths = build_site(cfg)
 
-    assert [p.name for p in paths] == [p.file for p in PAGES]
-    assert all("<!DOCTYPE html>" in p.read_text() for p in paths)
+    assert [p.name for p in paths] == [p.file for p in PAGES] + ["sw.js"]
+    assert all("<!DOCTYPE html>" in p.read_text() for p in paths if p.suffix == ".html")
     assert (tmp_path / "static" / "fonts" / "space-grotesk-latin.woff2").exists()
     assert (tmp_path / "static" / "now.js").exists()
 

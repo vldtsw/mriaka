@@ -2,13 +2,14 @@
 
     uv run python -m mriaka.build        (then scripts/tailwind.sh builds site/static/app.css)
 
-Reads site/data/*.json (daily, now); writes one HTML file per page into site/ and copies src/mriaka/static/ (fonts, scripts) to
-site/static/. No data logic here: the pages show what the JSON says.
+Reads site/data/*.json (daily, now); writes one HTML file per page into site/, the service worker site/sw.js, and copies
+src/mriaka/static/ (fonts, scripts, icons, the web app manifest) to site/static/. No data logic here: the pages show what the JSON says.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import shutil
@@ -27,6 +28,7 @@ from mriaka.weather_codes import icon_name, weather
 PACKAGE = Path(__file__).parent
 TEMPLATES = PACKAGE / "templates"
 STATIC = PACKAGE / "static"
+STYLES = PACKAGE / "styles"
 
 
 @dataclass(frozen=True)
@@ -247,6 +249,48 @@ def copy_static(site_root: Path) -> None:
     shutil.copytree(STATIC, site_root / "static", dirs_exist_ok=True)
 
 
+# The service worker (templates/sw.js.j2 -> site/sw.js). It sits at the site root, because a service worker controls
+# only its own folder and the folders under it.
+SERVICE_WORKER = "sw.js"
+# What every page needs, cached when the service worker is installed (with every page): the whole site then opens
+# offline after one visit. Not ECharts (about 200 KB gzip): sw.js caches it the first time a chart is drawn.
+PRECACHE_STATIC = [
+    "static/app.css",
+    "static/fonts/space-grotesk-latin.woff2",
+    "static/charts.js",
+    "static/now.js",
+    "static/pwa.js",
+    "static/manifest.webmanifest",
+    "static/icons/icon.svg",
+    "static/icons/icon-192.png",
+]
+
+
+def code_version(roots: tuple[Path, ...] = (STATIC, TEMPLATES, STYLES, PACKAGE / "build.py")) -> str:
+    """A short hash of the code that makes site/static/ (app.css comes from the templates and build.py too).
+
+    It names the service worker cache. It changes only when this code changes, not on every hourly build, so the
+    phones of the readers download the static files again only when they really changed.
+    """
+    digest = hashlib.sha256()
+    for root in roots:
+        files = sorted(p for p in root.rglob("*") if p.is_file()) if root.is_dir() else [root]
+        for path in files:
+            digest.update(path.relative_to(root.parent).as_posix().encode())
+            digest.update(path.read_bytes())
+    return digest.hexdigest()[:12]
+
+
+def render_service_worker(version: str) -> str:
+    # "./" too: the browser asks for the folder (…/mriaka/), not for index.html.
+    pages = ["./", *(page.file for page in PAGES)]
+    return (
+        environment()
+        .get_template(f"{SERVICE_WORKER}.j2")
+        .render(cache_name=f"mriaka-{version}", precache=pages + PRECACHE_STATIC)
+    )
+
+
 def build_site(cfg: dict[str, Any]) -> list[Path]:
     site_root = Path(cfg["storage"]["site_root"])
     data = {
@@ -257,6 +301,8 @@ def build_site(cfg: dict[str, Any]) -> list[Path]:
     for page in PAGES:
         html = render(page, site, data)
         written.append(atomic_write(site_root / page.file, lambda tmp, html=html: tmp.write_text(html, "utf-8")))
+    worker = render_service_worker(code_version())
+    written.append(atomic_write(site_root / SERVICE_WORKER, lambda tmp: tmp.write_text(worker, "utf-8")))
     copy_static(site_root)
     return written
 

@@ -1,0 +1,66 @@
+// The service worker of the site: the offline copy of the pages. Built by mriaka/build.py from templates/sw.js.j2;
+// do not edit site/sw.js. A service worker is a script that the browser runs between the page and the network.
+//
+// The data is in the HTML (build.py writes it into the pages), so a page must be fresh when there is a network:
+// - pages and data/ (chart JSON): network first; the cached copy only when the network fails or is too slow;
+// - static/ (CSS, fonts, scripts, icons): cache first. These files change only with the code, and then the cache
+//   name changes too (CACHE ends with a hash of the code), so the browser installs this worker again and the
+//   new files replace the old ones.
+const CACHE = {{ cache_name | tojson }};
+const PRECACHE = {{ precache | tojson }};
+// A slow network ("lie-fi") would keep the reader waiting; after this time a cached page is shown instead.
+const NETWORK_TIMEOUT_MS = 4000;
+// GitHub Pages answers with "Vary: Accept-Encoding"; the copy is the same for every encoding.
+const MATCH = { ignoreVary: true };
+const STATIC_PATH = new URL("static/", self.registration.scope).pathname;
+
+self.addEventListener("install", (event) => {
+  // Every page and the files that every page needs, so the whole site opens offline after one visit.
+  // ECharts (about 200 KB gzip) is not here: it is cached the first time a chart is drawn.
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const name of await caches.keys()) {
+        if (name.startsWith("mriaka-") && name !== CACHE) await caches.delete(name);
+      }
+      await self.clients.claim();
+    })(),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  event.respondWith(url.pathname.startsWith(STATIC_PATH) ? cacheFirst(request) : networkFirst(request, event));
+});
+
+async function cacheFirst(request) {
+  const cached = await caches.match(request, MATCH);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.ok) {
+    const cache = await caches.open(CACHE);
+    await cache.put(request, response.clone());
+  }
+  return response;
+}
+
+async function networkFirst(request, event) {
+  const cache = await caches.open(CACHE);
+  const network = fetch(request).then(async (response) => {
+    if (response.ok) await cache.put(request, response.clone());
+    return response;
+  });
+  // A late answer still refreshes the cache after the cached copy was shown.
+  event.waitUntil(network.catch(() => undefined));
+  const cached = await cache.match(request, MATCH);
+  if (!cached) return network; // nothing to fall back to: wait for the network, or fail as the browser would
+  const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), NETWORK_TIMEOUT_MS));
+  // The network failed -> the cached copy; the network is slow -> the cached copy after the timeout.
+  return Promise.race([network.catch(() => cached), timeout]);
+}
