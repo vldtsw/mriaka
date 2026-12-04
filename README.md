@@ -44,8 +44,9 @@ flowchart LR
     Sources --> ING --> RAW --> DBT --> BUILD --> PAGES
 ```
 
-One workflow runs every hour at :17, away from the busy :00. An external cron service starts it through the GitHub
-API (`workflow_dispatch`), because GitHub's own `schedule` trigger can start hours late or not at all
+One workflow runs every hour at :17, away from the busy :00. A Cloudflare Worker with a Cron Trigger
+([`trigger/worker.js`](trigger/worker.js)) starts it through the GitHub API (`workflow_dispatch`), because GitHub's
+own `schedule` trigger can start hours late or not at all
 ([community discussion](https://github.com/orgs/community/discussions/206019)); the `schedule` trigger stays in the
 workflow as a backup. Each run:
 
@@ -159,6 +160,7 @@ needs an API key.
 config.toml                          # city, storage, one section per provider and per source
 .github/workflows/pipeline.yml       # the hourly run: ingest -> data branch -> dbt -> site -> GitHub Pages
 scripts/push_data_branch.sh          # replace the `data` branch with one commit of data/raw
+trigger/worker.js                    # Cloudflare Worker: starts the hourly run via the GitHub API
 src/mriaka/
   config.py                          # load_config()
   export.py                          # marts (DuckDB) + source freshness -> site/data/daily.json
