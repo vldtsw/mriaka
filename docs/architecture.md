@@ -145,6 +145,8 @@ Rules:
   `ubuntu-24.04`, not `latest`.
 - **Only `main` writes:** the `data` push and the deploy run only on `main`, so a manual run on a work branch is a
   full test without side effects.
+- **`main` is protected** by the ruleset "protect main" (2026-12-04): no deletion, no force push, and no update
+  except by a repository admin (bypass). So the `contents: write` token of the `build` job can push only `data`.
 - **dbt docs** run with `continue-on-error`: a failure there never stops the weather site.
 - **Updates:** [`dependabot.yml`](../.github/dependabot.yml) opens one grouped pull request a week for the actions
   and one for `uv.lock`; CI checks it like any branch. The uv version, Tailwind and ECharts stay pinned by hand, each
