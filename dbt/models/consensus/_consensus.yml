@@ -25,6 +25,14 @@ models:
       - name: kyiv_date
         data_tests: [not_null, unique]
 
+  - name: cns_daily_extended
+    description: >
+      "Months": one row per UTC day, the equal mean of EC46, GEFS and GEM (the models that reach the day); the spread
+      is the whole member range (lowest member min / highest member max).
+    columns:
+      - name: utc_date
+        data_tests: [not_null, unique]
+
 unit_tests:
   - name: forecast_consensus_rules
     description: >
@@ -69,3 +77,16 @@ unit_tests:
       rows:
         - {kyiv_date: 2026-01-10, sources: 3, temperature_sources: 3, temperature_max_c: 2.0, precipitation_mm: 1.0, precipitation_sources: 2, wet_sources: 1}
         - {kyiv_date: 2026-01-11, sources: 2, temperature_sources: 1, temperature_max_c: 1.0, precipitation_mm: 2.0, precipitation_sources: 2, wet_sources: 1}
+
+  - name: extended_mean_and_member_range
+    model: cns_daily_extended
+    given:
+      - input: ref('nrm_daily_ensemble')
+        rows:
+          - {model: ecmwf_ec46, utc_date: 2027-01-01, temperature_max_c: 1.0, temperature_max_c_low: -5.0, temperature_max_c_high: 4.0, temperature_min_c: -4.0}
+          - {model: ncep_gefs05, utc_date: 2027-01-01, temperature_max_c: 3.0, temperature_max_c_low: -2.0, temperature_max_c_high: 9.0, temperature_min_c: -2.0}
+          - {model: ecmwf_ec46, utc_date: 2027-01-12, temperature_max_c: 0.0, temperature_max_c_low: -3.0, temperature_max_c_high: 2.0, temperature_min_c: -6.0}
+    expect:
+      rows:
+        - {utc_date: 2027-01-01, sources: 2, source_names: "ecmwf_ec46,ncep_gefs05", temperature_max_c: 2.0, temperature_max_c_low: -5.0, temperature_max_c_high: 9.0}
+        - {utc_date: 2027-01-12, sources: 1, source_names: ecmwf_ec46, temperature_max_c: 0.0, temperature_max_c_low: -3.0, temperature_max_c_high: 2.0}

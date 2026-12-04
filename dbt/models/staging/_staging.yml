@@ -72,3 +72,21 @@ models:
     data_tests:
       - unique:
           column_name: "kind || '|' || coalesce(cast(year as varchar), '-') || '|' || month || '|' || variable"
+
+  - name: stg_open_meteo_ensemble
+    description: GEFS and GEM ensembles, one row per (UTC day, model, variable), with the member mean, min and max.
+    data_tests:
+      - unique:
+          column_name: "model || '|' || variable || '|' || cast(utc_date as varchar)"
+
+  - name: stg_open_meteo_seasonal_ec46
+    description: EC46 ensemble, one row per (UTC day, model, variable), with the member mean, min and max.
+    data_tests:
+      - unique:
+          column_name: "model || '|' || variable || '|' || cast(utc_date as varchar)"
+
+  - name: stg_open_meteo_seasonal_seas5
+    description: SEAS5 monthly anomalies (K, mm), one row per month.
+    columns:
+      - name: month_start
+        data_tests: [not_null, unique]

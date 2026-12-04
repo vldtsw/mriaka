@@ -42,6 +42,14 @@ models:
       - unique:
           column_name: "model || '|' || cast(kyiv_date as varchar)"
 
+  - name: nrm_daily_ensemble
+    description: >
+      One row per (model, UTC day) of GEFS, GEM and EC46: each value is the member mean, `_low` / `_high` = the
+      lowest / highest member. °C, mm, m/s (wind converted from km/h). Days after a model's horizon are not kept.
+    data_tests:
+      - unique:
+          column_name: "model || '|' || cast(utc_date as varchar)"
+
 unit_tests:
   - name: utc_to_kyiv_in_the_spring_dst_change
     description: >
@@ -236,3 +244,19 @@ unit_tests:
         - {kyiv_date: 2026-01-10, temperature_series: noaa_ghcnh, temperature_min_c: 1.0, temperature_max_c: 8.0, precipitation_mm: 3.0}
         - {kyiv_date: 2026-01-12, temperature_series: noaa_ghcnd, temperature_min_c: -2.0, temperature_max_c: 4.0, precipitation_mm: null}
         - {kyiv_date: 2026-01-13, temperature_series: null, temperature_min_c: null, temperature_max_c: null, precipitation_mm: 7.0}
+
+  - name: ensemble_variables_become_columns
+    description: Long rows become one row per model and day; wind km/h → m/s; a day after the horizon is dropped.
+    model: nrm_daily_ensemble
+    given:
+      - input: ref('stg_open_meteo_ensemble')
+        rows:
+          - {model: gem, utc_date: 2027-01-01, variable: temperature_2m_min, member_mean: -3.0, member_min: -8.0, member_max: 1.0}
+          - {model: gem, utc_date: 2027-01-01, variable: temperature_2m_max, member_mean: 2.0, member_min: -1.0, member_max: 6.0}
+          - {model: gem, utc_date: 2027-01-01, variable: wind_speed_10m_max, member_mean: 36.0, member_min: 18.0, member_max: 72.0}
+          - {model: gem, utc_date: 2027-01-02, variable: temperature_2m_min, member_mean: null, member_min: null, member_max: null}
+      - input: ref('stg_open_meteo_seasonal_ec46')
+        rows: []
+    expect:
+      rows:
+        - {model: gem, utc_date: 2027-01-01, temperature_min_c: -3.0, temperature_min_c_low: -8.0, temperature_max_c_high: 6.0, wind_speed_max_ms: 10.0, wind_speed_max_ms_low: 5.0, wind_speed_max_ms_high: 20.0}

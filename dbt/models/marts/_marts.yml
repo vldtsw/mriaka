@@ -226,6 +226,114 @@ models:
       - name: anomaly_precipitation_mm
         data_type: double
 
+  - name: mart_extended
+    description: >
+      "Months": the 45-day outlook (EC46 + GEFS + GEM), one row per UTC day: equal mean of the models' member means,
+      `_low` / `_high` = the lowest / highest member of any model, the normal of the calendar day and the anomaly.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: utc_date
+        data_type: date
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: sources
+        data_type: bigint
+        description: How many ensemble models reach the day (EC46 alone after ~36 days).
+        constraints: [{type: not_null}]
+      - name: source_names
+        data_type: varchar
+      - name: temperature_min_c
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: temperature_min_c_low
+        data_type: double
+      - name: temperature_min_c_high
+        data_type: double
+      - name: temperature_max_c
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: temperature_max_c_low
+        data_type: double
+      - name: temperature_max_c_high
+        data_type: double
+      - name: temperature_mean_c
+        data_type: double
+      - name: precipitation_mm
+        data_type: double
+      - name: precipitation_mm_low
+        data_type: double
+      - name: precipitation_mm_high
+        data_type: double
+      - name: wind_speed_max_ms
+        data_type: double
+      - name: normal_temperature_min_c
+        data_type: double
+      - name: normal_temperature_max_c
+        data_type: double
+      - name: normal_precipitation_mm
+        data_type: double
+      - name: anomaly_temperature_min_c
+        data_type: double
+      - name: anomaly_temperature_max_c
+        data_type: double
+      - name: anomaly_precipitation_mm
+        data_type: double
+
+  - name: mart_extended_weekly
+    description: >
+      "Months", weekly anomalies: full 7-day weeks from the first day of the outlook. Temperatures: mean daily
+      anomaly; rain: the week's sum against the sum of the normals.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: week
+        data_type: bigint
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: week_start
+        data_type: date
+        constraints: [{type: not_null}]
+      - name: week_end
+        data_type: date
+        constraints: [{type: not_null}]
+      - name: sources_min
+        data_type: bigint
+        description: The fewest models on a day of the week.
+        constraints: [{type: not_null}]
+      - name: anomaly_temperature_min_c
+        data_type: double
+      - name: anomaly_temperature_max_c
+        data_type: double
+      - name: precipitation_mm
+        data_type: double
+      - name: normal_precipitation_mm
+        data_type: double
+      - name: anomaly_precipitation_mm
+        data_type: double
+
+  - name: mart_seasonal
+    description: >
+      "Months", the next 6 months: SEAS5 monthly anomalies (K, mm) against ECMWF's own model climate, as given.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: month_start
+        data_type: date
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: model
+        data_type: varchar
+        constraints: [{type: not_null}]
+      - name: temperature_anomaly_k
+        data_type: double
+      - name: precipitation_anomaly_mm
+        data_type: double
+        description: Rain anomaly in mm (per month or per day — не перевірено).
+      - name: ingested_at
+        data_type: timestamp with time zone
+        constraints: [{type: not_null}]
+
 unit_tests:
   - name: the_normal_of_29_february_and_its_window
     description: >
@@ -301,3 +409,18 @@ unit_tests:
     expect:
       rows:
         - {calendar_day: 2000-07-20, record_high_c: 35.0, record_high_year: 1990, record_low_c: 10.0, record_low_year: 1990, record_precipitation_mm: 9.0, record_precipitation_year: 2000, first_year: 1990, years: 3}
+
+  - name: weekly_anomalies_use_only_full_weeks
+    model: mart_extended_weekly
+    given:
+      - input: ref('mart_extended')
+        format: sql
+        rows: |
+          select cast(range as date) as utc_date, 3 - (range >= date '2027-01-08')::int * 2 as sources,
+                 1.0 as anomaly_temperature_max_c, 2.0 as precipitation_mm, 1.5 as normal_precipitation_mm,
+                 null::double as anomaly_temperature_min_c
+          from range(date '2027-01-01', date '2027-01-17', interval 1 day)
+    expect:
+      rows:
+        - {week: 1, week_start: 2027-01-01, week_end: 2027-01-07, sources_min: 3, anomaly_temperature_max_c: 1.0, precipitation_mm: 14.0, normal_precipitation_mm: 10.5, anomaly_precipitation_mm: 3.5}
+        - {week: 2, week_start: 2027-01-08, week_end: 2027-01-14, sources_min: 1, anomaly_temperature_max_c: 1.0, precipitation_mm: 14.0, normal_precipitation_mm: 10.5, anomaly_precipitation_mm: 3.5}

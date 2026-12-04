@@ -84,3 +84,26 @@ sources:
             warn_after: {count: 33, period: day}
         meta:
           external_location: "read_parquet('data/raw/source=cgo/data.parquet')"
+      - name: open_meteo_ensemble
+        description: >
+          Open-Meteo Ensemble, GEFS 0.5° and GEM: daily mean / min / max over the members, ~34-36 UTC days ahead.
+          Only for "Months" (not the 7-day mean).
+        config:
+          freshness:
+            warn_after: {count: 24, period: hour}
+        meta:
+          external_location: "read_parquet('data/raw/source=open_meteo_ensemble/data.parquet')"
+      - name: open_meteo_seasonal_ec46
+        description: Open-Meteo Seasonal, ECMWF EC46 (51 members), daily, 45 UTC days ahead; grid point (50.445, 30.414).
+        config:
+          freshness:
+            warn_after: {count: 24, period: hour}
+        meta:
+          external_location: "read_parquet('data/raw/source=open_meteo_seasonal_ec46/data.parquet')"
+      - name: open_meteo_seasonal_seas5
+        description: Open-Meteo Seasonal, ECMWF SEAS5 ensemble mean, monthly anomalies for 6 months.
+        config:
+          freshness:
+            warn_after: {count: 33, period: day}
+        meta:
+          external_location: "read_parquet('data/raw/source=open_meteo_seasonal_seas5/data.parquet')"
