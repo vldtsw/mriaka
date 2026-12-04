@@ -4,7 +4,7 @@
 // A page with a chart on the first screen (7 days, Months) also preloads it in <head>: the download then starts
 // with the HTML, and the script below gets it from that download (same URL, no CORS mode).
 // The chart options are ready-made JSON (mriaka/charts.py): this script does not change them, except for the
-// animation (see below). Without JavaScript the page still shows each chart's text summary.
+// animation and the minus sign (see below). Without JavaScript the page still shows each chart's text summary.
 (() => {
   const blocks = document.querySelectorAll("[data-chart]");
   if (!blocks.length) return;
@@ -51,12 +51,39 @@
     block.replaceChildren(text);
   };
 
+  // A real minus sign: ECharts writes a negative number with the hyphen "-" ("-2°"), and a string template such as
+  // "{value}°" cannot change that. So each template string of the option becomes a function that fills the same
+  // placeholders that the Python code uses ({value} on an axis; {a} series, {b} category, {c} value, each with an
+  // optional series number, in a tooltip or a label) and writes "−" (U+2212) before a negative number. A label
+  // made in Python has no placeholders and stays the same; a tooltip without a template gets a value formatter.
+  const MINUS = "−";
+  const text = (value) => (value == null ? "–" : String(value).replace(/^-(?=\d)/, MINUS));
+  const fill = (template) => (arg) =>
+    typeof arg === "object"
+      ? template.replace(/\{([abc])(\d*)\}/g, (_, key, index) => {
+          const item = [].concat(arg)[Number(index || 0)];
+          return item ? text({ a: item.seriesName, b: item.name, c: item.value }[key]) : "";
+        })
+      : template.replaceAll("{value}", text(arg));
+  const withMinusSigns = (node) => {
+    if (Array.isArray(node)) node.forEach(withMinusSigns);
+    else if (node && typeof node === "object") {
+      for (const [key, value] of Object.entries(node)) {
+        if (key === "formatter" && typeof value === "string") node[key] = fill(value);
+        else withMinusSigns(value);
+      }
+    }
+    return node;
+  };
+
   const draw = async (block) => {
     try {
       // The library and the JSON download at the same time.
       const [echarts, option] = await Promise.all([loadLibrary(), loadOption(block.dataset.chart)]);
       // Moving lines can make some readers dizzy; the operating system setting turns them off.
       if (reducedMotion.matches) option.animation = false;
+      withMinusSigns(option);
+      if (option.tooltip && !option.tooltip.formatter) option.tooltip.valueFormatter = text;
       const chart = echarts.init(block, null, { renderer: "canvas" });
       charts.set(block, chart);
       chart.setOption(option);
