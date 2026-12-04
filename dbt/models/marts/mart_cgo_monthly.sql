@@ -1,6 +1,6 @@
 -- ЦГО, the official monthly series of the Kyiv station: one row per month (1881+), with the official 1991-2020
--- normal of that month and the anomaly. Monthly charts and "normal vs official normal" only; not in any daily mean
--- (PLAN). Rows with a null month (the year mean / year sum) stay in staging.
+-- normal of that month and the anomaly. Monthly charts and "normal vs official normal" only; not in any daily mean.
+-- Rows with a null month (the year mean / year sum) stay in staging.
 with observed as (
     select
         year,

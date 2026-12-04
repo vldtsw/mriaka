@@ -1,6 +1,6 @@
 -- The observed votes, one row per (Kyiv day, independent source), all in one shape for cns_daily_observed:
 -- ERA5 (the whole ERA5 family = one vote; complete Kyiv days, 1940+), station 33345 (1881+) and NASA POWER (1981+).
--- NASA's day is local solar time and the station's is its own observation day: both used as is (PLAN).
+-- NASA's day is local solar time and the station's is its own observation day: both used as is.
 select
     kyiv_date,
     source,

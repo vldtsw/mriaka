@@ -1,6 +1,6 @@
 -- "Months": one row per UTC day of the 45-day outlook, the equal mean of the ensemble models that reach that day
 -- (EC46 + GEFS + GEM; one model = one vote). The spread is the whole member range: the lowest member of any model
--- and the highest. After the GEFS / GEM horizon (~34-36 days) only EC46 is left: `sources` = 1 (PLAN).
+-- and the highest. After the GEFS / GEM horizon (~34-36 days) only EC46 is left: `sources` = 1.
 select
     utc_date,
     count(*) as sources,

@@ -1,5 +1,5 @@
 {#
-    The consensus of one Kyiv day from its votes (PLAN.md "Аналітика"): every vote has the same weight.
+    The consensus of one Kyiv day from its votes (README "How the average is calculated"): every vote has the same weight.
     `votes` is the name of a CTE with one row per (kyiv_date, model): the daily values of one independent model or
     source (columns as in nrm_daily_by_model). The caller writes `with votes as (...), {{ daily_consensus('votes') }}`.
     - Numbers: the equal mean, and the spread next to it: `_low` / `_high` = the lowest / highest vote.

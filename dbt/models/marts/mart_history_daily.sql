@@ -1,4 +1,4 @@
--- The past, one row per Kyiv day: the observed consensus, how many sources it has (PLAN: the sources that existed
+-- The past, one row per Kyiv day: the observed consensus, how many sources it has (the sources that existed
 -- that day, so a chart can show "sources: N" and the jumps when a source starts), and the anomaly = the day's value
 -- minus the normal of its calendar day.
 select

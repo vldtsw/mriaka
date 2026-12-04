@@ -1,6 +1,6 @@
 -- One row per day of NASA POWER (MERRA-2, GEOS-IT for the newest month) at (50.45, 30.52), 1981+.
 -- Daily values only. The day is NASA's: `time_standard` = LST, local solar time (≈ UTC+2:02 at 30.52° E), so it is
--- close to, but not exactly, the Kyiv day; used as is (PLAN). Units from the answer's `parameters`: °C, mm/day, %,
+-- close to, but not exactly, the Kyiv day; used as is. Units from the answer's `parameters`: °C, mm/day, %,
 -- m/s, degrees, kPa, kWh/m²/day. The fill value -999 is null already (ingest).
 select
     source,

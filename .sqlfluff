@@ -5,7 +5,7 @@ dialect = duckdb
 # `dbt parse`. The project's own macros are loaded from dbt/macros.
 templater = jinja
 max_line_length = 120
-# Rules turned off, each for a reason (PLAN.md «рішення етапу 9»):
+# Rules turned off, each for a reason:
 # - RF04 keywords as names: `year`, `month`, `day` are the names of the raw data and of the mart contracts.
 # - ST07 `join ... using`: idiomatic in DuckDB; the key column appears once, with no table prefix.
 # - ST06 column order: the models order columns by meaning (keys, then values), not by expression type.

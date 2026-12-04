@@ -38,7 +38,7 @@ class Page:
     tab: str | None  # the bottom-menu tab it belongs to (aria-current); None = not in the menu
 
 
-# The bottom menu, in order: (tab, label, icon, file). Working names (PLAN.md «Сторінки»).
+# The bottom menu, in order: (tab, label, icon, file). Working names.
 TABS = [
     ("now", "Now", "now", "index.html"),
     ("7-days", "7 days", "days", "7-days.html"),

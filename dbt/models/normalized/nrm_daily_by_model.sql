@@ -1,4 +1,4 @@
--- One row per (source, model, Kyiv day): daily values computed from that model's own hourly data (PLAN: per source
+-- One row per (source, model, Kyiv day): daily values computed from that model's own hourly data (per source
 -- first, the mean across sources later). A day is complete only when every hour of it is there: Kyiv days have
 -- 23 hours (spring DST), 25 hours (autumn DST) or 24 hours.
 with instant as (

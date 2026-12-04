@@ -1,5 +1,5 @@
 /* Tailwind input: scripts/tailwind.sh builds site/static/app.css from it.
-   The colours are the "E3 / D4 charcoal" design (PLAN.md «Сторінки»); every text colour has a contrast of
+   The colours are the "E3 / D4 charcoal" design; every text colour has a contrast of
    at least 6:1 on every background colour (WCAG minimum: 4.5:1). */
 @import "tailwindcss";
 

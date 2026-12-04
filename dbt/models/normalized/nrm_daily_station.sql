@@ -1,4 +1,4 @@
--- Station 33345 (Kyiv), one vote, one row per day with temperatures or rain (decision 2026-12-04, evidence in PLAN.md):
+-- Station 33345 (Kyiv), one vote, one row per day with temperatures or rain (decision 2026-12-04):
 -- 1. GHCN-Daily, when TMIN and TMAX both passed QC: max / min thermometers, so they catch the peak between reports
 --    (TMAX was 0.4-1.0 °C above the highest GHCNh report). The station's own day, close to the Kyiv day.
 -- 2. Else GHCNh, when the Kyiv day has a valid report in each of its eight 3-hour blocks: min / max of the reports.
