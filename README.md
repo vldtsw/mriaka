@@ -86,7 +86,7 @@ site could not be updated: every hourly source failed, or a later step broke.
 
 ### CI
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `dev` or `main`:
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to a branch except `data`:
 `ruff`, `pytest`, `sqlfluff`, and the whole dbt project (build, tests, docs) on a small sample of real raw data
 (`tests/fixtures/dbt_raw/`, 2025–2026, 0.6 MB). The sample, not the live `data` branch: the result depends only on
 the commit, so a source outage never turns a pull request red. Then it exports and builds the pages with a fixed
@@ -95,8 +95,9 @@ clock.
 ### Branches
 
 - `main` — the live code. The hourly runs always use it; a merge into `main` changes the live pipeline.
-- `dev` — work in progress. A manual run on `dev` ("Run workflow") tests the whole pipeline on a clean machine, but
-  it does not replace the `data` branch and does not deploy the site.
+- work branches — one per task (for example `fix/known-issues`), merged into `main` locally when the task is done.
+  A manual run on a work branch ("Run workflow") tests the whole pipeline on a clean machine, but it does not replace
+  the `data` branch and does not deploy the site.
 - `data` — the raw data, written only by runs on `main` (one commit, replaced on every run).
 
 ### Design decisions

@@ -1,15 +1,17 @@
-# Checks of the code on every pull request and every push to dev or main: lint, tests, the SQL linter, and the
+# Checks of the code on every pull request and every push to a code branch: lint, tests, the SQL linter, and the
 # whole dbt project built and tested on a small sample of real raw data (tests/fixtures/dbt_raw). Nothing is
 # downloaded from the weather APIs and nothing is published: this workflow only reads the repository.
 #
 # The sample, not the `data` branch: the result depends only on the commit, so a red run is a broken commit, never
-# a source outage. Push triggers too, not only pull requests: dev is merged into main locally, without a PR.
+# a source outage. Push triggers too, not only pull requests: a work branch is merged into main locally, without a
+# PR, so its push is the check before the merge.
 name: ci
 
 on:
   pull_request:
   push:
-    branches: [dev, main]
+    # Every branch (main and the work branches, one per task) except `data`, which holds raw data, not code.
+    branches: ["**", "!data"]
   workflow_dispatch: # the "Run workflow" button
 
 # A newer push to the same branch cancels the older run: only the newest commit matters.

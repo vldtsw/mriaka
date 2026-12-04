@@ -61,7 +61,7 @@ jobs:
 
       # Also after a failed ingest: the sources that did succeed (and their time in _runs.json) must be kept.
       # Never when ingest did not run (e.g. the data checkout failed): data/raw would not hold the full history.
-      # Only from main: a manual run on another branch (e.g. dev) is a test and must not replace the real data.
+      # Only from main: a manual run on another branch (a work branch) is a test and must not replace the real data.
       - name: Replace the data branch with one new commit
         if: >-
           ${{ !cancelled() && github.ref == 'refs/heads/main'
@@ -112,7 +112,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: build
-    # Only from main (the github-pages environment also allows only main). A run on dev stops after the build.
+    # Only from main (the github-pages environment also allows only main). A run on a work branch stops after the build.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
