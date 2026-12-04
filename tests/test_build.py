@@ -345,10 +345,33 @@ def test_the_link_to_the_code_is_only_in_how_it_works(site, name):
     assert ("github.com/vldtsw/mriaka" in html) == (name == "how-it-works.html")
 
 
-def test_licences_and_sources_has_no_date_in_its_header(site):
-    header = render(page("sources.html"), site, DATA).split("</header>")[0]
+@pytest.mark.parametrize(
+    ("name", "title"), [("sources.html", "Licences and sources"), ("how-it-works.html", "How it works")]
+)
+def test_pages_that_do_not_change_have_no_date_in_their_header(site, name, title):
+    # The user's decision (2026-12-05): these pages do not change with the data.
+    header = render(page(name), site, DATA).split("</header>")[0]
 
-    assert "Licences and sources" in header and "Dec" not in header and "updated" not in header
+    assert title in header and "Dec" not in header and "updated" not in header
+
+
+def test_the_dot_chart_has_a_legend_on_its_own_lines(site):
+    html = render(page("history.html"), site, DATA)
+    caption = html[html.index('id="chart-history-this-day"') :].split("</figcaption>")[0]
+
+    assert "Today is warmer than 36 % of the years since 1881." in caption
+    assert (
+        "warmer than normal</span>" in caption and "colder than normal</span>" in caption and "today</span>" in caption
+    )
+    assert '<span class="mt-1 block">One dot = one year: the mean of the day\'s min and max.</span>' in caption
+
+
+def test_without_a_forecast_the_legend_has_no_today(site):
+    day = HISTORY["on_this_day"] | {"place": {"warmer_than_pct": None, "first_year": 1881, "years": 141}}
+    html = render(page("history.html"), site, DATA | {"history": HISTORY | {"on_this_day": day}})
+    caption = html[html.index('id="chart-history-this-day"') :].split("</figcaption>")[0]
+
+    assert "Today is" not in caption and "today</span>" not in caption and "colder than normal" in caption
 
 
 def test_stale_data_is_an_icon_in_the_weather_block_of_now_only(site):

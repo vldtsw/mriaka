@@ -71,12 +71,21 @@
      share of colder years comes from the export. #}
   {% set pl = day.place %}
   {% if pl.warmer_than_pct is none %}{% set place_text = "" %}
-  {% elif pl.warmer_than_pct == 0 %}{% set place_text = "Today is colder than every year since %d. " | format(pl.first_year) %}
-  {% elif pl.warmer_than_pct == 100 %}{% set place_text = "Today is warmer than every year since %d. " | format(pl.first_year) %}
-  {% else %}{% set place_text = "Today is warmer than %d %% of the years since %d. " | format(pl.warmer_than_pct, pl.first_year) %}{% endif %}
+  {% elif pl.warmer_than_pct == 0 %}{% set place_text = "Today is colder than every year since %d." | format(pl.first_year) %}
+  {% elif pl.warmer_than_pct == 100 %}{% set place_text = "Today is warmer than every year since %d." | format(pl.first_year) %}
+  {% else %}{% set place_text = "Today is warmer than %d %% of the years since %d." | format(pl.warmer_than_pct, pl.first_year) %}{% endif %}
   {% if pl.years %}
-  {{ chart(day.chart, "Dot chart: the mean temperature of %s in each of %d years since %d, from the coldest to the warmest%s" | format(day.title, pl.years, pl.first_year, ", with a line at today's forecast" if pl.warmer_than_pct is not none else ""),
-           place_text ~ "One dot = one year: the mean of the day's min and max; orange = warmer than normal.", "h-32") }}
+  {# The legend in HTML, each part on its own line (user, 2026-12-05): there before the chart loads, also without
+     JavaScript. #}
+  {% call chart(day.chart, "Dot chart: the mean temperature of %s in each of %d years since %d, from the coldest to the warmest%s" | format(day.title, pl.years, pl.first_year, ", with a line at today's forecast" if pl.warmer_than_pct is not none else ""),
+                place_text, "h-32") %}
+    <span class="mt-1 flex flex-wrap gap-x-3.5 gap-y-1">
+      <span class="inline-flex items-center gap-1.5 whitespace-nowrap"><span class="size-2 rounded-full bg-warm" aria-hidden="true"></span>warmer than normal</span>
+      <span class="inline-flex items-center gap-1.5 whitespace-nowrap"><span class="size-2 rounded-full bg-cold" aria-hidden="true"></span>colder than normal</span>
+      {% if pl.warmer_than_pct is not none %}<span class="inline-flex items-center gap-1.5 whitespace-nowrap"><span class="h-3 w-0.5 bg-accent" aria-hidden="true"></span>today</span>{% endif %}
+    </span>
+    <span class="mt-1 block">One dot = one year: the mean of the day's min and max.</span>
+  {% endcall %}
   {% endif %}
   {% if day.leap_day %}<p class="mt-2 px-5 text-xs text-pretty text-muted">29 February: only {{ day.years }} years.</p>{% endif %}
 </section>
