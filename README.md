@@ -31,7 +31,7 @@ forecast, with a long climate archive (back to 1881). There is no server: a sche
 | **Now** | The weather now (temperature, "feels like", wind, humidity, pressure and its trend), the next 6 hours, the sun, tomorrow |
 | **7 days** | One screen: a chart of min / max with the spread of the models, then one line per day (min / max, rain, wind); a tap opens the models' range, "rain in N of M models" and the hours |
 | **Months** | A 45-day outlook (ECMWF EC46 + GEFS / GEM ensembles), week by week against the normal, a 6-month outlook (SEAS5) |
-| **History** | "On this day" (the station's records since 1881 and the normal), how far each recent day was from the normal, the observatory's last 12 months, warming stripes since 1881 |
+| **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it), how far each recent day was from the normal, the observatory's last 12 months, warming stripes since 1881 |
 | **Sources** | Every source, its credit and its licence |
 | **How it works** | The pipeline, the sources and how often each is downloaded, the rules of the mean |
 
@@ -69,7 +69,8 @@ One workflow runs every hour at :17, away from the busy :00. A Cloudflare Worker
 ([`trigger/worker.js`](trigger/worker.js)) starts it through the GitHub API (`workflow_dispatch`), because GitHub's
 own `schedule` trigger can start hours late or not at all
 ([community discussion](https://github.com/orgs/community/discussions/206019)), so the workflow does not use it.
-Each run:
+A merge into `main` also starts it, but then it only builds and deploys the new code from the stored raw data: data
+is downloaded only by the hourly run. Each hourly run:
 
 1. It checks out the `data` branch, which holds the raw Parquet files from earlier runs.
 2. It downloads only the sources that are due: forecasts every hour, archives once a day, and climate

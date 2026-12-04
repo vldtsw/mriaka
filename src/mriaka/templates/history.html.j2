@@ -9,41 +9,53 @@
 {% set day = history.on_this_day %}
 {% set a = history.anomaly %}
 {% set n = history.normal %}
-{{ page_header(site.location ~ " · History", history.updated_at, tz) }}
+{{ page_header(site.location ~ " · History", history.updated_at, tz, show_updated=false) }}
 {{ warnings(history.warnings, tz, history.today) }}
-
-{# `notes`: short parts under the value; a part never breaks inside, so a narrow phone wraps between parts. #}
-{% macro tile(label, value, notes, cls="text-text") %}
-<div class="flex flex-col gap-0.5 rounded-2xl bg-card px-4 py-3">
-  <dt class="text-xs text-muted">{{ label }}</dt>
-  <dd class="num text-xl font-semibold {{ cls }}">{{ value }}</dd>
-  <dd class="text-xs text-muted">{% for part in notes %}<span class="whitespace-nowrap">{{ part }}</span>{{ " · " if not loop.last }}{% endfor %}</dd>
-</div>
-{% endmacro %}
 
 <section aria-labelledby="day-title" class="mx-4 mt-4">
   <h2 id="day-title" class="px-1 pb-2 text-[13px] font-semibold">On this day · <time datetime="{{ day.date }}">{{ day.title }}</time></h2>
-  <dl class="grid grid-cols-2 gap-2">
-    {# The two records in one line, like a range: the coldest on the left, the warmest on the right. #}
-    <div class="col-span-2 flex flex-col gap-0.5 rounded-2xl bg-card px-4 py-3">
-      <dt class="text-xs text-muted">Record low … record high</dt>
-      <dd class="flex items-baseline justify-between gap-3">
-        <span><span class="sr-only">Record low </span><span class="num text-xl font-semibold {{ day.record_low.value_c | temperature_class }}">{{ day.record_low.value_c | signed }}°</span>
-          <span class="text-xs text-muted">in {{ day.record_low.year }}</span></span>
-        <span class="num text-muted" aria-hidden="true">…</span>
-        <span><span class="sr-only">Record high </span><span class="num text-xl font-semibold {{ day.record_high.value_c | temperature_class }}">{{ day.record_high.value_c | signed }}°</span>
-          <span class="text-xs text-muted">in {{ day.record_high.year }}</span></span>
-      </dd>
+  {# One block: a scale from the record low (left) to the record high (right); the normal of the day is a white
+     band on it and today's forecast an amber frame. The positions in % come from the export. #}
+  {% set sc = day.scale %}
+  <div class="rounded-2xl bg-card px-4 pt-3.5 pb-3">
+    <dl class="flex items-start justify-between gap-3">
+      <div class="flex flex-col gap-0.5">
+        <dt class="text-xs text-muted">Record low</dt>
+        <dd><span class="num text-xl font-semibold {{ day.record_low.value_c | temperature_class }}">{{ day.record_low.value_c | signed }}°</span>
+          <span class="text-xs text-muted">in {{ day.record_low.year }}</span></dd>
+      </div>
+      <div class="flex flex-col items-end gap-0.5">
+        <dt class="text-xs text-muted">Record high</dt>
+        <dd><span class="text-xs text-muted">in {{ day.record_high.year }}</span>
+          <span class="num text-xl font-semibold {{ day.record_high.value_c | temperature_class }}">{{ day.record_high.value_c | signed }}°</span></dd>
+      </div>
+    </dl>
+    {% set normal_text = (day.normal_min_c | signed) ~ "° … " ~ (day.normal_max_c | signed) ~ "°" %}
+    {% if day.today_min_c is not none %}{% set today_text = (day.today_min_c | signed) ~ "° … " ~ (day.today_max_c | signed) ~ "°" %}{% endif %}
+    {% if sc.normal %}
+    <div role="img" class="relative mt-3 mb-2.5 h-2 rounded-full bg-linear-to-r from-cold via-line-2 via-55% to-warm"
+         aria-label="Scale from the record low {{ day.record_low.value_c | signed }}° to the record high {{ day.record_high.value_c | signed }}°: the normal is {{ normal_text }}{% if sc.today %}, today's forecast {{ today_text }}{% endif %}">
+      <div class="absolute -top-[3px] h-3.5 rounded-sm bg-text" style="left: {{ sc.normal.left }}%; width: {{ sc.normal.width }}%"></div>
+      {% if sc.today %}
+      <div class="absolute -top-[5px] h-[18px] min-w-2 rounded-md border-2 border-accent" style="left: {{ sc.today.left }}%; width: {{ sc.today.width }}%"></div>
+      {% endif %}
     </div>
-    {{ tile("Normal", (day.normal_min_c | signed) ~ "° … " ~ (day.normal_max_c | signed) ~ "°",
-            ["min … max", "rain %.1f mm" | format(day.normal_precipitation_mm)]) }}
-    {% if day.wettest %}
-    {{ tile("Wettest", "%.1f mm" | format(day.wettest.value_mm), ["in %d" | format(day.wettest.year)], "text-cold") }}
     {% endif %}
-  </dl>
-  <p class="mt-2 px-1 text-xs text-pretty text-muted">
-    {%- if day.leap_day %}29 February: records of {{ day.years }} years only, since {{ day.first_year }}.
-    {%- else %}Records of the Kyiv weather station, since {{ day.first_year }} ({{ day.years }} years with data).{% endif %}</p>
+    <p class="flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-muted">
+      <span class="inline-flex items-center gap-1.5"><span class="h-2 w-3.5 rounded-xs bg-text" aria-hidden="true"></span><span class="whitespace-nowrap">normal <span class="num">{{ normal_text }}</span></span></span>
+      {% if sc.today %}
+      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-3.5 rounded-xs border-2 border-accent" aria-hidden="true"></span><span class="whitespace-nowrap">today <span class="num">{{ today_text }}</span></span></span>
+      {% endif %}
+    </p>
+  </div>
+  {% if day.wettest %}
+  <p class="mt-2 flex items-baseline justify-between gap-3 rounded-2xl bg-card px-4 py-2.5 text-[13px]">
+    <span class="text-muted">Wettest</span>
+    <span><span class="num font-semibold text-cold">{{ "%.1f mm" | format(day.wettest.value_mm) }}</span>
+      <span class="text-muted">in {{ day.wettest.year }} · normal {{ "%.1f mm" | format(day.normal_precipitation_mm) }}</span></span>
+  </p>
+  {% endif %}
+  {% if day.leap_day %}<p class="mt-2 px-1 text-xs text-pretty text-muted">29 February: records of {{ day.years }} years only, since {{ day.first_year }}.</p>{% endif %}
 </section>
 
 <section aria-labelledby="anomaly-title" class="mt-5">

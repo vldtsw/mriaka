@@ -85,6 +85,29 @@ def read_history(con: duckdb.DuckDBPyConnection, first: date, last: date) -> pl.
     )
 
 
+def read_today_forecast(con: duckdb.DuckDBPyConnection, today: date) -> dict[str, float | None]:
+    """Today's lowest and highest temperature from mart_daily (the mean of the models, as on 7 days): the History
+    page puts today on the scale between the records. None when the mart has no row for today."""
+    sql = "select temperature_min_c, temperature_max_c from mart_daily where kyiv_date = ?"
+    rows = con.execute(sql, [today]).fetchall()
+    low, high = rows[0] if rows else (None, None)
+    return {"today_min_c": low, "today_max_c": high}
+
+
+def scale_part(low: float | None, high: float | None, record_low: float, record_high: float) -> dict[str, float] | None:
+    """Where low … high sits on the scale from the record low (0 %) to the record high (100 %): the left edge and
+    the width, in %. A value beyond a record stays at the end of the scale."""
+    if low is None or high is None or record_high <= record_low:
+        return None
+
+    def percent(value: float) -> float:
+        share = (float(value) - float(record_low)) / (float(record_high) - float(record_low))
+        return min(max(share * 100, 0.0), 100.0)
+
+    left = percent(low)
+    return {"left": round(left, 1), "width": round(max(percent(high) - left, 0.0), 1)}
+
+
 def read_newest_day(con: duckdb.DuckDBPyConnection, today: date) -> date:
     """The newest observed day before today (Kyiv): the archives come a few days late, so it is not yesterday."""
     (newest,) = con.execute("select max(kyiv_date) from mart_history_daily where kyiv_date < ?", [today]).fetchall()[0]
@@ -186,7 +209,9 @@ def day_title(day: date) -> str:
 
 
 def on_this_day_json(day: date, row: dict[str, Any]) -> dict[str, Any]:
+    """`row`: mart_on_this_day of the day, with today's forecast (read_today_forecast) added."""
     leap_day = (day.month, day.day) == (2, 29)
+    low, high = row["record_low_c"], row["record_high_c"]
 
     return {
         "date": day.isoformat(),
@@ -204,6 +229,13 @@ def on_this_day_json(day: date, row: dict[str, Any]) -> dict[str, Any]:
         ),
         "first_year": row["first_year"],
         "years": row["years"],
+        # The scale of the page: the record low at 0 %, the record high at 100 %; the normal and today on it.
+        "today_min_c": round_or_none(row.get("today_min_c")),
+        "today_max_c": round_or_none(row.get("today_max_c")),
+        "scale": {
+            "normal": scale_part(row["normal_temperature_min_c"], row["normal_temperature_max_c"], low, high),
+            "today": scale_part(row.get("today_min_c"), row.get("today_max_c"), low, high),
+        },
     }
 
 
@@ -253,7 +285,7 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
     location = cfg["location"]
     today = kyiv_today(now, location["timezone"])
     with duckdb.connect(cfg["storage"]["database"], read_only=True) as con:
-        on_this_day = read_on_this_day(con, today)
+        on_this_day = read_on_this_day(con, today) | read_today_forecast(con, today)
         newest = read_newest_day(con, today)
         # The longest of PERIODS and CHART_DAYS: the tiles and the chart read the same days.
         span = max(*PERIODS, CHART_DAYS)
