@@ -58,18 +58,21 @@ def month_axis_labels(months: pl.Series) -> list[str]:
 
 
 def months_chart(months: pl.DataFrame) -> dict[str, Any]:
-    """One bar per month: the difference of its mean from the official normal; warmer orange, colder blue."""
+    """One bar per month: the difference of its mean from the official normal; warmer orange, colder blue. Each bar
+    shows its number (above a warm bar, below a cold one), so the page needs no table of the months."""
     bars = [
         {
             "value": None if v is None else round(v, 1),
             "itemStyle": {"color": COLOURS["warm"] if (v or 0) >= 0 else COLOURS["cold"], "borderRadius": 3},
         }
+        | ({"label": {"position": "bottom"}} if (v or 0) < 0 else {})
         for v in months["anomaly_temperature_mean_c"]
     ]
+    label = {"show": True, "position": "top", "formatter": "{c}°", "color": COLOURS["sec"], "fontSize": 10}
     option = base_option(
         month_axis_labels(months["month_start"]),
         dataZoom=[],  # twelve bars: nothing to zoom
-        series=[{"type": "bar", "name": "Difference from normal", "data": bars, "barMaxWidth": 18}],
+        series=[{"type": "bar", "name": "Difference from normal", "data": bars, "barMaxWidth": 18, "label": label}],
     )
     option["yAxis"] |= {"scale": False, "axisLabel": {"color": COLOURS["muted"], "formatter": "{value}°"}}
     option["tooltip"]["formatter"] = "{b}<br/>{c0}° from normal"

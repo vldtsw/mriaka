@@ -5,6 +5,7 @@ import duckdb
 import polars as pl
 import pytest
 
+from mriaka.charts import COLOURS
 from mriaka.export_cgo import STRIPE_COLOURS, stripe_colour, warmest_years
 from mriaka.export_history import (
     export_history,
@@ -18,11 +19,10 @@ LOCATION = {"name": "Kyiv", "timezone": "Europe/Kyiv", "latitude": 50.45, "longi
 def cfg(tmp_path):
     """A tiny DuckDB file with the relations export_history.py reads.
 
-    mart_history_daily: 2025-11-01 … 2026-12-01 without MISSING_DAY. The mean anomaly is +1.5° (min +1, max +2),
-    and −2.0° (min −3, max −1) on the last 7 days. 2 temperature sources, 1 on 29 Nov - 1 Dec (ERA5 comes late);
-    two old rows give the first year of the station (1881) and of ERA5 (1940). NASA POWER is never a temperature
-    source.
+    mart_history_daily: 2025-11-01 … 2026-12-01 without 2026-06-15. The mean anomaly is +1.5° (min +1, max +2),
+    and −2.0° (min −3, max −1) on the last 7 days.
     mart_on_this_day: 1 Dec, 4 Dec and 29 Feb.
+    mart_station_daily: 4 Dec of 1998 (the record low), 2000 (no temperature), 2008 (the record high) and 2023.
     mart_cgo_monthly: 14 months from Oct 2025, the newest without a mean yet; anomalies −2° … +10°.
     mart_cgo_yearly: 1881–2025 with only five years, so 1883 and 1885–2023 are gaps.
     mart_daily: today's forecast for 4 Dec only (−1° … 2°).
@@ -37,25 +37,33 @@ def cfg(tmp_path):
                 from range(date '2025-11-01', date '2026-12-02', interval 1 day)
             )
             select kyiv_date,
-                   case when kyiv_date >= date '2026-11-29' then 1 else 2 end as temperature_sources,
-                   case when kyiv_date >= date '2026-11-29' then 'station_33345'
-                        else 'era5,station_33345' end as temperature_source_names,
                    case when kyiv_date >= date '2026-11-25' then -3.0 else 1.0 end as anomaly_temperature_min_c,
                    case when kyiv_date >= date '2026-11-25' then -1.0 else 2.0 end as anomaly_temperature_max_c
             from days
             where kyiv_date <> date '2026-06-15'
-            union all select date '1881-01-01', 1, 'station_33345', 0.5, 0.5
-            union all select date '1940-01-02', 2, 'era5,station_33345', 0.5, 0.5
         """)
         con.execute("""
             create table mart_on_this_day as
             select * from (values
-                (12, 4, 12.04, 2008, -18.44, 1998, 15.06, 1886, 1881, 140, -3.84, 0.55, 1.47),
-                (12, 1, 13.0, 1898, -20.6, 1998, 31.7, 1973, 1881, 141, -3.55, 1.01, 1.54),
-                (2, 29, 12.1, 2024, -17.9, 1952, 8.2, 1924, 1884, 34, -4.1, 2.32, 1.51)
+                (12, 4, 12.04, 2008, -18.44, 1998, 15.06, 1886, 1881, 2023, 140, -3.84, 0.55, 1.47),
+                (12, 1, 13.0, 1898, -20.6, 1998, 31.7, 1973, 1881, 2025, 141, -3.55, 1.01, 1.54),
+                (2, 29, 12.1, 2024, -17.9, 1952, 8.2, 1924, 1884, 2024, 34, -4.1, 2.32, 1.51)
             ) as t(month, day, record_high_c, record_high_year, record_low_c, record_low_year,
-                   record_precipitation_mm, record_precipitation_year, first_year, years,
+                   record_precipitation_mm, record_precipitation_year, first_year, last_year, years,
                    normal_temperature_min_c, normal_temperature_max_c, normal_precipitation_mm)
+        """)
+        con.execute("""
+            create table mart_station_daily as
+            select kyiv_date, make_date(2000, month(kyiv_date), day(kyiv_date)) as calendar_day,
+                   year(kyiv_date) as year, temperature_min_c::double as temperature_min_c,
+                   temperature_max_c::double as temperature_max_c
+            from (values
+                (date '1998-12-04', -18.44, -9.0),
+                (date '2000-12-04', null, null),
+                (date '2008-12-04', 5.0, 12.04),
+                (date '2023-12-04', -2.0, 1.0),
+                (date '2023-12-05', -30.0, 30.0)
+            ) as t(kyiv_date, temperature_min_c, temperature_max_c)
         """)
         con.execute("""
             create table mart_cgo_monthly as
@@ -106,7 +114,7 @@ def test_on_this_day_is_the_kyiv_calendar_day(cfg):
     assert day["record_low"] == {"value_c": -18.4, "year": 1998}
     assert day["wettest"] == {"value_mm": 15.1, "year": 1886}
     assert (day["normal_min_c"], day["normal_max_c"], day["normal_precipitation_mm"]) == (-3.8, 0.6, 1.5)
-    assert (day["first_year"], day["years"]) == (1881, 140)
+    assert (day["first_year"], day["last_year"], day["years"]) == (1881, 2023, 140)
     assert data["updated_at"] == "2026-12-04T09:17:03Z"
 
 
@@ -138,6 +146,7 @@ def test_the_last_12_months_of_the_station(cfg):
     assert [p.name for p in paths] == [
         "history.json",
         "history-anomaly.json",
+        "history-this-day.json",
         "history-months.json",
         "history-stripes.json",
     ]
@@ -149,14 +158,18 @@ def test_the_last_12_months_of_the_station(cfg):
     )
     first = months[0]
     assert (first["mean_text"], first["difference_text"], first["temperature_class"]) == ("0.0°", "−1.0°", "text-cold")
-    chart = json.loads(paths[2].read_text())
+    chart = json.loads(paths[3].read_text())
     assert chart["xAxis"]["data"][:3] == ["Nov\n2025", "Dec", "Jan\n2026"]
+    # Every bar shows its number: above a warm bar, below a cold one (Nov 2025, −1.0°).
+    bars = chart["series"][0]
+    assert bars["label"]["formatter"] == "{c}°"
+    assert bars["data"][0]["label"] == {"position": "bottom"} and "label" not in bars["data"][1]
 
 
 def test_the_warming_stripes(cfg):
     paths = export_history(cfg, datetime(2026, 12, 4, 12, 0, tzinfo=UTC))
     data = json.loads(paths[0].read_text())
-    chart = json.loads(paths[3].read_text())
+    chart = json.loads(paths[4].read_text())
 
     assert data["stripes"]["summary"] == (
         "Warmest: 2024 (+2.4°); coldest: 1881 (−3.4°). The 5 warmest years are all since 1881."
@@ -168,6 +181,25 @@ def test_the_warming_stripes(cfg):
     assert STRIPE_COLOURS.index(stripes[0]["itemStyle"]["color"]) < 4  # 1881, colder than normal: a blue
     assert STRIPE_COLOURS.index(stripes[-2]["itemStyle"]["color"]) >= 4  # 2024, warmer: a red
     assert values[-2:] == [2.4, 1.4]
+
+
+def test_this_day_in_every_year_ends_with_today(cfg):
+    paths = export_history(cfg, datetime(2026, 12, 4, 12, 0, tzinfo=UTC))
+    chart = json.loads(paths[2].read_text())
+    highs, lows = (series["data"] for series in chart["series"])
+
+    years = chart["xAxis"]["data"]
+    assert (years[0], years[-1], len(years)) == ("1998", "2026", 29)  # the first year with a value .. this year
+    assert highs[years.index("2000")] is None and highs[years.index("1999")] is None  # gaps, not zero
+    assert highs[years.index("2008")] == {"value": 12.0, "symbolSize": 9, "itemStyle": {"color": COLOURS["warm"]}}
+    assert lows[0] == {"value": -18.4, "symbolSize": 9, "itemStyle": {"color": COLOURS["cold"]}}  # the record low
+    assert (highs[years.index("2023")], lows[years.index("2023")]) == (1.0, -2.0)  # 5 Dec is another day
+    # This year holds today's forecast (−1° … 2°), in the accent colour.
+    assert highs[-1]["value"] == 2.0 and lows[-1]["value"] == -1.0
+    assert highs[-1]["itemStyle"]["color"] == COLOURS["accent"]
+    # The normal of the day as a dashed line of each colour.
+    assert [s["markLine"]["data"] for s in chart["series"]] == [[{"yAxis": 0.6}], [{"yAxis": -3.8}]]
+    assert all(s["type"] == "line" and s["lineStyle"]["width"] == 0 for s in chart["series"])
 
 
 @pytest.mark.parametrize(
