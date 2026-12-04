@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: mart_daily
+    description: >
+      One row per Kyiv day, from 1940 to the end of the forecast. `kind` = archive (ERA5 has the complete day) or
+      forecast (the equal mean of every forecast model that has the complete day). Temperatures in °C, rain in mm
+      (the Kyiv day 00:00-24:00).
+    columns:
+      - name: kyiv_date
+        data_tests: [not_null, unique]
+      - name: kind
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [archive, forecast]
+      - name: sources
+        description: How many models are in the value (archive = 1).
+        data_tests: [not_null]
+      - name: temperature_min_c
+        data_tests: [not_null]
+      - name: temperature_max_c
+        data_tests: [not_null]
+      - name: precipitation_mm
+        data_tests: [not_null]
