@@ -21,6 +21,27 @@ models:
       - unique:
           column_name: "source || '|' || model || '|' || cast(kyiv_date as varchar)"
 
+  - name: nrm_daily_station
+    description: >
+      Station 33345, one vote per day with temperatures or rain: GHCN-Daily TMIN / TMAX when both passed QC, else
+      GHCNh min / max when all eight 3-hour Kyiv blocks have a valid report (`temperature_series` says which; null =
+      rain only). Rain only from GHCN-Daily PRCP. °C, mm.
+    columns:
+      - name: kyiv_date
+        data_tests: [not_null, unique]
+      - name: temperature_series
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [noaa_ghcnd, noaa_ghcnh]
+
+  - name: nrm_daily_observed
+    description: >
+      The observed votes in one shape, one row per (Kyiv day, model): ERA5 (complete days), station 33345, NASA POWER.
+    data_tests:
+      - unique:
+          column_name: "model || '|' || cast(kyiv_date as varchar)"
+
 unit_tests:
   - name: utc_to_kyiv_in_the_spring_dst_change
     description: >
@@ -176,3 +197,42 @@ unit_tests:
       rows:
         - {model: a, wind_direction_deg: 0.0, weather_code: 71, precipitation_mm: 1.0, is_wet_day: true}
         - {model: b, wind_direction_deg: null, weather_code: 2, precipitation_mm: 0.9, is_wet_day: false}
+
+  - name: the_station_uses_ghcnd_then_a_complete_ghcnh_day
+    description: >
+      10 Jan: GHCN-Daily has no TMIN, so the station uses GHCNh (a valid report in all 8 blocks) and keeps the
+      GHCN-Daily rain. 11 Jan: TMIN failed QC and GHCNh has only 7 valid blocks (the 8th report is flagged), so no
+      vote. 12 Jan: GHCN-Daily has both, so GHCNh is not used. 13 Jan: rain only, so a vote on rain only.
+    model: nrm_daily_station
+    given:
+      - input: ref('stg_noaa_ghcnd')
+        rows:
+          - {date: 2026-01-10, element: TMAX, value: 50.0, passed_qc: true}
+          - {date: 2026-01-10, element: PRCP, value: 3.0, passed_qc: true}
+          - {date: 2026-01-11, element: TMIN, value: -9.0, passed_qc: false}
+          - {date: 2026-01-11, element: TMAX, value: 0.0, passed_qc: true}
+          - {date: 2026-01-12, element: TMIN, value: -2.0, passed_qc: true}
+          - {date: 2026-01-12, element: TMAX, value: 4.0, passed_qc: true}
+          - {date: 2026-01-13, element: PRCP, value: 7.0, passed_qc: true}
+      - input: ref('stg_noaa_ghcnh')
+        format: sql
+        rows: |
+          -- Reports every 3 hours from 00:00 Kyiv (22:00 UTC the day before, winter time), temperature = 1 .. 8.
+          select timestamptz '2026-01-09 22:00:00+00' + to_hours(3 * range) as time_utc, 1.0 + range as temperature_c,
+                 true as temperature_is_valid
+          from range(8)
+          union all
+          select timestamptz '2026-01-10 22:00:00+00' + to_hours(3 * range), -1.0, range < 7
+          from range(8)
+          union all
+          select timestamptz '2026-01-11 22:00:00+00' + to_hours(3 * range), 99.0, true
+          from range(8)
+          union all
+          -- 13 Jan: only 3 blocks, so no GHCNh temperatures on a rain-only day.
+          select timestamptz '2026-01-12 22:00:00+00' + to_hours(3 * range), 5.0, true
+          from range(3)
+    expect:
+      rows:
+        - {kyiv_date: 2026-01-10, temperature_series: noaa_ghcnh, temperature_min_c: 1.0, temperature_max_c: 8.0, precipitation_mm: 3.0}
+        - {kyiv_date: 2026-01-12, temperature_series: noaa_ghcnd, temperature_min_c: -2.0, temperature_max_c: 4.0, precipitation_mm: null}
+        - {kyiv_date: 2026-01-13, temperature_series: null, temperature_min_c: null, temperature_max_c: null, precipitation_mm: 7.0}

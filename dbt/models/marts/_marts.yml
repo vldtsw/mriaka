@@ -4,7 +4,8 @@ models:
   - name: mart_daily
     description: >
       One row per Kyiv day, from 1940 to the end of the forecast. `kind` = observed (the observed consensus has the
-      day) or forecast (the forecast consensus: Open-Meteo Forecast models + MET Norway with the complete day).
+      day: station 33345, ERA5, NASA POWER) or forecast (the forecast consensus: Open-Meteo Forecast models + MET
+      Norway with the complete day) for the days the observed data does not have.
       Temperatures in °C, rain in mm (the Kyiv day 00:00-24:00), wind in m/s. `_low` / `_high` = the lowest /
       highest source (the spread); `wet_sources` of `sources` = "rain in N of M models".
     config:
@@ -36,14 +37,17 @@ models:
       - name: temperature_max_c_high
         data_type: double
       - name: precipitation_mm
+        description: Null on 31 days (January 1884, 1936-01-31), when only the station votes and has no rain value.
         data_type: double
-        constraints: [{type: not_null}]
       - name: precipitation_mm_low
         data_type: double
       - name: precipitation_mm_high
         data_type: double
+      - name: precipitation_sources
+        description: How many sources have rain that day (M in "rain in N of M"); a station day can have none.
+        data_type: bigint
       - name: wet_sources
-        description: How many sources have a wet day (at least `wet_day_mm`).
+        description: How many of them have a wet day (at least `wet_day_mm`), N in "rain in N of M".
         data_type: bigint
       - name: weather_code
         description: The most common daily WMO code of the sources (a tie → the more severe code).
@@ -55,6 +59,10 @@ models:
         data_type: double
       - name: sources
         description: How many sources are in the value.
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: temperature_sources
+        description: How many of them have temperatures (fewer than `sources` when the station has rain only).
         data_type: bigint
         constraints: [{type: not_null}]
       - name: source_names
@@ -108,6 +116,10 @@ models:
         data_type: bigint
         description: How many observed sources are in the value of the day, the N of "sources N" on the charts.
         constraints: [{type: not_null}]
+      - name: temperature_sources
+        description: How many of them have temperatures (fewer than `sources` when the station has rain only).
+        data_type: bigint
+        constraints: [{type: not_null}]
       - name: source_names
         data_type: varchar
       - name: temperature_min_c
@@ -118,7 +130,9 @@ models:
         constraints: [{type: not_null}]
       - name: precipitation_mm
         data_type: double
-        constraints: [{type: not_null}]
+      - name: precipitation_sources
+        description: How many sources have rain that day (the station has none on some days).
+        data_type: bigint
       - name: normal_temperature_min_c
         data_type: double
       - name: normal_temperature_max_c
@@ -134,8 +148,8 @@ models:
 
   - name: mart_on_this_day
     description: >
-      Records per calendar day (366 rows) over the whole observed history, with the year that set each record (the
-      first year when several share it), and the normal of the day.
+      Records per calendar day (366 rows) of station 33345 (1881+), with the year that set each record (the first
+      year when several share it), and the normal of the day (from the consensus).
     config:
       contract: {enforced: true}
     columns:
@@ -245,7 +259,7 @@ unit_tests:
   - name: a_shared_record_belongs_to_the_first_year
     model: mart_on_this_day
     given:
-      - input: ref('mart_history_daily')
+      - input: ref('nrm_daily_station')
         rows:
           - {kyiv_date: 2010-07-20, temperature_min_c: 15.0, temperature_max_c: 35.0, precipitation_mm: 0.0}
           - {kyiv_date: 1990-07-20, temperature_min_c: 10.0, temperature_max_c: 35.0, precipitation_mm: 4.0}

@@ -1,11 +1,8 @@
 -- The past: one row per Kyiv day, the consensus of the sources that observed (or reanalysed) that day.
--- One vote per source: the ERA5 family is one vote (PLAN). Now: ERA5 only (1940+). After stage 6 the station 33345
--- (1881+; GHCNh, else GHCN-Daily) and NASA POWER (1981+) join here, so `sources` says how many existed that day.
+-- Votes (nrm_daily_observed): station 33345 (1881+), ERA5 (1940+), NASA POWER (1981+), so `sources` says how many
+-- existed that day, and the history can show "sources: N".
 with votes as (
-    select *
-    from {{ ref('nrm_daily_by_model') }}
-    where is_complete
-        and source = 'open_meteo_archive'
+    select * from {{ ref('nrm_daily_observed') }}
 ),
 
 {{ daily_consensus('votes') }}

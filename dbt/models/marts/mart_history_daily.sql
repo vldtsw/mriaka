@@ -4,10 +4,12 @@
 select
     observed.kyiv_date,
     observed.sources,
+    observed.temperature_sources,
     observed.source_names,
     observed.temperature_min_c,
     observed.temperature_max_c,
     observed.precipitation_mm,
+    observed.precipitation_sources,
     normals.temperature_min_c as normal_temperature_min_c,
     normals.temperature_max_c as normal_temperature_max_c,
     normals.precipitation_mm as normal_precipitation_mm,
@@ -17,3 +19,5 @@ select
 from {{ ref('cns_daily_observed') }} as observed
 left join {{ ref('mart_normals') }} as normals
     on normals.calendar_day = {{ calendar_day('observed.kyiv_date') }}
+-- A day with rain only (before 1940, the station without temperatures) has no place on a temperature chart.
+where observed.temperature_sources > 0

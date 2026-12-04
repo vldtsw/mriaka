@@ -1,12 +1,15 @@
 -- One row per Kyiv day: the observed consensus while it has the day, then the forecast consensus.
--- The ~6-day archive gap is filled by the forecast's past days (Open-Meteo `past_days`).
+-- Every day the observed data does not have (the newest days, a gap) comes from the forecast, which includes
+-- 7 past days (Open-Meteo `past_days`).
 with observed as (
     select 'observed' as kind, * from {{ ref('cns_daily_observed') }}
+    -- A day with rain only (before 1940, the station without temperatures) is not a day of this table.
+    where temperature_sources > 0
 ),
 
 forecast as (
     select 'forecast' as kind, * from {{ ref('cns_daily_forecast') }}
-    where kyiv_date > (select max(kyiv_date) from observed)
+    where kyiv_date not in (select kyiv_date from observed)
 ),
 
 days as (
@@ -27,10 +30,12 @@ select
     precipitation_mm,
     precipitation_mm_low,
     precipitation_mm_high,
+    precipitation_sources,
     wet_sources,
     weather_code,
     wind_speed_ms,
     wind_direction_deg,
     sources,
+    temperature_sources,
     source_names
 from days

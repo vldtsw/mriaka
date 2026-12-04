@@ -1,7 +1,11 @@
--- Every day from the first to the last is there. A gap means the archive is more days behind than the forecast's
--- past days cover, so a run of the ingest is missing.
+-- Every day from the first ERA5 day (1940) to the last forecast day is there. A gap means the archive is more days
+-- behind than the forecast's past days cover, so a run of the ingest is missing.
+-- Before 1940 the station is the only source, and GHCN-Daily has real gaps there (e.g. Jan-Feb 1916, Jan 1938:
+-- 319 days in 1881-1939, checked 2026-12-04), so those years are not tested.
 with bounds as (
-    select min(kyiv_date) as first_day, max(kyiv_date) as last_day from {{ ref('mart_daily') }}
+    select
+        (select min(kyiv_date) from {{ ref('nrm_daily_observed') }} where model = 'era5') as first_day,
+        (select max(kyiv_date) from {{ ref('mart_daily') }}) as last_day
 ),
 
 every_day as (
