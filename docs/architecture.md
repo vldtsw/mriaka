@@ -6,13 +6,15 @@ The data model is in [data-model.md](data-model.md); the sources are in [sources
 ## Overview
 
 One city means that all data and analytics can be computed in advance: there is no server, only static files on
-GitHub Pages. One GitHub Actions workflow ([`pipeline.yml`](../.github/workflows/pipeline.yml)) runs every hour at :17:
+GitHub Pages. One GitHub Actions workflow ([`pipeline.yml`](../.github/workflows/pipeline.yml)) runs every 20 minutes, at :17, :37
+and :57:
 
 ```
-Cloudflare Worker (cron 17 * * * *) --workflow_dispatch--> pipeline.yml (one run at a time)
+Cloudflare Worker (cron 17,37,57 * * * *) --workflow_dispatch--> pipeline.yml (one run at a time)
   1. check out the `data` branch       -> data/raw/ (raw Parquet from earlier runs)
   2. ingest the sources that are due   -> data/raw/source=<name>/...
-       hourly                Open-Meteo Forecast, Open-Meteo current, MET Norway
+       every run (20 min)    Open-Meteo current, MET Norway (the "now" sources)
+       hourly (:17)          Open-Meteo Forecast
        daily (06:17 UTC)     Open-Meteo Archive (ERA5), NASA POWER, NOAA GHCNh, EC46, Ensemble GEFS/GEM
        monthly (the 6th)     ЦГО, SEAS5, NOAA GHCN-Daily
   3. replace the `data` branch with one new commit
@@ -75,15 +77,37 @@ variables null) are dropped. A model without data is a warning; only all models 
 
 ### Schedule and catch-up
 
-A source is **due** when its last success is older than its newest schedule slot: the start of the hour (hourly),
-`daily_hour_utc` = 06:00 UTC (daily), `monthly_day` = the 6th at that hour (monthly; SEAS5 updates on the 5th).
+A source is **due** when its last success is older than its newest schedule slot: the moment of the run itself
+(`every_run`), the start of the hour (hourly), `daily_hour_utc` = 06:00 UTC (daily), `monthly_day` = the 6th at that
+hour (monthly; SEAS5 updates on the 5th).
 The last successes are in `data/raw/_runs.json`, which travels on the `data` branch.
 
 Why not "run the daily sources only at 06:xx": GitHub documents that runs "can be delayed during periods of high
 loads … High load times include the start of every hour" and that "some queued jobs may be dropped". With a fixed
 hour, one lost run would lose a day; with the slot rule, the next run does the missed work.
 
-Hourly sources run first; one failure does not stop the others. `ingest run --dry-run` prints what is due and why;
+**Each page changes at the pace of its own data** (decision 2026-12-04). Every run builds every page (export and
+build take ~2 s, and a Pages deploy replaces the whole site anyway), but only the "now" sources are downloaded on
+every run:
+
+| Page | Data | Downloaded | Why this pace |
+|---|---|---|---|
+| Now: the weather now | Open-Meteo current, MET Norway | every run (20 min) | `current=` changes at :00, :15, :30, :45 |
+| Now: the next hours; 7 days | the forecast consensus | hourly (MET Norway: every run, gated by `Expires`) | a model gives a new run only every 3–12 h (below); with 7 models a new run arrives about every hour |
+| Months | EC46, Ensemble, SEAS5 | daily, monthly | EC46 updates daily, SEAS5 monthly |
+| History | archives | daily, monthly | the archives come 3–6 days late |
+
+Model update cycles (Open-Meteo `api.open-meteo.com/data/<dataset>/static/meta.json`, `update_interval_seconds`,
+read 2026-12-04 21:47 UTC; "late" = availability − start of the newest run): ECMWF IFS (`ecmwf_ifs025`) 6 h, 7.5 h
+late; AIFS 6 h, 6.4 h; GFS (`ncep_gfs025` / `ncep_gfs013`) 6 h, 8.1 / 7.4 h; ICON global 6 h, 4.8 h, ICON-EU 3 h,
+3.4 h; GEM (`cmc_gem_gdps_15km`) 12 h, 6.8 h; JMA (`jma_gsm`) 6 h, 9.6 h; UKMO global 6 h, 9.0 h. Which dataset each
+`*_seamless` model uses for Kyiv: not checked. A 20-minute forecast download would cost 12.65 calls a run (+~600 a
+day) and would mostly return the same values.
+
+On the Now page, "updated" is the newest download it shows (the current weather or the forecast), so it moves every
+20 minutes; on 7 days it is the forecast download, on Months the ensembles.
+
+The "now" and hourly sources run first; one failure does not stop the others. `ingest run --dry-run` prints what is due and why;
 `--now` sets the clock; `--only <name>` runs one source.
 
 ### Why a Cloudflare Worker starts the run
@@ -95,11 +119,11 @@ since 2026-08-26 many repositories (also new, public, Free) get no cron runs or 
 (2–4 people each): another cron minute, disable/enable the workflow, a push to the default branch. What helped (~5
 people): an external scheduler that calls the `workflow_dispatch` API.
 
-So a Cloudflare Worker ([`trigger/worker.js`](../trigger/worker.js), free plan, Cron Trigger `17 * * * *` UTC) sends
+So a Cloudflare Worker ([`trigger/worker.js`](../trigger/worker.js), free plan, Cron Trigger `17,37,57 * * * *` UTC) sends
 `POST /repos/vldtsw/mriaka/actions/workflows/pipeline.yml/dispatches` with `{"ref":"main"}`. It uses a fine-grained
 token (only this repository, "Actions: Read and write"), stored as a Worker secret, not in the repo. 204 = run
 created; any other answer throws (visible in the Worker logs). The `schedule` trigger was removed, because it never
-fired. :17 and not :00: away from the busy start of the hour. How to renew the token: [operations.md](operations.md).
+fired. :17 and not :00: away from the busy start of the hour; :37 and :57 for the weather now (2026-12-04). How to renew the token: [operations.md](operations.md).
 
 ## The `data` branch
 
@@ -132,14 +156,21 @@ force-push of a branch: not checked.
   permission (least privilege, as in GitHub's own Pages examples).
 
 **Two kinds of run** (2026-12-04), told apart by their `run-name` in `gh run list`:
-- `pipeline` (`workflow_dispatch`): the Worker at :17, or "Run workflow". It ingests the due sources, then builds and
+- `pipeline` (`workflow_dispatch`): the Worker at :17, :37 and :57, or "Run workflow". It ingests the due sources, then builds and
   deploys. The input `ingest` (default on; the Worker sends no inputs) can switch the ingest off for a manual run.
 - `deploy code (no ingest)` (`push` to `main`, that is a merged pull request; not for `docs/**` or `README.md`): it
   builds and deploys the new code from the raw data already in `data`, so a new page goes live at once. Why: before,
   a manual run to publish code also downloaded the sources whose slot had passed (23:10 instead of 23:17 on
   2026-12-04), so "updated" on the pages moved with a code change. Now only the data moves it.
-- Both share the `concurrency` group. GitHub keeps one pending run per group and cancels an older pending one (GitHub
-  docs, not tested here), so on a rare collision an hourly run can be dropped; the next :17 catches it up (due rule).
+- Both share the `concurrency` group with `queue: max`. Without it, GitHub keeps one pending run per group and
+  cancels an older pending one (GitHub docs: "`single` (default): At most one job or workflow run can be `pending`
+  … `max`: Up to 100"); with three runs an hour plus code deploys, every run now waits its turn.
+- **Every data run pushes `data`**, also a run that downloaded only the weather now: a code deploy builds the site
+  from `data`, so without the push it would show an older "now" than the page before it. 72 runs, pushes and deploys a
+  day are allowed for Pages: "a *soft* limit of 10 builds per hour. This limit does not apply if you build and publish
+  your site with a custom GitHub Actions workflow" (docs.github.com, "GitHub Pages limits"). A GitHub limit on
+  frequent force-pushes: not checked. A full run takes ~66 s (21:17 UTC on 2026-12-04: dbt freshness 5 s, dbt
+  build 5 s, deploy job ~14 s).
 
 Rules:
 - **`permissions: {}`** at the workflow level; each job asks for its own.

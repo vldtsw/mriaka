@@ -17,8 +17,10 @@
 //   new files replace the old ones.
 const CACHE = {{ cache_name | tojson }};
 const PRECACHE = {{ precache | tojson }};
-// The minute (UTC) at which the hourly pipeline starts: the cron "{{ run_minute }} * * * *" of trigger/worker.js.
+// When the pipeline starts (UTC): at minute RUN_MINUTE of every hour, then every RUN_EVERY_MINUTES; the cron of
+// trigger/worker.js. 60 is a multiple of RUN_EVERY_MINUTES, so the runs are the same in every hour.
 const RUN_MINUTE = {{ run_minute }};
+const RUN_EVERY_MINUTES = {{ run_every_minutes }};
 // A slow network ("lie-fi") would keep the reader waiting; after this time a cached page is shown instead.
 const NETWORK_TIMEOUT_MS = 4000;
 // GitHub Pages answers with "Vary: Accept-Encoding"; the copy is the same for every encoding.
@@ -27,14 +29,14 @@ const STATIC_PATH = new URL("static/", self.registration.scope).pathname;
 // The dbt docs (one big generated page) are not cached: the browser loads them as if there were no worker.
 const DOCS_PATH = new URL("docs/", self.registration.scope).pathname;
 
-const HOUR_MS = 3600 * 1000;
-const RUN_OFFSET_MS = RUN_MINUTE * 60 * 1000;
-// The start of the newest hourly run at or before `ms`, and the first run strictly after `ms` (times in ms, UTC).
+const RUN_PERIOD_MS = RUN_EVERY_MINUTES * 60 * 1000;
+const RUN_OFFSET_MS = (RUN_MINUTE % RUN_EVERY_MINUTES) * 60 * 1000;
+// The start of the newest run at or before `ms`, and the first run strictly after `ms` (times in ms, UTC).
 function lastRunAtOrBefore(ms) {
-  return Math.floor((ms - RUN_OFFSET_MS) / HOUR_MS) * HOUR_MS + RUN_OFFSET_MS;
+  return Math.floor((ms - RUN_OFFSET_MS) / RUN_PERIOD_MS) * RUN_PERIOD_MS + RUN_OFFSET_MS;
 }
 function nextRunAfter(ms) {
-  return lastRunAtOrBefore(ms) + HOUR_MS;
+  return lastRunAtOrBefore(ms) + RUN_PERIOD_MS;
 }
 function headerTime(response, name) {
   const ms = Date.parse(response.headers.get(name) ?? "");

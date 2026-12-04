@@ -8,6 +8,7 @@ from mriaka.export import (
     DAYS_AHEAD,
     details_text,
     export_daily,
+    export_now,
     kyiv_today,
 )
 
@@ -57,7 +58,8 @@ def cfg(tmp_path):
             select timestamptz '2026-12-04 09:15+00' as time_utc, true as is_day, -3.24 as temperature_c,
                    -7.38 as apparent_temperature_c, 87.4 as relative_humidity_pct, -5.06 as dew_point_c,
                    1028.3 as pressure_msl_hpa, -1.42 as pressure_change_3h_hpa, 100.0 as cloud_cover_pct,
-                   4.04 as wind_speed_ms, 319.4 as wind_direction_deg, 3 as weather_code, 2 as sources
+                   4.04 as wind_speed_ms, 319.4 as wind_direction_deg, 3 as weather_code, 2 as sources,
+                   timestamptz '2026-12-04 09:37:05.48+00' as ingested_at
         """)
     return {
         "location": LOCATION,
@@ -109,6 +111,22 @@ def day_row(**changes):
         "wet_sources": 3,
     }
     return {**row, **changes}
+
+
+@pytest.mark.parametrize(
+    ("current_ingested_at", "updated_at"),
+    [
+        # The :37 run downloaded only the current weather: "updated" moves with it, not with the forecast (09:17).
+        ("2026-12-04 09:37:05.48+00", "2026-12-04T09:37:05Z"),
+        # The current weather failed at :37 and is older than the forecast: the forecast time.
+        ("2026-12-04 08:57:00+00", "2026-12-04T09:17:03Z"),
+    ],
+)
+def test_now_updated_is_the_newest_download_on_the_page(cfg, current_ingested_at, updated_at):
+    with duckdb.connect(cfg["storage"]["database"]) as con:
+        con.execute("update mart_now set ingested_at = ?::timestamptz", [current_ingested_at])
+    path = export_now(cfg, now=datetime(2026, 12, 4, 9, 40, tzinfo=UTC))
+    assert json.loads(path.read_text())["updated_at"] == updated_at
 
 
 def test_details_text_gives_the_models_range_and_the_rain_votes():

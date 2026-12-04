@@ -1,6 +1,7 @@
 """The scheduled run: pick the sources that are due, run each one, survive the failure of one.
 
 Due rule ("last slot", decision 2026-12-04). Every schedule has slots, the moments when it should run:
+- every_run: every run (the "now" sources; the Worker's cron alone sets how often, now every 20 minutes);
 - hourly: the start of every hour;
 - daily: every day at [schedules] daily_hour_utc;
 - monthly: every month on monthly_day at daily_hour_utc.
@@ -29,11 +30,15 @@ from mriaka.ingest.storage import atomic_write
 
 SOURCES_PACKAGE = "mriaka.ingest.sources"
 RUNS_FILE = "_runs.json"
+# The sources the site needs from every run; when all of them fail, the run is red.
+FAST_SCHEDULES = ("every_run", "hourly")
 
 
 def last_slot(schedule: str, now: datetime, schedules: dict[str, int]) -> datetime:
     """The newest moment <= now when a source with this schedule should run."""
     hour = schedules["daily_hour_utc"]
+    if schedule == "every_run":
+        return now
     if schedule == "hourly":
         return now.replace(minute=0, second=0, microsecond=0)
     if schedule == "daily":
@@ -98,9 +103,10 @@ def parse_now(text: str | None) -> datetime:
 def run_sources(cfg: dict[str, Any], now: datetime, only: str | None = None, dry_run: bool = False) -> int:
     """Run every due source (or only one, due or not) and return the exit code.
 
-    Hourly sources go first (the site's forecast), then daily, then monthly; config order inside each.
-    A failing source is logged and the others still run. The exit code is 1 only when every hourly source that ran
-    failed (the site would have no fresh forecast), or when the one source asked for with only failed.
+    The "now" and hourly sources go first (what the Now page and the forecast show), then daily, then monthly;
+    config order inside each. A failing source is logged and the others still run. The exit code is 1 only when
+    every "now" or hourly source that ran failed (the site would have nothing new to show), or when the one source
+    asked for with only failed.
     """
     sources = cfg["sources"]
     raw_root = cfg["storage"]["raw_root"]
@@ -109,7 +115,7 @@ def run_sources(cfg: dict[str, Any], now: datetime, only: str | None = None, dry
     names = [only] if only else sorted(sources, key=lambda n: SCHEDULES.index(sources[n]["schedule"]))
     runs = load_runs(raw_root)
     counts: Counter[str] = Counter()
-    hourly_ran = hourly_failed = 0
+    fast_ran = fast_failed = 0
     mode = " (dry run: nothing is downloaded)" if dry_run else ""
     print(f"run: now={now:%Y-%m-%d %H:%M} UTC{mode}", flush=True)
 
@@ -127,7 +133,7 @@ def run_sources(cfg: dict[str, Any], now: datetime, only: str | None = None, dry
             counts["not due"] += 1
             continue
 
-        hourly = schedule == "hourly"
+        fast = schedule in FAST_SCHEDULES
         try:
             module = load_source(name)
             if module is not None and not dry_run:
@@ -138,8 +144,8 @@ def run_sources(cfg: dict[str, Any], now: datetime, only: str | None = None, dry
             print(f"{name}: ERROR {type(e).__name__}: {e}", flush=True)
             traceback.print_exc()
             counts["failed"] += 1
-            hourly_ran += hourly
-            hourly_failed += hourly
+            fast_ran += fast
+            fast_failed += fast
             continue
         if module is None:
             print(f"{name}: WARNING no module sources/{name}.py yet, skipped", flush=True)
@@ -149,11 +155,11 @@ def run_sources(cfg: dict[str, Any], now: datetime, only: str | None = None, dry
             print(f"{name}: due ({schedule}; {reason}, slot {slot:%Y-%m-%d %H:%M})", flush=True)
             counts["due"] += 1
             continue
-        hourly_ran += hourly
+        fast_ran += fast
         runs[name] = now
         save_runs(raw_root, runs)  # after each success: a crash later keeps the earlier successes
         counts["ok"] += 1
 
     print("run: " + " ".join(f"{k.replace(' ', '_')}={v}" for k, v in sorted(counts.items())), flush=True)
-    all_hourly_failed = hourly_ran > 0 and hourly_failed == hourly_ran
-    return 1 if all_hourly_failed or (only is not None and counts["failed"]) else 0
+    all_fast_failed = fast_ran > 0 and fast_failed == fast_ran
+    return 1 if all_fast_failed or (only is not None and counts["failed"]) else 0

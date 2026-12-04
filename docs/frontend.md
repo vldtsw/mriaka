@@ -112,18 +112,18 @@ The site can be installed on a phone and works offline. Checked on Android with 
 
 - **The data is inside the HTML**, so **pages and `data/` are network first** (fresh when online, the cache only
   offline), and **`static/` is cache first**. An offline page still says "updated 11:17"; `pwa.js` adds "Offline".
-- **Cache version = a hash of the code** (`static/`, `templates/`, `styles/app.css`), not the build time: the hourly
+- **Cache version = a hash of the code** (`static/`, `templates/`, `styles/app.css`), not the build time: a
   deploy does not make the phone download ECharts again. Precache: 5 pages, CSS, the font, `charts.js`, `now.js`;
   ECharts is cached at runtime, once a chart was opened.
 - **Network first waits 4 s**, then shows the cache (slow mobile internet); a late answer still updates the cache.
-- **Fast start from the home screen.** A saved page is still current until the first :17 UTC after its
-  `Last-Modified` (GitHub Pages gives the deploy time; a run takes 60–91 s). Then the service worker shows it at once
+- **Fast start from the home screen.** A saved page is still current until the first run (:17, :37 or :57 UTC)
+  after its `Last-Modified` (GitHub Pages gives the deploy time; a run takes 60–91 s). Then the service worker shows it at once
   and updates the cache in the background; otherwise it is network first as before. No safety margin is needed:
-  between :17 and the end of the deploy the network still serves the old page with the old `Last-Modified`. A manual
-  run between two :17s shows one visit later. `RUN_MINUTE_UTC = 17` in `build.py`; a test compares it with the
-  Worker's cron. Navigation preload is used where available (`self.registration.navigationPreload`); pages are
+  between the run's start and the end of the deploy the network still serves the old page with the old
+  `Last-Modified`. A manual run between two runs shows one visit later. `RUN_MINUTE_UTC = 17` and
+  `RUN_EVERY_MINUTES = 20` in `build.py`; a test compares them with the Worker's cron. Navigation preload is used where available (`self.registration.navigationPreload`); pages are
   fetched with `{cache: "no-cache", redirect: "manual"}` (a navigation `Request` cannot be passed with options:
-  TypeError); a preload answer whose `Date` is before the last :17 is fetched again (GitHub Pages sends
+  TypeError); a preload answer whose `Date` is before the last run is fetched again (GitHub Pages sends
   `max-age=600`). Measured (snap Chromium, CPU ×4, the service worker stopped before each open, like a start from
   the icon; FCP of Now, median of 5): a current copy: RTT 600 ms 744 → 140 ms, RTT 3000 ms 3124 → 124 ms. On a phone
   with Firefox Android the start from the icon did not feel faster; the cause is not checked (probably the start of

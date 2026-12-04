@@ -143,6 +143,8 @@ merged (not checked).
   `models=` it is `best_match` at another grid point (50.4233, 30.4912), every 15 minutes (`interval: 900`).
   Evidence: no models 0.7 °C / 92 % cloud; `ecmwf_ifs025,gfs_seamless` 0.5 / 100; `gfs_seamless,ecmwf_ifs025`
   0.8 / 13; `models=best_match` 0.7 / 92. So `open_meteo_current` never sends `models=`; it costs 1.1 calls.
+- **`current=` changes at the quarter hour:** polled once a minute on 2026-12-04, its `time` was 21:15 at 21:29:32 UTC
+  and 21:30 at 21:30:32 UTC. So the runs at :17, :37 and :57 each get a value 2–12 minutes old.
 - The hourly `weather_code` is "Instant for clouds and fog, preceding hour for precipitation" (open-meteo.com/en/docs).
 
 ### MET Norway (yr.no)
@@ -157,6 +159,24 @@ merged (not checked).
 - Measured: `Expires` = `Last-Modified` + 30 minutes.
 - Weather is a symbol (`lightsnow`, …), not a WMO code. The mapping uses MET's official list (github.com/metno/
   weathericons, `weather/legend.csv`, 41 symbols).
+
+### More votes for "now" (research, 2026-12-04, not built)
+
+- **Open-Meteo `current=` without `models=` is ICON.** At 21:15 UTC, `best_match` and `models=icon_seamless` gave the
+  same grid point (50.423317, 30.491209) and the same five values (0.3 °C, 91 %, 86 % cloud, 10.6 km/h,
+  1027.5 hPa); the other six models differed. So today's "now" vote from `current=` is the ICON vote.
+- **The 15-minute values of a model are its hourly values, interpolated.** `minutely_15=temperature_2m` for
+  21:00–22:00 UTC: ECMWF IFS −0.0, −0.1, −0.2, −0.2, −0.3 between the hourly −0.0 and −0.3; JMA and GFS the same
+  pattern. `current=` with `models=ecmwf_ifs025` at 21:15 = −0.1, the same value. So "now" per model can be computed
+  from the stored hourly forecast, with no extra request (checked for 3 models and 1 hour).
+- **Sensor.Community** (citizen sensors, `data.sensor.community/airrohr/v1/filter/area=50.45,30.52,15`): 8 outdoor
+  temperature sensors within 15 km at 21:21 UTC, newest readings ≤ 5 min old. One sensor (89389) reported
+  −140.45 °C. Compared with station 33345 (GHCNh) on 2026-11-28 (8 reports, `archive.sensor.community` day files):
+  **all 7 working sensors were warmer**, by +0.3 to +4.6 °C on average, with a small spread per sensor (SD 0.3–0.65 °C).
+  The median of the sensors was +0.9 to +2.7 °C above the station. So the raw median is not usable; a per-sensor bias
+  learned from the station (which arrives ~5 days later) might be. Only one day is checked.
+- **Sensor.Community licence:** the site footer links the "DB Contents License" to the ODC Database Contents
+  License 1.0 (opendatacommons.org/licenses/dbcl/1-0/). The licence of the database itself: not checked.
 
 ## Outlook (the "Months" page)
 

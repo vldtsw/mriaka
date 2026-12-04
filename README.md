@@ -9,7 +9,7 @@ A fast, mobile-first weather site for **Kyiv** that combines 11 free weather sou
 forecast, with a long climate archive (back to 1881). There is no server: a scheduled data pipeline
 (Python + DuckDB + dbt) precomputes everything, and GitHub Pages serves static files at no cost.
 
-- **Live site:** https://vldtsw.github.io/mriaka/ (updated every hour)
+- **Live site:** https://vldtsw.github.io/mriaka/ (the weather now every 20 minutes, the forecast every hour)
 - **How it works:** https://vldtsw.github.io/mriaka/how-it-works.html (the pipeline on one page)
 - **dbt docs:** https://vldtsw.github.io/mriaka/docs/ (every model, column and test, and the lineage graph)
 
@@ -36,7 +36,7 @@ forecast, with a long climate archive (back to 1881). There is no server: a sche
 | **How it works** | The pipeline, the sources and how often each is downloaded, the rules of the mean |
 
 The site works as an app on a phone (PWA): it can be added to the home screen, and offline it shows the pages
-from the last visit. A saved page that no hourly run can have replaced yet opens at once, without a wait for the
+from the last visit. A saved page that no run can have replaced yet opens at once, without a wait for the
 network (the service worker compares its `Last-Modified` with the run schedule).
 
 ## Architecture
@@ -51,7 +51,7 @@ flowchart LR
         CGO[ЦГО Kyiv<br/>observatory]
     end
 
-    subgraph GHA["GitHub Actions (one workflow, hourly)"]
+    subgraph GHA["GitHub Actions (one workflow, every 20 min)"]
         ING[ingest<br/>Python, httpx, Polars]
         DBT[dbt-duckdb<br/>staging → normalized →<br/>consensus → marts]
         BUILD[export + build<br/>JSON, Jinja2, ECharts,<br/>dbt docs]
@@ -59,22 +59,22 @@ flowchart LR
 
     RAW[(data branch<br/>raw Parquet)]
     PAGES[GitHub Pages]
-    CRON[Cloudflare Worker<br/>cron :17]
+    CRON[Cloudflare Worker<br/>cron :17, :37, :57]
 
     CRON -. workflow_dispatch .-> GHA
     Sources --> ING --> RAW --> DBT --> BUILD --> PAGES
 ```
 
-One workflow runs every hour at :17, away from the busy :00. A Cloudflare Worker with a Cron Trigger
+One workflow runs every 20 minutes, at :17, :37 and :57 (:17 is away from the busy :00). A Cloudflare Worker with a Cron Trigger
 ([`trigger/worker.js`](trigger/worker.js)) starts it through the GitHub API (`workflow_dispatch`), because GitHub's
 own `schedule` trigger can start hours late or not at all
 ([community discussion](https://github.com/orgs/community/discussions/206019)), so the workflow does not use it.
 A merge into `main` also starts it, but then it only builds and deploys the new code from the stored raw data: data
-is downloaded only by the hourly run. Each hourly run:
+is downloaded only by the runs of the Worker. Each of these runs:
 
 1. It checks out the `data` branch, which holds the raw Parquet files from earlier runs.
-2. It downloads only the sources that are due: forecasts every hour, archives once a day, and climate
-   tables once a month.
+2. It downloads only the sources that are due: the weather now on every run (every 20 minutes), forecasts
+   every hour, archives once a day, and climate tables once a month.
 3. It replaces the `data` branch with one new commit, so the git history does not grow.
 4. `dbt source freshness` marks every source whose newest data is older than its schedule allows.
 5. dbt builds every table from zero from the raw files and runs the tests. A failed test stops the run, so bad
@@ -84,7 +84,7 @@ is downloaded only by the hourly run. Each hourly run:
    GitHub Pages.
 
 The workflow is [`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml). The run is red only when the
-site could not be updated: every hourly source failed, or a later step broke.
+site could not be updated: every "now" and hourly source that ran failed, or a later step broke.
 
 ### CI
 
@@ -96,7 +96,7 @@ clock.
 
 ### Branches
 
-- `main` — the live code. The hourly runs always use it. It changes only through a pull request with a green CI
+- `main` — the live code. The runs always use it. It changes only through a pull request with a green CI
   (a ruleset, no bypass), so a merge into `main` is the one way to change the live pipeline.
 - `dev` — the one work branch, for every task. A pull request `dev` → `main` is merged with a merge commit, so `dev`
   never needs a force push. A manual run on `dev` ("Run workflow") tests the whole pipeline on a clean machine, but it
@@ -152,7 +152,7 @@ Each decision has its reason and evidence in [`docs/`](#docs).
 
 | Document | What is in it |
 |---|---|
-| [Architecture](docs/architecture.md) | The hourly pipeline, storage on the `data` branch, idempotent refresh patterns, scheduling and catch-up, GitHub Actions security, CI |
+| [Architecture](docs/architecture.md) | The pipeline, storage on the `data` branch, idempotent refresh patterns, scheduling and catch-up, GitHub Actions security, CI |
 | [Data model](docs/data-model.md) | The dbt layers, time zones and Kyiv days, the rules of the mean, the station and NASA POWER decisions with evidence, normals, data quality, tests |
 | [Data sources](docs/sources.md) | Every evaluated source with evidence: limits, licences, costs, quirks, known gaps; sources not used and why |
 | [Front end](docs/frontend.md) | Pages, design, charts, the PWA and its fast start, measurements |
@@ -165,8 +165,8 @@ Each decision has its reason and evidence in [`docs/`](#docs).
   (mocked HTTP), `ruff`, `sqlfluff`.
 - **Site:** Jinja2 (static multi-page site), Tailwind CSS v4 (standalone CLI, no npm), Apache ECharts 6 (custom
   build), a service worker for the PWA.
-- **Platform:** GitHub Actions (the hourly pipeline and CI), GitHub Pages (hosting), a Cloudflare Worker (the
-  hourly start).
+- **Platform:** GitHub Actions (the pipeline and CI), GitHub Pages (hosting), a Cloudflare Worker (the start
+  every 20 minutes).
 
 ## Run locally
 
