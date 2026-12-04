@@ -334,6 +334,116 @@ models:
         data_type: timestamp with time zone
         constraints: [{type: not_null}]
 
+  - name: mart_hourly
+    description: >
+      The forecast hour by hour (cns_hourly_forecast), for "next hours" on the Now page. Temperatures in °C, rain in mm
+      of the hour that starts at `time_utc`, wind in m/s; `_low` / `_high` = the lowest / highest model.
+      Includes the forecast's past days.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: time_utc
+        data_type: timestamp with time zone
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: time_kyiv
+        data_type: timestamp
+        constraints: [{type: not_null}]
+      - name: temperature_c
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: temperature_c_low
+        data_type: double
+      - name: temperature_c_high
+        data_type: double
+      - name: apparent_temperature_c
+        description: Open-Meteo models only (MET Norway has no apparent temperature).
+        data_type: double
+      - name: relative_humidity_pct
+        data_type: double
+      - name: dew_point_c
+        description: Open-Meteo models only.
+        data_type: double
+      - name: pressure_msl_hpa
+        data_type: double
+      - name: cloud_cover_pct
+        data_type: double
+      - name: wind_speed_ms
+        data_type: double
+      - name: wind_direction_deg
+        data_type: double
+      - name: precipitation_mm
+        description: Rain and snow water of the hour that starts at time_utc; null when no model has it.
+        data_type: double
+      - name: precipitation_mm_low
+        data_type: double
+      - name: precipitation_mm_high
+        data_type: double
+      - name: precipitation_sources
+        data_type: bigint
+      - name: wet_sources
+        description: How many models have at least `wet_hour_mm` in the hour.
+        data_type: bigint
+      - name: snowfall_cm
+        data_type: double
+      - name: weather_code
+        description: The most common WMO code of the hour (a tie → the more severe code).
+        data_type: smallint
+      - name: sources
+        description: How many models have the temperature of the hour.
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: source_names
+        data_type: varchar
+
+  - name: mart_now
+    description: >
+      The weather now, one row: the equal mean of Open-Meteo `current=` and MET Norway's hour that contains it.
+      "Feels like" and day / night come from Open-Meteo only; the dew point is computed (macro dew_point_c) from the
+      mean temperature and humidity. `pressure_change_3h_hpa` = the hourly consensus now minus 3 hours before.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: time_utc
+        description: The start of Open-Meteo's 15-minute step.
+        data_type: timestamp with time zone
+        constraints: [{type: not_null}]
+      - name: time_kyiv
+        data_type: timestamp
+        constraints: [{type: not_null}]
+      - name: is_day
+        data_type: boolean
+      - name: temperature_c
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: apparent_temperature_c
+        data_type: double
+      - name: relative_humidity_pct
+        data_type: double
+      - name: dew_point_c
+        data_type: double
+      - name: pressure_msl_hpa
+        data_type: double
+      - name: pressure_change_3h_hpa
+        data_type: double
+      - name: cloud_cover_pct
+        data_type: double
+      - name: wind_speed_ms
+        data_type: double
+      - name: wind_direction_deg
+        data_type: double
+      - name: weather_code
+        data_type: smallint
+      - name: sources
+        description: "1 or 2: Open-Meteo, and MET Norway when it has the hour."
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: source_names
+        data_type: varchar
+      - name: ingested_at
+        data_type: timestamp with time zone
+        constraints: [{type: not_null}]
+
 unit_tests:
   - name: the_normal_of_29_february_and_its_window
     description: >
@@ -424,3 +534,25 @@ unit_tests:
       rows:
         - {week: 1, week_start: 2027-01-01, week_end: 2027-01-07, sources_min: 3, anomaly_temperature_max_c: 1.0, precipitation_mm: 14.0, normal_precipitation_mm: 10.5, anomaly_precipitation_mm: 3.5}
         - {week: 2, week_start: 2027-01-08, week_end: 2027-01-14, sources_min: 1, anomaly_temperature_max_c: 1.0, precipitation_mm: 14.0, normal_precipitation_mm: 10.5, anomaly_precipitation_mm: 3.5}
+
+  - name: now_is_the_mean_of_open_meteo_current_and_the_met_norway_hour
+    description: >
+      Open-Meteo current (wind in km/h) and MET Norway's hour 14:00 vote; MET Norway's 15:00 does not. The dew point
+      comes from the mean temperature and humidity; the pressure change from the hourly consensus 3 hours before.
+    model: mart_now
+    given:
+      - input: ref('stg_open_meteo_current')
+        rows:
+          - {time_utc: "2026-12-04 14:15:00+00", is_day: true, temperature_c: 2.0, apparent_temperature_c: -1.5, relative_humidity_pct: 80.0, pressure_msl_hpa: 1020.0, cloud_cover_pct: 100.0, wind_speed_kmh: 18.0, wind_direction_deg: 350.0, weather_code: 3, ingested_at: "2026-12-04 14:17:00+00"}
+      - input: ref('nrm_hourly')
+        rows:
+          - {source: met_norway, model: met_norway, time_utc: "2026-12-04 14:00:00+00", temperature_c: 0.0, relative_humidity_pct: 90.0, pressure_msl_hpa: 1022.0, cloud_cover_pct: 80.0, wind_speed_ms: 3.0, wind_direction_deg: 10.0, weather_code: 71}
+          - {source: met_norway, model: met_norway, time_utc: "2026-12-04 15:00:00+00", temperature_c: 9.0, relative_humidity_pct: 10.0, pressure_msl_hpa: 900.0, cloud_cover_pct: 0.0, wind_speed_ms: 30.0, wind_direction_deg: 180.0, weather_code: 95}
+          - {source: open_meteo_forecast, model: gfs_seamless, time_utc: "2026-12-04 14:00:00+00", temperature_c: 30.0, relative_humidity_pct: 10.0, pressure_msl_hpa: 900.0, wind_speed_ms: 30.0, wind_direction_deg: 180.0, weather_code: 95}
+      - input: ref('cns_hourly_forecast')
+        rows:
+          - {time_utc: "2026-12-04 11:00:00+00", pressure_msl_hpa: 1023.5}
+          - {time_utc: "2026-12-04 14:00:00+00", pressure_msl_hpa: 1021.0}
+    expect:
+      rows:
+        - {time_utc: "2026-12-04 14:15:00+00", temperature_c: 1.0, apparent_temperature_c: -1.5, relative_humidity_pct: 85.0, dew_point_c: -1.2401669380739548, pressure_msl_hpa: 1021.0, pressure_change_3h_hpa: -2.5, cloud_cover_pct: 90.0, wind_speed_ms: 4.0, wind_direction_deg: 0.0, weather_code: 71, sources: 2, source_names: "met_norway,open_meteo_current"}

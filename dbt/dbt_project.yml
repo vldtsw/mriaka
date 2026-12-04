@@ -17,6 +17,9 @@ vars:
   # A day with at least this much rain (mm) is a wet day: "rain in N of M models". 1 mm is the ETCCDI "wet day"
   # (index R1mm); smaller sums are often only model drizzle.
   wet_day_mm: 1.0
+  # An hour with at least this much rain or snow water (mm) is a wet hour. 0.1 mm is the smallest amount a rain
+  # gauge reports, so a smaller model value is "no precipitation" on the page.
+  wet_hour_mm: 0.1
   # Normals: the WMO standard period, and the half-width of the window of days around each calendar day.
   normal_first_year: 1991
   normal_last_year: 2020

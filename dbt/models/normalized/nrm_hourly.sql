@@ -67,6 +67,8 @@ select
     -- model says when that is: Open-Meteo's value at 00:00 Kyiv is rain of 23:00-24:00 of the day before;
     -- MET Norway's value at 23:00 Kyiv is rain of 23:00-24:00 of the same day.
     cast(precipitation_start_utc at time zone 'Europe/Kyiv' as date) as precipitation_kyiv_date,
+    -- The hour itself, for the hourly consensus (cns_hourly_forecast groups rain by it).
+    precipitation_start_utc,
     temperature_c,
     relative_humidity_pct,
     dew_point_c,

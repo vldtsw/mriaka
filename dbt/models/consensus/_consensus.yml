@@ -33,6 +33,16 @@ models:
       - name: utc_date
         data_tests: [not_null, unique]
 
+  - name: cns_hourly_forecast
+    description: >
+      The forecast hour by hour: the equal mean of the 7 Open-Meteo Forecast models and MET Norway that have the hour.
+      Instant values by their own hour; rain, snow and the weather code by the hour in which the rain starts
+      (`precipitation_start_utc`), because Open-Meteo stores an hour's rain at its end and MET Norway at its start.
+      `wet_sources` = the models with at least `wet_hour_mm` in the hour.
+    columns:
+      - name: time_utc
+        data_tests: [not_null, unique]
+
 unit_tests:
   - name: forecast_consensus_rules
     description: >
@@ -90,3 +100,20 @@ unit_tests:
       rows:
         - {utc_date: 2027-01-01, sources: 2, source_names: "ecmwf_ec46,ncep_gefs05", temperature_max_c: 2.0, temperature_max_c_low: -5.0, temperature_max_c_high: 9.0}
         - {utc_date: 2027-01-12, sources: 1, source_names: ecmwf_ec46, temperature_max_c: 0.0, temperature_max_c_low: -3.0, temperature_max_c_high: 2.0}
+
+  - name: hourly_rain_is_grouped_by_the_hour_it_starts
+    description: >
+      Open-Meteo's rain of 18:00-19:00 is stored at 19:00, MET Norway's at 18:00: both belong to the row of 18:00.
+      The instant temperature stays at its own hour. ERA5 does not vote. A code tie goes to the more severe code.
+    model: cns_hourly_forecast
+    given:
+      - input: ref('nrm_hourly')
+        rows:
+          - {source: open_meteo_forecast, model: a, time_utc: "2026-12-04 18:00:00+00", precipitation_start_utc: "2026-12-04 17:00:00+00", temperature_c: -2.0, precipitation_mm: 9.0, weather_code: 3}
+          - {source: open_meteo_forecast, model: a, time_utc: "2026-12-04 19:00:00+00", precipitation_start_utc: "2026-12-04 18:00:00+00", temperature_c: -3.0, precipitation_mm: 0.4, weather_code: 71}
+          - {source: met_norway, model: met_norway, time_utc: "2026-12-04 18:00:00+00", precipitation_start_utc: "2026-12-04 18:00:00+00", temperature_c: -4.0, precipitation_mm: 0.0, weather_code: 3}
+          - {source: open_meteo_archive, model: era5, time_utc: "2026-12-04 18:00:00+00", precipitation_start_utc: "2026-12-04 17:00:00+00", temperature_c: 30.0, precipitation_mm: 50.0, weather_code: 95}
+    expect:
+      rows:
+        - {time_utc: "2026-12-04 18:00:00+00", sources: 2, temperature_c: -3.0, precipitation_mm: 0.2, precipitation_sources: 2, wet_sources: 1, weather_code: 71}
+        - {time_utc: "2026-12-04 19:00:00+00", sources: 1, temperature_c: -3.0, precipitation_mm: null, precipitation_sources: null, wet_sources: null, weather_code: null}
