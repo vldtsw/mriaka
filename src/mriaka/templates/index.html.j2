@@ -1,15 +1,14 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import data_note, page_header, warnings %}
+{% from "_macros.html.j2" import page_header, warnings %}
 {% block main %}
 {# Step 8.1: the frame only. The E3 design (current weather, next hours, sun, details) comes in step 8.3. #}
 {% set today = daily.days[0] %}
-{{ page_header(site.location, daily.updated_at, daily.timezone) }}
+{{ page_header(site.location, daily.updated_at, daily.timezone, open_meteo=True) }}
 {{ warnings(daily.warnings, daily.timezone, today.date) }}
-<section aria-label="Today" data-source="open-meteo" class="px-6 pt-8 text-center">
+<section aria-label="Today" class="px-6 pt-8 text-center">
   <p class="num text-8xl font-medium leading-none tracking-tighter">{{ today.temperature_max_c | signed }}°</p>
   <p class="mt-2 text-[15px] text-sec">Today
     <span class="num font-semibold {{ today.temperature_min_c | temperature_class }}">{{ today.temperature_min_c | signed }}°</span> …
     <span class="num font-semibold {{ today.temperature_max_c | temperature_class }}">{{ today.temperature_max_c | signed }}°</span></p>
-  {{ data_note() }}
 </section>
 {% endblock %}

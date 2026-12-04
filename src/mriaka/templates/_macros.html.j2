@@ -1,12 +1,5 @@
 {# Small blocks that several pages share. #}
 
-{# The Open-Meteo licence: "You must include a link next to any location Open-Meteo data are displayed".
-   Every block that shows Open-Meteo data carries data-source="open-meteo" and ends with this note
-   (tests/test_build.py checks it). #}
-{% macro data_note(text="") -%}
-<p class="mt-2 text-xs text-muted">{% if text %}{{ text }} {% endif %}Data: <a href="https://open-meteo.com/">Open-Meteo.com</a>{{ caller() if caller is defined else "" }}</p>
-{%- endmacro %}
-
 {# A source that failed in the last runs: the page is still built from the others, and says so. #}
 {% macro warnings(items, timezone, today) -%}
 {% if items %}
@@ -21,12 +14,15 @@
 {% endif %}
 {%- endmacro %}
 
-{# The page header: the city, the date and when the newest forecast was downloaded. #}
-{% macro page_header(title, updated_at, timezone) -%}
+{# The page header: the city, the date and when the newest forecast was downloaded.
+   open_meteo=True on a page that shows Open-Meteo data: its licence asks for a link next to the data, and the
+   decision (2026-12-04) is one link per page, here at the top, not one under every block. #}
+{% macro page_header(title, updated_at, timezone, open_meteo=False) -%}
 <header class="flex items-start justify-between px-6 pt-4">
   <div>
     <h1 class="text-xl font-semibold tracking-tight">{{ title }}</h1>
-    <p class="text-[13px] text-muted">{{ updated_at | local_day(timezone) }} · updated {{ updated_at | local_time(timezone) }}</p>
+    <p class="text-[13px] text-muted">{{ updated_at | local_day(timezone) }} · updated {{ updated_at | local_time(timezone) }}
+      {%- if open_meteo %} · <a href="https://open-meteo.com/" data-open-meteo>Open-Meteo.com</a>{% endif %}</p>
   </div>
 </header>
 {%- endmacro %}

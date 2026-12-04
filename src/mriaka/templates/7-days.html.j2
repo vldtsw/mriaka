@@ -1,13 +1,13 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import data_note, page_header, warnings %}
+{% from "_macros.html.j2" import page_header, warnings %}
 {% block title %}{{ site.location }}: 7 days{% endblock %}
 {% block description %}{{ site.location }}: the next 7 days, the mean of several weather models.{% endblock %}
 {% block main %}
 {% set today = daily.days[0].date %}
-{{ page_header(site.location ~ " · 7 days", daily.updated_at, daily.timezone) }}
+{{ page_header(site.location ~ " · 7 days", daily.updated_at, daily.timezone, open_meteo=True) }}
 {{ warnings(daily.warnings, daily.timezone, today) }}
 
-<section aria-labelledby="days-title" data-source="open-meteo" class="mx-4 mt-4 rounded-2xl bg-card px-4 py-3">
+<section aria-labelledby="days-title" class="mx-4 mt-4 rounded-2xl bg-card px-4 py-3">
   <h2 id="days-title" class="text-[13px] font-semibold">Day by day</h2>
   <table class="mt-1 w-full border-collapse num text-sm">
     <thead>
@@ -31,6 +31,6 @@
     {% endfor %}
     </tbody>
   </table>
-  {{ data_note("The mean of the weather models for each Kyiv day (00:00–24:00).") }}
+  <p class="mt-2 text-xs text-muted">The mean of the weather models for each Kyiv day (00:00–24:00).</p>
 </section>
 {% endblock %}

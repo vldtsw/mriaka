@@ -1,5 +1,4 @@
 import json
-from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
@@ -94,50 +93,17 @@ def test_7_days_has_one_row_per_day_and_the_update_time(site):
     assert "−5" in html  # the first minimum, with a real minus
 
 
-class OpenMeteoBlocks(HTMLParser):
-    """Collect the links inside every element with data-source="open-meteo" (nested elements included)."""
-
-    VOID = frozenset({"meta", "link", "br", "img", "input", "path", "circle", "rect", "line"})
-
-    def __init__(self):
-        super().__init__()
-        self.stack: list[str] = []
-        self.open_blocks: list[tuple[int, list[str]]] = []  # (depth, hrefs)
-        self.blocks: list[list[str]] = []
-
-    def handle_starttag(self, tag, attrs):
-        attrs = dict(attrs)
-        if tag in self.VOID:
-            return
-        self.stack.append(tag)
-        if attrs.get("data-source") == "open-meteo":
-            self.open_blocks.append((len(self.stack), []))
-        if tag == "a":
-            for _, hrefs in self.open_blocks:
-                hrefs.append(attrs.get("href", ""))
-
-    def handle_endtag(self, tag):
-        if tag in self.VOID:
-            return
-        if self.open_blocks and self.open_blocks[-1][0] == len(self.stack):
-            self.blocks.append(self.open_blocks.pop()[1])
-        self.stack.pop()
+# Pages that show Open-Meteo data. Its licence asks for a link next to the data; the decision (2026-12-04) is one
+# link per page, in the header (the footer link does not count).
+OPEN_METEO_PAGES = {"index.html", "7-days.html"}
 
 
 @pytest.mark.parametrize("name", [p.file for p in PAGES])
-def test_every_open_meteo_block_links_open_meteo(site, name):
-    # The Open-Meteo licence wants a link next to every place its data is shown, not only in the footer.
-    parser = OpenMeteoBlocks()
-    parser.feed(render(page(name), site, DAILY))
+def test_each_page_with_open_meteo_data_links_it_once_at_the_top(site, name):
+    html = render(page(name), site, DAILY)
+    body = html[: html.index("<footer")]
 
-    assert all("https://open-meteo.com/" in hrefs for hrefs in parser.blocks), parser.blocks
-
-
-def test_pages_with_weather_data_mark_their_blocks(site):
-    for name in ("index.html", "7-days.html"):
-        parser = OpenMeteoBlocks()
-        parser.feed(render(page(name), site, DAILY))
-        assert parser.blocks, f"{name}: no block is marked data-source=open-meteo"
+    assert body.count('<a href="https://open-meteo.com/" data-open-meteo>') == (1 if name in OPEN_METEO_PAGES else 0)
 
 
 def test_footer_credits_every_provider_on_the_site(site):
