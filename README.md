@@ -112,7 +112,7 @@ clock.
   start of the hour, 06:00 UTC each day, the 6th of each month). If an hourly run is missed,
   the next run does the missed work. The last success of each source is kept next to the raw data.
 - **dbt builds from zero.** Every Actions run starts on a clean machine. With this data size, a full build is
-  simpler and safer than keeping a database between runs: about 10 seconds for all 106 dbt nodes (models, tests
+  simpler and safer than keeping a database between runs: about 3 seconds for all 107 dbt nodes (models, tests
   and seeds). The rule: switch to incremental models only if a measured build takes longer than 5 minutes.
 - **One failed source does not stop the site.** The site updates with the other sources and shows a warning
   for the stale one ("Open-Meteo Forecast: no new data since 11:19"). The warning comes from
@@ -140,7 +140,7 @@ clock.
 - **Rain belongs to the hour before its time stamp.** The hourly rain value at 00:00 is the rain from 23:00
   to 24:00, so it counts for the day before.
 - **History** uses the sources that existed on each day: the station from 1881, plus ERA5 from 1940, plus
-  NASA POWER from 1981. Charts show the number of sources.
+  NASA POWER from 1981 (rain and wind only). Charts show the number of sources.
 - **NASA POWER votes for rain and wind, not for temperature.** In 1991–2020 its January nights are about 4 °C
   colder than the Kyiv station's (mean minimum −9.3 vs −5.4 °C), while July is close. Such a seasonal error does
   not cancel in a mean: with NASA, the January normal was −4.3 °C against the official −3.2 °C. Without it, every
