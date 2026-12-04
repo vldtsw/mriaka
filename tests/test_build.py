@@ -149,6 +149,13 @@ HISTORY = {
         "periods": [{"days": 30, "anomaly_c": 0.5, "text": "+0.5°", "warmer": True}],
         "newest_has_fewer_sources": False,
     },
+    "stripes": {
+        "chart": "history-stripes",
+        "first_year": 1881,
+        "last_year": 2025,
+        "years": 143,
+        "summary": "Warmest: 2024 (+2.4°); coldest: 1942 (−3.9°). The 9 warmest years are all since 2007.",
+    },
     "cgo": {
         "chart": "history-months",
         "home": "https://cgo-sreznevskyi.kyiv.ua/",
@@ -220,7 +227,8 @@ MONTHS = {
 
 # One option per chart of the pages above.
 CHARTS = {
-    name: base_option(["Fri 4", "Sat 5"]) for name in ("7-days", "months-outlook", "history-anomaly", "history-months")
+    name: base_option(["Fri 4", "Sat 5"])
+    for name in ("7-days", "months-outlook", "history-anomaly", "history-months", "history-stripes")
 }
 
 DATA = {"daily": DAILY, "now": NOW, "history": HISTORY, "months": MONTHS, "charts": CHARTS}

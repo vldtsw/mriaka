@@ -15,7 +15,7 @@ session is `TimeZone: UTC`, because the default zone differs between a laptop an
 | `staging` | view | one `stg_<source>` per raw source (11), seed `met_norway_symbols` | Clear names with units (`temperature_c`, `wind_speed_kmh`), no conversion. Quality rules become columns (GHCNh `temperature_is_valid`, GHCN-Daily `passed_qc`). Every hourly model gives `precipitation_start_utc`. |
 | `normalized` | table | `nrm_hourly`, `nrm_daily_by_model`, `nrm_daily_station`, `nrm_daily_observed`, `nrm_daily_ensemble` | Common units (°C, mm, cm of snow, hPa, %, **m/s**), Kyiv time and Kyiv days, daily values per model and per station, all observed sources in one shape. |
 | `consensus` | table | macro `daily_consensus`; `cns_daily_forecast`, `cns_daily_observed`, `cns_hourly_forecast`, `cns_daily_extended` | The equal mean of the independent votes with its low and high. One macro for forecast and past, so the rules live in one place. |
-| `marts` | table, enforced contract | `mart_now`, `mart_hourly`, `mart_daily`, `mart_history_daily`, `mart_normals`, `mart_on_this_day`, `mart_cgo_monthly`, `mart_extended`, `mart_extended_weekly`, `mart_seasonal` | What the pages read. |
+| `marts` | table, enforced contract | `mart_now`, `mart_hourly`, `mart_daily`, `mart_history_daily`, `mart_normals`, `mart_on_this_day`, `mart_cgo_monthly`, `mart_cgo_yearly`, `mart_extended`, `mart_extended_weekly`, `mart_seasonal` | What the pages read. |
 
 **Why from zero:** each Actions run starts on a clean machine; at this size a full build is simpler and safer than
 a stored database with incremental `merge`. Measured: 107 nodes in 3.38 s inside dbt (`run_results.json`,
@@ -144,6 +144,11 @@ the temperature has 2 votes, not 3.
 - **Records "on this day" come only from the station** (1881+), not from the consensus: a mean of 2–3 sources is
   smoother than one, so the years with one source (1881–1939) would win the records unfairly. A shared record
   belongs to the first year. The normal next to it comes from the consensus.
+- **Warming stripes come from ЦГО's official year means** (`mart_cgo_yearly`), not from the daily consensus: one
+  homogeneous series of one station, while the consensus changes its sources (ERA5 from 1940). Checked 2026-12-04:
+  143 years 1881–2025; ЦГО gives no year value for 1981 and 1991 (each misses a month), so they are gaps; every year
+  value matches the mean of its 12 months within 0.05 °C (rounding at the source). The reference is ЦГО's official
+  1991–2020 year normal (9.0 °C).
 
 ## Data quality
 

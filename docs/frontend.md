@@ -10,7 +10,7 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 | **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length); a calm "Tomorrow" card; details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
 | **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon, min … max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks against the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
-| **History** | "On this day" (the station's records since 1881 and the normal), a chart of daily anomalies, and the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past) | `mart_on_this_day`, `mart_history_daily`, `mart_cgo_monthly` |
+| **History** | "On this day" (the station's records since 1881 and the normal), a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences; the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
 
 Sources and How it works are linked from the footer, not from the bottom menu. The bottom menu has the four main
@@ -61,6 +61,11 @@ and a Map page.
 - **History chart:** the anomaly of the day's mean temperature ((anomaly of min + anomaly of max) / 2), 365 days, the
   last 90 open; one bar series with a colour per bar. The window ends on the last observed day, not today, because
   the archives are late.
+- **Warming stripes** (Ed Hawkins' design, showyourstripes.info): one stripe per year, 1881 to the last full year;
+  the 8 classes of ColorBrewer RdBu on a scale of ±2.6 standard deviations of the yearly anomalies (the same as
+  showyourstripes.info; ±3.2 °C now); a year without a value has no stripe. One full-height bar series and an invisible
+  line series with the anomaly, so the tooltip can say "2024: +2.4° from normal". The caption counts "the N warmest
+  years" without cutting through a tie (ЦГО has three years at +0.6°), so N can be below 10.
 - **Weather codes:** WMO code 97 ("Heavy thunderstorm") is in `weather_codes.py` although Open-Meteo never gives it:
   the MET Norway mapping uses it. An unknown code never breaks the build: "Unknown weather" + a message on stderr.
 - **7 days hour blocks:** 8 blocks of 3 hours (00, 03 … 21 Kyiv) in a `<details>` element, no JavaScript. A block shows

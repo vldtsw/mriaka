@@ -98,6 +98,19 @@
 </section>
 {% endif %}
 
+{% if history.stripes.years %}
+{% set st = history.stripes %}
+<section aria-labelledby="stripes-title" class="mt-5">
+  <div class="flex items-baseline justify-between gap-3 px-5">
+    <h2 id="stripes-title" class="text-[13px] font-semibold">Every year since {{ st.first_year }}</h2>
+    <span class="num text-xs text-muted">{{ st.first_year }} – {{ st.last_year }}</span>
+  </div>
+  <p class="mt-1 px-5 text-sm text-pretty text-sec">{{ st.summary }}</p>
+  {{ chart(st.chart, "Warming stripes: one stripe per year from %d to %d, blue = colder and red = warmer than the 1991–2020 normal" | format(st.first_year, st.last_year),
+           "One stripe per year: blue = colder, red = warmer than the official 1991–2020 normal. Tap a stripe for its year.", "h-28") }}
+</section>
+{% endif %}
+
 <details class="mx-4 mt-5 rounded-2xl bg-card px-4 text-sm text-pretty text-sec">
   <summary class="flex min-h-11 cursor-pointer items-center font-semibold text-text">About the numbers</summary>
   <dl class="pb-3">

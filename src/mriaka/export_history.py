@@ -4,8 +4,9 @@ official monthly series of the station (export_cgo.py).
     uv run python -m mriaka.export_history [--now 2026-12-04T12:20]
 
 Reads data/mriaka.duckdb (read only) after `dbt build`: mart_on_this_day (the records of station 33345 and the
-normal of each calendar day), mart_history_daily (every observed day with its anomaly) and mart_cgo_monthly. Writes
-site/data/history.json and the charts site/data/charts/history-anomaly.json and history-months.json.
+normal of each calendar day), mart_history_daily (every observed day with its anomaly), mart_cgo_monthly and mart_cgo_yearly. Writes
+site/data/history.json and the charts site/data/charts/history-anomaly.json, history-months.json and
+history-stripes.json.
 """
 
 from __future__ import annotations
@@ -260,9 +261,11 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
         source_starts = read_source_starts(con)
         updated_at = read_updated_at(con)
         months = export_cgo.read_last_months(con)
+        years = export_cgo.read_years(con)
     warnings = read_warnings(Path(cfg["storage"]["freshness"]), cfg["sources"])
     payload = history_json(today, on_this_day, days, newest, source_starts, updated_at, location, warnings)
     payload["cgo"] = export_cgo.months_json(months) | {"home": cfg["providers"]["cgo"]["home"]}
+    payload["stripes"] = export_cgo.stripes_json(years)
     site_root = cfg["storage"]["site_root"]
     first = newest - timedelta(days=CHART_DAYS - 1)
     chart = write_chart(
@@ -271,6 +274,8 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
     written = [write_json(cfg, "history", payload), chart]
     if not months.is_empty():
         written.append(write_chart(site_root, export_cgo.MONTHS_CHART, export_cgo.months_chart(months)))
+    if not years.is_empty():
+        written.append(write_chart(site_root, export_cgo.STRIPES_CHART, export_cgo.stripes_chart(years)))
     return written
 
 
