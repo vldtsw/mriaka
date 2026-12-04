@@ -1,14 +1,18 @@
 import json
 from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import duckdb
+import polars as pl
 import pytest
 
+from mriaka.build import wet_hour_text
 from mriaka.export import (
     DAYS_AHEAD,
     export_daily,
     export_now,
     kyiv_today,
+    next_wet_hour,
 )
 
 LOCATION = {"name": "Kyiv", "timezone": "Europe/Kyiv", "latitude": 50.45, "longitude": 30.52}
@@ -111,3 +115,31 @@ def test_now_updated_is_the_newest_download_on_the_page(cfg, current_ingested_at
         con.execute("update mart_now set ingested_at = ?::timestamptz", [current_ingested_at])
     path = export_now(cfg, now=datetime(2026, 12, 4, 9, 40, tzinfo=UTC))
     assert json.loads(path.read_text())["updated_at"] == updated_at
+
+
+def hours_of_today(mm: list[float]) -> pl.DataFrame:
+    """Hours from 00:00 Kyiv on 5 Dec 2026, one per value of `mm`, light snow (code 71)."""
+    start = datetime(2026, 12, 4, 22, tzinfo=UTC)
+    times = [start + timedelta(hours=i) for i in range(len(mm))]
+    return pl.DataFrame(
+        {
+            "time_utc": times,
+            "time_kyiv": [t.astimezone(ZoneInfo("Europe/Kyiv")).replace(tzinfo=None) for t in times],
+            "precipitation_mm": mm,
+            "weather_code": [71] * len(mm),
+        }
+    )
+
+
+def test_light_snow_spread_over_the_day_is_not_dry():
+    today = date(2026, 12, 5)
+    # Every hour below 0.1 mm, together 0.86 mm (the forecast of 5 Dec 2026): "light snow on and off", not "dry".
+    thin = next_wet_hour(hours_of_today([0.09, 0.05] * 6 + [0.0] * 12 + [0.02]), today)
+    assert thin == {"time": None, "now": False, "on_and_off": True, "weather_code": 71}
+    assert wet_hour_text(thin, "Europe/Kyiv") == "light snow on and off"
+    # Below 0.1 mm together: dry. Hours of tomorrow do not count.
+    assert next_wet_hour(hours_of_today([0.01] * 5 + [0.0] * 19 + [0.5]), today) is None
+    assert wet_hour_text(None, "Europe/Kyiv") == "dry for the rest of today"
+    # A wet hour: "snow from 02:00".
+    wet = next_wet_hour(hours_of_today([0.0, 0.0, 0.2]), today)
+    assert wet_hour_text(wet, "Europe/Kyiv") == "snow from 02:00"

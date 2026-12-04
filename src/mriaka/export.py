@@ -340,17 +340,25 @@ def wet_amount(mm: float | None) -> float | None:
 
 
 def next_wet_hour(hours: pl.DataFrame, today: date) -> dict[str, Any] | None:
-    """The first hour of the rest of today with at least wet_hour_mm (dbt var): "snow from 18:00". None = dry until midnight.
-    `hours` starts at the hour of now, so a wet first hour means "it is snowing now"."""
-    wet = hours.filter(
-        (pl.col("time_kyiv").dt.date() == today) & (pl.col("precipitation_mm") >= dbt_var("wet_hour_mm"))
-    )
+    """The first hour of the rest of today with at least wet_hour_mm (dbt var): "snow from 18:00". None = dry for the
+    rest of today. `hours` starts at the hour of now, so a wet first hour means "it is snowing now".
+
+    Light snow spread over many hours can stay below wet_hour_mm in every hour and still add up (5 Dec 2026: 0.86 mm
+    in 24 hours, the wettest hour 0.093 mm), while the day says 0.9 mm and the icons show snow. When the rest of today
+    adds up to wet_hour_mm, the smallest amount the page shows, the result says "on and off" (`time` None) with the
+    code of the wettest hour."""
+    rest = hours.filter(pl.col("time_kyiv").dt.date() == today)
+    wet = rest.filter(pl.col("precipitation_mm") >= dbt_var("wet_hour_mm"))
     if wet.is_empty():
-        return None
+        if rest.is_empty() or (rest["precipitation_mm"].sum() or 0) < dbt_var("wet_hour_mm"):
+            return None
+        wettest = rest.row(int(rest["precipitation_mm"].arg_max()), named=True)
+        return {"time": None, "now": False, "on_and_off": True, "weather_code": wettest["weather_code"]}
     first = wet.row(0, named=True)
     return {
         "time": to_utc_text(first["time_utc"]),
         "now": first["time_utc"] == hours["time_utc"][0],
+        "on_and_off": False,
         "weather_code": first["weather_code"],
     }
 
