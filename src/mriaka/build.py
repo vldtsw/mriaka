@@ -57,8 +57,19 @@ PAGES = [
     Page("how-it-works.html", "how-it-works.html.j2", None),
 ]
 
+# When the pipeline starts: the cron "17,37,57 * * * *" of the Cloudflare Worker (trigger/worker.js), that is the
+# first run at minute RUN_MINUTE_UTC of every hour and then one every RUN_EVERY_MINUTES (60 must be a multiple of it).
+# The service worker uses it to know until when a saved page is still the newest one.
+RUN_MINUTE_UTC = 17
+RUN_EVERY_MINUTES = 20
+
 # How often each source is downloaded, as the How it works page says it (config.toml: schedule).
-SCHEDULE_TEXT = {"hourly": "every hour", "daily": "every day", "monthly": "every month"}
+SCHEDULE_TEXT = {
+    "every_run": f"every {RUN_EVERY_MINUTES} minutes",
+    "hourly": "every hour",
+    "daily": "every day",
+    "monthly": "every month",
+}
 
 
 def environment() -> Environment:
@@ -254,10 +265,6 @@ def copy_static(site_root: Path) -> None:
     shutil.copytree(STATIC, site_root / "static", dirs_exist_ok=True)
 
 
-# The minute (UTC) at which the hourly pipeline starts: the cron "17 * * * *" of the Cloudflare Worker
-# (trigger/worker.js). The service worker uses it to know until when a saved page is still the newest one.
-RUN_MINUTE_UTC = 17
-
 # The service worker (templates/sw.js.j2 -> site/sw.js). It sits at the site root, because a service worker controls
 # only its own folder and the folders under it.
 SERVICE_WORKER = "sw.js"
@@ -279,7 +286,7 @@ PRECACHE_STATIC = [
 def code_version(roots: tuple[Path, ...] = (STATIC, TEMPLATES, STYLES, PACKAGE / "build.py")) -> str:
     """A short hash of the code that makes site/static/ (app.css comes from the templates and build.py too).
 
-    It names the service worker cache. It changes only when this code changes, not on every hourly build, so the
+    It names the service worker cache. It changes only when this code changes, not on every build, so the
     phones of the readers download the static files again only when they really changed.
     """
     digest = hashlib.sha256()
@@ -297,7 +304,12 @@ def render_service_worker(version: str) -> str:
     return (
         environment()
         .get_template(f"{SERVICE_WORKER}.j2")
-        .render(cache_name=f"mriaka-{version}", precache=pages + PRECACHE_STATIC, run_minute=RUN_MINUTE_UTC)
+        .render(
+            cache_name=f"mriaka-{version}",
+            precache=pages + PRECACHE_STATIC,
+            run_minute=RUN_MINUTE_UTC,
+            run_every_minutes=RUN_EVERY_MINUTES,
+        )
     )
 
 

@@ -78,6 +78,7 @@ NOW_SCHEMA = {
     "wind_direction_deg": pl.Float64,
     "weather_code": pl.Int64,
     "sources": pl.Int64,
+    "ingested_at": pl.Datetime("us", "UTC"),
 }
 
 HOURLY_SCHEMA = {
@@ -432,7 +433,9 @@ def export_now(cfg: dict[str, Any], now: datetime) -> Path:
         current = read_now(con)
         hours = read_hours(con, now_hour, now_hour + timedelta(hours=24))
         days = read_daily(con, today, today + timedelta(days=1))
-        updated_at = read_updated_at(con)
+        # "Updated" on Now: the newest download it shows. The current weather comes every 20 minutes, the forecast
+        # (the next hours) every hour, so the forecast time alone would stay at :17 all hour.
+        updated_at = max(read_updated_at(con), current["ingested_at"].replace(microsecond=0))
     if hours.height < HOURS_AHEAD + 1 or hours["time_utc"][0] != now_hour:
         raise ValueError(f"mart_hourly has no forecast from {now_hour:%Y-%m-%d %H:%M} UTC on: is the forecast old?")
     if days.height < 2 or days["kyiv_date"][0] != today:

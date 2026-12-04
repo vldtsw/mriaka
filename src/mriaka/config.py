@@ -8,7 +8,8 @@ from typing import Any
 
 CONFIG_PATH = Path("config.toml")
 
-SCHEDULES = ("hourly", "daily", "monthly")
+# In run order: the "now" sources first, then the forecast, then the archives.
+SCHEDULES = ("every_run", "hourly", "daily", "monthly")
 
 
 def load_config(path: Path = CONFIG_PATH) -> dict[str, Any]:

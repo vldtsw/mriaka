@@ -13,8 +13,10 @@ site_root = "site"         # the static site: data/*.json (export.py) and *.html
 freshness = "dbt/target/sources.json"   # written by `dbt source freshness`; export.py turns it into site warnings
 
 [schedules]
-# The pipeline runs every hour at :17. Each [sources.*] has schedule = "hourly" | "daily" | "monthly":
-# - hourly: every run;
+# The pipeline runs every 20 minutes, at :17, :37 and :57 (the Cloudflare Worker's cron).
+# Each [sources.*] has schedule = "every_run" | "hourly" | "daily" | "monthly":
+# - every_run: every run (the "now" sources: the Now page is at most ~20 minutes behind);
+# - hourly: the first run of every hour (:17);
 # - daily: the run in hour daily_hour_utc;
 # - monthly: the daily run on day monthly_day (the 5th: SEAS5 update, so the 6th is safe).
 # Hours are UTC, because GitHub Actions cron uses UTC.
@@ -178,7 +180,7 @@ hourly = [
 [sources.open_meteo_current]
 title = "Open-Meteo current weather"
 provider = "open_meteo"
-schedule = "hourly"
+schedule = "every_run"   # the value changes at :00, :15, :30, :45 (checked 2026-12-04), so each run gets a new one
 url = "https://api.open-meteo.com/v1/forecast"
 # The "Now" page: one value, every 15 minutes (interval = 900 s), from best_match (Open-Meteo picks the model).
 # Its own request without models= (decision 2026-12-04): with models= the API returns the value of the FIRST
@@ -245,7 +247,7 @@ monthly = ["temperature_2m_anomaly", "precipitation_anomaly"]
 [sources.met_norway]
 title = "MET Norway"
 provider = "met_norway"
-schedule = "hourly"
+schedule = "every_run"   # its "now" vote; no request before Expires (Last-Modified + 30 min), so most runs are free
 url = "https://api.met.no/weatherapi/locationforecast/2.0/compact"
 # Params: lat, lon (max 4 decimals). Send If-Modified-Since; do not repeat before Expires.
 # ~9 days ahead. One more independent vote in the 7-day mean.

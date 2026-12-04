@@ -5,6 +5,7 @@ from pathlib import Path
 
 from mriaka.build import (
     PRECACHE_STATIC,
+    RUN_EVERY_MINUTES,
     RUN_MINUTE_UTC,
     STATIC,
     render_service_worker,
@@ -20,8 +21,11 @@ def test_every_precached_static_file_exists():
             assert (STATIC / url.removeprefix("static/")).exists(), url
 
 
-def test_service_worker_run_minute_matches_the_cloudflare_cron():
+def test_service_worker_run_minutes_match_the_cloudflare_cron():
     # The worker shows a saved page at once until the next run; a wrong minute would show old pages without an error.
-    cron = re.search(r'Cron Trigger: "(\d+) \* \* \* \*"', (ROOT / "trigger" / "worker.js").read_text()).group(1)
-    assert int(cron) == RUN_MINUTE_UTC
-    assert f"const RUN_MINUTE = {RUN_MINUTE_UTC};" in render_service_worker("0123456789ab")
+    cron = re.search(r'Cron Trigger: "([\d,]+) \* \* \* \*"', (ROOT / "trigger" / "worker.js").read_text()).group(1)
+    assert 60 % RUN_EVERY_MINUTES == 0  # the same minutes in every hour
+    assert [int(m) for m in cron.split(",")] == list(range(RUN_MINUTE_UTC % RUN_EVERY_MINUTES, 60, RUN_EVERY_MINUTES))
+    worker = render_service_worker("0123456789ab")
+    assert f"const RUN_MINUTE = {RUN_MINUTE_UTC};" in worker
+    assert f"const RUN_EVERY_MINUTES = {RUN_EVERY_MINUTES};" in worker
