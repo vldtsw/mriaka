@@ -450,6 +450,9 @@ unit_tests:
       One value on 1996-02-29 is in the window of 22 Feb - 7 Mar (±7 days) and in no other day. A day outside
       1991-2020 is not in the normal.
     model: mart_normals
+    # The test's own normal period, so it gives the same result when a run sets other years (CI on the sample).
+    overrides:
+      vars: {normal_first_year: 1991, normal_last_year: 2020, normal_window_days: 7}
     given:
       - input: ref('cns_daily_observed')
         rows:
@@ -475,6 +478,9 @@ unit_tests:
       30 Dec is in the window of 23 Dec - 6 Jan, 1 Jan in the window of 25 Dec - 8 Jan; where both are, the normal
       is their mean.
     model: mart_normals
+    # The test's own normal period, so it gives the same result when a run sets other years (CI on the sample).
+    overrides:
+      vars: {normal_first_year: 1991, normal_last_year: 2020, normal_window_days: 7}
     given:
       - input: ref('cns_daily_observed')
         rows:
