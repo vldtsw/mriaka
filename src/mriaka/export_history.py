@@ -1,10 +1,10 @@
-"""Export the History page: this calendar day in history (its records, and its temperatures in every year), how far
+"""Export the History page: this calendar day in history (its records, and where today stands among all the years), how far
 each past day was from the normal, and the official monthly series of the station (export_cgo.py).
 
     uv run python -m mriaka.export_history [--now 2026-12-04T12:20]
 
 Reads data/mriaka.duckdb (read only) after `dbt build`: mart_on_this_day (the records of station 33345 and the
-normal of each calendar day), mart_station_daily (the station's days, for "this day in every year"),
+normal of each calendar day), mart_station_daily (the station's days, for "today among the years"),
 mart_history_daily (every observed day with its anomaly), mart_cgo_monthly and mart_cgo_yearly. Writes
 site/data/history.json and the charts site/data/charts/history-anomaly.json, history-this-day.json,
 history-months.json and history-stripes.json.
@@ -12,6 +12,7 @@ history-months.json and history-stripes.json.
 
 from __future__ import annotations
 
+import math
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -36,8 +37,8 @@ from mriaka.export_common import (
 
 ANOMALY_CHART = "history-anomaly"
 THIS_DAY_CHART = "history-this-day"
-CHART_DAYS = 365  # the chart has one year of days ...
-SHOWN_DAYS = 90  # ... and opens on the last 90 (a bar is ~3 px wide on a phone); pinch out to see the year
+CHART_DAYS = 365  # the chart shows one year of days, all of it at once (no zoom)
+COLUMN_C = 1.0  # "today among the years": the width of one column of dots, in °C
 PERIODS = (7, 30, 365)  # the "warmer / colder than normal" tiles, in days
 
 ON_THIS_DAY_SCHEMA = {
@@ -189,84 +190,107 @@ def anomaly_option(days: pl.DataFrame, first: date, last: date) -> dict[str, Any
     # The labels stay at the bottom, not on the zero line between the bars.
     option["xAxis"]["axisLine"]["onZero"] = False
     option["tooltip"]["formatter"] = "{b0}: {c0}° from normal"
-    option["dataZoom"][0]["startValue"] = max(len(categories) - SHOWN_DAYS, 0)
+    # The whole year at once (user, 2026-12-05): a bar is ~1 px wide on a phone, and the shape of the year is the
+    # point; without zoom a swipe on the chart also stays a plain scroll of the page.
+    option["dataZoom"] = []
     return option
 
 
-# Dots without a line: a line series with an invisible line, because the site's ECharts build has line and bar charts
-# only (scripts/echarts_entry.js; a scatter series would draw nothing). `showAllSymbol`: ECharts hides some dots of a
-# dense category axis by default.
-DOTS = {
-    "type": "line",
-    "lineStyle": {"width": 0},
-    "symbol": "circle",
-    "showAllSymbol": True,
-    "emphasis": {"disabled": True},
-}
+def year_means(years: pl.DataFrame, today: date) -> list[tuple[int, float]]:
+    """(year, mean temperature of the calendar day) of every past year with both the min and the max, oldest first.
+    The mean is the middle of the two, as in read_history (the station has no daily mean). This year is left out:
+    its value is today's forecast, which the chart shows apart."""
+    return [(y, (low + high) / 2) for y, low, high in years.iter_rows() if None not in (low, high) and y < today.year]
 
 
-def normal_line(value: float | None, colour: str) -> dict[str, Any]:
-    """A dashed horizontal line at the normal of the day (none when the normal is missing)."""
-    if value is None:
-        return {"data": []}
+def mean_or_none(low: float | None, high: float | None) -> float | None:
+    return None if low is None or high is None else (low + high) / 2
+
+
+def place_json(means: list[tuple[int, float]], today_mean: float | None) -> dict[str, Any]:
+    """Where today stands among the years: the share of years with a colder day (a tie is not "colder"), in %."""
+    share = None
+    if means and today_mean is not None:
+        share = round(100 * sum(mean < today_mean for _, mean in means) / len(means))
     return {
-        "silent": True,
-        "symbol": "none",
-        "label": {"show": False},
-        "lineStyle": {"color": colour, "type": "dashed", "opacity": 0.8},
-        "data": [{"yAxis": round(value, 1)}],
+        "warmer_than_pct": share,
+        "first_year": means[0][0] if means else None,
+        "years": len(means),
     }
 
 
-def day_by_year_option(years: pl.DataFrame, today: date, row: dict[str, Any]) -> dict[str, Any]:
-    """'This day in every year': one dot for the highest (warm) and the lowest (cold) temperature of the calendar day
-    in each year, from the first year of the station to this year; a year without a value is a gap (null). The
-    records are bigger dots, the normal is a dashed line of each colour, and this year holds today's forecast (the
-    accent colour), so the reader sees today against 140 years. `row` is the on-this-day row of export_history."""
-    first = int(years["year"].min()) if years.height else today.year
-    by_year = {y: (low, high) for y, low, high in years.iter_rows()}
-    if row.get("today_max_c") is not None:
-        by_year[today.year] = (row["today_min_c"], row["today_max_c"])
-    records = {"max": row["record_high_year"], "min": row["record_low_year"]}
+def today_place_option(
+    means: list[tuple[int, float]], today_mean: float | None, normal_mean: float | None
+) -> dict[str, Any]:
+    """'Today among the years' (user's choice, 2026-12-05; it replaced a dot per year for the min and the max, which
+    hid the story in noise: one day's max goes from −13.5° to +14.0° over the years, 5 Dec). A dot plot: one dot per
+    year at the mean temperature of the day, in columns of COLUMN_C °C, the coldest year of a column at the bottom; a
+    dot is warm above the normal and cold below it; a vertical line marks today's forecast.
 
-    def dots(kind: str, index: int, colour: str) -> list[Any]:
-        data: list[Any] = []
-        for year in range(first, today.year + 1):
-            value = by_year.get(year, (None, None))[index]
-            if value is None:
-                data.append(None)
-            elif year == today.year:
-                data.append({"value": round(value, 1), "symbolSize": 8, "itemStyle": {"color": COLOURS["accent"]}})
-            elif year == records[kind]:
-                data.append({"value": round(value, 1), "symbolSize": 9, "itemStyle": {"color": colour}})
-            else:
-                data.append(round(value, 1))
-        return data
-
+    Dots without a line: a line series with an invisible line, because the site's ECharts build has line and bar charts
+    only (scripts/echarts_entry.js; a scatter series would draw nothing). Each dot's name is its tooltip ("1927:
+    −13.5°"): static/charts.js fills {b} with it."""
+    heights: dict[int, int] = {}
+    data = []
+    for year, mean in sorted(means, key=lambda item: item[1]):
+        column = math.floor(mean / COLUMN_C)
+        heights[column] = heights.get(column, 0) + 1
+        warm = normal_mean is None or mean >= normal_mean
+        data.append(
+            {
+                "value": [round((column + 0.5) * COLUMN_C, 2), heights[column]],
+                "name": f"{year}: {signed_text(mean)}",
+                "itemStyle": {"color": COLOURS["warm" if warm else "cold"]},
+            }
+        )
+    tallest = max(heights.values(), default=1)
+    values = [mean for _, mean in means] + ([] if today_mean is None else [today_mean])
+    low, high = (math.floor(min(values)), math.ceil(max(values))) if values else (-1, 1)
+    line = {"data": []}
+    if today_mean is not None:
+        line = {
+            "silent": True,
+            "symbol": "none",
+            "lineStyle": {"color": COLOURS["accent"], "type": "solid", "width": 2},
+            "label": {"formatter": "today", "position": "end", "color": COLOURS["accent"]},
+            "data": [{"xAxis": round(today_mean, 1)}],
+        }
     option = base_option(
-        [str(year) for year in range(first, today.year + 1)],
+        [],
+        xAxis={
+            "type": "value",
+            "min": low - 1,
+            "max": high + 1,
+            "splitLine": {"show": False},
+            "axisLine": {"lineStyle": {"color": COLOURS["line_2"]}},
+            "axisTick": {"show": False},
+            # Not the ends: the axis starts and ends 1° beyond the data, at a number such as −18° or 12°.
+            "axisLabel": {
+                "color": COLOURS["muted"],
+                "formatter": "{value}°",
+                "showMinLabel": False,
+                "showMaxLabel": False,
+            },
+        },
+        yAxis={"type": "value", "show": False, "min": 0.4, "max": tallest + 0.6},
         series=[
             {
-                **DOTS,
-                "name": "Max",
-                "data": dots("max", 1, COLOURS["warm"]),
-                "symbolSize": 4,
-                "itemStyle": {"color": COLOURS["warm"], "opacity": 0.85},
-                "markLine": normal_line(row["normal_temperature_max_c"], COLOURS["warm"]),
-            },
-            {
-                **DOTS,
-                "name": "Min",
-                "data": dots("min", 0, COLOURS["cold"]),
-                "symbolSize": 4,
-                "itemStyle": {"color": COLOURS["cold"], "opacity": 0.85},
-                "markLine": normal_line(row["normal_temperature_min_c"], COLOURS["cold"]),
-            },
+                "type": "line",
+                "name": "Years",
+                "data": data,
+                "lineStyle": {"width": 0},
+                "symbol": "circle",
+                # The plot is ~85 px high on the h-32 block: smaller dots when a column is tall, so that they do not
+                # touch (5 Dec: 17 years in the tallest column, 5 px dots; a summer day varies less).
+                "symbolSize": max(3, min(7, 85 // tallest)),
+                "emphasis": {"disabled": True},
+                "markLine": line,
+            }
         ],
+        dataZoom=[],
     )
-    option["grid"]["right"] = 14  # today's dot is the last one: room for all of it
-    option["yAxis"]["axisLabel"]["formatter"] = "{value}°"
-    option["tooltip"]["formatter"] = "{b}<br/>max {c0}° · min {c1}°"
+    option["grid"]["top"] = 20  # room for the "today" label above the line
+    option["tooltip"] |= {"trigger": "item", "formatter": "{b}"}
     return option
 
 
@@ -349,7 +373,7 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
         # The longest of PERIODS and CHART_DAYS: the tiles and the chart read the same days.
         span = max(*PERIODS, CHART_DAYS)
         days = read_history(con, newest - timedelta(days=span - 1), newest)
-        day_by_year = read_day_by_year(con, today)
+        means = year_means(read_day_by_year(con, today), today)
         updated_at = read_updated_at(con)
         months = export_cgo.read_last_months(con)
         years = export_cgo.read_years(con)
@@ -357,12 +381,15 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
     payload = history_json(today, on_this_day, days, newest, updated_at, location, warnings)
     payload["cgo"] = export_cgo.months_json(months) | {"home": cfg["providers"]["cgo"]["home"]}
     payload["stripes"] = export_cgo.stripes_json(years)
+    today_mean = mean_or_none(on_this_day["today_min_c"], on_this_day["today_max_c"])
+    payload["on_this_day"]["place"] = place_json(means, today_mean)
     site_root = cfg["storage"]["site_root"]
     first = newest - timedelta(days=CHART_DAYS - 1)
     chart = write_chart(
         site_root, ANOMALY_CHART, anomaly_option(days.filter(pl.col("kyiv_date") >= first), first, newest)
     )
-    this_day = write_chart(site_root, THIS_DAY_CHART, day_by_year_option(day_by_year, today, on_this_day))
+    normal_mean = mean_or_none(on_this_day["normal_temperature_min_c"], on_this_day["normal_temperature_max_c"])
+    this_day = write_chart(site_root, THIS_DAY_CHART, today_place_option(means, today_mean, normal_mean))
     written = [write_json(cfg, "history", payload), chart, this_day]
     if not months.is_empty():
         written.append(write_chart(site_root, export_cgo.MONTHS_CHART, export_cgo.months_chart(months)))

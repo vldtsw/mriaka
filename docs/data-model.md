@@ -104,8 +104,8 @@ NOAA misses the 12 UTC report on ~110 days a year (2025: 113 of 363), for exampl
 rule added 111 days with the min only and 9 with the max only; on 4 December the records now run to 2025, and every
 calendar day has a value in 2024 or later (before: 7 days ended in 2021–2023). A day with one value does not vote
 in the consensus (`nrm_daily_observed` keeps the station's temperatures only as a pair): otherwise the mean min and
-the mean max would come from different sources. It counts in `mart_station_daily` (records, "this day in every
-year").
+the mean max would come from different sources. It counts in `mart_station_daily` (records, "today among the
+years").
 
 **Station rain only from GHCN-Daily PRCP:** GHCNh has only scattered 12-hour sums (2024+: ~570 rows in 3 years). A day
 can have rain without temperature, so the station votes only for rain on that day (this brought back 95 rainy station
@@ -154,9 +154,9 @@ the temperature has 2 votes, not 3.
 - **Records "on this day" come only from the station** (1881+), not from the consensus: a mean of 2–3 sources is
   smoother than one, so the years with one source (1881–1939) would win the records unfairly. A shared record
   belongs to the first year. The normal next to it comes from the consensus. `mart_station_daily` (one row per
-  station day, with its calendar day) is the one input of the records and of the History chart "this day in every
-  year", so a record is always one of the chart's dots. `last_year` is the newest year with a temperature for the day
-  (2025 for 4 December, a year with the min only: see the 7-block rule above).
+  station day, with its calendar day) is the one input of the records and of the History chart "today among the
+  years" (which uses only the years with both values, as the mean of the two). `last_year` is the newest year with
+  a temperature for the day (2025 for 4 December, a year with the min only: see the 7-block rule above).
 - **Warming stripes come from ЦГО's official year means** (`mart_cgo_yearly`), not from the daily consensus: one
   homogeneous series of one station, while the consensus changes its sources (ERA5 from 1940). Checked 2026-12-04:
   143 years 1881–2025; ЦГО gives no year value for 1981 and 1991 (each misses a month), so they are gaps; every year

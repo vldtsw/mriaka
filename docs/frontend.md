@@ -10,7 +10,7 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 | **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length; at night the moon in its phase on the same arc, "Moonset in …" or "Moonrise at …" and the lit %); a calm "Tomorrow" card; details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
 | **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon, min … max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks against the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
-| **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and the day in every year as dots), a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
+| **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences; the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
 
 Sources and How it works are linked from the footer, not from the bottom menu. The bottom menu has the four main
@@ -20,7 +20,7 @@ and a Map page.
 ## Design
 
 - **Layout:** one column, a bottom navigation bar, touch targets of at least 44 px, chart tooltips on tap, chart zoom
-  with two fingers (`dataZoom` inside, no slider).
+  with two fingers (`dataZoom` inside, no slider), except the History charts that show all their data at once.
 - **Dark theme only.** The chosen design is dark, and the text contrast was checked for one palette: a script checked
   every text/background pair against WCAG, each ≥ 6:1. Colours (Tailwind `@theme` tokens in
   `src/mriaka/styles/app.css`): background `#101418`, cards `#181E24`, amber accent `#FFB547`, cold `#8FC3F7`, warm
@@ -32,9 +32,10 @@ and a Map page.
   from Google Fonts: one origin, nothing sent to a third party. Text uses the phone's system font.
 - **Units:** °C, mm, hPa, wind in m/s. The wind arrow shows where the wind goes (direction "from" + 180°); the text
   says where it comes from (NW, 8 points).
-- **Footer:** exactly 2 lines with the short names of all sources and the links to Sources, How it works and the
-  code. Attribution is data, not template text: each `[providers.*]` in `config.toml` has `name`, `home`, `licence`,
-  `licence_url`, `credit` and `short`.
+- **Footer:** exactly 2 lines with the short names of all sources and the links to Sources and How it works. The
+  link to the code is only on How it works (user, 2026-12-05: not in the footer and not on Sources; the Sources
+  header has no date either, the page does not change with the data). Attribution is data, not template text:
+  each `[providers.*]` in `config.toml` has `name`, `home`, `licence`, `licence_url`, `credit` and `short`.
 
 ## Small rules on the pages
 
@@ -70,6 +71,10 @@ and a Map page.
   page scrolls; `static/charts.js` redraws it on a resize. Checked 2026-12-04 (screenshots): 412×839 (the user's
   Pixel 7a in Chrome) ends exactly at the menu, 412×915 and 1280×800 fill the screen with a bigger chart, 360×640
   keeps the 12rem minimum and scrolls.
+- **Now on one screen** (user, 2026-12-05: Now scrolled a little, 7 days did not): the page is as high as 7 days,
+  791 px at 412 px wide, at night too (the moon adds a line to the sun card). Measured with snap Chromium
+  (`document.documentElement.scrollHeight`, live data of 5 Dec 01:37): 861 px before; tighter vertical spacing (the
+  top of the hero, the gaps between blocks, the detail rows) and "Tomorrow" in one line made it 791 px.
 - **Pressure trend** over 3 hours: a change below 1 hPa is "steady" (our rule; not compared with a standard).
 - **Months:** "near normal" = a rounded difference below 0.5° (our rule); a week with fewer models than the first
   day says "N models" in the warning colour; only future days, weeks and months; the legend is HTML, visible without
@@ -78,7 +83,8 @@ and a Map page.
   chart was removed (it repeated the table).
 - **History text** (user, 2026-12-04: nothing folded, the range next to each block): no `<details>`; each section
   header has the range of its data on the right (on this day: the first and last year of the station for the day;
-  the anomaly: "to" the newest observed day; months and stripes: their months and years) and one short line under it
+  the anomaly: "to" the newest observed day; months: their months; not the stripes, whose title says the first year
+  and whose chart shows the rest, user 2026-12-05) and one short line under it
   that says what the numbers are (this replaced the closed "About the numbers" and its list of sources). No "updated"
   time in the header (the page changes once a day; only the date). Why the records come from the station alone is in
   [data-model.md](data-model.md).
@@ -87,13 +93,16 @@ and a Map page.
   on it and today's forecast (`mart_daily`, the 7 days numbers) an amber frame. The export computes the positions in %
   (`scale_part`, a value beyond a record stays at the end), so the template only writes `left`/`width`; without a
   forecast row for today the frame is left out. The wettest day is the last line of the card.
-- **This day in every year** (user's choice 2026-12-04): under the card, a dot chart of the station's max (warm) and
-  min (cold) of the calendar day in every year (`mart_station_daily`, the same rows as the records), the normal as a
-  dashed line of each colour, the records as bigger dots and today's forecast in the accent colour in this year. The
-  dots are a `line` series with a 0-width line: the ECharts build has no scatter chart.
-- **History chart:** the anomaly of the day's mean temperature ((anomaly of min + anomaly of max) / 2), 365 days, the
-  last 90 open; one bar series with a colour per bar. The window ends on the last observed day, not today, because
-  the archives are late.
+- **Today among the years** (user's choice 2026-12-05, from 4 variants; it replaced a dot chart of the day's max and
+  min in every year, which hid the story in noise: on 5 Dec the day's max goes from −13.5° to +14.0°): under the
+  card, a dot plot of the calendar day's mean temperature ((min + max) / 2, `mart_station_daily`) in every past year
+  with both values, in 1 °C columns, warm above the day's normal and cold below; a vertical accent line at today's
+  forecast mean; a tap on a dot shows "1927: −13.5°". The caption says "Today is warmer than N % of the years since
+  1881" (`place.warmer_than_pct` in `history.json`: the share of years with a strictly colder mean; "every year" at 0
+  and 100 %). The dots are a `line` series with a 0-width line: the ECharts build has no scatter chart.
+- **History chart:** the anomaly of the day's mean temperature ((anomaly of min + anomaly of max) / 2), the whole 365
+  days at once with no zoom (user, 2026-12-05; before, the last 90 opened); one bar series with a colour per bar.
+  The window ends on the last observed day, not today, because the archives are late.
 - **The last 12 months:** each bar carries its number (above a warm bar, below a cold one); this replaced the closed
   table "Every month", which only repeated the chart (user, 2026-12-04).
 - **Warming stripes** (Ed Hawkins' design, showyourstripes.info): one stripe per year, 1881 to the last full year;
