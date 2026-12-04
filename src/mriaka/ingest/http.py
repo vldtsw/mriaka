@@ -107,10 +107,12 @@ def _retry_after_s(resp: httpx.Response) -> float | None:
 
 
 def _status_error(resp: httpx.Response, what: str) -> httpx.HTTPStatusError:
+    """The error to raise, with the reason from an Open-Meteo JSON body ({"reason": ...}), else the body's start."""
     try:
-        reason = resp.json().get("reason", resp.text[:200])
+        body = resp.json()
     except ValueError:
-        reason = resp.text[:200]
+        body = None
+    reason = body["reason"] if isinstance(body, dict) and "reason" in body else resp.text[:200]
     return httpx.HTTPStatusError(
         f"HTTP {resp.status_code} for {resp.request.url} ({what}): {reason}",
         request=resp.request,
