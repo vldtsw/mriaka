@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header %}
+{% from "_macros.html.j2" import page_header, warnings %}
 {% from "_icons.html.j2" import icon %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The Now page, design E3: data from site/data/now.json. #}
@@ -8,9 +8,12 @@
 {% set c = now.now %}
 {% set today = now.today %}
 {% set sun = sun_state(now.sun, c.time) %}
-{{ page_header(now.location, now.updated_at, tz, stale=now.warnings, today=today.date) }}
+{{ page_header(now.location, now.updated_at, tz) }}
 
-<section aria-label="The weather now" class="flex flex-col items-center px-6 pt-6 pb-2 text-center">
+<section aria-label="The weather now" class="relative flex flex-col items-center px-6 pt-6 pb-2 text-center">
+  {# The stale-data icon: its middle on the middle of the 48 px weather icon (pt-6 + 24 px − 22 px), its glyph's
+     right edge 24 px from the page edge, like the header text on the left. #}
+  {% if now.warnings %}{{ warnings(now.warnings, tz, today.date, cls="absolute top-[26px] right-[13px]") }}{% endif %}
   {{ weather_icon(c.weather_code | weather_icon(c.is_day), 48, c.weather_code | weather_label) }}
   <p class="num mt-1 text-8xl font-medium leading-none tracking-tighter">{{ c.temperature_c | signed }}°</p>
   <p class="mt-2 text-[15px] text-sec">{{ c.weather_code | weather_label }}
