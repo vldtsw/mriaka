@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ daily.location }} weather · mriaka</title>
+  <meta name="description" content="{{ daily.location }}: the next 7 days, the mean of several weather models.">
+  <style>
+    /* Plain CSS for the first page; Tailwind comes with the real design. */
+    :root { color-scheme: light dark; --muted: #6b7280; --line: #e5e7eb; --cold: #2563eb; --warm: #dc2626; }
+    @media (prefers-color-scheme: dark) { :root { --muted: #9ca3af; --line: #374151; --cold: #60a5fa; --warm: #f87171; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.4 system-ui, sans-serif; }
+    main, footer { max-width: 32rem; margin: 0 auto; padding: 1rem; }
+    h1 { font-size: 1.5rem; margin: 0; }
+    .updated, .note, footer { color: var(--muted); font-size: 0.875rem; }
+    .updated { margin: 0.25rem 0 1rem; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th { text-align: left; font-weight: 500; color: var(--muted); font-size: 0.8125rem; }
+    th, td { padding: 0 0.5rem; height: 44px; border-bottom: 1px solid var(--line); }
+    th:first-child, td:first-child { padding-left: 0; }
+    .num { text-align: right; }
+    .min { color: var(--cold); }
+    .max { color: var(--warm); }
+    a { color: inherit; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>{{ daily.location }}</h1>
+  <p class="updated">Updated {{ daily.updated_at | local_time(daily.timezone) }}</p>
+
+  {% set today = daily.days[0].date %}
+  <table>
+    <thead>
+      <tr><th scope="col">Day</th><th scope="col" class="num">Min °C</th><th scope="col" class="num">Max °C</th><th scope="col" class="num">Rain mm</th><th scope="col" class="num">Models</th></tr>
+    </thead>
+    <tbody>
+    {% for day in daily.days %}
+      <tr>
+        <th scope="row"><time datetime="{{ day.date }}">{{ day.date | day_label(today) }}</time></th>
+        <td class="num min">{{ day.temperature_min_c | signed }}</td>
+        <td class="num max">{{ day.temperature_max_c | signed }}</td>
+        <td class="num">{{ "%.1f" | format(day.precipitation_mm) }}</td>
+        <td class="num" title="{{ day.source_names | join(', ') }}">{{ day.sources }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {# Open-Meteo licence: a link next to every place where its data is shown. #}
+  <p class="note">The mean of the weather models for each day (min and max over the Kyiv day, rain from 00:00 to 24:00).
+    Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a>.</p>
+</main>
+<footer>
+  Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a>,
+  licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+  Code: <a href="https://github.com/vldtsw/mriaka">github.com/vldtsw/mriaka</a> (MIT).
+</footer>
+</body>
+</html>

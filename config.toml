@@ -8,6 +8,8 @@ timezone = "Europe/Kyiv"   # for display only; raw data is stored in UTC
 
 [storage]
 raw_root = "data/raw"      # archives: source=<name>/year=YYYY/data.parquet; forecasts: source=<name>/data.parquet
+database = "data/mriaka.duckdb"   # built by dbt (the default path in dbt/profiles.yml); export.py reads the marts
+site_root = "site"         # the static site: data/*.json (export.py) and *.html (build.py)
 
 [schedules]
 # The pipeline runs every hour at :17. Each [sources.*] has schedule = "hourly" | "daily" | "monthly":
