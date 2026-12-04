@@ -9,6 +9,7 @@ version: 2
 # sources and shows the warning (export.py reads dbt/target/sources.json). The limit follows the source's schedule:
 # - hourly: 1 hour. Every run downloads it again, so it is older than 1 hour only when this run failed for it.
 # - daily: 24 hours. It is downloaded once a day, after 06:00 UTC; older than 24 hours = the daily run failed.
+# - monthly: 33 days. It runs on the 6th of each month; a month has at most 31 days, plus 2 days of margin.
 sources:
   - name: raw
     description: Raw weather data, one folder per source (data/raw/source=<name>/), stored exactly as each API returned it.
@@ -51,3 +52,35 @@ sources:
             warn_after: {count: 1, period: hour}
         meta:
           external_location: "read_parquet('data/raw/source=met_norway/data.parquet')"
+      - name: nasa_power
+        description: >
+          NASA POWER daily point data (MERRA-2; GEOS-IT for the newest month until MERRA-2 replaces it), 1981+.
+          One file per year. Daily refresh of the last 70 days.
+        config:
+          freshness:
+            warn_after: {count: 24, period: hour}
+        meta:
+          external_location: "read_parquet('data/raw/source=nasa_power/year=*/data.parquet', hive_partitioning = true)"
+      - name: noaa_ghcnh
+        description: >
+          NOAA GHCNh (hourly), station UPI0000UKKK = WMO 33345 Kyiv, 1881+: every report with its quality codes.
+          One file per year. Daily refresh of the years the last 30 days touch.
+        config:
+          freshness:
+            warn_after: {count: 24, period: hour}
+        meta:
+          external_location: "read_parquet('data/raw/source=noaa_ghcnh/year=*/data.parquet', hive_partitioning = true)"
+      - name: noaa_ghcnd
+        description: NOAA GHCN-Daily, station UPM00033345, long rows (date, element); no new data after 2025-08.
+        config:
+          freshness:
+            warn_after: {count: 33, period: day}
+        meta:
+          external_location: "read_parquet('data/raw/source=noaa_ghcnd/data.parquet')"
+      - name: cgo
+        description: ЦГО monthly values and 1991-2020 normals of the Kyiv station, from its web page (monthly run).
+        config:
+          freshness:
+            warn_after: {count: 33, period: day}
+        meta:
+          external_location: "read_parquet('data/raw/source=cgo/data.parquet')"

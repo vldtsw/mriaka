@@ -48,3 +48,27 @@ models:
         description: MET symbol of the next hour, e.g. `lightsnow` or `partlycloudy_night`; null after the hourly steps.
       - name: ingested_at
         data_tests: [not_null]
+
+  - name: stg_nasa_power
+    description: NASA POWER, one row per day (local solar time). Used as one observed vote from 1981.
+    columns:
+      - name: local_solar_date
+        data_tests: [not_null, unique]
+
+  - name: stg_noaa_ghcnh
+    description: Station 33345 reports (GHCNh), one row per report time (UTC); `temperature_is_valid` = passed QC.
+    columns:
+      - name: time_utc
+        data_tests: [not_null, unique]
+
+  - name: stg_noaa_ghcnd
+    description: Station 33345 daily values (GHCN-Daily), one row per (date, element); `passed_qc` = blank QFLAG.
+    data_tests:
+      - unique:
+          column_name: "cast(date as varchar) || '|' || element"
+
+  - name: stg_cgo
+    description: ЦГО monthly values (`kind` = observed) and 1991-2020 normals (`kind` = normal_1991_2020).
+    data_tests:
+      - unique:
+          column_name: "kind || '|' || coalesce(cast(year as varchar), '-') || '|' || month || '|' || variable"
