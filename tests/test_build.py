@@ -278,17 +278,14 @@ def test_7_days_marks_observed_days_and_skips_a_single_source_range(site):
     assert "−6…−3" not in html  # one source: no range of the models
 
 
-# Pages that show Open-Meteo data. Its licence asks for a link next to the data; the decision (2026-12-04) is one
-# link per page, in the header (the footer link does not count).
-OPEN_METEO_PAGES = {"index.html", "7-days.html", "months.html", "history.html"}
-
-
 @pytest.mark.parametrize("name", [p.file for p in PAGES])
-def test_each_page_with_open_meteo_data_links_it_once_at_the_top(site, name):
+def test_open_meteo_is_credited_only_in_the_footer(site, name):
+    # The user's decision (2026-12-04): no Open-Meteo link in the page header, the footer credit is enough.
     html = render(page(name), site, DATA)
-    body = html[: html.index("<footer")]
+    headers = re.findall(r"<header.*?</header>", html, flags=re.DOTALL)
 
-    assert body.count('<a href="https://open-meteo.com/" data-open-meteo>') == (1 if name in OPEN_METEO_PAGES else 0)
+    assert not any("open-meteo.com" in header for header in headers)
+    assert '<a href="https://open-meteo.com/">' in html[html.index("<footer") :]
 
 
 def test_footer_credits_every_provider_on_the_site(site):

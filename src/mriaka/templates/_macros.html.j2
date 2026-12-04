@@ -15,14 +15,12 @@
 {%- endmacro %}
 
 {# The page header: the city, the date and when the newest forecast was downloaded.
-   open_meteo=True on a page that shows Open-Meteo data: its licence asks for a link next to the data, and the
-   decision (2026-12-04) is one link per page, here at the top, not one under every block. #}
-{% macro page_header(title, updated_at, timezone, open_meteo=False) -%}
+   The Open-Meteo credit is only in the footer (the user's decision 2026-12-04), as for every other provider. #}
+{% macro page_header(title, updated_at, timezone) -%}
 <header class="flex items-start justify-between px-6 pt-4">
   <div>
     <h1 class="text-xl font-semibold tracking-tight">{{ title }}</h1>
-    <p class="text-[13px] text-muted">{{ updated_at | local_day(timezone) }} · updated {{ updated_at | local_time(timezone) }}
-      {%- if open_meteo %} · <a href="https://open-meteo.com/" data-open-meteo>Open-Meteo.com</a>{% endif %}</p>
+    <p class="text-[13px] text-muted">{{ updated_at | local_day(timezone) }} · updated {{ updated_at | local_time(timezone) }}</p>
   </div>
 </header>
 {%- endmacro %}

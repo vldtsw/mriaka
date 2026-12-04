@@ -8,7 +8,7 @@
 {% set m = months %}
 {% set tz = m.timezone %}
 {% set o = m.outlook %}
-{{ page_header(site.location ~ " · Months", m.updated_at, tz, open_meteo=True) }}
+{{ page_header(site.location ~ " · Months", m.updated_at, tz) }}
 {{ warnings(m.warnings, tz, m.today) }}
 
 {# A small legend in HTML, not in the chart: it is there before the chart loads and also without JavaScript. #}
