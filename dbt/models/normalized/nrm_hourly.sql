@@ -3,7 +3,7 @@
 -- Units: °C, %, mm, cm (snow), hPa, m/s (wind; Open-Meteo gives km/h), degrees, WMO weather code.
 with open_meteo as (
     select * from {{ ref('stg_open_meteo_archive') }}
-    union all
+    union all by name  -- by column name: a new or moved staging column cannot shift the others
     select * from {{ ref('stg_open_meteo_forecast') }}
 ),
 

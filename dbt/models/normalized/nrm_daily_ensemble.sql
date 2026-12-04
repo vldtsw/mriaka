@@ -3,7 +3,7 @@
 -- Days after a model's horizon (all values null) are not kept.
 with members as (
     select * from {{ ref('stg_open_meteo_ensemble') }}
-    union all
+    union all by name  -- by column name: a new or moved staging column cannot shift the others
     select * from {{ ref('stg_open_meteo_seasonal_ec46') }}
 ),
 
