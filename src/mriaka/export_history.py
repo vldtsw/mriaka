@@ -9,7 +9,6 @@ site/data/history.json and the chart site/data/charts/history-anomaly.json.
 
 from __future__ import annotations
 
-import argparse
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -18,12 +17,18 @@ import duckdb
 import polars as pl
 
 from mriaka.charts import COLOURS, base_option, write_chart
-from mriaka.config import load_config
-from mriaka.export import kyiv_today, read_rows, read_updated_at, read_warnings, to_utc_text, write_json
-from mriaka.ingest.runner import parse_now
-
-# The normal: the same values as the dbt vars normal_first_year, normal_last_year and normal_window_days.
-NORMAL_FIRST_YEAR, NORMAL_LAST_YEAR, NORMAL_WINDOW_DAYS = 1991, 2020, 7
+from mriaka.export_common import (
+    day_label,
+    dbt_var,
+    kyiv_today,
+    read_rows,
+    read_updated_at,
+    read_warnings,
+    round_or_none,
+    run_cli,
+    to_utc_text,
+    write_json,
+)
 
 ANOMALY_CHART = "history-anomaly"
 CHART_DAYS = 365  # the chart has one year of days ...
@@ -139,11 +144,6 @@ def sources_per_day(days: pl.DataFrame) -> list[dict[str, int]]:
     return [{"sources": row["temperature_sources"], "days": row["len"]} for row in counts.iter_rows(named=True)]
 
 
-def chart_label(day: date) -> str:
-    """'1 Dec': a category label of the anomaly chart (the chart spans one year, so no label repeats)."""
-    return f"{day.day} {day:%b}"
-
-
 def anomaly_option(days: pl.DataFrame, first: date, last: date) -> dict[str, Any]:
     """One bar per day from `first` to `last`: warm above the normal, cold below; a missing day is a gap (null).
 
@@ -155,7 +155,7 @@ def anomaly_option(days: pl.DataFrame, first: date, last: date) -> dict[str, Any
     for offset in range((last - first).days + 1):
         day = first + timedelta(days=offset)
         value = by_day.get(day)
-        categories.append(chart_label(day))
+        categories.append(day_label(day))  # one year: no label repeats
         if value is None:
             data.append(None)
         elif round(value, 1) < 0:
@@ -194,22 +194,19 @@ def day_title(day: date) -> str:
 def on_this_day_json(day: date, row: dict[str, Any]) -> dict[str, Any]:
     leap_day = (day.month, day.day) == (2, 29)
 
-    def rounded(value: float | None) -> float | None:
-        return None if value is None else round(value, 1)
-
     return {
         "date": day.isoformat(),
         "title": day_title(day),
         "leap_day": leap_day,
-        "normal_min_c": rounded(row["normal_temperature_min_c"]),
-        "normal_max_c": rounded(row["normal_temperature_max_c"]),
-        "normal_precipitation_mm": rounded(row["normal_precipitation_mm"]),
-        "record_high": {"value_c": rounded(row["record_high_c"]), "year": row["record_high_year"]},
-        "record_low": {"value_c": rounded(row["record_low_c"]), "year": row["record_low_year"]},
+        "normal_min_c": round_or_none(row["normal_temperature_min_c"]),
+        "normal_max_c": round_or_none(row["normal_temperature_max_c"]),
+        "normal_precipitation_mm": round_or_none(row["normal_precipitation_mm"]),
+        "record_high": {"value_c": round_or_none(row["record_high_c"]), "year": row["record_high_year"]},
+        "record_low": {"value_c": round_or_none(row["record_low_c"]), "year": row["record_low_year"]},
         "wettest": (
             None
             if row["record_precipitation_mm"] is None
-            else {"value_mm": rounded(row["record_precipitation_mm"]), "year": row["record_precipitation_year"]}
+            else {"value_mm": round_or_none(row["record_precipitation_mm"]), "year": row["record_precipitation_year"]}
         ),
         "first_year": row["first_year"],
         "years": row["years"],
@@ -236,7 +233,11 @@ def history_json(
         "updated_at": to_utc_text(updated_at),
         "warnings": warnings,
         "today": today.isoformat(),
-        "normal": {"first_year": NORMAL_FIRST_YEAR, "last_year": NORMAL_LAST_YEAR, "window_days": NORMAL_WINDOW_DAYS},
+        "normal": {
+            "first_year": dbt_var("normal_first_year"),
+            "last_year": dbt_var("normal_last_year"),
+            "window_days": dbt_var("normal_window_days"),
+        },
         "on_this_day": on_this_day_json(today, on_this_day),
         "anomaly": {
             "chart": ANOMALY_CHART,
@@ -280,13 +281,7 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(prog="python -m mriaka.export_history", description=__doc__.split("\n")[0])
-    parser.add_argument(
-        "--now", help="the time to treat as now, e.g. 2026-12-04T12:20 (no zone = UTC; default: the clock)"
-    )
-    args = parser.parse_args(argv)
-    for path in export_history(load_config(), parse_now(args.now)):
-        print(f"wrote {path}")
+    run_cli("mriaka.export_history", __doc__.split("\n")[0], [export_history], argv)
 
 
 if __name__ == "__main__":

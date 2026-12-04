@@ -42,7 +42,7 @@ stripes, wind rose, calendar heatmap, comparison of sources), and a Map page.
   weather. They match Open-Meteo `daily=sunrise,sunset` to the minute (a test). The build computes the sun's position
   and "Sunset in …"; `static/now.js` (no library) recomputes them on open and every minute, because a page is built
   once an hour. Without JavaScript the build values show.
-- **A wet hour** is ≥ 0.1 mm in the model mean (`WET_HOUR_MM` in `export.py` = the dbt var `wet_hour_mm`); below it
+- **A wet hour** is ≥ 0.1 mm in the model mean (the dbt var `wet_hour_mm`, which `export.py` reads from `dbt_project.yml`); below it
   the cell is empty, so "0.1 mm" (a rounded 0.05) never contradicts the word "dry".
 - **Rain on a day:** "in N of M" counts the models with ≥ 1 mm; a dry day says "dry", not "in 0 of M". The spread is
   hidden when there is only one source.
@@ -119,8 +119,10 @@ The site can be installed on a phone and works offline. Checked on Android with 
 
 - `build.py`: Jinja2 with `StrictUndefined` (a missing field fails the build instead of an empty cell); it reads every
   `site/data/*.json` and `site/data/charts/*.json` by file name.
-- Export: `export.py` (Now, 7 days, warnings), `export_months.py`, `export_history.py`; DuckDB read-only → Polars with
-  an explicit schema → JSON. No row for today = an error.
+- Export: `export.py` (Now, 7 days), `export_months.py`, `export_history.py`, and `export_common.py` for what they
+  share (reading the marts, the dbt vars, the freshness warnings); DuckDB read-only → Polars with an explicit schema
+  → JSON. The thresholds (`wet_day_mm`, `wet_hour_mm`, the normal period) are read from `dbt_project.yml`, so the
+  pages and the SQL use one rule. No row for today = an error.
 - **Tailwind v4 standalone CLI** (no npm, no daisyUI): `scripts/tailwind.sh` downloads the pinned binary into
   `.cache/tools/` and checks its SHA-256 against the release's `sha256sums.txt` (a changed file fails the build).
   The CSS is built in the pipeline on every run, not committed, so it can never drift from the templates. Classes

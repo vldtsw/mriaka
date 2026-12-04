@@ -150,7 +150,7 @@ Rules:
 **Red or green.** A run is red only when the site could not be updated: every hourly source that ran failed (the exit
 code of `ingest run`), or a later step broke. Checked on a clean copy: Forecast broken (404) → exit 0 and a warning on
 the page; both hourly sources broken → exit 1. A stale source shows on the page as "Open-Meteo Forecast: no new data
-since 11:19": `dbt source freshness` writes `dbt/target/sources.json`, and `export.py` turns it into warnings. The
+since 11:19": `dbt source freshness` writes `dbt/target/sources.json`, and `export_common.py` turns it into warnings. The
 freshness limits live next to the source descriptions in dbt (`_sources.yml`), which is the idiomatic dbt tool for it.
 
 **Audits** (2026-12-04): `zizmor` v1.33.1: no findings (the `pedantic` persona found 2 info items, jobs without

@@ -11,7 +11,6 @@ The texts ("1.2° warmer than normal") are made here, not in the template: one p
 
 from __future__ import annotations
 
-import argparse
 import math
 from datetime import date, datetime
 from pathlib import Path
@@ -22,9 +21,16 @@ import polars as pl
 
 from mriaka import charts
 from mriaka.charts import COLOURS
-from mriaka.config import load_config
-from mriaka.export import kyiv_today, read_rows, read_warnings, to_utc_text, write_json
-from mriaka.ingest.runner import parse_now
+from mriaka.export_common import (
+    day_label,
+    kyiv_today,
+    read_rows,
+    read_warnings,
+    round_or_none,
+    run_cli,
+    to_utc_text,
+    write_json,
+)
 
 # The sources of this page: only their freshness warnings are shown here (a late MET Norway does not matter).
 MONTHS_SOURCES = ("open_meteo_ensemble", "open_meteo_seasonal_ec46", "open_meteo_seasonal_seas5", "cgo")
@@ -125,11 +131,6 @@ def week_label(start: date, end: date) -> str:
     return f"{start.day} {start:%b} – {end.day} {end:%b}"
 
 
-def day_label(day: date) -> str:
-    """'4 Dec': the x-axis label of the 45-day chart."""
-    return f"{day.day} {day:%b}"
-
-
 def models_text(count: int) -> str:
     return f"{count} model" if count == 1 else f"{count} models"
 
@@ -181,7 +182,7 @@ def outlook_summary(days: pl.DataFrame) -> str:
 
 
 def one_decimal(values: pl.Series) -> list[float | None]:
-    return [None if v is None else round(v, 1) for v in values]
+    return [round_or_none(v) for v in values]
 
 
 def outlook_chart(days: pl.DataFrame) -> dict[str, Any]:
@@ -522,13 +523,7 @@ def export_months(cfg: dict[str, Any], now: datetime) -> list[Path]:
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(prog="python -m mriaka.export_months", description=__doc__.split("\n")[0])
-    parser.add_argument(
-        "--now", help="the time to treat as now, e.g. 2026-12-04T12:20 (no zone = UTC; default: the clock)"
-    )
-    args = parser.parse_args(argv)
-    for path in export_months(load_config(), parse_now(args.now)):
-        print(f"wrote {path}")
+    run_cli("mriaka.export_months", __doc__.split("\n")[0], [export_months], argv)
 
 
 if __name__ == "__main__":

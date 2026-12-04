@@ -231,7 +231,8 @@ src/mriaka/
     storage.py                       # atomic, idempotent Parquet writes; window replace by key
     open_meteo.py                    # what the Open-Meteo sources share: params, types, UTC check
     sources/<name>.py                # one module per source (11): fetch + to_frame + run
-  export.py                          # marts (DuckDB) + source freshness -> site/data/*.json
+  export.py                          # marts (DuckDB) -> site/data/*.json: Now and 7 days; runs every page export
+  export_common.py                   # what the exports share: reading marts, dbt vars, freshness warnings, JSON
   export_months.py, export_history.py   # the Months and History data
   charts.py                          # ECharts options as Python dicts -> site/data/charts/*.json -> the pages
   sun.py, weather_codes.py           # sunrise / sunset (astral); WMO codes -> labels and icons

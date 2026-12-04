@@ -765,6 +765,7 @@ dependencies = [
     { name = "httpx" },
     { name = "jinja2" },
     { name = "polars" },
+    { name = "pyyaml" },
 ]
 
 [package.dev-dependencies]
@@ -784,6 +785,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "polars", specifier = ">=2.2.0" },
+    { name = "pyyaml", specifier = ">=6.0.4" },
 ]
 
 [package.metadata.requires-dev]

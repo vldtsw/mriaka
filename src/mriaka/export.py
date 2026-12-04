@@ -10,10 +10,7 @@ and the chart of the 7 days page (site/data/charts/7-days.json). The other pages
 
 from __future__ import annotations
 
-import argparse
-import json
 import math
-import sys
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
@@ -23,17 +20,25 @@ import duckdb
 import polars as pl
 
 from mriaka.charts import COLOURS, base_option, write_chart
-from mriaka.config import load_config
-from mriaka.ingest.runner import parse_now
-from mriaka.ingest.storage import atomic_write
+from mriaka.export_common import (
+    dbt_var,
+    kyiv_today,
+    read_rows,
+    read_updated_at,
+    read_warnings,
+    round_or_none,
+    run_cli,
+    to_utc_text,
+    write_json,
+)
+from mriaka.export_history import export_history
+from mriaka.export_months import export_months
 from mriaka.sun import is_daylight, sun_summary
 
 DAYS_AHEAD = 7  # today + 7 days
 # The hours of a day on the 7 days page: one cell per 3 Kyiv hours (00, 03, ... 21), so a day is 8 cells, 4 × 2 on a
 # 360 px phone. Every hour would be 24 cells: too many to read on a phone.
 HOUR_STEP = 3
-# A wet day: at least this much rain or snow water in one model's day ("in 2 of 7 models"). The dbt var wet_day_mm.
-WET_DAY_MM = 1.0
 
 # Explicit schema: the JSON must not change shape when DuckDB or Polars change a default type.
 # `_low` / `_high` = the lowest and the highest model; `wet_sources` of `precipitation_sources` had a wet day.
@@ -57,8 +62,6 @@ DAILY_SCHEMA = {
 }
 
 HOURS_AHEAD = 6  # the Now page: the next 6 hours
-# A wet hour: at least this much rain or snow water in the models' mean. The same value as the dbt var wet_hour_mm.
-WET_HOUR_MM = 0.1
 
 NOW_SCHEMA = {
     "time_utc": pl.Datetime("us", "UTC"),
@@ -85,56 +88,9 @@ HOURLY_SCHEMA = {
 }
 
 
-def kyiv_today(now: datetime, timezone: str) -> date:
-    """The local date at `now` (an aware datetime): at 23:30 UTC it is already tomorrow in Kyiv."""
-    return now.astimezone(ZoneInfo(timezone)).date()
-
-
 def read_daily(con: duckdb.DuckDBPyConnection, first: date, last: date) -> pl.DataFrame:
-    # fetchall + an explicit schema: DuckDB's .pl() needs pyarrow, which the project does not use.
-    rows = con.execute(
-        f"select {', '.join(DAILY_SCHEMA)} from mart_daily where kyiv_date between ? and ? order by kyiv_date",
-        [first, last],
-    ).fetchall()
-    return pl.DataFrame(rows, schema=DAILY_SCHEMA, orient="row")
-
-
-def read_updated_at(con: duckdb.DuckDBPyConnection) -> datetime:
-    """When the newest forecast was downloaded: the time the page shows as "Updated"."""
-    (value,) = con.execute("select max(ingested_at) from stg_open_meteo_forecast").fetchall()[0]
-    if value is None:
-        raise ValueError("stg_open_meteo_forecast is empty: no forecast to show")
-    return value.astimezone(UTC).replace(microsecond=0)
-
-
-def read_warnings(path: Path, sources: dict[str, Any]) -> list[dict[str, str | None]]:
-    """One warning per source that `dbt source freshness` did not pass, so the page can say which data is old.
-
-    dbt writes one result per source: status "pass", "warn" (older than warn_after) or "runtime error" (the source
-    could not be read). `since` = the newest download of the source, UTC; None when dbt could not read it.
-    Without the file (export run without `dbt source freshness`) there are no warnings, and a note on stderr.
-    """
-    if not path.exists():
-        print(f"export: {path} is missing (run `dbt source freshness` first); no source warnings", file=sys.stderr)
-        return []
-    warnings = []
-    for result in json.loads(path.read_text(encoding="utf-8"))["results"]:
-        if result["status"] == "pass":
-            continue
-        name = result["unique_id"].rsplit(".", 1)[-1]  # source.mriaka.raw.<name>
-        since = result.get("max_loaded_at")
-        warnings.append(
-            {
-                "source": sources[name]["title"] if name in sources else name,
-                "since": to_utc_text(datetime.fromisoformat(since)) if since else None,
-            }
-        )
-    return sorted(warnings, key=lambda w: w["source"])
-
-
-def to_utc_text(moment: datetime) -> str:
-    """'2026-12-04T09:17:03Z': UTC, whole seconds."""
-    return moment.astimezone(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    sql = f"select {', '.join(DAILY_SCHEMA)} from mart_daily where kyiv_date between ? and ? order by kyiv_date"
+    return read_rows(con, sql, DAILY_SCHEMA, [first, last])
 
 
 def to_json(
@@ -151,7 +107,7 @@ def to_json(
         "updated_at": to_utc_text(updated_at),
         "warnings": warnings,
         "hour_step": HOUR_STEP,
-        "wet_day_mm": WET_DAY_MM,
+        "wet_day_mm": dbt_var("wet_day_mm"),  # a wet day: this much in one model's day
         "days": [
             {
                 "date": row["kyiv_date"].isoformat(),
@@ -360,17 +316,6 @@ def export_daily(cfg: dict[str, Any], now: datetime) -> Path:
     return write_json(cfg, "daily", to_json(days, blocks, updated_at, location, warnings))
 
 
-def write_json(cfg: dict[str, Any], name: str, payload: dict[str, Any]) -> Path:
-    path = Path(cfg["storage"]["site_root"]) / "data" / f"{name}.json"
-    text = json.dumps(payload, ensure_ascii=False, indent=1)
-    return atomic_write(path, lambda tmp: tmp.write_text(text + "\n", encoding="utf-8"))
-
-
-def read_rows(con: duckdb.DuckDBPyConnection, sql: str, schema: dict[str, Any], params: list[Any]) -> pl.DataFrame:
-    rows = con.execute(sql, params).fetchall()
-    return pl.DataFrame(rows, schema=schema, orient="row")
-
-
 def read_now(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
     now = read_rows(con, f"select {', '.join(NOW_SCHEMA)} from mart_now", NOW_SCHEMA, [])
     if now.height != 1:
@@ -384,22 +329,20 @@ def read_hours(con: duckdb.DuckDBPyConnection, first: datetime, last: datetime) 
     return read_rows(con, sql, HOURLY_SCHEMA, [first, last])
 
 
-def round_or_none(value: float | None, digits: int = 1) -> float | None:
-    return None if value is None else round(value, digits)
-
-
 def wet_amount(mm: float | None) -> float | None:
-    """The rain of an hour as the page shows it: below WET_HOUR_MM it is 0, so a cell never shows "0.1 mm" (a
+    """The rain of an hour as the page shows it: below the dbt var wet_hour_mm it is 0, so a cell never shows "0.1 mm" (a
     rounded 0.05) while the text above it says "dry"; both use the same rule."""
     if mm is None:
         return None
-    return round(mm, 1) if mm >= WET_HOUR_MM else 0.0
+    return round(mm, 1) if mm >= dbt_var("wet_hour_mm") else 0.0
 
 
 def next_wet_hour(hours: pl.DataFrame, today: date) -> dict[str, Any] | None:
-    """The first hour of the rest of today with at least WET_HOUR_MM: "snow from 18:00". None = dry until midnight.
+    """The first hour of the rest of today with at least wet_hour_mm (dbt var): "snow from 18:00". None = dry until midnight.
     `hours` starts at the hour of now, so a wet first hour means "it is snowing now"."""
-    wet = hours.filter((pl.col("time_kyiv").dt.date() == today) & (pl.col("precipitation_mm") >= WET_HOUR_MM))
+    wet = hours.filter(
+        (pl.col("time_kyiv").dt.date() == today) & (pl.col("precipitation_mm") >= dbt_var("wet_hour_mm"))
+    )
     if wet.is_empty():
         return None
     first = wet.row(0, named=True)
@@ -501,20 +444,8 @@ def export_now(cfg: dict[str, Any], now: datetime) -> Path:
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(prog="python -m mriaka.export", description=__doc__.split("\n")[0])
-    parser.add_argument(
-        "--now", help="the time to treat as now, e.g. 2026-12-04T09:17 (no zone = UTC; default: the clock)"
-    )
-    args = parser.parse_args(argv)
-    cfg, now = load_config(), parse_now(args.now)
-    # The page modules import helpers from this module, so they are imported here, not at the top (no cycle).
-    from mriaka.export_history import export_history
-    from mriaka.export_months import export_months
-
-    for export in (export_daily, export_now, export_months, export_history):
-        written = export(cfg, now)
-        for path in written if isinstance(written, list) else [written]:
-            print(f"wrote {path}")
+    exports = [export_daily, export_now, export_months, export_history]
+    run_cli("mriaka.export", __doc__.split("\n")[0], exports, argv)
 
 
 if __name__ == "__main__":
