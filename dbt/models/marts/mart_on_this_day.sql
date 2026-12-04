@@ -6,11 +6,11 @@ with records as (
     select
         {{ calendar_day('kyiv_date') }} as calendar_day,
         max(temperature_max_c) as record_high_c,
-        first(year(kyiv_date) order by temperature_max_c desc, kyiv_date) as record_high_year,
+        first(year(kyiv_date) order by temperature_max_c desc, kyiv_date asc) as record_high_year,
         min(temperature_min_c) as record_low_c,
-        first(year(kyiv_date) order by temperature_min_c asc, kyiv_date) as record_low_year,
+        first(year(kyiv_date) order by temperature_min_c asc, kyiv_date asc) as record_low_year,
         max(precipitation_mm) as record_precipitation_mm,
-        first(year(kyiv_date) order by precipitation_mm desc, kyiv_date) as record_precipitation_year,
+        first(year(kyiv_date) order by precipitation_mm desc, kyiv_date asc) as record_precipitation_year,
         min(year(kyiv_date)) filter (where temperature_max_c is not null) as first_year,
         count(temperature_max_c) as years
     from {{ ref('nrm_daily_station') }}

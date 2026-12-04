@@ -32,8 +32,9 @@ period as (
 ),
 
 days as (
+    -- `*` with `using`: DuckDB gives each key column once, the non-null side of the full outer join.
     select
-        *,
+        *,  -- noqa: RF02
         date_diff(
             'hour',
             cast(kyiv_date as timestamp) at time zone 'Europe/Kyiv',

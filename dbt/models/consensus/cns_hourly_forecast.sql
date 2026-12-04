@@ -34,14 +34,21 @@ instant as (
 ),
 
 hour_votes as (
-    select precipitation_start_utc as hour_start_utc, model, precipitation_mm, snowfall_cm, weather_code
+    select
+        precipitation_start_utc as hour_start_utc,
+        model,
+        precipitation_mm,
+        snowfall_cm,
+        weather_code
     from votes
     where precipitation_mm is not null or weather_code is not null
 ),
 
 -- The weather code is a category: the most common code of the hour; a tie goes to the more severe (higher) code.
 most_common_code as (
-    select hour_start_utc, weather_code
+    select
+        hour_start_utc,
+        weather_code
     from hour_votes
     where weather_code is not null
     group by hour_start_utc, weather_code

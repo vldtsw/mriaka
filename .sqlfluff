@@ -1,0 +1,34 @@
+# SQL linter for the dbt models (CI runs `uv run sqlfluff lint`).
+[sqlfluff]
+dialect = duckdb
+# The jinja templater renders ref() / source() / var() with stand-ins, so linting needs no database and no
+# `dbt parse`. The project's own macros are loaded from dbt/macros.
+templater = jinja
+max_line_length = 120
+# Rules turned off, each for a reason (PLAN.md «рішення етапу 9»):
+# - RF04 keywords as names: `year`, `month`, `day` are the names of the raw data and of the mart contracts.
+# - ST07 `join ... using`: idiomatic in DuckDB; the key column appears once, with no table prefix.
+# - ST06 column order: the models order columns by meaning (keys, then values), not by expression type.
+# - AM04 `select *`: a singular dbt test returns whole rows on purpose (the failing rows).
+exclude_rules = RF04, ST07, ST06, AM04
+
+[sqlfluff:templater:jinja]
+apply_dbt_builtins = True
+load_macros_from_path = dbt/macros
+
+[sqlfluff:indentation]
+tab_space_size = 4
+# `where a\n    and b` (the first condition on the keyword line), as in dbt's style guide.
+implicit_indents = allow
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.types]
+extended_capitalisation_policy = lower

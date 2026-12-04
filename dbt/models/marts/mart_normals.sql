@@ -6,6 +6,7 @@
 with observed as (
     select
         {{ calendar_day('kyiv_date') }} as calendar_day,
+        dayofyear({{ calendar_day('kyiv_date') }}) as day_of_year,
         year(kyiv_date) as year,
         temperature_min_c,
         temperature_max_c,
@@ -15,7 +16,9 @@ with observed as (
 ),
 
 calendar as (
-    select cast(range as date) as calendar_day
+    select
+        cast(range as date) as calendar_day,
+        dayofyear(range) as day_of_year
     from range(date '2000-01-01', date '2001-01-01', interval 1 day)
 ),
 
@@ -28,10 +31,9 @@ in_window as (
         observed.precipitation_mm
     from calendar
     inner join observed
-        on least(
-            abs(dayofyear(calendar.calendar_day) - dayofyear(observed.calendar_day)),
-            366 - abs(dayofyear(calendar.calendar_day) - dayofyear(observed.calendar_day))
-        ) <= {{ var('normal_window_days') }}
+        -- Within the window, or within it across New Year (day 1 is next to day 366).
+        on abs(calendar.day_of_year - observed.day_of_year) <= {{ var('normal_window_days') }}
+            or abs(calendar.day_of_year - observed.day_of_year) >= 366 - {{ var('normal_window_days') }}
 )
 
 select

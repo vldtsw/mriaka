@@ -7,6 +7,12 @@ with current_weather as (
     select * from {{ ref('stg_open_meteo_current') }}
 ),
 
+-- The hour that contains the current weather: MET Norway's vote and the pressure tendency are read at this hour.
+now_hour as (
+    select date_trunc('hour', time_utc) as time_utc
+    from current_weather
+),
+
 votes as (
     select
         'open_meteo_current' as model,
@@ -31,8 +37,8 @@ votes as (
         hourly.wind_direction_deg,
         hourly.weather_code
     from {{ ref('nrm_hourly') }} as hourly
+    inner join now_hour on hourly.time_utc = now_hour.time_utc
     where hourly.source = 'met_norway'
-        and hourly.time_utc = (select date_trunc('hour', time_utc) from current_weather)
 ),
 
 -- A category, as in the daily consensus: the most common code; with two votes a tie goes to the more severe code.
@@ -48,10 +54,11 @@ most_common_code as (
 -- The pressure tendency: the hourly consensus at the hour of now minus 3 hours before (same models, same method).
 pressure_change as (
     select
-        max(pressure_msl_hpa) filter (where time_utc = now_hour)
-        - max(pressure_msl_hpa) filter (where time_utc = now_hour - interval 3 hour) as pressure_change_3h_hpa
-    from {{ ref('cns_hourly_forecast') }}
-    cross join (select date_trunc('hour', time_utc) as now_hour from current_weather)
+        max(hourly.pressure_msl_hpa) filter (where hourly.time_utc = now_hour.time_utc)
+        - max(hourly.pressure_msl_hpa) filter (where hourly.time_utc = now_hour.time_utc - interval 3 hour)
+            as pressure_change_3h_hpa
+    from {{ ref('cns_hourly_forecast') }} as hourly
+    cross join now_hour
 ),
 
 mean as (
@@ -80,10 +87,12 @@ select
     mean.cloud_cover_pct,
     mean.wind_speed_ms,
     mean.wind_direction_deg,
-    (select weather_code from most_common_code) as weather_code,
+    most_common_code.weather_code,
     mean.sources,
     mean.source_names,
     current_weather.ingested_at
 from current_weather
 cross join mean
 cross join pressure_change
+-- No code at all (both votes without one) keeps the row: a null code, not a missing "now".
+left join most_common_code on true

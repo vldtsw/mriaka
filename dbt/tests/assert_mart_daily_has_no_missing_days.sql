@@ -4,13 +4,17 @@
 -- 319 days in 1881-1939, checked 2026-12-04), so those years are not tested.
 with bounds as (
     select
-        (select min(kyiv_date) from {{ ref('nrm_daily_observed') }} where model = 'era5') as first_day,
+        (
+            select min(kyiv_date) from {{ ref('nrm_daily_observed') }}
+            where model = 'era5'
+        ) as first_day,
         (select max(kyiv_date) from {{ ref('mart_daily') }}) as last_day
 ),
 
 every_day as (
-    select cast(day as date) as kyiv_date
-    from bounds, range(first_day, last_day + 1, interval 1 day) as t(day)
+    select cast(days.day as date) as kyiv_date
+    from bounds
+    cross join range(bounds.first_day, bounds.last_day + 1, interval 1 day) as days (day)
 )
 
 select every_day.kyiv_date

@@ -11,9 +11,10 @@ select
     -- suspect, but accepted as good value", U = "replaced with edited value"; 2 / 3 / 6 / 7 = Suspect / Erroneous;
     -- the letters a-z = a failed QC check. An empty code: reports since 2026-04-01 that NOAA has not checked yet.
     -- The text "Null" (7 rows) is not an empty code: those values are impossible (−46.1 °C in June 1935).
-    temperature is not null
+    (
+        temperature is not null
         and (temperature_quality_code is null or temperature_quality_code in ('0', '1', '4', '5', '9', 'A', 'U'))
-        as temperature_is_valid,
+    ) as temperature_is_valid,
     dew_point_temperature as dew_point_c,
     sea_level_pressure as pressure_msl_hpa,
     wind_direction as wind_direction_deg,

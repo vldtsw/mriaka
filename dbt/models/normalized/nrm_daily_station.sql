@@ -25,7 +25,7 @@ ghcnh as (
         count(distinct hour(time_utc at time zone 'Europe/Kyiv') // 3) as blocks
     from {{ ref('stg_noaa_ghcnh') }}
     where temperature_is_valid
-    group by 1
+    group by kyiv_date
 ),
 
 days as (
@@ -47,8 +47,14 @@ days as (
 select
     kyiv_date,
     temperature_series,
-    case temperature_series when 'noaa_ghcnd' then ghcnd_min_c when 'noaa_ghcnh' then ghcnh_min_c end as temperature_min_c,
-    case temperature_series when 'noaa_ghcnd' then ghcnd_max_c when 'noaa_ghcnh' then ghcnh_max_c end as temperature_max_c,
+    case temperature_series
+        when 'noaa_ghcnd' then ghcnd_min_c
+        when 'noaa_ghcnh' then ghcnh_min_c
+    end as temperature_min_c,
+    case temperature_series
+        when 'noaa_ghcnd' then ghcnd_max_c
+        when 'noaa_ghcnh' then ghcnh_max_c
+    end as temperature_max_c,
     precipitation_mm
 from days
 where temperature_series is not null
