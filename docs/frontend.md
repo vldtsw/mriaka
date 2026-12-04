@@ -172,9 +172,9 @@ The site can be installed on a phone and works offline. Checked on Android with 
   its `start_url` (`WebAppShortcutManager`: `ShortcutInfoCompat.Builder(context, manifest.startUrl)`). After the
   redesign, "Add to Home screen" for mriaka gave a shortcut with the plain Firefox icon (Smart Launcher), while two
   other web apps added the same way showed their own icons (photopea.com with a maskable icon, excalidraw.com
-  without). So the old shortcut id is the suspect; a new `start_url` gives a new id. Whether it fixed the phone:
-  not checked yet. (Wikipedia is no comparison: its only icon is 160 px, so Firefox makes a plain bookmark shortcut,
-  not a web app one; that needs an icon of 192 px or more.)
+  without). So the old shortcut id was the suspect; a new `start_url` gives a new id. Confirmed on the phone the
+  same day: the new shortcut shows the icon. (Wikipedia is no comparison: its only icon is 160 px, so Firefox makes a
+  plain bookmark shortcut, not a web app one; that needs an icon of 192 px or more.)
 - **The icon design** (2026-12-05): Kyiv in drizzle: a low cloud over the Dnipro and the Great Lavra Bell Tower on a
   light blue sky; the favicon is the same scene simplified. The first icon (a cloud and the sun on `#101418`) blended
   with a dark phone wallpaper (`#202124`): the two greys are almost the same lightness. The user chose this one from
