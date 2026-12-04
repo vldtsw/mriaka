@@ -29,7 +29,7 @@ forecast, with a long climate archive (back to 1881). There is no server: a sche
 | Page | Content |
 |---|---|
 | **Now** | The weather now (temperature, "feels like", wind, humidity, pressure and its trend), the next 6 hours, the sun, tomorrow |
-| **7 days** | A chart and a row per day: min / max with the spread of the models, rain with "in N of M models", wind; the hours of a day on tap |
+| **7 days** | One screen: a chart of min / max with the spread of the models, then one line per day (min / max, rain, wind); a tap opens the models' range, "rain in N of M models" and the hours |
 | **Months** | A 45-day outlook (ECMWF EC46 + GEFS / GEM ensembles), week by week against the normal, a 6-month outlook (SEAS5), the observatory's last 12 months |
 | **History** | "On this day" (the station's records since 1881 and the normal) and how far each recent day was from the normal |
 | **Sources** | Every source, its credit and its licence |

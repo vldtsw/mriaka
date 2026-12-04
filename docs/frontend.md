@@ -8,7 +8,7 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 | Page | Content | Data |
 |---|---|---|
 | **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length); a calm "Tomorrow" card; details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
-| **7 days** | A chart of max/min with the spread band of the models, rain on a second axis; a row per day (min/max, rain "in N of M", wind, icon); the hours of a day in 3-hour blocks on tap | `mart_daily`, `mart_hourly` |
+| **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon, min … max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with spread and "sources: N", weeks against the normal, the 6-month SEAS5 block, the observatory's last 12 months | `mart_extended*`, `mart_seasonal`, `mart_cgo_monthly` |
 | **History** | "On this day" (the station's records since 1881 and the normal) and a chart of daily anomalies | `mart_on_this_day`, `mart_history_daily` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences; the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
@@ -44,8 +44,11 @@ stripes, wind rose, calendar heatmap, comparison of sources), and a Map page.
   once an hour. Without JavaScript the build values show.
 - **A wet hour** is ≥ 0.1 mm in the model mean (the dbt var `wet_hour_mm`, which `export.py` reads from `dbt_project.yml`); below it
   the cell is empty, so "0.1 mm" (a rounded 0.05) never contradicts the word "dry".
-- **Rain on a day:** "in N of M" counts the models with ≥ 1 mm; a dry day says "dry", not "in 0 of M". The spread is
-  hidden when there is only one source.
+- **Rain on a day:** "in N of M models" counts the models with ≥ 1 mm; a dry day says "dry" and has no "in 0 of M".
+  The models' range is not shown when there is only one source.
+- **7 days on one screen** (user, 2026-12-04): a day is one line (min 44 px), the chart is `h-48`, and the page has no
+  footnote; the models' range and the rain votes are text in the opened day (`details` in `daily.json`, made by
+  `export.py`). At 390×844 the chart, the 8 days and the footer fit above the menu (screenshot, 2026-12-04).
 - **Pressure trend** over 3 hours: a change below 1 hPa is "steady" (our rule; not compared with a standard).
 - **Months:** "near normal" = a rounded difference below 0.5° (our rule); a week with fewer than 3 models says "down
   to N models"; only future days, weeks and months; the legend is HTML, visible without JavaScript.

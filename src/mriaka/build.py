@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
 from mriaka.config import attributed_providers, load_config
+from mriaka.export_common import whole_degrees
 from mriaka.ingest.storage import atomic_write
 from mriaka.weather_codes import icon_name, weather
 
@@ -89,12 +90,14 @@ def environment() -> Environment:
     return env
 
 
-def day_label(iso_date: str, today: str) -> str:
-    """'Today', 'Tomorrow', then 'Mon 7 Dec'."""
+def day_label(iso_date: str, today: str, short: bool = False) -> str:
+    """'Today', 'Tomorrow', then 'Mon 7 Dec'. Short (a row of the 7 days page): 'Today', then 'Sat 5'."""
     day, first = date.fromisoformat(iso_date), date.fromisoformat(today)
     offset = (day - first).days
     if offset == 0:
         return "Today"
+    if short:
+        return f"{day:%a} {day.day}"
     if offset == 1:
         return "Tomorrow"
     return f"{day:%a} {day.day} {day:%b}"
@@ -121,8 +124,7 @@ def since(iso_utc: str, timezone: str, today: str) -> str:
 
 def signed(value: float) -> str:
     """Temperatures with a real minus sign, and no '-0'."""
-    text = f"{value:.0f}"
-    return "0" if text == "-0" else text.replace("-", "−")
+    return whole_degrees(value)
 
 
 FROST_BELOW_C = 0.0

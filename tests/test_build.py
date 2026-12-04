@@ -58,16 +58,12 @@ DAILY = {
             "weather_code": 73,
             "sources": 7,
             "source_names": ["ecmwf_ifs025", "gfs_seamless"],
+            "details": "Models: min −6…−3°, max −1…2° · rain or snow in 3 of 7 models",
             # Today from the block 12:00 (Kyiv) on; the last day has no hours yet.
             "hours": daily_hours(4 + i, 4 if i == 0 else 0) if i < 7 else [],
         }
         for i in range(8)
     ],
-    "extremes": {
-        "warmest": {"date": "2026-12-11", "value": 7.4},
-        "coldest": {"date": "2026-12-04", "value": -4.6},
-        "wettest": {"date": "2026-12-05", "value": 1.0},
-    },
 }
 
 SUN = {

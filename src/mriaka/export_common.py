@@ -91,6 +91,12 @@ def round_or_none(value: float | None, digits: int = 1) -> float | None:
     return None if value is None else round(value, digits)
 
 
+def whole_degrees(value: float) -> str:
+    """'−3', '0', '2': a temperature in whole degrees with a real minus sign, and no '−0'."""
+    text = f"{value:.0f}"
+    return "0" if text == "-0" else text.replace("-", "−")
+
+
 def day_label(day: date) -> str:
     """'4 Dec': a category label of a chart's x axis."""
     return f"{day.day} {day:%b}"
