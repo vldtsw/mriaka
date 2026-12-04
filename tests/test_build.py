@@ -301,3 +301,14 @@ def test_history_says_the_range_of_each_section_and_folds_nothing(site):
     assert "to 1 Dec 2026" in html  # warmer or colder: the newest observed day
     assert "Nov 2026 – Nov 2026" in html and "1881 – 2025" in html  # the months and the stripes
     assert 'id="chart-history-this-day"' in html
+
+
+def test_stale_data_is_an_icon_in_the_header_that_opens_a_popover(site):
+    stale = [{"source": "MET Norway", "since": "2026-12-03T10:00:00Z"}]
+    html = render(page("7-days.html"), site, DATA | {"daily": DAILY | {"warnings": stale}})
+    header = html.split("<header")[1].split("</header>")[0]
+
+    # In the header (no block that makes the page taller), and the list opens over the page.
+    assert 'popovertarget="stale-data"' in header and 'id="stale-data" popover' in header
+    assert "MET Norway: no new data since" in header
+    assert "stale-data" not in render(page("7-days.html"), site, DATA)  # no warning: no icon

@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, warnings, chart with context %}
+{% from "_macros.html.j2" import page_header, chart with context %}
 {# The History page: data from site/data/history.json and the charts site/data/charts/history-*.json. Nothing is
    folded away: each section says its range of years in its header and what its numbers mean in one line under it. #}
 {% block title %}{{ site.location }}: history{% endblock %}
@@ -10,8 +10,7 @@
 {% set a = history.anomaly %}
 {% set n = history.normal %}
 {% set normal_years = n.first_year ~ "–" ~ n.last_year %}
-{{ page_header(site.location ~ " · History", history.updated_at, tz, show_updated=false) }}
-{{ warnings(history.warnings, tz, history.today) }}
+{{ page_header(site.location ~ " · History", history.updated_at, tz, show_updated=false, stale=history.warnings, today=history.today) }}
 
 {# The header of a section: the title on the left, the range of its data on the right, one line of meaning under it. #}
 {% macro section_head(id, title, range, note="") -%}

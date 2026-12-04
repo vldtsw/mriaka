@@ -1,29 +1,41 @@
 {# Small blocks that several pages share. #}
+{% from "_icons.html.j2" import icon %}
 
-{# A source that failed in the last runs: the page is still built from the others, and says so. #}
+{# A source that failed in the last runs: the page is still built from the others, and says so with a small icon in
+   the header; a tap opens the list over the page (the HTML popover: no JavaScript, a tap outside closes it), so the
+   page keeps its height (user, 2026-12-05: everything on one screen). #}
 {% macro warnings(items, timezone, today) -%}
-{% if items %}
-<div role="status" class="warning mx-4 mt-3 rounded-2xl bg-card px-4 py-3 text-sm text-sec">
-  <p class="font-semibold text-warn">Some data is not fresh</p>
+<button type="button" popovertarget="stale-data" aria-label="Some data is not fresh: show which"
+        class="-mt-1.5 -mr-2.5 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-warn hover:bg-card">
+  {{ icon("alert", 22) }}
+</button>
+<div id="stale-data" popover role="status"
+     class="inset-x-4 top-16 bottom-auto mx-auto my-0 max-w-sm rounded-2xl border border-line-2 bg-card px-4 pt-3 pb-3.5 text-sm text-sec shadow-xl backdrop:bg-bg/60">
+  <div class="flex items-start justify-between gap-3">
+    <p class="font-semibold text-warn">Some data is not fresh</p>
+    <button type="button" popovertarget="stale-data" popovertargetaction="hide" aria-label="Close"
+            class="-mt-2 -mr-2.5 flex size-9 shrink-0 cursor-pointer items-center justify-center text-muted">{{ icon("close", 18) }}</button>
+  </div>
   <ul class="mt-1 list-disc pl-5">
   {% for w in items %}
     <li>{{ w.source }}: {% if w.since %}no new data since {{ w.since | since(timezone, today) }}{% else %}could not be read{% endif %}</li>
   {% endfor %}
   </ul>
+  <p class="mt-2 text-xs text-muted">The page is made from the other sources.</p>
 </div>
-{% endif %}
 {%- endmacro %}
 
 {# The page header: the city, the date and when the newest forecast was downloaded (`show_updated`: History shows only
-   the date, because its numbers change once a day). The Open-Meteo credit is only in the footer (the user's decision
-   2026-12-04), as for every other provider. #}
-{% macro page_header(title, updated_at, timezone, show_updated=true) -%}
-<header class="flex items-start justify-between px-6 pt-4">
+   the date, because its numbers change once a day), and on the right the icon of `stale` sources (see `warnings`).
+   The Open-Meteo credit is only in the footer (the user's decision 2026-12-04), as for every other provider. #}
+{% macro page_header(title, updated_at, timezone, show_updated=true, stale=none, today=none) -%}
+<header class="flex items-start justify-between gap-3 px-6 pt-4">
   <div>
     <h1 class="text-xl font-semibold tracking-tight">{{ title }}</h1>
     <p class="text-[13px] text-muted">{{ updated_at | local_day(timezone) }}
       {%- if show_updated %} · updated {{ updated_at | local_time(timezone) }}{% endif %}</p>
   </div>
+  {% if stale %}{{ warnings(stale, timezone, today) }}{% endif %}
 </header>
 {%- endmacro %}
 
