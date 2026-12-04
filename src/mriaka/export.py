@@ -207,6 +207,9 @@ def hour_blocks(
     (mart_hourly: the hour that starts at `time_utc`), the most severe weather (the highest WMO code, the same rule
     as the daily code), and day or night at its middle. Blocks that ended before `now` are left out (the rest of
     today). Only hours that are in mart_hourly are used, so the last block of the forecast can be shorter.
+    The blocks follow the Kyiv clock, so on the two clock-change days one block is 2 or 4 hours long and its rain
+    covers exactly the clock time it shows: the last Sunday of March has no 03:00 (the block starts at 04:00 and
+    has 2 hours), the last Sunday of October has 03:00 twice (the 03:00 block has 4 hours). Checked 2026-12-04.
     """
     if hours.is_empty():
         return {}
