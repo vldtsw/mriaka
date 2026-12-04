@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# uv / virtual environment
+.venv/
+
+# Tools
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE and local Claude settings
+.idea/
+.claude/settings.local.json
+
+# Data and build output (raw data lives on the separate `data` branch, the site is built by CI)
+data/
+site/
+*.duckdb
+*.duckdb.wal
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+logs/
+
+# Local notes, backups, one-time scripts
+tmp/
+
+# Secrets
+.env
+.env.*

@@ -1,0 +1,265 @@
+# One city, one place for all settings. Code reads this file; nothing here is secret.
+
+[location]
+name = "Kyiv"
+latitude = 50.45
+longitude = 30.52
+timezone = "Europe/Kyiv"   # for display only; raw data is stored in UTC
+
+[storage]
+raw_root = "data/raw"      # archives: source=<name>/year=YYYY/data.parquet; forecasts: source=<name>/data.parquet
+
+[schedules]
+# The pipeline runs every hour at :17. Each [sources.*] has schedule = "hourly" | "daily" | "monthly":
+# - hourly: every run;
+# - daily: the run in hour daily_hour_utc;
+# - monthly: the daily run on day monthly_day (the 5th: SEAS5 update, so the 6th is safe).
+# Hours are UTC, because GitHub Actions cron uses UTC.
+daily_hour_utc = 6
+monthly_day = 6
+
+# Layout:
+# - [providers.<provider>]: settings shared by every API of one provider (HTTP client, rate limits).
+# - [sources.<name>]: one section per source. <name> = module sources/<name>.py = partition source=<name>.
+#   Every source has provider, schedule and url; enabled = false turns a source off (default: true).
+#   The values below were checked with one curl request each on 2026-12-04, unless marked "не перевірено".
+# All 6 providers are keyless (SOURCES.md). Every provider must be attributed in the site footer.
+# One User-Agent for all: app name + version + the GitHub repo link as contact (MET Norway asks for contact info, see below).
+
+[providers.open_meteo]
+# Archive, Forecast, Ensemble and Seasonal APIs share these limits.
+# Free API: non-commercial, < 10 000 calls/day, 5 000/hour, 600/minute (open-meteo.com/en/terms, checked 2026-12-03).
+# A request with > 10 variables or > 2 weeks counts as several calls: 1 year x 11 variables = 28.76 calls
+# (X-RateLimit-Cost, checked 2026-12-03). So the archive backfill is ~2 500 calls in total.
+# License: CC BY 4.0; a link to open-meteo.com next to every place its data is shown.
+user_agent = "mriaka/0.1 (+https://github.com/vldtsw/mriaka)"
+timeout_s = 60
+max_retries = 5
+
+[providers.nasa_power]
+# POWER API (MERRA-2, daily, 1981+). Rate limit: not stated in the docs; the API can answer 429
+# (power.larc.nasa.gov/docs/services/api/, checked 2026-12-04).
+# Citation: POWER's Reference + Data Reference with version and access date (power.larc.nasa.gov/docs/referencing/).
+# Data license: not stated on the pages checked (не перевірено).
+user_agent = "mriaka/0.1 (+https://github.com/vldtsw/mriaka)"
+timeout_s = 60
+max_retries = 5
+
+[providers.noaa]
+# NCEI files for station 33345: GHCNh (hourly) and GHCN-Daily (by_station/UPM00033345.csv.gz).
+# Public domain. Static files, no stated rate limit (не перевірено).
+user_agent = "mriaka/0.1 (+https://github.com/vldtsw/mriaka)"
+timeout_s = 120   # whole-station files; size not checked
+max_retries = 5
+
+[providers.ogimet]
+# After the MVP (SYNOP copyright not clear, needs a decoder); no source module uses it yet.
+# Raw SYNOP for 33345, only the last ~5 days that GHCNh does not have yet.
+# Terms (SOURCES.md): a link to Ogimet is required; do not download much. Numeric limit: не перевірено.
+user_agent = "mriaka/0.1 (+https://github.com/vldtsw/mriaka)"
+timeout_s = 60
+max_retries = 3   # few retries: a small site that asks for light use
+
+[providers.cgo]
+# ЦГО ім. Срезневського (cgo-sreznevskyi.kyiv.ua): one HTML page with monthly data and 1991-2020 normals.
+# One request per month. Terms: use is allowed with a link to the source (site footer, SOURCES.md).
+user_agent = "mriaka/0.1 (+https://github.com/vldtsw/mriaka)"
+timeout_s = 60
+max_retries = 3
+
+[providers.met_norway]
+# api.met.no Terms of Service (revision 2026-11-05, checked 2026-12-04):
+# - User-Agent with the app name, and "a company email address or a link to the company website where we
+#   can find contact information"; without contact info "you risk being blocked without warning".
+# - Total traffic < 20 requests/second; 429 when throttled.
+# - "Never repeat requests until the time indicated in the Expires response header";
+#   send If-Modified-Since = the previous Last-Modified.
+# - Coordinates: max 4 decimals (5+ decimals return 403). Clients must support gzip.
+# - License: CC BY 4.0.
+user_agent = "mriaka/0.1 (+https://github.com/vldtsw/mriaka)"
+timeout_s = 30
+max_retries = 3
+
+[sources.open_meteo_archive]
+provider = "open_meteo"
+schedule = "daily"
+url ="https://archive-api.open-meteo.com/v1/archive"
+# One model = one vote. "era5" is the same model for 1940..today.
+# Do not use "best_match": it switches to ECMWF IFS from 2017, so the series is not consistent.
+# "era5_land" starts in 1950: for earlier dates the API returns HTTP 200 with only nulls.
+model = "era5"
+start_date = "1940-01-01"
+# Archive lag: the docs say 5 days; measured 6 (last hour 2026-11-27T23:00 UTC on 2026-12-03,
+# 2026-11-28T23:00 UTC on 2026-12-04 08:30 UTC). We ask for 5: the newest day may come back as nulls
+# (HTTP 200), and to_frame drops all-null hours, so asking one day too many is safe and costs ~nothing.
+lag_days = 5
+hourly = [
+    "temperature_2m",
+    "relative_humidity_2m",
+    "dew_point_2m",
+    "apparent_temperature",
+    "precipitation",
+    "snowfall",
+    "pressure_msl",
+    "cloud_cover",
+    "wind_speed_10m",
+    "wind_direction_10m",
+    "weather_code",
+]
+
+[sources.open_meteo_forecast]
+provider = "open_meteo"
+schedule = "hourly"
+url = "https://api.open-meteo.com/v1/forecast"
+# 7 independent models = 7 votes (SOURCES.md). The response has one column per model: temperature_2m_<model>.
+# Each model ends at its own horizon; after it the API returns nulls (to_frame drops all-null hours).
+# First all-null hour of temperature_2m, request on 2026-12-04 ~09:30 UTC: UKMO 12-11T01, ICON 12-11T13,
+# GEM 12-14T01, JMA 12-14T18, ECMWF IFS 12-18T15, AIFS 12-19T06, GFS none (all 16 days).
+models = [
+    "ecmwf_ifs025",
+    "ecmwf_aifs025_single",
+    "gfs_seamless",
+    "icon_seamless",
+    "gem_seamless",
+    "jma_seamless",
+    "ukmo_seamless",
+]
+forecast_days = 16
+# past_days fills the ERA5 lag (lag_days = 5 in open_meteo_archive); allowed range 0..93.
+past_days = 7
+# Same variables as the archive, so staging can union both.
+hourly = [
+    "temperature_2m",
+    "relative_humidity_2m",
+    "dew_point_2m",
+    "apparent_temperature",
+    "precipitation",
+    "snowfall",
+    "pressure_msl",
+    "cloud_cover",
+    "wind_speed_10m",
+    "wind_direction_10m",
+    "weather_code",
+]
+
+[sources.open_meteo_current]
+provider = "open_meteo"
+schedule = "hourly"
+url = "https://api.open-meteo.com/v1/forecast"
+# The "Now" page: one value, every 15 minutes (interval = 900 s), from best_match (Open-Meteo picks the model).
+# Its own request without models= (decision 2026-12-04): with models= the API returns the value of the FIRST
+# model in the list, not best_match (curl 2026-12-04: no models 0.7 °C / 92 % clouds; ecmwf_ifs025,gfs_seamless
+# 0.5 / 100; gfs_seamless,ecmwf_ifs025 0.8 / 13). Cost: 1.1 calls per request.
+current = [
+    "temperature_2m",
+    "relative_humidity_2m",
+    "apparent_temperature",
+    "is_day",
+    "precipitation",
+    "snowfall",
+    "weather_code",
+    "cloud_cover",
+    "pressure_msl",
+    "wind_speed_10m",
+    "wind_direction_10m",
+]
+
+[sources.open_meteo_ensemble]
+provider = "open_meteo"
+schedule = "daily"
+url = "https://ensemble-api.open-meteo.com/v1/ensemble"
+# "Months" page only, not in the 7-day mean (ECMWF Ensemble would be a second ECMWF vote).
+# Store only the mean, min and max over the members, not every member.
+# Horizon (2026-12-04): GEFS 34 days, GEM 36 days.
+models = ["ncep_gefs05", "gem_global_ensemble"]
+forecast_days = 36   # API maximum: "Allowed range 0 to 36"
+daily = [
+    "temperature_2m_mean",
+    "temperature_2m_max",
+    "temperature_2m_min",
+    "precipitation_sum",
+    "wind_speed_10m_max",
+]
+
+[sources.open_meteo_seasonal_ec46]
+provider = "open_meteo"
+schedule = "daily"
+url = "https://seasonal-api.open-meteo.com/v1/seasonal"
+# EC46: daily, 51 members, 45 days; updated daily ~20:30 UTC (SOURCES.md). Main source of the "Months" page.
+# Note: the API snaps Kyiv to another grid point (50.445, 30.414) than the other Open-Meteo APIs (50.5, 30.5).
+models = ["ecmwf_ec46"]
+forecast_days = 45
+daily = [
+    "temperature_2m_mean",
+    "temperature_2m_max",
+    "temperature_2m_min",
+    "precipitation_sum",
+    "wind_speed_10m_max",
+]
+
+[sources.open_meteo_seasonal_seas5]
+provider = "open_meteo"
+schedule = "monthly"
+url = "https://seasonal-api.open-meteo.com/v1/seasonal"
+# SEAS5: monthly anomalies for the next 6 months; updated on the 5th. Units: K and mm.
+models = ["ecmwf_seas5_ensemble_mean"]
+monthly = ["temperature_2m_anomaly", "precipitation_anomaly"]
+
+[sources.met_norway]
+provider = "met_norway"
+schedule = "hourly"
+url = "https://api.met.no/weatherapi/locationforecast/2.0/compact"
+# Params: lat, lon (max 4 decimals). Send If-Modified-Since; do not repeat before Expires.
+# ~9 days ahead. One more independent vote in the 7-day mean.
+
+[sources.nasa_power]
+provider = "nasa_power"
+schedule = "daily"
+url = "https://power.larc.nasa.gov/api/temporal/daily/point"
+# MERRA-2 reanalysis, daily; the only second reanalysis independent of ERA5. Lag ~3 days (SOURCES.md).
+community = "RE"
+start_date = "1981-01-01"
+lag_days = 3
+# Units: T2M* °C, PRECTOTCORR mm/day, RH2M %, WS10M m/s, WD10M degrees, PS kPa.
+# ALLSKY_SFC_SW_DWN (solar radiation) starts in 1984: earlier requests return a "removed" message, other values are kept.
+parameters = [
+    "T2M",
+    "T2M_MAX",
+    "T2M_MIN",
+    "PRECTOTCORR",
+    "RH2M",
+    "WS10M",
+    "WD10M",
+    "PS",
+    "ALLSKY_SFC_SW_DWN",
+]
+
+[sources.noaa_ghcnh]
+provider = "noaa"
+schedule = "daily"
+# GHCNh station list (doc/ghcnh-station-list.txt): UPI0000UKKK = ZHULIANY INTL, 50.4019, 30.4511.
+# The list has no WMO id for it; that it is the same series as 33345 is не перевірено.
+station_id = "UPI0000UKKK"
+# One Parquet file per year (2026: 221 KB; 1881, 1940, 1973: HTTP 200). The whole-period .psv is 397 MB: do not use it.
+url = "https://www.ncei.noaa.gov/oa/global-historical-climatology-network/hourly/access/by-year/{year}/parquet/GHCNh_{station_id}_{year}.parquet"
+start_date = "1881-01-01"
+lag_days = 5
+
+[sources.noaa_ghcnd]
+provider = "noaa"
+schedule = "monthly"
+# One gzip CSV with the whole series. No new dates after 2025-08-24 (checked 2026-12-03).
+station_id = "UPM00033345"
+url = "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/UPM00033345.csv.gz"
+
+[sources.cgo]
+provider = "cgo"
+schedule = "monthly"
+# One HTML page: monthly mean temperature 1881+, 1991-2020 normals. Monthly charts and the official normal only.
+url = "https://cgo-sreznevskyi.kyiv.ua/uk/diialnist/klimatolohichna/klimatychni-dani-po-kyievu"
+
+[sources.ogimet]
+provider = "ogimet"
+schedule = "daily"
+enabled = false   # after the MVP: SYNOP copyright not clear, needs a decoder
+url = "https://www.ogimet.com/cgi-bin/getsynop"   # не перевірено
