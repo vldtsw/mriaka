@@ -4,7 +4,8 @@
 
 Reads data/mriaka.duckdb (read only) after `dbt build`, and the result of `dbt source freshness`
 (dbt/target/sources.json) for the warnings; writes site/data/daily.json (7 days) and site/data/now.json (Now),
-and the chart of the 7 days page (site/data/charts/7-days.json).
+and the chart of the 7 days page (site/data/charts/7-days.json). The other pages have their own modules
+(export_history.py), and `main` runs them all.
 """
 
 from __future__ import annotations
@@ -503,8 +504,13 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
     cfg, now = load_config(), parse_now(args.now)
-    for export in (export_daily, export_now):
-        print(f"wrote {export(cfg, now)}")
+    # The page modules import helpers from this module, so they are imported here, not at the top (no cycle).
+    from mriaka.export_history import export_history
+
+    for export in (export_daily, export_now, export_history):
+        written = export(cfg, now)
+        for path in written if isinstance(written, list) else [written]:
+            print(f"wrote {path}")
 
 
 if __name__ == "__main__":

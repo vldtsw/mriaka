@@ -316,3 +316,21 @@ def test_wet_amount_hides_what_rounds_to_a_trace():
     assert wet_amount(0.05) == 0.0
     assert wet_amount(0.1) == 0.1
     assert wet_amount(None) is None
+
+
+def test_main_runs_every_page_export(monkeypatch, capsys):
+    from mriaka import export, export_history
+
+    monkeypatch.setattr(export, "load_config", dict)
+    monkeypatch.setattr(export, "export_daily", lambda cfg, now: Path("site/data/daily.json"))
+    monkeypatch.setattr(export, "export_now", lambda cfg, now: Path("site/data/now.json"))
+    monkeypatch.setattr(export_history, "export_history", lambda cfg, now: [Path("a.json"), Path("b.json")])
+
+    export.main(["--now", "2026-12-04T09:17"])
+
+    assert capsys.readouterr().out.split("\n")[:4] == [
+        "wrote site/data/daily.json",
+        "wrote site/data/now.json",
+        "wrote a.json",
+        "wrote b.json",
+    ]
