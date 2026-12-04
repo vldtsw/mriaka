@@ -231,6 +231,27 @@ models:
       - name: anomaly_precipitation_mm
         data_type: double
 
+  - name: mart_cgo_yearly
+    description: >
+      ЦГО official year means of station 33345 (1881+) with the official 1991-2020 normal of the year and the
+      anomaly, °C. A year without a year value at the source (a missing month) has no row.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: year
+        data_type: integer
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: temperature_mean_c
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: normal_temperature_mean_c
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: anomaly_temperature_mean_c
+        data_type: double
+        constraints: [{type: not_null}]
+
   - name: mart_extended
     description: >
       "Months": the 45-day outlook (EC46 + GEFS + GEM), one row per UTC day: equal mean of the models' member means,
@@ -477,3 +498,24 @@ unit_tests:
             1 as days,
             1 as years
         from range(date '2000-02-22', date '2000-03-08', interval 1 day)
+
+  - name: the_year_means_of_cgo_against_the_official_normal
+    description: >
+      Only observed year rows (month null) count; a monthly row and a precipitation row do not. A year without a
+      temperature value has no row (no gap filled with zero). Values that are exact in binary (5.5, 11.5), so the
+      expected anomaly is exact too.
+    model: mart_cgo_yearly
+    given:
+      - input: ref('stg_cgo')
+        rows:
+          - {kind: observed, year: 2024, month: null, variable: temperature_mean, value: 11.5}
+          - {kind: observed, year: 2024, month: 7, variable: temperature_mean, value: 24.0}
+          - {kind: observed, year: 2024, month: null, variable: precipitation_sum, value: 610.0}
+          - {kind: observed, year: 1981, month: null, variable: precipitation_sum, value: 580.0}
+          - {kind: observed, year: 1881, month: null, variable: temperature_mean, value: 5.5}
+          - {kind: normal_1991_2020, year: null, month: null, variable: temperature_mean, value: 9.0}
+          - {kind: normal_1991_2020, year: null, month: 1, variable: temperature_mean, value: -3.2}
+    expect:
+      rows:
+        - {year: 1881, temperature_mean_c: 5.5, normal_temperature_mean_c: 9.0, anomaly_temperature_mean_c: -3.5}
+        - {year: 2024, temperature_mean_c: 11.5, normal_temperature_mean_c: 9.0, anomaly_temperature_mean_c: 2.5}

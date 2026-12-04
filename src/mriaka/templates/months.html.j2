@@ -35,103 +35,62 @@
     {{ key("border-muted", "Normal", dashed=True) }}
     {{ key("", "All model runs", shade=True) }}
   </p>
-  <p class="mt-2 px-5 text-xs text-muted">The mean of three ensemble models. An ensemble runs one model many times
-    with small changes; the shade goes from the coldest to the warmest run, so it grows with the time ahead.</p>
 </section>
+
+{# A small table: the header says what each number is compared with, so a cell is only "+1.2°" or "8 mm". #}
+{% macro table_head(first, second, third) -%}
+<thead>
+  <tr class="text-left text-xs text-muted">
+    <th scope="col" class="pb-1 font-normal">{{ first }}</th>
+    <th scope="col" class="pb-1 text-right font-normal">{{ second }}</th>
+    <th scope="col" class="pb-1 text-right font-normal">{{ third }}</th>
+  </tr>
+</thead>
+{%- endmacro %}
 
 {% if m.weeks %}
 <section aria-labelledby="weeks-title" class="mx-4 mt-5 rounded-2xl bg-card px-4 py-3">
-  <h2 id="weeks-title" class="text-[13px] font-semibold">Week by week</h2>
-  <p class="mt-1 text-xs text-muted">Each week compared with the normal: the 1991–2020 average for the same days of the
-    year. This difference from the normal is called the <em>anomaly</em>.</p>
-  <ol class="mt-1">
-  {% for w in m.weeks %}
-    <li class="flex min-h-11 flex-col justify-center gap-0.5 border-t border-line py-2 first:border-t-0">
-      <div class="flex items-baseline justify-between gap-3">
-        <time datetime="{{ w.start }}" class="num whitespace-nowrap text-sm font-medium">{{ w.label }}</time>
-        <span class="text-right text-sm {{ w.temperature_class }}">{{ w.temperature_text }}</span>
-      </div>
-      <div class="flex items-baseline justify-between gap-3 text-xs">
-        <span class="whitespace-nowrap {{ 'text-warn' if w.fewer_models else 'text-muted' }}">{{ w.models_text }}</span>
-        <span class="text-right text-muted">{{ w.precipitation_text }}</span>
-      </div>
-    </li>
-  {% endfor %}
-  </ol>
+  <h2 id="weeks-title" class="pb-1 text-[13px] font-semibold">Week by week</h2>
+  <table class="w-full border-collapse text-sm">
+    {{ table_head("Week", "vs normal", "Rain, mm (normal)") }}
+    <tbody>
+    {% for w in m.weeks %}
+      <tr class="border-t border-line">
+        <th scope="row" class="h-11 whitespace-nowrap pr-2 text-left font-medium">
+          <time datetime="{{ w.start }}" class="num">{{ w.label }}</time>
+          {% if w.fewer_models %}<span class="block text-xs font-normal text-warn">{{ w.models_text }}</span>{% endif %}
+        </th>
+        <td class="num whitespace-nowrap text-right {{ w.temperature_class }}">{{ w.temperature_text }}</td>
+        <td class="num whitespace-nowrap text-right text-sec">{{ w.precipitation_text }} <span class="text-muted">({{ w.normal_precipitation_text }})</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="mt-1 text-xs text-muted">Normal: the 1991–2020 average for the same days.</p>
 </section>
 {% endif %}
 
 {% if m.seasonal.months %}
 {% set first, last = m.seasonal.months[0], m.seasonal.months[-1] %}
-<section aria-labelledby="seasonal-title" class="mt-5">
-  <div class="flex items-baseline justify-between gap-3 px-5">
+<section aria-labelledby="seasonal-title" class="mx-4 mt-5 rounded-2xl bg-card px-4 py-3">
+  <div class="flex items-baseline justify-between gap-3 pb-1">
     <h2 id="seasonal-title" class="text-[13px] font-semibold">Next {{ m.seasonal.months | length }} months</h2>
     <span class="num text-xs text-muted">{{ first.label }} – {{ last.label }}</span>
   </div>
-  <p class="mt-1 px-5 text-sm text-sec">Seasonal forecasts are uncertain: they show a tendency for a whole month, not
-    the weather of a day.</p>
-  {{ chart("months-seasonal", "Difference from usual for each of the next months: temperature and rain and snow", "", "h-72") }}
-  <div class="mx-4 mt-3 rounded-2xl bg-card px-4 py-2">
-    <table class="w-full border-collapse text-sm">
-      <caption class="pt-1 text-left text-xs text-muted">Compared with the usual weather of each month</caption>
-      <thead>
-        <tr class="text-left text-xs text-muted">
-          <th scope="col" class="py-2 font-normal">Month</th>
-          <th scope="col" class="py-2 font-normal">Temperature</th>
-          <th scope="col" class="py-2 text-right font-normal">Rain and snow</th>
-        </tr>
-      </thead>
-      <tbody>
-      {% for s in m.seasonal.months %}
-        <tr class="border-t border-line">
-          <th scope="row" class="h-11 whitespace-nowrap pr-2 text-left font-medium"><time datetime="{{ s.month[:7] }}">{{ s.label }}</time></th>
-          <td class="pr-2 {{ s.temperature_class }}">{{ s.temperature_text }}</td>
-          <td class="whitespace-nowrap text-right text-sec">{{ s.precipitation_text }}</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  <p class="mt-2 px-5 text-xs text-muted">ECMWF SEAS5, the mean of its runs. "Usual" here is ECMWF's own average of
-    past forecasts for the same month, not the 1991–2020 normal above. Rain and snow in mm for the whole month.
-    More maps: <a href="https://charts.ecmwf.int/">ECMWF charts</a>.</p>
+  <table class="w-full border-collapse text-sm">
+    {{ table_head("Month", "Temperature", "Rain and snow") }}
+    <tbody>
+    {% for s in m.seasonal.months %}
+      <tr class="border-t border-line">
+        <th scope="row" class="h-11 whitespace-nowrap pr-2 text-left font-medium"><time datetime="{{ s.month[:7] }}">{{ s.label }}</time></th>
+        <td class="num whitespace-nowrap text-right {{ s.temperature_class }}">{{ s.temperature_text }}</td>
+        <td class="num whitespace-nowrap text-right text-sec">{{ s.precipitation_text }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="mt-1 text-xs text-muted">A tendency for the whole month, against its usual weather (ECMWF SEAS5).</p>
 </section>
 {% endif %}
 
-{% if m.cgo.months %}
-{% set c = m.cgo %}
-<section aria-labelledby="cgo-title" class="mt-5">
-  <div class="flex items-baseline justify-between gap-3 px-5">
-    <h2 id="cgo-title" class="text-[13px] font-semibold">The last {{ c.months | length }} months</h2>
-    <span class="num text-xs text-muted">{{ c.months[0].label }} – {{ c.months[-1].label }}</span>
-  </div>
-  <p class="mt-1 px-5 text-sm text-sec">{{ c.summary }}</p>
-  {{ chart("months-cgo", "How far the mean temperature of each of the last " ~ (c.months | length) ~ " months was from the normal", "", "h-48") }}
-  <details class="mx-4 mt-3 rounded-2xl bg-card px-4 text-sm">
-    <summary class="flex min-h-11 cursor-pointer items-center text-sec">Every month</summary>
-    <table class="mb-2 w-full border-collapse num">
-      <thead>
-        <tr class="text-left text-xs text-muted">
-          <th scope="col" class="py-2 font-sans font-normal">Month</th>
-          <th scope="col" class="py-2 text-right font-sans font-normal">Mean</th>
-          <th scope="col" class="py-2 text-right font-sans font-normal">Normal</th>
-          <th scope="col" class="py-2 text-right font-sans font-normal">Difference</th>
-        </tr>
-      </thead>
-      <tbody>
-      {% for row in c.months | reverse %}
-        <tr class="border-t border-line">
-          <th scope="row" class="h-9 text-left font-sans font-medium"><time datetime="{{ row.month[:7] }}">{{ row.label }}</time></th>
-          <td class="text-right">{{ row.mean_text }}</td>
-          <td class="text-right text-muted">{{ row.normal_text }}</td>
-          <td class="text-right {{ row.temperature_class }}">{{ row.difference_text }}</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </details>
-  <p class="mt-2 px-5 text-xs text-muted">The monthly mean temperature measured at the Kyiv weather station, and its
-    official 1991–2020 normal. Data: <a href="{{ c.home }}">Central Geophysical Observatory (CGO)</a>.</p>
-</section>
-{% endif %}
 {% endblock %}

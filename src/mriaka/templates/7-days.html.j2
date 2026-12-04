@@ -3,84 +3,52 @@
 {% from "_icons.html.j2" import icon %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The 7 days page: data from site/data/daily.json, the chart from site/data/charts/7-days.json.
-   A day opens its hours on tap with <details> (no JavaScript). #}
+   The whole page fits one phone screen: one line per day. A day opens on tap with <details> (no JavaScript): the
+   range of the models, how many models have rain or snow, and the hours. #}
 {% block title %}{{ site.location }}: 7 days{% endblock %}
 {% block description %}{{ site.location }}: the next 7 days, the mean of several weather models.{% endblock %}
 {# The chart is on the first screen: start the ECharts download with the HTML, not after the page has loaded. #}
 {% block preload %}<link rel="preload" href="static/vendor/echarts.min.js" as="script">{% endblock %}
 
-{# A temperature and, under it, the range of the models (the lowest … the highest model). #}
-{% macro temperature(value, low, high, sources, what) -%}
-<span class="flex flex-col items-center">
-  <span class="num text-lg font-semibold leading-tight {{ value | temperature_class }}"><span class="sr-only">{{ what }} </span>{{ value | signed }}°</span>
-  {% if sources > 1 and low is not none and high is not none %}
-  <span class="num whitespace-nowrap text-[11px] leading-tight text-muted"><span class="sr-only">models from </span>{{ low | signed }}…{{ high | signed }}</span>
+{# One line of a day: label, icon, min … max, rain or snow, wind. The chevron only when the day opens. #}
+{% macro day_row(day, today, opens) -%}
+<span class="grid grid-cols-[3.5rem_1.75rem_1fr_3.75rem_2.75rem_1rem] items-center gap-x-2">
+  <time datetime="{{ day.date }}" class="whitespace-nowrap text-[15px] font-medium">{{ day.date | day_label(today, short=True) }}</time>
+  <span class="flex justify-center">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, 24, day.weather_code | weather_label) }}{% endif %}</span>
+  <span class="num whitespace-nowrap text-base font-semibold">
+    <span class="sr-only">lowest </span><span class="{{ day.temperature_min_c | temperature_class }}">{{ day.temperature_min_c | signed }}°</span>
+    <span class="font-normal text-muted" aria-hidden="true">…</span>
+    <span class="sr-only">highest </span><span class="{{ day.temperature_max_c | temperature_class }}">{{ day.temperature_max_c | signed }}°</span>
+  </span>
+  {% if day.precipitation_mm is none %}
+  <span class="text-right text-sm text-muted">–</span>
+  {% elif day.precipitation_mm %}
+  <span class="num whitespace-nowrap text-right text-sm font-medium text-cold">{{ "%.1f" | format(day.precipitation_mm) }} mm</span>
+  {% else %}
+  <span class="text-right text-sm text-muted">dry</span>
   {% endif %}
-</span>
-{%- endmacro %}
-
-{# What a day shows when it is closed: the summary of a <details>, or a plain block for a day without hours. #}
-{% macro day_summary(day, today, open_hint) -%}
-<span class="flex items-center justify-between">
-  <span class="flex items-center gap-2">
-    <time datetime="{{ day.date }}" class="text-[15px] font-medium">{{ day.date | day_label(today) }}</time>
-    {% if day.kind == "observed" %}<span class="rounded-full border border-line-2 px-2 text-[11px] text-muted">observed</span>{% endif %}
-  </span>
-  {% if open_hint %}
-  <span class="flex items-center gap-0.5 text-xs text-muted">hours {{ icon("chevron", 16, cls="transition-transform group-open:rotate-90", stroke_width=2) }}</span>
-  {% endif %}
-</span>
-<span class="mt-1 grid grid-cols-[2rem_1fr_4.5rem_3.25rem] items-center gap-x-3">
-  <span class="flex justify-center">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, 32, day.weather_code | weather_label) }}{% endif %}</span>
-  <span class="flex items-start gap-1.5">
-    {{ temperature(day.temperature_min_c, day.temperature_min_c_low, day.temperature_min_c_high, day.temperature_sources, "lowest") }}
-    <span class="num text-lg leading-tight text-muted" aria-hidden="true">…</span>
-    {{ temperature(day.temperature_max_c, day.temperature_max_c_low, day.temperature_max_c_high, day.temperature_sources, "highest") }}
-  </span>
-  <span class="flex flex-col items-end">
-    {% if day.precipitation_mm is none %}
-    <span class="text-sm text-muted">–</span>
-    {% elif day.precipitation_mm %}
-    <span class="num whitespace-nowrap text-sm font-medium text-cold">{{ "%.1f" | format(day.precipitation_mm) }} mm</span>
-    {% if day.precipitation_sources %}
-    <span class="whitespace-nowrap text-[11px] text-muted">in {{ day.wet_sources }} of {{ day.precipitation_sources }}<span class="sr-only"> models</span></span>
-    {% endif %}
-    {% else %}
-    <span class="text-sm text-muted">dry</span>
-    {% endif %}
-  </span>
-  <span class="flex flex-col items-end">
-    <span class="num whitespace-nowrap text-sm text-sec">{% if day.wind_speed_ms is not none %}{{ "%.0f" | format(day.wind_speed_ms) }} m/s{% else %}–{% endif %}</span>
-    <span class="text-[11px] text-muted">wind</span>
-  </span>
+  <span class="num whitespace-nowrap text-right text-sm text-sec">{% if day.wind_speed_ms is not none %}{{ "%.0f" | format(day.wind_speed_ms) }}<span class="text-xs text-muted"> m/s</span>{% else %}–{% endif %}<span class="sr-only"> wind</span></span>
+  <span class="flex justify-end text-muted">{% if opens %}{{ icon("chevron", 16, cls="transition-transform group-open:rotate-90", stroke_width=2) }}{% endif %}</span>
 </span>
 {%- endmacro %}
 
 {% block main %}
 {% set tz = daily.timezone %}
 {% set today = daily.days[0].date %}
-{% set x = daily.extremes %}
 {{ page_header(site.location ~ " · 7 days", daily.updated_at, tz) }}
 {{ warnings(daily.warnings, tz, today) }}
 
-{% set summary -%}
-  {% if x.warmest %}Warmest: {{ x.warmest.date | day_label(today) }}, {{ x.warmest.value | signed }}°.{% endif %}
-  {% if x.coldest %} Coldest: {{ x.coldest.date | day_label(today) }}, {{ x.coldest.value | signed }}°.{% endif %}
-  {% if x.wettest %} Most rain or snow: {{ x.wettest.date | day_label(today) }}, {{ "%.1f" | format(x.wettest.value) }} mm.{% else %} No rain or snow.{% endif %}
-{%- endset %}
-{{ chart("7-days", label="Chart: the lowest and highest temperature of each day with the range of the models, and the rain or snow", summary=summary | trim) }}
+{{ chart("7-days", label="Chart: the lowest and highest temperature of each day with the range of the models, and the rain or snow", height="h-48") }}
 
-<section aria-labelledby="days-title" class="mx-4 mt-3 rounded-2xl bg-card px-4 pt-3 pb-1">
-  <div class="flex items-baseline justify-between">
-    <h2 id="days-title" class="text-[13px] font-semibold">Day by day</h2>
-    <span class="text-xs text-muted">small numbers: the models' range</span>
-  </div>
+<section aria-labelledby="days-title" class="mx-4 mt-3 rounded-2xl bg-card px-4 py-1">
+  <h2 id="days-title" class="sr-only">Day by day</h2>
   <ul>
   {% for day in daily.days %}
     <li class="border-b border-line last:border-b-0">
     {% if day.hours %}
       <details class="group">
-        <summary class="block min-h-11 cursor-pointer list-none py-2.5 [&::-webkit-details-marker]:hidden">{{ day_summary(day, today, true) }}</summary>
+        <summary class="flex min-h-11 cursor-pointer list-none flex-col justify-center py-1.5 [&::-webkit-details-marker]:hidden">{{ day_row(day, today, true) }}</summary>
+        {% if day.details %}<p class="pb-2 text-xs text-muted">{{ day.details }}</p>{% endif %}
         <ol class="grid grid-cols-4 gap-2 pb-3" aria-label="{{ day.date | day_label(today) }}, every {{ daily.hour_step }} hours">
         {% for h in day.hours %}
           <li class="flex flex-col items-center gap-0.5 rounded-2xl pt-2 pb-1.5 {{ 'bg-day' if h.is_day else 'bg-night' }}">
@@ -93,14 +61,11 @@
         </ol>
       </details>
     {% else %}
-      <div class="py-2.5">{{ day_summary(day, today, false) }}</div>
+      <div class="flex min-h-11 flex-col justify-center py-1.5">{{ day_row(day, today, false) }}</div>
+      {% if day.details %}<p class="pb-2 text-xs text-muted">{{ day.details }}</p>{% endif %}
     {% endif %}
     </li>
   {% endfor %}
   </ul>
 </section>
-<p class="mx-6 mt-2 text-xs leading-relaxed text-muted">The mean of the weather models for each Kyiv day <span class="whitespace-nowrap">(00:00–24:00)</span>.
-  <span class="whitespace-nowrap">“In 2 of 7”</span>: the models with at least {{ "%.0f" | format(daily.wet_day_mm) }} mm of rain or snow that day.
-  Tap a day for its hours: every {{ daily.hour_step }} hours, Kyiv time; the small blue number is the rain or snow (mm)
-  in those {{ daily.hour_step }} hours; darker = after sunset.</p>
 {% endblock %}

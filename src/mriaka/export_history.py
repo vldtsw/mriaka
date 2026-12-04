@@ -1,10 +1,12 @@
-"""Export the History page: this calendar day in history, and how far each past day was from the normal.
+"""Export the History page: this calendar day in history, how far each past day was from the normal, and the
+official monthly series of the station (export_cgo.py).
 
     uv run python -m mriaka.export_history [--now 2026-12-04T12:20]
 
 Reads data/mriaka.duckdb (read only) after `dbt build`: mart_on_this_day (the records of station 33345 and the
-normal of each calendar day) and mart_history_daily (every observed day with its anomaly). Writes
-site/data/history.json and the chart site/data/charts/history-anomaly.json.
+normal of each calendar day), mart_history_daily (every observed day with its anomaly), mart_cgo_monthly and mart_cgo_yearly. Writes
+site/data/history.json and the charts site/data/charts/history-anomaly.json, history-months.json and
+history-stripes.json.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from typing import Any
 import duckdb
 import polars as pl
 
+from mriaka import export_cgo
 from mriaka.charts import COLOURS, base_option, write_chart
 from mriaka.export_common import (
     day_label,
@@ -34,7 +37,6 @@ ANOMALY_CHART = "history-anomaly"
 CHART_DAYS = 365  # the chart has one year of days ...
 SHOWN_DAYS = 90  # ... and opens on the last 90 (a bar is ~3 px wide on a phone); pinch out to see the year
 PERIODS = (7, 30, 365)  # the "warmer / colder than normal" tiles, in days
-SUMMARY_DAYS = 30  # the period of the sentence under the heading
 
 # The temperature sources of mart_history_daily.temperature_source_names, as the page names them. NASA POWER is
 # not one of them: it votes for rain and wind only (its winters are much colder than the station's).
@@ -111,14 +113,6 @@ def signed_text(value: float, unit: str = "°") -> str:
     if text in ("+0.0", "-0.0"):
         return f"0.0{unit}"
     return text.replace("-", "−") + unit
-
-
-def anomaly_sentence(value: float, days: int) -> str:
-    """'The last 30 days were 1.4° warmer than normal.'"""
-    size = abs(round(value, 1))
-    if size == 0:
-        return f"The last {days} days were as warm as normal."
-    return f"The last {days} days were {size:.1f}° {'warmer' if value > 0 else 'colder'} than normal."
 
 
 def period_anomalies(days: pl.DataFrame, newest: date) -> list[dict[str, Any]]:
@@ -225,7 +219,6 @@ def history_json(
 ) -> dict[str, Any]:
     chart_days = days.filter(pl.col("kyiv_date") > newest - timedelta(days=CHART_DAYS))
     periods = period_anomalies(days, newest)
-    summary = next(p for p in periods if p["days"] == SUMMARY_DAYS)
     per_day = sources_per_day(chart_days)
     return {
         "location": location["name"],
@@ -244,10 +237,7 @@ def history_json(
             "newest_date": newest.isoformat(),
             "newest_title": f"{newest:%a} {newest.day} {newest:%b}",
             "chart_days": CHART_DAYS,
-            "shown_days": SHOWN_DAYS,
-            "summary": "–" if summary["anomaly_c"] is None else anomaly_sentence(summary["anomaly_c"], SUMMARY_DAYS),
             "periods": periods,
-            "sources_per_day": per_day,
             # The newest day has fewer sources than the best chart days: some archives publish days later.
             "newest_has_fewer_sources": chart_days["temperature_sources"][-1] < max(p["sources"] for p in per_day),
         },
@@ -259,7 +249,7 @@ def history_json(
 
 
 def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
-    """Write site/data/history.json and the anomaly chart; return both paths."""
+    """Write site/data/history.json and the charts; return the paths."""
     location = cfg["location"]
     today = kyiv_today(now, location["timezone"])
     with duckdb.connect(cfg["storage"]["database"], read_only=True) as con:
@@ -270,14 +260,23 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
         days = read_history(con, newest - timedelta(days=span - 1), newest)
         source_starts = read_source_starts(con)
         updated_at = read_updated_at(con)
+        months = export_cgo.read_last_months(con)
+        years = export_cgo.read_years(con)
     warnings = read_warnings(Path(cfg["storage"]["freshness"]), cfg["sources"])
     payload = history_json(today, on_this_day, days, newest, source_starts, updated_at, location, warnings)
+    payload["cgo"] = export_cgo.months_json(months) | {"home": cfg["providers"]["cgo"]["home"]}
+    payload["stripes"] = export_cgo.stripes_json(years)
     site_root = cfg["storage"]["site_root"]
     first = newest - timedelta(days=CHART_DAYS - 1)
     chart = write_chart(
         site_root, ANOMALY_CHART, anomaly_option(days.filter(pl.col("kyiv_date") >= first), first, newest)
     )
-    return [write_json(cfg, "history", payload), chart]
+    written = [write_json(cfg, "history", payload), chart]
+    if not months.is_empty():
+        written.append(write_chart(site_root, export_cgo.MONTHS_CHART, export_cgo.months_chart(months)))
+    if not years.is_empty():
+        written.append(write_chart(site_root, export_cgo.STRIPES_CHART, export_cgo.stripes_chart(years)))
+    return written
 
 
 def main(argv: list[str] | None = None) -> None:

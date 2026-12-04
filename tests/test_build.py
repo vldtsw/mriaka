@@ -58,16 +58,12 @@ DAILY = {
             "weather_code": 73,
             "sources": 7,
             "source_names": ["ecmwf_ifs025", "gfs_seamless"],
+            "details": "Models: min −6…−3°, max −1…2° · rain or snow in 3 of 7 models",
             # Today from the block 12:00 (Kyiv) on; the last day has no hours yet.
             "hours": daily_hours(4 + i, 4 if i == 0 else 0) if i < 7 else [],
         }
         for i in range(8)
     ],
-    "extremes": {
-        "warmest": {"date": "2026-12-11", "value": 7.4},
-        "coldest": {"date": "2026-12-04", "value": -4.6},
-        "wettest": {"date": "2026-12-05", "value": 1.0},
-    },
 }
 
 SUN = {
@@ -150,11 +146,33 @@ HISTORY = {
         "newest_date": "2026-12-01",
         "newest_title": "Tue 1 Dec",
         "chart_days": 365,
-        "shown_days": 90,
-        "summary": "The last 30 days were 0.5° warmer than normal.",
         "periods": [{"days": 30, "anomaly_c": 0.5, "text": "+0.5°", "warmer": True}],
-        "sources_per_day": [{"sources": 3, "days": 365}],
         "newest_has_fewer_sources": False,
+    },
+    "stripes": {
+        "chart": "history-stripes",
+        "first_year": 1881,
+        "last_year": 2025,
+        "years": 143,
+        "summary": "Warmest: 2024 (+2.4°); coldest: 1942 (−3.9°). The 9 warmest years are all since 2007.",
+    },
+    "cgo": {
+        "chart": "history-months",
+        "home": "https://cgo-sreznevskyi.kyiv.ua/",
+        "summary": "1 warmer than normal, 0 colder. Warmest: Nov 2026 (+1.2°); coldest: Nov 2026 (+1.2°).",
+        "months": [
+            {
+                "month": "2026-11-01",
+                "label": "Nov 2026",
+                "temperature_mean_c": 3.4,
+                "normal_temperature_mean_c": 2.2,
+                "temperature_anomaly_c": 1.2,
+                "mean_text": "3.4°",
+                "normal_text": "2.2°",
+                "difference_text": "+1.2°",
+                "temperature_class": "text-warm",
+            }
+        ],
     },
     "sources": [{"name": "ERA5", "since": 1940}],
 }
@@ -174,13 +192,44 @@ MONTHS = {
         "models": [{"model": "EC46", "last": "2027-01-17"}],
         "models_text": "EC46 only.",
     },
-    "weeks": [],
-    "seasonal": {"issued": None, "months": []},
-    "cgo": {"home": "https://cgo-sreznevskyi.kyiv.ua/", "summary": "", "months": []},
+    "weeks": [
+        {
+            "start": "2026-12-04",
+            "end": "2026-12-10",
+            "label": "4–10 Dec",
+            "temperature_anomaly_c": -1.2,
+            "temperature_text": "−1.2°",
+            "temperature_class": "text-cold",
+            "precipitation_mm": 8.2,
+            "normal_precipitation_mm": 10.6,
+            "precipitation_text": "8 mm",
+            "normal_precipitation_text": "11",
+            "sources_min": 1,
+            "models_text": "1 model",
+            "fewer_models": True,
+        }
+    ],
+    "seasonal": {
+        "issued": "2026-12-01T00:00:00Z",
+        "months": [
+            {
+                "month": "2026-12-01",
+                "label": "Dec 2026",
+                "temperature_anomaly_c": 1.3,
+                "temperature_text": "+1.3°",
+                "temperature_class": "text-warm",
+                "precipitation_anomaly_mm": 2.1,
+                "precipitation_text": "+2 mm",
+            }
+        ],
+    },
 }
 
-# One option per chart of the pages above (the Months fixture has no seasonal and no ЦГО months, so no such charts).
-CHARTS = {name: base_option(["Fri 4", "Sat 5"]) for name in ("7-days", "months-outlook", "history-anomaly")}
+# One option per chart of the pages above.
+CHARTS = {
+    name: base_option(["Fri 4", "Sat 5"])
+    for name in ("7-days", "months-outlook", "history-anomaly", "history-months", "history-stripes")
+}
 
 DATA = {"daily": DAILY, "now": NOW, "history": HISTORY, "months": MONTHS, "charts": CHARTS}
 

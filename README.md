@@ -29,9 +29,9 @@ forecast, with a long climate archive (back to 1881). There is no server: a sche
 | Page | Content |
 |---|---|
 | **Now** | The weather now (temperature, "feels like", wind, humidity, pressure and its trend), the next 6 hours, the sun, tomorrow |
-| **7 days** | A chart and a row per day: min / max with the spread of the models, rain with "in N of M models", wind; the hours of a day on tap |
-| **Months** | A 45-day outlook (ECMWF EC46 + GEFS / GEM ensembles), week by week against the normal, a 6-month outlook (SEAS5), the observatory's last 12 months |
-| **History** | "On this day" (the station's records since 1881 and the normal) and how far each recent day was from the normal |
+| **7 days** | One screen: a chart of min / max with the spread of the models, then one line per day (min / max, rain, wind); a tap opens the models' range, "rain in N of M models" and the hours |
+| **Months** | A 45-day outlook (ECMWF EC46 + GEFS / GEM ensembles), week by week against the normal, a 6-month outlook (SEAS5) |
+| **History** | "On this day" (the station's records since 1881 and the normal), how far each recent day was from the normal, the observatory's last 12 months, warming stripes since 1881 |
 | **Sources** | Every source, its credit and its licence |
 | **How it works** | The pipeline, the sources and how often each is downloaded, the rules of the mean |
 
@@ -95,10 +95,11 @@ clock.
 
 ### Branches
 
-- `main` — the live code. The hourly runs always use it; a merge into `main` changes the live pipeline.
-- work branches — one per task (for example `fix/known-issues`), merged into `main` locally when the task is done.
-  A manual run on a work branch ("Run workflow") tests the whole pipeline on a clean machine, but it does not replace
-  the `data` branch and does not deploy the site.
+- `main` — the live code. The hourly runs always use it. It changes only through a pull request with a green CI
+  (a ruleset, no bypass), so a merge into `main` is the one way to change the live pipeline.
+- `dev` — the one work branch, for every task. A pull request `dev` → `main` is merged with a merge commit, so `dev`
+  never needs a force push. A manual run on `dev` ("Run workflow") tests the whole pipeline on a clean machine, but it
+  does not replace the `data` branch and does not deploy the site.
 - `data` — the raw data, written only by runs on `main` (one commit, replaced on every run).
 
 ### Design decisions
@@ -234,6 +235,7 @@ src/mriaka/
   export.py                          # marts (DuckDB) -> site/data/*.json: Now and 7 days; runs every page export
   export_common.py                   # what the exports share: reading marts, dbt vars, freshness warnings, JSON
   export_months.py, export_history.py   # the Months and History data
+  export_cgo.py                      # History: the official ЦГО monthly series
   charts.py                          # ECharts options as Python dicts -> site/data/charts/*.json -> the pages
   sun.py, weather_codes.py           # sunrise / sunset (astral); WMO codes -> labels and icons
   build.py                           # site/data/*.json -> site/*.html (Jinja2), the service worker

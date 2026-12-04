@@ -8,14 +8,14 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 | Page | Content | Data |
 |---|---|---|
 | **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length); a calm "Tomorrow" card; details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
-| **7 days** | A chart of max/min with the spread band of the models, rain on a second axis; a row per day (min/max, rain "in N of M", wind, icon); the hours of a day in 3-hour blocks on tap | `mart_daily`, `mart_hourly` |
-| **Months** | The 45-day outlook (EC46 + GEFS + GEM) with spread and "sources: N", weeks against the normal, the 6-month SEAS5 block, the observatory's last 12 months | `mart_extended*`, `mart_seasonal`, `mart_cgo_monthly` |
-| **History** | "On this day" (the station's records since 1881 and the normal) and a chart of daily anomalies | `mart_on_this_day`, `mart_history_daily` |
+| **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon, min … max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
+| **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks against the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
+| **History** | "On this day" (the station's records since 1881 and the normal), a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences; the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
 
 Sources and How it works are linked from the footer, not from the bottom menu. The bottom menu has the four main
-pages. History has only "on this day" and anomalies so far; more charts are planned (records, past years, warming
-stripes, wind rose, calendar heatmap, comparison of sources), and a Map page.
+pages. More History charts are planned (records, past years, wind rose, calendar heatmap, comparison of sources),
+and a Map page.
 
 ## Design
 
@@ -44,14 +44,28 @@ stripes, wind rose, calendar heatmap, comparison of sources), and a Map page.
   once an hour. Without JavaScript the build values show.
 - **A wet hour** is ≥ 0.1 mm in the model mean (the dbt var `wet_hour_mm`, which `export.py` reads from `dbt_project.yml`); below it
   the cell is empty, so "0.1 mm" (a rounded 0.05) never contradicts the word "dry".
-- **Rain on a day:** "in N of M" counts the models with ≥ 1 mm; a dry day says "dry", not "in 0 of M". The spread is
-  hidden when there is only one source.
+- **Rain on a day:** "in N of M models" counts the models with ≥ 1 mm; a dry day says "dry" and has no "in 0 of M".
+  The models' range is not shown when there is only one source.
+- **7 days on one screen** (user, 2026-12-04): a day is one line (min 44 px), the chart is `h-48`, and the page has no
+  footnote; the models' range and the rain votes are text in the opened day (`details` in `daily.json`, made by
+  `export.py`). At 390×844 the chart, the 8 days and the footer fit above the menu (screenshot, 2026-12-04).
 - **Pressure trend** over 3 hours: a change below 1 hPa is "steady" (our rule; not compared with a standard).
-- **Months:** "near normal" = a rounded difference below 0.5° (our rule); a week with fewer than 3 models says "down
-  to N models"; only future days, weeks and months; the legend is HTML, visible without JavaScript.
+- **Months:** "near normal" = a rounded difference below 0.5° (our rule); a week with fewer models than the first
+  day says "N models" in the warning colour; only future days, weeks and months; the legend is HTML, visible without
+  JavaScript. Simplified on 2026-12-04 (user: too much text and too many charts): one chart (the 45 days), the
+  weeks and months as tables whose header says the reference, so a cell is only "+1.2°" or "+2 mm"; the SEAS5 bar
+  chart was removed (it repeated the table).
+- **History text** (simplified 2026-12-04, user: less text): the record low and high in one tile, like a range;
+  the definitions (normal, anomaly, sources) in a closed "About the numbers". Why the records come from the station
+  alone is in [data-model.md](data-model.md).
 - **History chart:** the anomaly of the day's mean temperature ((anomaly of min + anomaly of max) / 2), 365 days, the
   last 90 open; one bar series with a colour per bar. The window ends on the last observed day, not today, because
   the archives are late.
+- **Warming stripes** (Ed Hawkins' design, showyourstripes.info): one stripe per year, 1881 to the last full year;
+  the 8 classes of ColorBrewer RdBu on a scale of ±2.6 standard deviations of the yearly anomalies (the same as
+  showyourstripes.info; ±3.2 °C now); a year without a value has no stripe. One full-height bar series and an invisible
+  line series with the anomaly, so the tooltip can say "2024: +2.4° from normal". The caption counts "the N warmest
+  years" without cutting through a tie (ЦГО has three years at +0.6°), so N can be below 10.
 - **Weather codes:** WMO code 97 ("Heavy thunderstorm") is in `weather_codes.py` although Open-Meteo never gives it:
   the MET Norway mapping uses it. An unknown code never breaks the build: "Unknown weather" + a message on stderr.
 - **7 days hour blocks:** 8 blocks of 3 hours (00, 03 … 21 Kyiv) in a `<details>` element, no JavaScript. A block shows
@@ -119,8 +133,9 @@ The site can be installed on a phone and works offline. Checked on Android with 
 
 - `build.py`: Jinja2 with `StrictUndefined` (a missing field fails the build instead of an empty cell); it reads every
   `site/data/*.json` and `site/data/charts/*.json` by file name.
-- Export: `export.py` (Now, 7 days), `export_months.py`, `export_history.py`, and `export_common.py` for what they
-  share (reading the marts, the dbt vars, the freshness warnings); DuckDB read-only → Polars with an explicit schema
+- Export: `export.py` (Now, 7 days), `export_months.py`, `export_history.py` (with `export_cgo.py` for the blocks of
+  the official ЦГО series), and `export_common.py` for what they share (reading the marts, the dbt vars, the freshness
+  warnings, the text rules for degrees and "near normal"); DuckDB read-only → Polars with an explicit schema
   → JSON. The thresholds (`wet_day_mm`, `wet_hour_mm`, the normal period) are read from `dbt_project.yml`, so the
   pages and the SQL use one rule. No row for today = an error.
 - **Tailwind v4 standalone CLI** (no npm, no daisyUI): `scripts/tailwind.sh` downloads the pinned binary into

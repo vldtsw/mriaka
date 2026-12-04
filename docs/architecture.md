@@ -143,10 +143,11 @@ Rules:
   checkout failed): then `data/raw` is not the full history, and a push would erase the archive.
 - `UV_LOCKED=1` (`uv.lock` must match `pyproject.toml`), `UV_NO_DEV=1` (no pytest/ruff in the pipeline);
   `ubuntu-24.04`, not `latest`.
-- **Only `main` writes:** the `data` push and the deploy run only on `main`, so a manual run on a work branch is a
+- **Only `main` writes:** the `data` push and the deploy run only on `main`, so a manual run on `dev` is a
   full test without side effects.
-- **`main` is protected** by the ruleset "protect main" (2026-12-04): no deletion, no force push, and no update
-  except by a repository admin (bypass). So the `contents: write` token of the `build` job can push only `data`.
+- **`main` is protected** by the ruleset "protect main" (2026-12-04): no deletion, no force push, every change
+  through a pull request (merge commit only) whose CI job "Lint, tests, dbt on the sample" is green, and no bypass,
+  not even for the admin. So the `contents: write` token of the `build` job can push only `data`.
 - **dbt docs** run with `continue-on-error`: a failure there never stops the weather site.
 - **Updates:** [`dependabot.yml`](../.github/dependabot.yml) opens one grouped pull request a week for the actions
   and one for `uv.lock`; CI checks it like any branch. The uv version, Tailwind and ECharts stay pinned by hand, each
@@ -168,7 +169,7 @@ it.
 [`ci.yml`](../.github/workflows/ci.yml) runs on every pull request and on every push to any branch except `data`
 (`branches: ["**", "!data"]`), with `contents: read` and the same pinned actions. Steps: ruff, ruff format, pytest,
 sqlfluff, `dbt build` + `dbt docs generate` on a sample, export with a fixed clock (`--now 2026-12-04T09:17`) and
-build. Why every branch: a work branch is checked before the merge; CI only on `main` would be too late, because the
+build. Why every branch: `dev` is checked before the merge; CI only on `main` would be too late, because the
 hourly run uses `main` at :17.
 
 **CI runs dbt on a sample, not on the `data` branch:** `tests/fixtures/dbt_raw/` (595 KB of real files from
@@ -187,9 +188,11 @@ minute = the Worker cron. The dbt tests are in [data-model.md](data-model.md#tes
 
 ## Branches
 
-- `main` is the live code; the hourly runs always use it. It changes only by a merge of a work branch.
-- One work branch per task, merged into `main` when the task is done. A manual "Run workflow" on a work branch tests
-  the whole pipeline on a clean machine without writing `data` or deploying.
+- `main` is the live code; the hourly runs always use it. It changes only through a pull request from `dev` (or from
+  Dependabot) with a green CI; the ruleset above enforces it.
+- `dev` is the one work branch for every task. Pull requests are merged with a merge commit, not rebased or squashed:
+  then `dev` only fast-forwards to `main` after a merge and is never force-pushed. A manual "Run workflow" on `dev`
+  tests the whole pipeline on a clean machine without writing `data` or deploying.
 - `data` holds the raw data and is written only by runs on `main`.
 
 ## Stack

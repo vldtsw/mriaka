@@ -29,6 +29,7 @@ from mriaka.export_common import (
     round_or_none,
     run_cli,
     to_utc_text,
+    whole_degrees,
     write_json,
 )
 from mriaka.export_history import export_history
@@ -127,31 +128,31 @@ def to_json(
                 "weather_code": row["weather_code"],
                 "sources": row["sources"],
                 "source_names": row["source_names"].split(","),
+                "details": details_text(row),
                 "hours": hours.get(row["kyiv_date"], []),
             }
             for row in days.iter_rows(named=True)
         ],
-        "extremes": extremes(days),
     }
 
 
-def extremes(days: pl.DataFrame) -> dict[str, dict[str, Any] | None]:
-    """The warmest day, the coldest day and the day with the most rain or snow: the text summary of the chart (a
-    chart is never the only place where a number is). `wettest` is None when every day is dry."""
-
-    def pick(column: str, highest: bool) -> dict[str, Any] | None:
-        known = days.filter(pl.col(column).is_not_null())
-        if known.is_empty():
-            return None
-        row = known.sort(column, descending=highest, maintain_order=True).row(0, named=True)
-        return {"date": row["kyiv_date"].isoformat(), "value": round(row[column], 1)}
-
-    wettest = pick("precipitation_mm", highest=True)
-    return {
-        "warmest": pick("temperature_max_c", highest=True),
-        "coldest": pick("temperature_min_c", highest=False),
-        "wettest": wettest if wettest and wettest["value"] > 0 else None,
-    }
+def details_text(row: dict[str, Any]) -> str:
+    """What an opened day of the 7 days page says before its hours: 'Models: min −8…−5°, max −4…0° · rain or snow
+    in 3 of 5 models'. The row of the day shows only the mean, so this is where the models' range is. Empty when
+    there is nothing to add (one model, a dry day)."""
+    parts = []
+    if row["kind"] == "observed":
+        parts.append("observed")
+    lows = row["temperature_min_c_low"], row["temperature_min_c_high"]
+    highs = row["temperature_max_c_low"], row["temperature_max_c_high"]
+    if row["temperature_sources"] > 1 and None not in (*lows, *highs):
+        low, high = ("…".join(whole_degrees(v) for v in pair) + "°" for pair in (lows, highs))
+        parts.append(f"models: min {low}, max {high}")
+    precipitation = round_or_none(row["precipitation_mm"])
+    if precipitation and row["precipitation_sources"]:
+        parts.append(f"rain or snow in {row['wet_sources']} of {row['precipitation_sources']} models")
+    text = " · ".join(parts)
+    return text[:1].upper() + text[1:]
 
 
 def hour_blocks(

@@ -2,8 +2,10 @@ import json
 from datetime import UTC, datetime
 
 import duckdb
+import polars as pl
 import pytest
 
+from mriaka.export_cgo import STRIPE_COLOURS, stripe_colour, warmest_years
 from mriaka.export_history import (
     export_history,
 )
@@ -20,6 +22,8 @@ def cfg(tmp_path):
     two old rows give the first year of the station (1881) and of ERA5 (1940). NASA POWER is never a temperature
     source.
     mart_on_this_day: 1 Dec, 4 Dec and 29 Feb.
+    mart_cgo_monthly: 14 months from Oct 2025, the newest without a mean yet; anomalies −2° … +10°.
+    mart_cgo_yearly: 1881–2025 with only five years, so 1883 and 1885–2023 are gaps.
     """
     database = tmp_path / "mriaka.duckdb"
     with duckdb.connect(database) as con:
@@ -51,6 +55,19 @@ def cfg(tmp_path):
                    record_precipitation_mm, record_precipitation_year, first_year, years,
                    normal_temperature_min_c, normal_temperature_max_c, normal_precipitation_mm)
         """)
+        con.execute("""
+            create table mart_cgo_monthly as
+            select cast(date '2025-10-01' + to_months(cast(i as integer)) as date) as month_start,
+                   case when i = 13 then null else -1.0 + i end as temperature_mean_c,
+                   1.0 as normal_temperature_mean_c,
+                   case when i = 13 then null else -2.0 + i end as anomaly_temperature_mean_c
+            from range(14) as t(i)
+        """)
+        con.execute("""
+            create table mart_cgo_yearly as
+            select * from (values (1881, -3.4), (1882, -1.0), (1884, 0.3), (2024, 2.4), (2025, 1.4))
+                as t(year, anomaly_temperature_mean_c)
+        """)
         con.execute(
             "create table stg_open_meteo_forecast as select timestamptz '2026-12-04 09:17:03+00' as ingested_at"
         )
@@ -62,11 +79,12 @@ def cfg(tmp_path):
             "freshness": str(tmp_path / "sources.json"),  # missing: no warnings
         },
         "sources": {},
+        "providers": {"cgo": {"home": "https://cgo-sreznevskyi.kyiv.ua/"}},
     }
 
 
 def export(cfg, now):
-    history_path, chart_path = export_history(cfg, now)
+    history_path, chart_path, *_ = export_history(cfg, now)
     return json.loads(history_path.read_text()), json.loads(chart_path.read_text())
 
 
@@ -83,3 +101,61 @@ def test_on_this_day_is_the_kyiv_calendar_day(cfg):
     assert (day["normal_min_c"], day["normal_max_c"], day["normal_precipitation_mm"]) == (-3.8, 0.6, 1.5)
     assert (day["first_year"], day["years"]) == (1881, 140)
     assert data["updated_at"] == "2026-12-04T09:17:03Z"
+
+
+def test_the_last_12_months_of_the_station(cfg):
+    paths = export_history(cfg, datetime(2026, 12, 4, 12, 0, tzinfo=UTC))
+    data = json.loads(paths[0].read_text())
+
+    assert [p.name for p in paths] == [
+        "history.json",
+        "history-anomaly.json",
+        "history-months.json",
+        "history-stripes.json",
+    ]
+    months = data["cgo"]["months"]
+    # The newest month without a mean is skipped: Oct 2025 is too old, Nov 2025 … Oct 2026 are the 12.
+    assert [m["label"] for m in (months[0], months[-1])] == ["Nov 2025", "Oct 2026"]
+    assert data["cgo"]["summary"] == (
+        "10 warmer than normal, 1 colder, 1 near normal. Warmest: Oct 2026 (+10.0°); coldest: Nov 2025 (−1.0°)."
+    )
+    first = months[0]
+    assert (first["mean_text"], first["difference_text"], first["temperature_class"]) == ("0.0°", "−1.0°", "text-cold")
+    chart = json.loads(paths[2].read_text())
+    assert chart["xAxis"]["data"][:3] == ["Nov\n2025", "Dec", "Jan\n2026"]
+
+
+def test_the_warming_stripes(cfg):
+    paths = export_history(cfg, datetime(2026, 12, 4, 12, 0, tzinfo=UTC))
+    data = json.loads(paths[0].read_text())
+    chart = json.loads(paths[3].read_text())
+
+    assert data["stripes"]["summary"] == (
+        "Warmest: 2024 (+2.4°); coldest: 1881 (−3.4°). The 5 warmest years are all since 1881."
+    )
+    labels = chart["xAxis"]["data"]
+    assert (labels[0], labels[-1], len(labels)) == ("1881", "2025", 145)  # every year, also the gaps
+    stripes, values = (series["data"] for series in chart["series"])
+    assert stripes[2] is None and values[2] is None  # 1883: no value at the source, no stripe
+    assert STRIPE_COLOURS.index(stripes[0]["itemStyle"]["color"]) < 4  # 1881, colder than normal: a blue
+    assert STRIPE_COLOURS.index(stripes[-2]["itemStyle"]["color"]) >= 4  # 2024, warmer: a red
+    assert values[-2:] == [2.4, 1.4]
+
+
+@pytest.mark.parametrize(
+    ("anomaly", "colour"),
+    [(-9.0, 0), (-2.0, 0), (-1.99, 0), (-0.01, 3), (0.0, 4), (0.49, 4), (0.5, 5), (1.99, 7), (2.0, 7), (9.0, 7)],
+)
+def test_stripe_colour_cuts_the_scale_into_8_classes(anomaly, colour):
+    # Scale ±2: classes of 0.5°, below −2 and above +2 the darkest colours.
+    assert stripe_colour(anomaly, 2.0) == STRIPE_COLOURS[colour]
+
+
+def test_warmest_years_never_cut_through_a_tie():
+    years = pl.DataFrame(
+        {"year": [1975, 1989, 2007, 2008, 2024], "anomaly_temperature_mean_c": [0.6, 0.6, 0.9, 0.6, 2.4]}
+    )
+    assert warmest_years(years, 2)["year"].to_list() == [2024, 2007]
+    assert warmest_years(years, 3)["year"].to_list() == [2024, 2007]  # the 3rd is one of three at +0.6: none
+    assert warmest_years(years, 9)["year"].to_list()[:2] == [2024, 2007]
+    assert warmest_years(years, 9).height == 5

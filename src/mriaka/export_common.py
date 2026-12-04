@@ -1,13 +1,15 @@
 """What every export module shares: reading the marts, the dbt vars, the source warnings, writing JSON, the CLI.
 
-The page modules (export.py: 7 days and Now; export_months.py; export_history.py) import from here and never from
-each other, so `python -m mriaka.export` can import them all at the top.
+The page modules (export.py: 7 days and Now; export_months.py; export_history.py with export_cgo.py) import from
+here and never from each other, so `python -m mriaka.export` can import them all at the top. The text rules that two
+pages share (degrees, "near normal") are here too: one rule, one place.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from collections.abc import Callable
 from datetime import UTC, date, datetime
@@ -25,6 +27,10 @@ from mriaka.ingest.runner import parse_now
 from mriaka.ingest.storage import atomic_write
 
 DBT_PROJECT_PATH = Path("dbt/dbt_project.yml")
+
+# Our rule: a difference from the normal below half a degree is "near normal". A 45-day or seasonal forecast is
+# not more exact than that, and "0.1° colder" would read like a real signal.
+NEAR_NORMAL_C = 0.5
 
 # A page export: (config, now) -> the written file(s).
 Export = Callable[[dict[str, Any], datetime], Path | list[Path]]
@@ -91,6 +97,12 @@ def round_or_none(value: float | None, digits: int = 1) -> float | None:
     return None if value is None else round(value, digits)
 
 
+def whole_degrees(value: float) -> str:
+    """'−3', '0', '2': a temperature in whole degrees with a real minus sign, and no '−0'."""
+    text = f"{value:.0f}"
+    return "0" if text == "-0" else text.replace("-", "−")
+
+
 def day_label(day: date) -> str:
     """'4 Dec': a category label of a chart's x axis."""
     return f"{day.day} {day:%b}"
@@ -114,3 +126,33 @@ def run_cli(prog: str, description: str, exports: list[Export], argv: list[str] 
         written = export(cfg, now)
         for path in written if isinstance(written, list) else [written]:
             print(f"wrote {path}")
+
+
+# --- Text: numbers as the pages write them ---------------------------------------------------------------
+
+
+def half_up(value: float) -> int:
+    """Round to a whole number, .5 away from zero: 4.5 -> 5 (Python's round() gives 4: "banker's rounding")."""
+    return int(math.copysign(math.floor(abs(value) + 0.5), value))
+
+
+def degrees(value: float, digits: int = 0, plus: bool = False) -> str:
+    """-4.6 -> '−5°' (a real minus, no '−0'); plus=True: 1.3 -> '+1.3°'."""
+    text = str(half_up(value)) if digits == 0 else f"{value:.{digits}f}"
+    if float(text) == 0:
+        text = text.lstrip("-")
+    elif plus and value > 0:
+        text = "+" + text
+    return text.replace("-", "−") + "°"
+
+
+def near_normal(anomaly_c: float) -> bool:
+    """The shown (rounded) value decides, so "0.5° warmer" is never called "near normal"."""
+    return abs(round(anomaly_c, 1)) < NEAR_NORMAL_C
+
+
+def difference_class(anomaly_c: float | None) -> str:
+    """The text colour of a difference: warmer orange, colder blue, near normal plain (the words say it too)."""
+    if anomaly_c is None or near_normal(anomaly_c):
+        return "text-sec"
+    return "text-warm" if anomaly_c > 0 else "text-cold"
