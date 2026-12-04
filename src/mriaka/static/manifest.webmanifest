@@ -4,7 +4,7 @@
   "short_name": "mriaka",
   "description": "Kyiv: the weather now, the next days and the history, the mean of several weather models.",
   "lang": "en",
-  "start_url": "../",
+  "start_url": "../index.html",
   "scope": "../",
   "display": "standalone",
   "background_color": "#101418",
