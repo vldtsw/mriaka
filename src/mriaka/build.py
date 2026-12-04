@@ -252,6 +252,10 @@ def copy_static(site_root: Path) -> None:
     shutil.copytree(STATIC, site_root / "static", dirs_exist_ok=True)
 
 
+# The minute (UTC) at which the hourly pipeline starts: the cron "17 * * * *" of the Cloudflare Worker
+# (trigger/worker.js). The service worker uses it to know until when a saved page is still the newest one.
+RUN_MINUTE_UTC = 17
+
 # The service worker (templates/sw.js.j2 -> site/sw.js). It sits at the site root, because a service worker controls
 # only its own folder and the folders under it.
 SERVICE_WORKER = "sw.js"
@@ -291,7 +295,7 @@ def render_service_worker(version: str) -> str:
     return (
         environment()
         .get_template(f"{SERVICE_WORKER}.j2")
-        .render(cache_name=f"mriaka-{version}", precache=pages + PRECACHE_STATIC)
+        .render(cache_name=f"mriaka-{version}", precache=pages + PRECACHE_STATIC, run_minute=RUN_MINUTE_UTC)
     )
 
 

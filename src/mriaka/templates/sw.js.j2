@@ -1,14 +1,24 @@
-// The service worker of the site: the offline copy of the pages. Built by mriaka/build.py from templates/sw.js.j2;
-// do not edit site/sw.js. A service worker is a script that the browser runs between the page and the network.
+// The service worker of the site: the offline copy of the pages, and a fast start from the home-screen icon. Built by
+// mriaka/build.py from templates/sw.js.j2; do not edit site/sw.js. A service worker is a script that the browser runs
+// between the page and the network.
 //
-// The data is in the HTML (build.py writes it into the pages), so a page must be fresh when there is a network:
-// - pages and data/: network first; the cached copy only when the network fails or is too slow (the chart options
-//   are in the pages, so a chart never waits for data/);
+// The data is in the HTML (build.py writes it into the pages, also the chart options), so a page must be as fresh as
+// the site. The site changes only when the pipeline deploys, and the pipeline starts at :{{ "%02d" | format(run_minute) }} UTC every hour
+// (trigger/worker.js). GitHub Pages sends the deploy time of a file as its Last-Modified header. So:
+// - pages: a saved copy is "current" until the next run after its Last-Modified: the network could only give the
+//   same page. A current copy is shown at once, with no wait for the network, and refreshed in the background.
+//   A copy that is not current: network first, and the saved copy only when the network fails or is too slow.
+//   Between :{{ "%02d" | format(run_minute) }} and the end of the deploy the network still gives the old page, so the worker keeps asking the
+//   network until the new page is in the cache. A run started by hand between two hourly runs is seen one visit
+//   late: that visit shows the older copy and its background refresh saves the new one;
+// - data/: network first (the pages do not use it, but its JSON files are public);
 // - static/ (CSS, fonts, scripts, icons): cache first. These files change only with the code, and then the cache
 //   name changes too (CACHE ends with a hash of the code), so the browser installs this worker again and the
 //   new files replace the old ones.
 const CACHE = {{ cache_name | tojson }};
 const PRECACHE = {{ precache | tojson }};
+// The minute (UTC) at which the hourly pipeline starts: the cron "{{ run_minute }} * * * *" of trigger/worker.js.
+const RUN_MINUTE = {{ run_minute }};
 // A slow network ("lie-fi") would keep the reader waiting; after this time a cached page is shown instead.
 const NETWORK_TIMEOUT_MS = 4000;
 // GitHub Pages answers with "Vary: Accept-Encoding"; the copy is the same for every encoding.
@@ -16,6 +26,31 @@ const MATCH = { ignoreVary: true };
 const STATIC_PATH = new URL("static/", self.registration.scope).pathname;
 // The dbt docs (one big generated page) are not cached: the browser loads them as if there were no worker.
 const DOCS_PATH = new URL("docs/", self.registration.scope).pathname;
+
+const HOUR_MS = 3600 * 1000;
+const RUN_OFFSET_MS = RUN_MINUTE * 60 * 1000;
+// The start of the newest hourly run at or before `ms`, and the first run strictly after `ms` (times in ms, UTC).
+function lastRunAtOrBefore(ms) {
+  return Math.floor((ms - RUN_OFFSET_MS) / HOUR_MS) * HOUR_MS + RUN_OFFSET_MS;
+}
+function nextRunAfter(ms) {
+  return lastRunAtOrBefore(ms) + HOUR_MS;
+}
+function headerTime(response, name) {
+  const ms = Date.parse(response.headers.get(name) ?? "");
+  return Number.isNaN(ms) ? null : ms;
+}
+// The saved page is what the site has now: no run could have deployed a newer one since it was deployed.
+function isCurrent(response, now) {
+  const deployed = headerTime(response, "Last-Modified");
+  return deployed !== null && now < nextRunAfter(deployed);
+}
+// An answer made before the newest run started may come from the browser's HTTP cache (max-age=600), from before a
+// deploy: then the server is asked again.
+function madeBeforeLastRun(response, now) {
+  const made = headerTime(response, "Date");
+  return made === null || made < lastRunAtOrBefore(now);
+}
 
 self.addEventListener("install", (event) => {
   // Every page and the files that every page needs, so the whole site opens offline after one visit.
@@ -30,6 +65,9 @@ self.addEventListener("activate", (event) => {
       for (const name of await caches.keys()) {
         if (name.startsWith("mriaka-") && name !== CACHE) await caches.delete(name);
       }
+      // Navigation preload: when a page is opened and this worker is not running (a start from the icon), the
+      // browser starts the page request at once, while it starts this worker, instead of after it.
+      if (self.registration.navigationPreload) await self.registration.navigationPreload.enable();
       await self.clients.claim();
     })(),
   );
@@ -40,7 +78,10 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith(DOCS_PATH)) return;
-  event.respondWith(url.pathname.startsWith(STATIC_PATH) ? cacheFirst(request) : networkFirst(request, event));
+  if (url.pathname.startsWith(STATIC_PATH)) event.respondWith(cacheFirst(request));
+  else if (request.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith(".html")) {
+    event.respondWith(page(event));
+  } else event.respondWith(networkFirst(event, fetch(request)));
 });
 
 async function cacheFirst(request) {
@@ -54,15 +95,40 @@ async function cacheFirst(request) {
   return response;
 }
 
-async function networkFirst(request, event) {
-  const cache = await caches.open(CACHE);
-  const network = fetch(request).then(async (response) => {
-    if (response.ok) await cache.put(request, response.clone());
-    return response;
-  });
+async function page(event) {
+  const now = Date.now();
+  const network = pageFromNetwork(event, now); // starts at once, also when the saved copy is shown
+  const cached = await caches.match(event.request, MATCH);
+  if (cached && isCurrent(cached, now)) {
+    event.waitUntil(saveWhenOk(event.request, network).catch(() => undefined)); // the background refresh
+    return cached;
+  }
+  return networkFirst(event, network, cached);
+}
+
+// The page from the network: the navigation preload when the browser made one, else a request by URL. A navigation
+// request cannot be sent again with other options. "no-cache" asks the server (a 304 when nothing changed), never only
+// the browser's HTTP cache; "manual" passes a redirect to the browser, as for a page without this worker.
+async function pageFromNetwork(event, now) {
+  const preloaded = await event.preloadResponse;
+  if (preloaded && !madeBeforeLastRun(preloaded, now)) return preloaded;
+  return fetch(event.request.url, { cache: "no-cache", redirect: "manual", credentials: "same-origin" });
+}
+
+async function saveWhenOk(request, answer) {
+  const response = await answer;
+  if (response.ok) {
+    const cache = await caches.open(CACHE);
+    await cache.put(request, response.clone());
+  }
+  return response;
+}
+
+async function networkFirst(event, answer, cached) {
+  const network = saveWhenOk(event.request, answer);
   // A late answer still refreshes the cache after the cached copy was shown.
   event.waitUntil(network.catch(() => undefined));
-  const cached = await cache.match(request, MATCH);
+  cached ??= await caches.match(event.request, MATCH);
   if (!cached) return network; // nothing to fall back to: wait for the network, or fail as the browser would
   const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), NETWORK_TIMEOUT_MS));
   // The network failed -> the cached copy; the network is slow -> the cached copy after the timeout.
