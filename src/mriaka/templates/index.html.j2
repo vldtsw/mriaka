@@ -70,8 +70,9 @@
   <dl class="grid grid-cols-2 gap-x-6">
     {% macro detail(label, value, icon_name, cls="text-muted", style="", icon_label=none) %}
     <div class="flex items-center gap-2 border-b border-line py-2">
-      <span class="{{ cls }}">{{ icon(icon_name, 16, label=icon_label, stroke_width=2, style=style) }}</span>
-      <dt class="whitespace-nowrap text-[13px] text-muted">{{ label }}</dt>
+      {# A <div> in a <dl> may hold only <dt> and <dd>, so the icon is inside the <dt>. #}
+      <dt class="flex items-center gap-2 whitespace-nowrap text-[13px] text-muted">
+        <span class="{{ cls }}">{{ icon(icon_name, 16, label=icon_label, stroke_width=2, style=style) }}</span>{{ label }}</dt>
       <dd class="num ml-auto whitespace-nowrap text-sm font-medium">{{ value }}</dd>
     </div>
     {% endmacro %}

@@ -405,3 +405,17 @@ def test_now_page_shows_the_weather_now(site):
     assert "4 m/s NW" in html and "rotate(139deg)" in html  # from NW, the arrow points to SE
     assert 'aria-label="pressure falling"' in html
     assert '<script src="static/now.js" defer>' in html
+
+
+def test_every_page_links_the_favicon(site):
+    for p in PAGES:
+        assert '<link rel="icon" href="static/favicon.svg"' in render(p, site, DATA), p.file
+
+
+def test_now_details_list_has_only_dt_and_dd_in_each_row(site):
+    html = render(page("index.html"), site, DATA)
+    details = html[html.index("<dl") : html.index("</dl>")]
+
+    # Each row: <div> <dt>…</dt> <dd>…</dd> </div>; Lighthouse "definition-list" fails on anything else.
+    assert details.count("<dt") == details.count("<dd") == 6
+    assert "</span>\n      <dt" not in details

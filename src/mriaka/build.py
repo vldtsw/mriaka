@@ -12,7 +12,7 @@ import argparse
 import json
 import math
 import shutil
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -34,7 +34,6 @@ class Page:
     file: str  # the output file in site/, e.g. "7-days.html"
     template: str
     tab: str | None  # the bottom-menu tab it belongs to (aria-current); None = not in the menu
-    extra: dict[str, str] = field(default_factory=dict)  # page-specific text for a shared template
 
 
 # The bottom menu, in order: (tab, label, icon, file). Working names (PLAN.md «Сторінки»).
@@ -230,7 +229,7 @@ def site_context(cfg: dict[str, Any]) -> dict[str, Any]:
 def render(page: Page, site: dict[str, Any], data: dict[str, Any]) -> str:
     """`data` = the JSON files of site/data by name: data["daily"], data["now"]."""
     template = environment().get_template(page.template)
-    return template.render(site=site, page=page.tab, **data, **page.extra)
+    return template.render(site=site, page=page.tab, **data)
 
 
 def copy_static(site_root: Path) -> None:
