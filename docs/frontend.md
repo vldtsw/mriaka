@@ -7,7 +7,7 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 
 | Page | Content | Data |
 |---|---|---|
-| **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length); a calm "Tomorrow" card; details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
+| **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length; at night the moon in its phase on the same arc, "Moonset in …" or "Moonrise at …" and the lit %); a calm "Tomorrow" card; details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
 | **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon, min … max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks against the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and the day in every year as dots), a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
@@ -42,6 +42,15 @@ and a Map page.
   weather. They match Open-Meteo `daily=sunrise,sunset` to the minute (a test). The build computes the sun's position
   and "Sunset in …"; `static/now.js` (no library) recomputes them on open and every minute, because a page is built
   once an hour. Without JavaScript the build values show.
+- **The moon at night** (2026-12-05, the user's choice: the real moon, not "the night" drawn as an arc): `astral`
+  gives the moonrises and moonsets and the moon's age; the arc runs from the moon's own rise to its set, the same way
+  as the sun's by day, and while the moon is below the horizon it waits at the left end ("Moonrise at 04:00"). Some
+  nights have no moon in the sky; that is true, not a bug. The phase is drawn: the half disc on the lit side and the
+  terminator as a half ellipse; waxing = lit on the right (the northern hemisphere). `now.json` carries the events of
+  4 UTC dates, so `now.js` moves the moon in a page opened hours later; the phase is drawn at build time (it changes
+  by less than 1 % an hour). Checked against the US Naval Observatory (`aa.usno.navy.mil/api/rstt/oneday`) on 5, 6, 12
+  and 20 Dec 2026: rise and set to the minute, the lit share within 1–2 % (a test). `astral.moon.phase()` counts a
+  28-unit cycle (0 new, 14 full), not 29.53 days.
 - **A wet hour** is ≥ 0.1 mm in the model mean (the dbt var `wet_hour_mm`, which `export.py` reads from `dbt_project.yml`); below it
   the cell is empty, so "0.1 mm" (a rounded 0.05) never contradicts the word "dry".
 - **Stale data** (user, 2026-12-05): only Now shows it, as a warning icon in the top right corner of the weather
@@ -133,7 +142,9 @@ The site can be installed on a phone and works offline. Checked on Android with 
   offline), and **`static/` is cache first**. An offline page still says "updated 11:17"; `pwa.js` adds "Offline".
 - **Cache version = a hash of the code** (`static/`, `templates/`, `styles/app.css`), not the build time: a
   deploy does not make the phone download ECharts again. Precache: 5 pages, CSS, the font, `charts.js`, `now.js`;
-  ECharts is cached at runtime, once a chart was opened.
+  ECharts is cached at runtime, once a chart was opened. The precache asks the network with `cache: "reload"`
+  (2026-12-05): a plain `cache.addAll` takes a file from the browser's HTTP cache (`max-age=600`), so an old file could
+  enter the new cache and stay there, cache first, until the next change of the code.
 - **Network first waits 4 s**, then shows the cache (slow mobile internet); a late answer still updates the cache.
 - **Fast start from the home screen.** A saved page is still current until the first run (:17, :37 or :57 UTC)
   after its `Last-Modified` (GitHub Pages gives the deploy time; a run takes 60–91 s). Then the service worker shows it at once
@@ -151,8 +162,11 @@ The site can be installed on a phone and works offline. Checked on Android with 
 - **The dbt docs (`/docs/`) are not cached:** it is one big page (2.9 MB, 0.63 MB gzip), too much for a phone cache.
 - Project page `…github.io/mriaka/`: all paths are relative; `sw.js` is at the site root (scope `/mriaka/`); the
   manifest is in `static/` (`start_url` / `scope` = `../`).
-- **Icons:** the PNG icons are rendered from `icon.svg` by `scripts/render_icons.sh` (Chromium) and committed; CI does
-  not render them. The tab icon is `static/favicon.svg` (drawn for 16–32 px); the app icon is only in the manifest.
+- **Icons:** the PNG icons are rendered from `icons/icon-kyiv.svg` by `scripts/render_icons.sh` (Chromium) and
+  committed; CI does not render them. The tab icon is `static/favicon-kyiv.svg` (drawn for 16–32 px); the app icon is
+  only in the manifest. **A new design gets new file names** (2026-12-05): after the first change of the design, a
+  phone still installed the old icon from the same URLs, although the site served the new files (checked by sha256).
+  Which cache kept it on the phone is not checked; a new URL misses all of them.
 - **The icon design** (2026-12-05): Kyiv in drizzle: a low cloud over the Dnipro and the Great Lavra Bell Tower on a
   light blue sky; the favicon is the same scene simplified. The first icon (a cloud and the sun on `#101418`) blended
   with a dark phone wallpaper (`#202124`): the two greys are almost the same lightness. The user chose this one from

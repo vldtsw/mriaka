@@ -39,7 +39,8 @@ that `schedule` fires again; then it could come back to `pipeline.yml` as a fall
   `uv run python scripts/make_dbt_sample.py` and commit it.
 - **A new chart type:** add the part to `scripts/echarts_entry.js`, run `scripts/build_echarts.sh`, commit
   `static/vendor/echarts.min.js`.
-- **New app icons:** change `icon.svg`, run `scripts/render_icons.sh`, commit the PNG files.
+- **New app icons:** draw a new SVG under a new name, rename the files in `scripts/render_icons.sh`, the manifest,
+  `base.html.j2` and `PRECACHE_STATIC` (`build.py`), run the script, commit the PNG files (`docs/frontend.md`, Icons).
 - **A full re-download of an archive:** first make `data/raw` a copy of the current `data` branch (the push replaces
   the whole branch, so a partial `data/raw` would erase the other sources). Then run
   `uv run python -m mriaka.ingest backfill <name>` locally, check the data, and push with
