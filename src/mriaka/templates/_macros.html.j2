@@ -2,11 +2,11 @@
 {% from "_icons.html.j2" import icon %}
 
 {# A source that failed in the last runs: the site is still built from the others, and Now says so with a small icon
-   in its header (only Now: user, 2026-12-05); a tap opens the list over the page (the HTML popover: no JavaScript, a
-   tap outside closes it), so the page keeps its height. #}
-{% macro warnings(items, timezone, today) -%}
+   in the top right corner of its weather block (only Now: user, 2026-12-05; `cls` places it); a tap opens the list
+   over the page (the HTML popover: no JavaScript, a tap outside closes it), so the page keeps its height. #}
+{% macro warnings(items, timezone, today, cls="") -%}
 <button type="button" popovertarget="stale-data" aria-label="Some data is not fresh: show which"
-        class="-mt-1.5 -mr-2.5 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-warn hover:bg-card">
+        class="{{ cls }} flex size-11 cursor-pointer items-center justify-center rounded-full text-warn hover:bg-card">
   {{ icon("alert", 22) }}
 </button>
 <div id="stale-data" popover role="status"
@@ -26,16 +26,15 @@
 {%- endmacro %}
 
 {# The page header: the city, the date and when the newest forecast was downloaded (`show_updated`: History shows only
-   the date, because its numbers change once a day), and on the right the icon of `stale` sources (see `warnings`).
-   The Open-Meteo credit is only in the footer (the user's decision 2026-12-04), as for every other provider. #}
-{% macro page_header(title, updated_at, timezone, show_updated=true, stale=none, today=none) -%}
-<header class="flex items-start justify-between gap-3 px-6 pt-4">
+   the date, because its numbers change once a day). The Open-Meteo credit is only in the footer (the user's decision
+   2026-12-04), as for every other provider. #}
+{% macro page_header(title, updated_at, timezone, show_updated=true) -%}
+<header class="flex items-start justify-between px-6 pt-4">
   <div>
     <h1 class="text-xl font-semibold tracking-tight">{{ title }}</h1>
     <p class="text-[13px] text-muted">{{ updated_at | local_day(timezone) }}
       {%- if show_updated %} · updated {{ updated_at | local_time(timezone) }}{% endif %}</p>
   </div>
-  {% if stale %}{{ warnings(stale, timezone, today) }}{% endif %}
 </header>
 {%- endmacro %}
 
