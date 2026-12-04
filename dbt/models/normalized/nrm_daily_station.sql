@@ -7,6 +7,9 @@
 --    maximum) are there (decision 2026-12-04): NOAA misses one report on ~47 days a year, and on 995 complete days
 --    (2021-2026) dropping one other report moved the min or max by 0.17 °C or less on average; dropping 12 UTC
 --    lowered the max by 0.57 °C, dropping 03 UTC raised the min by 0.69 °C.
+--    Each value needs only its own report (decision 2026-12-05): without 12 UTC the min is still exact, without
+--    03 UTC the max is (1 415 complete days 2021-2026: mean shift 0.00 °C, p95 0.0, largest 0.4), so such a day keeps
+--    one value. NOAA misses 12 UTC on ~110 days a year, and 40 days of 2025 got their min back this way.
 -- Rain only from GHCN-Daily PRCP: GHCNh has no daily totals, only scattered 12-hour sums. A day can have rain and
 -- no temperatures (`temperature_series` null): the station then votes on rain only.
 with ghcnd as (
@@ -34,15 +37,22 @@ ghcnh as (
     group by kyiv_date
 ),
 
+-- A value of a GHCNh day counts with all 8 blocks, or with 7 when the report near it is there: 03 UTC for the min,
+-- 12 UTC for the max.
+ghcnh_values as (
+    select
+        kyiv_date,
+        case when blocks = 8 or (blocks = 7 and has_night_report) then temperature_min_c end as temperature_min_c,
+        case when blocks = 8 or (blocks = 7 and has_afternoon_report) then temperature_max_c end as temperature_max_c
+    from ghcnh
+),
+
 days as (
     select
         coalesce(ghcnd.kyiv_date, ghcnh.kyiv_date) as kyiv_date,
         case
             when ghcnd.temperature_min_c is not null and ghcnd.temperature_max_c is not null then 'noaa_ghcnd'
-            when
-                ghcnh.blocks = 8
-                or (ghcnh.blocks = 7 and ghcnh.has_night_report and ghcnh.has_afternoon_report)
-                then 'noaa_ghcnh'
+            when ghcnh.temperature_min_c is not null or ghcnh.temperature_max_c is not null then 'noaa_ghcnh'
         end as temperature_series,
         ghcnd.temperature_min_c as ghcnd_min_c,
         ghcnd.temperature_max_c as ghcnd_max_c,
@@ -50,7 +60,7 @@ days as (
         ghcnh.temperature_max_c as ghcnh_max_c,
         ghcnd.precipitation_mm
     from ghcnd
-    full outer join ghcnh using (kyiv_date)
+    full outer join ghcnh_values as ghcnh using (kyiv_date)
 )
 
 select

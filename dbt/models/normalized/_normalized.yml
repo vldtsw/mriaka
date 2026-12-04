@@ -25,7 +25,9 @@ models:
     description: >
       Station 33345, one vote per day with temperatures or rain: GHCN-Daily TMIN / TMAX when both passed QC, else
       GHCNh min / max when all eight 3-hour Kyiv blocks have a valid report, or seven with the reports at 03 and
-      12 UTC (`temperature_series` says which; null = rain only). Rain only from GHCN-Daily PRCP. °C, mm.
+      12 UTC (`temperature_series` says which; null = rain only). With 7 blocks, a GHCNh value needs only its own
+      report: the min the 03 UTC one, the max the 12 UTC one, so a day can have one of them. Rain only from
+      GHCN-Daily PRCP. °C, mm.
     columns:
       - name: kyiv_date
         data_tests: [not_null, unique]
@@ -129,7 +131,8 @@ unit_tests:
       GHCN-Daily rain. 11 Jan: TMIN failed QC and GHCNh has only 7 valid blocks (the 8th report is flagged) and no
       report at 03 or 12 UTC, so no vote. 12 Jan: GHCN-Daily has both, so GHCNh is not used. 13 Jan: rain only,
       so a vote on rain only. 14 Jan: 7 blocks (no 00 UTC report) with 03 and 12 UTC, so a GHCNh vote. 15 Jan:
-      7 blocks without the 12 UTC report, so no vote.
+      7 blocks without the 12 UTC report, so the min only. 16 Jan: 7 blocks without the 03 UTC report, so the max
+      only.
     model: nrm_daily_station
     given:
       - input: ref('stg_noaa_ghcnd')
@@ -163,11 +166,16 @@ unit_tests:
           select timestamptz '2026-01-14 00:00:00+00' + to_hours(3 * range), 2.0 + range, true
           from range(8) where range != 0
           union all
-          select timestamptz '2026-01-15 00:00:00+00' + to_hours(3 * range), 0.0, true
+          select timestamptz '2026-01-15 00:00:00+00' + to_hours(3 * range), 0.0 + range, true
           from range(8) where range != 4
+          union all
+          select timestamptz '2026-01-16 00:00:00+00' + to_hours(3 * range), 10.0 + range, true
+          from range(8) where range != 1
     expect:
       rows:
         - {kyiv_date: 2026-01-10, temperature_series: noaa_ghcnh, temperature_min_c: 1.0, temperature_max_c: 8.0, precipitation_mm: 3.0}
         - {kyiv_date: 2026-01-12, temperature_series: noaa_ghcnd, temperature_min_c: -2.0, temperature_max_c: 4.0, precipitation_mm: null}
         - {kyiv_date: 2026-01-13, temperature_series: null, temperature_min_c: null, temperature_max_c: null, precipitation_mm: 7.0}
         - {kyiv_date: 2026-01-14, temperature_series: noaa_ghcnh, temperature_min_c: 3.0, temperature_max_c: 9.0, precipitation_mm: null}
+        - {kyiv_date: 2026-01-15, temperature_series: noaa_ghcnh, temperature_min_c: 0.0, temperature_max_c: null, precipitation_mm: null}
+        - {kyiv_date: 2026-01-16, temperature_series: noaa_ghcnh, temperature_min_c: null, temperature_max_c: 17.0, precipitation_mm: null}
