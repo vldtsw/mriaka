@@ -86,6 +86,15 @@ jobs:
       - name: Build every table from zero and test it (dbt)
         run: uv run dbt build
 
+      # The dbt docs with the lineage graph, as one self-contained page at /docs/. A failure here must not stop the
+      # weather site, so the run goes on without the page; ci.yml runs the same command on every commit first.
+      - name: Generate the dbt docs into site/docs/
+        continue-on-error: true
+        run: |
+          uv run dbt docs generate --static
+          mkdir -p site/docs
+          cp dbt/target/static_index.html site/docs/index.html
+
       - name: Export the marts to JSON
         run: uv run python -m mriaka.export
 
