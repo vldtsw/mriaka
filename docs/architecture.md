@@ -154,6 +154,9 @@ force-push of a branch: not checked.
   build → Tailwind → upload the Pages artifact.
 - `deploy` (`pages: write`, `id-token: write`): `deploy-pages`. Two jobs, so that only the deploy step has the Pages
   permission (least privilege, as in GitHub's own Pages examples).
+  One job would be ~10 s faster (2026-12-05, a code deploy: 58 s = 38 s build + 10 s deploy + the wait for the second
+  machine), but then the job that downloads the sources and installs the Python packages could also publish the
+  site. Kept two jobs (user, 2026-12-05).
 
 **Two kinds of run** (2026-12-04), told apart by their `run-name` in `gh run list`:
 - `pipeline` (`workflow_dispatch`): the Worker at :17, :37 and :57, or "Run workflow". It ingests the due sources, then builds and
