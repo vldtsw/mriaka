@@ -103,26 +103,22 @@ clock.
 
 ### Design decisions
 
+Each decision has its reason and evidence in [`docs/`](#docs).
+
 - **No server.** One city means that all data and analytics can be computed in advance; the site is static
   files only.
 - **Raw data per source.** Each source is stored separately (`source=<name>/…`), and the consensus is computed
   on top. A new source is one new module; the shared code does not change.
-- **Idempotent ingest.** A second run with the same range adds no rows. Each write goes to a temporary file
-  first and is then renamed, so a failed run never leaves a broken file. The daily archive run downloads the
-  last 30 days again and replaces those rows by key, to pick up late data and corrections from the source.
-- **Missed runs catch up.** A source runs when its last success is older than its last planned time (the
-  start of the hour, 06:00 UTC each day, the 6th of each month). If an hourly run is missed,
-  the next run does the missed work. The last success of each source is kept next to the raw data.
-- **dbt builds from zero.** Every Actions run starts on a clean machine. With this data size, a full build is
-  simpler and safer than keeping a database between runs: about 3 seconds for all 107 dbt nodes (models, tests
-  and seeds). The rule: switch to incremental models only if a measured build takes longer than 5 minutes.
-- **One failed source does not stop the site.** The site updates with the other sources and shows a warning
-  for the stale one ("Open-Meteo Forecast: no new data since 11:19"). The warning comes from
-  `dbt source freshness`: each source has a limit that follows its schedule (1 hour for hourly sources, 24 hours
-  for daily ones), and a source over its limit is a warning, never an error.
-- **Python computes, the browser draws.** Export writes the numbers and the chart settings as JSON; the build
-  puts them into the pages, so a chart never waits for a second request. The pages need little JavaScript, and
-  ECharts (a custom build with only the parts the site uses) loads only when a chart comes near the screen.
+- **Idempotent ingest.** A second run with the same range adds no rows; every write is atomic. Late data and
+  corrections come in through three refresh patterns: an upsert window, whole years again, or the whole series
+  ([architecture](docs/architecture.md#idempotency-three-refresh-patterns)).
+- **Missed runs catch up.** A source runs when its last success is older than its last planned time, so the next
+  run does the work of a missed one.
+- **dbt builds from zero** in about 3 seconds (107 nodes); incremental models only if a build takes over 5 minutes.
+- **One failed source does not stop the site.** The others update it, and `dbt source freshness` puts a warning on
+  the page ("Open-Meteo Forecast: no new data since 11:19").
+- **Python computes, the browser draws.** The chart settings are built in Python and embedded in the page; a custom
+  ECharts build loads only when a chart comes near the screen ([front end](docs/frontend.md#charts)).
 
 ## How the average is calculated
 
@@ -149,6 +145,16 @@ clock.
   month of the normal is within 0.5 °C of the official one (a dbt test checks 0.75 °C).
 - **Normal** = the 1991–2020 mean (the WMO standard period) over a ±7-day window; **anomaly** = actual − normal
   for the same day of the year.
+
+## Docs
+
+| Document | What is in it |
+|---|---|
+| [Architecture](docs/architecture.md) | The hourly pipeline, storage on the `data` branch, idempotent refresh patterns, scheduling and catch-up, GitHub Actions security, CI |
+| [Data model](docs/data-model.md) | The dbt layers, time zones and Kyiv days, the rules of the mean, the station and NASA POWER decisions with evidence, normals, data quality, tests |
+| [Data sources](docs/sources.md) | Every evaluated source with evidence: limits, licences, costs, quirks, known gaps; sources not used and why |
+| [Front end](docs/frontend.md) | Pages, design, charts, the PWA and its fast start, measurements |
+| [Operations](docs/operations.md) | Health checks, the Cloudflare Worker token, regular tasks, risks |
 
 ## Tech stack
 
@@ -245,8 +251,8 @@ data/raw/                            # not in main (raw data goes to the `data` 
   source=<name>/year=YYYY/data.parquet   # archives
   source=<name>/data.parquet         # forecasts: only the newest one
   _runs.json                         # last success of each source
-SOURCES.md                           # every evaluated data source, with evidence (in Ukrainian)
-docs/screenshots/                    # the phone screenshots in this README
+docs/                                # architecture, data model, sources, front end, operations
+  screenshots/                       # the phone screenshots in this README
 ```
 
 ## Data sources and attribution
