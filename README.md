@@ -44,7 +44,10 @@ flowchart LR
     Sources --> ING --> RAW --> DBT --> BUILD --> PAGES
 ```
 
-One workflow runs every hour (at :17, away from GitHub's busy :00):
+One workflow runs every hour at :17, away from the busy :00. An external cron service starts it through the GitHub
+API (`workflow_dispatch`), because GitHub's own `schedule` trigger can start hours late or not at all
+([community discussion](https://github.com/orgs/community/discussions/206019)); the `schedule` trigger stays in the
+workflow as a backup. Each run:
 
 1. It checks out the `data` branch, which holds the raw Parquet files from earlier runs.
 2. It downloads only the sources that are due: forecasts every hour, archives once a day, and climate
@@ -60,7 +63,7 @@ site could not be updated: every hourly source failed, or a later step broke.
 
 Branches:
 
-- `main` — the live code. Scheduled runs always use it; a merge into `main` changes the live pipeline.
+- `main` — the live code. The hourly runs always use it; a merge into `main` changes the live pipeline.
 - `dev` — work in progress. A manual run on `dev` ("Run workflow") tests the whole pipeline on a clean machine, but
   it does not replace the `data` branch and does not deploy the site.
 - `data` — the raw data, written only by runs on `main` (one commit, replaced on every run).
