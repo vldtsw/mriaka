@@ -50,6 +50,7 @@
 <figure class="mx-4 mt-3 rounded-2xl bg-card px-2 pt-2 pb-1">
   <div data-chart="{{ name }}" class="chart {{ height }} w-full" role="img" aria-label="{{ label }}"></div>
   <script type="application/json" id="chart-{{ name }}">{{ charts[name] | tojson }}</script>
-  {% if summary %}<figcaption class="px-2 pb-1 text-xs text-muted">{{ summary }}</figcaption>{% endif %}
+  {% if summary or caller is defined %}<figcaption class="px-2 pb-1 text-xs text-muted">{{ summary }}
+    {%- if caller is defined %}{{ caller() }}{% endif %}</figcaption>{% endif %}
 </figure>
 {%- endmacro %}

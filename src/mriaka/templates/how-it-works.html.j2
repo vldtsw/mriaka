@@ -7,7 +7,7 @@
 {% block title %}{{ site.location }}: how it works{% endblock %}
 {% block description %}How this weather site is made: an hourly data pipeline with Python, dbt and DuckDB, and static pages on GitHub Pages.{% endblock %}
 {% block main %}
-{{ page_header("How it works", daily.updated_at, daily.timezone) }}
+{{ page_header("How it works", daily.updated_at, daily.timezone, show_date=false) }}
 
 {# One step of the pipeline: a number, a title, the text (the call body) and the tools it uses. #}
 {% macro step(number, title, tools) -%}

@@ -194,12 +194,18 @@ def precipitation_text(code: int | None, mm: float | None) -> str:
     return f"{kind} about {mm:.0f} mm" if mm >= 1 else f"{kind} about {mm:.1f} mm"
 
 
-def wet_hour_text(next_wet_hour: dict[str, Any] | None, timezone: str) -> str:
+def wet_hour_text(next_wet_hour: dict[str, Any] | None, timezone: str, now_code: int | None = None) -> str:
     """'snow from 18:00', 'snow now', 'light snow on and off' or 'dry for the rest of today' (the line under the
-    temperature). Not "until midnight": a page built just after midnight would mean the next one, 24 hours away."""
+    temperature). Not "until midnight": a page built just after midnight would mean the next one, 24 hours away.
+
+    "" when it only repeats the weather now (`now_code`, the line above it): "Light snow" now and "snow now" or "light
+    snow on and off" (user, 2026-12-05). A change says something new and stays: "snow from 18:00", another kind."""
     if next_wet_hour is None:
         return "dry for the rest of today"
     kind = weather(next_wet_hour["weather_code"]).kind or "rain or snow"
+    repeats = (next_wet_hour.get("on_and_off") or next_wet_hour["now"]) and weather(now_code).kind == kind
+    if now_code is not None and repeats:
+        return ""
     if next_wet_hour.get("on_and_off"):
         return f"light {kind} on and off"
     if next_wet_hour["now"]:

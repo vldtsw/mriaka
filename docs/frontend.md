@@ -32,10 +32,11 @@ and a Map page.
   from Google Fonts: one origin, nothing sent to a third party. Text uses the phone's system font.
 - **Units:** °C, mm, hPa, wind in m/s. The wind arrow shows where the wind goes (direction "from" + 180°); the text
   says where it comes from (NW, 8 points).
-- **Footer:** exactly 2 lines with the short names of all sources and the links to Sources and How it works. The
-  link to the code is only on How it works (user, 2026-12-05: not in the footer and not on Sources; the Sources
-  header has no date either, the page does not change with the data). Attribution is data, not template text:
-  each `[providers.*]` in `config.toml` has `name`, `home`, `licence`, `licence_url`, `credit` and `short`.
+- **Footer:** exactly 2 lines with the short names of all sources and the links to Sources and How it works. The link
+  to the code is only on How it works (user, 2026-12-05: not in the footer and not on Sources). The headers of
+  Sources and How it works have no date: these pages do not change with the data (user, 2026-12-05). Attribution is
+  data, not template text: each `[providers.*]` in `config.toml` has `name`, `home`, `licence`, `licence_url`,
+  `credit` and `short`.
 
 ## Small rules on the pages
 
@@ -61,7 +62,9 @@ and a Map page.
 - **The rain line of Now** ("snow from 18:00", "snow now"): when no hour of the rest of today reaches `wet_hour_mm`
   but together they do, it says "light snow on and off", not "dry" (2026-12-05: the forecast of 5 Dec had 0.86 mm in
   24 hours, the wettest hour 0.093 mm, while the page showed 0.9 mm today and snow icons). Dry is "dry for the rest of
-  today", not "until midnight": a page built at 00:02 meant the next midnight, 24 hours away.
+  today", not "until midnight": a page built at 00:02 meant the next midnight, 24 hours away. The line leaves out a
+  phrase that only repeats the weather now above it ("Light snow" now and "light snow on and off" or "snow now",
+  user 2026-12-05); a change ("snow from 18:00", another kind) stays.
 - **Rain on a day:** "in N of M models" counts the models with ≥ 1 mm; a dry day says "dry" and has no "in 0 of M".
   The models' range is not shown when there is only one source.
 - **7 days on one screen** (user, 2026-12-04): a day is one line (min 44 px), and the page has no footnote; the
@@ -99,7 +102,9 @@ and a Map page.
   with both values, in 1 °C columns, warm above the day's normal and cold below; a vertical accent line at today's
   forecast mean; a tap on a dot shows "1927: −13.5°". The caption says "Today is warmer than N % of the years since
   1881" (`place.warmer_than_pct` in `history.json`: the share of years with a strictly colder mean; "every year" at 0
-  and 100 %). The dots are a `line` series with a 0-width line: the ECharts build has no scatter chart.
+  and 100 %); under it, on their own lines, an HTML legend (warm and cold dots, the today line) and "One dot = one
+  year" (user, 2026-12-05: a graphic legend, not a sentence). The dots are a `line` series with a 0-width line: the
+  ECharts build has no scatter chart.
 - **History chart:** the anomaly of the day's mean temperature ((anomaly of min + anomaly of max) / 2), the whole 365
   days at once with no zoom (user, 2026-12-05; before, the last 90 opened); one bar series with a colour per bar.
   The window ends on the last observed day, not today, because the archives are late.

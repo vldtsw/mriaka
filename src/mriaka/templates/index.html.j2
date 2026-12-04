@@ -23,7 +23,7 @@
   <p class="mt-1 text-[13px] text-muted">Today
     <span class="num font-semibold {{ today.temperature_min_c | temperature_class }}">{{ today.temperature_min_c | signed }}°</span> …
     <span class="num font-semibold {{ today.temperature_max_c | temperature_class }}">{{ today.temperature_max_c | signed }}°</span>
-    · {{ today.next_wet_hour | wet_hour_text(tz) }}</p>
+    {%- set wet = today.next_wet_hour | wet_hour_text(tz, c.weather_code) %}{% if wet %} · {{ wet }}{% endif %}</p>
 </section>
 
 <section aria-labelledby="hours-title" class="mx-4 mt-3">
