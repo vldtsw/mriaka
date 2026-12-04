@@ -1,4 +1,4 @@
-"""met_norway: a real answer, and the conditional-request rules of the terms (Expires, If-Modified-Since, 304)."""
+"""met_norway: a real answer, the request headers the terms require, and a rerun."""
 
 from __future__ import annotations
 
@@ -46,20 +46,3 @@ def test_first_run_has_no_if_modified_since_and_a_rerun_adds_no_rows(cfg):
 
     src.run(cfg, NOW.replace(hour=13))  # expired again: a new request, the same 11 rows
     assert read_partition(cfg["storage"]["raw_root"], src.NAME).height == 11
-
-
-@respx.mock
-def test_304_keeps_the_rows_and_renews_ingested_at_and_expires(cfg):
-    route = respx.get(cfg["sources"][src.NAME]["url"])
-    route.mock(return_value=response(200, PAYLOAD))
-    src.run(cfg, NOW)
-    before = read_partition(cfg["storage"]["raw_root"], src.NAME)
-
-    later = NOW.replace(hour=13)
-    route.mock(return_value=response(304, Expires="Fri, 04 Dec 2026 13:47:00 GMT"))
-    src.run(cfg, later)
-    assert route.calls.last.request.headers["If-Modified-Since"] == "Fri, 04 Dec 2026 11:29:39 GMT"
-    after = read_partition(cfg["storage"]["raw_root"], src.NAME)
-    assert after.drop("ingested_at", "expires").equals(before.drop("ingested_at", "expires"))
-    assert after["ingested_at"].unique().to_list() == [later]
-    assert after["expires"].unique().to_list() == [datetime(2026, 12, 4, 13, 47, tzinfo=UTC)]

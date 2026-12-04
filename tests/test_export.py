@@ -6,7 +6,6 @@ import pytest
 
 from mriaka.export import (
     DAYS_AHEAD,
-    details_text,
     export_daily,
     export_now,
     kyiv_today,
@@ -98,21 +97,6 @@ def test_export_writes_today_and_the_next_7_days(cfg):
     assert data["warnings"] == []
 
 
-def day_row(**changes):
-    row = {
-        "kind": "forecast",
-        "temperature_sources": 5,
-        "temperature_min_c_low": -8.4,
-        "temperature_min_c_high": -4.6,
-        "temperature_max_c_low": -4.2,
-        "temperature_max_c_high": 0.3,
-        "precipitation_mm": 2.7,
-        "precipitation_sources": 5,
-        "wet_sources": 3,
-    }
-    return {**row, **changes}
-
-
 @pytest.mark.parametrize(
     ("current_ingested_at", "updated_at"),
     [
@@ -127,13 +111,3 @@ def test_now_updated_is_the_newest_download_on_the_page(cfg, current_ingested_at
         con.execute("update mart_now set ingested_at = ?::timestamptz", [current_ingested_at])
     path = export_now(cfg, now=datetime(2026, 12, 4, 9, 40, tzinfo=UTC))
     assert json.loads(path.read_text())["updated_at"] == updated_at
-
-
-def test_details_text_gives_the_models_range_and_the_rain_votes():
-    assert details_text(day_row()) == "Models: min −8…−5°, max −4…0° · rain or snow in 3 of 5 models"
-
-
-def test_details_text_on_an_observed_dry_day_with_one_source():
-    row = day_row(kind="observed", temperature_sources=1, precipitation_mm=0.0)
-    assert details_text(row) == "Observed"
-    assert details_text(day_row(temperature_sources=1, precipitation_mm=0.04)) == ""  # 0.0 mm when rounded

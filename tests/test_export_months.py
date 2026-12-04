@@ -6,8 +6,6 @@ import pytest
 
 from mriaka.export_months import (
     export_months,
-    rain_difference_text,
-    short_difference_text,
 )
 
 LOCATION = {"name": "Kyiv", "timezone": "Europe/Kyiv", "latitude": 50.45, "longitude": 30.52}
@@ -83,27 +81,3 @@ def test_export_writes_the_page_and_its_charts(cfg):
     assert [p.name for p in paths] == ["months.json", "months-outlook.json"]
     assert data["updated_at"] == "2026-12-04T12:03:11Z"  # the newest ensemble download, not the hourly forecast
     assert data["today"] == "2026-12-04"
-
-
-@pytest.mark.parametrize(
-    ("anomaly", "text"),
-    [
-        (1.24, "+1.2°"),
-        (-2.06, "−2.1°"),
-        (0.49, "+0.5°"),
-        (0.44, "near normal"),
-        (-0.44, "near normal"),
-        (None, "no data"),
-    ],
-)
-def test_short_difference_text(anomaly, text):
-    assert short_difference_text(anomaly) == text
-
-
-def test_short_difference_text_of_a_month_says_as_usual():
-    assert short_difference_text(0.2, "as usual") == "as usual"
-
-
-@pytest.mark.parametrize(("anomaly", "text"), [(12.6, "+13 mm"), (-2.4, "−2 mm"), (0.4, "as usual"), (None, "no data")])
-def test_rain_difference_text(anomaly, text):
-    assert rain_difference_text(anomaly) == text

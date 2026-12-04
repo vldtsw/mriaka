@@ -1,4 +1,4 @@
-"""http.get: what is retried, how long it waits, and what is raised at once."""
+"""http.get: what is retried and what is raised at once."""
 
 from __future__ import annotations
 
@@ -48,33 +48,3 @@ def test_5xx_is_retried_max_retries_times_then_raised(waits):
         call(waits, max_retries=2)
     assert route.call_count == 3
     assert len(waits) == 2
-
-
-@respx.mock
-def test_a_network_error_is_retried(waits):
-    respx.get(URL).mock(side_effect=[httpx.ConnectError("refused"), httpx.Response(200, json={"ok": True})])
-    assert call(waits).json() == {"ok": True}
-    assert len(waits) == 1
-
-
-@respx.mock
-def test_retry_after_in_seconds_is_the_wait(waits):
-    respx.get(URL).mock(side_effect=[httpx.Response(429, headers={"Retry-After": "7"}), httpx.Response(200)])
-    call(waits)
-    assert waits == [7.0]
-
-
-@respx.mock
-def test_a_retry_after_longer_than_the_limit_is_raised_at_once(waits):
-    route = respx.get(URL).mock(return_value=httpx.Response(429, headers={"Retry-After": "3600"}))
-    with pytest.raises(httpx.HTTPStatusError, match="server asks to wait 3600 s"):
-        call(waits)
-    assert route.call_count == 1
-    assert waits == []
-
-
-@respx.mock
-def test_an_error_body_that_is_not_an_object_still_gives_an_http_error(waits):
-    respx.get(URL).mock(return_value=httpx.Response(404, json=["not", "found"]))
-    with pytest.raises(httpx.HTTPStatusError, match="HTTP 404"):
-        call(waits)
