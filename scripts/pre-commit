@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Git pre-commit hook: the phone check of CI (scripts/screens.py on the main phone, by day and at night), before the
+# commit is made, not after the push. It runs only when the commit changes the front end; about 10 s.
+#
+# Install once per clone, from the repository root:  ln -sf ../../scripts/pre-commit .git/hooks/pre-commit
+#
+# It builds the pages from the working tree and the local site/data (fresh or not, it is one real data state), so a
+# change that is not staged is checked too. Skip it only for a commit that does not touch the pages: git commit
+# --no-verify.
+set -euo pipefail
+
+front_end='^(src/mriaka/(templates|styles|static)/|src/mriaka/(build|charts|sun)\.py$|scripts/(screens\.py|tailwind\.sh)$)'
+if ! git diff --cached --name-only | grep -qE "$front_end"; then
+    exit 0
+fi
+
+# A GUI git client (PyCharm) may not have ~/.local/bin in PATH.
+uv="$(command -v uv || echo "$HOME/.local/bin/uv")"
+if [ ! -d site/data ]; then
+    echo "pre-commit: no site/data: run 'uv run python -m mriaka.export' once; phone check skipped" >&2
+    exit 0
+fi
+
+echo "pre-commit: the phone check (Pixel 7a, day and night)" >&2
+"$uv" run python -m mriaka.build >/dev/null
+scripts/tailwind.sh
+day="$(TZ=Europe/Kyiv date +%F)"
+for clock in "${day}T12:00+02:00" "${day}T22:00+02:00"; do
+    if ! out="$("$uv" run scripts/screens.py --sizes main --no-shots --clock "$clock" index 7-days sources months history how-it-works 2>&1)"; then
+        echo "$out" >&2
+        echo "pre-commit: the phone check failed at $clock: the commit is not made" >&2
+        exit 1
+    fi
+done
