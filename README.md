@@ -89,7 +89,7 @@ Each one with its reason and evidence in the docs:
 - **One failed source does not stop the site:** the others update it, and `dbt source freshness` puts a warning on
   the page ([red or green](docs/architecture.md#github-actions)).
 - **dbt builds from zero** in a few seconds; CI runs it on a small sample of real raw data, so a source outage never
-  turns a pull request red ([CI](docs/architecture.md#ci)).
+  turns CI red ([CI](docs/architecture.md#ci)).
 - **Python computes, the browser draws:** chart settings are built in Python; a custom ECharts build loads only when
   a chart comes near the screen ([charts](docs/frontend.md#charts)).
 

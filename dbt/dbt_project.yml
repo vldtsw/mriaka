@@ -1,7 +1,7 @@
 # dbt project of mriaka. Run every dbt command from the repository root (the raw-file paths are relative to it):
 #   uv run dbt build --project-dir dbt --profiles-dir dbt
 name: mriaka
-version: "0.11.4"
+version: "0.11.5"
 profile: mriaka
 config-version: 2
 require-dbt-version: [">=1.12.0", "<2.0.0"]

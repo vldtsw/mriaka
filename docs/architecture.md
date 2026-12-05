@@ -160,7 +160,8 @@ branch every 20 minutes: not checked.
 **Two kinds of run** (2026-12-04), told apart by their `run-name` in `gh run list`:
 - `pipeline` (`workflow_dispatch`): the Worker at :17, :37 and :57, or "Run workflow". It ingests the due sources, then builds and
   deploys. The input `ingest` (default on; the Worker sends no inputs) can switch the ingest off for a manual run.
-- `deploy code (no ingest)` (`push` to `main`, that is a merged pull request; not for `docs/**` or `README.md`): it
+- `deploy code (no ingest)` (`push` to `main`: `dev` after its green CI, or a merged Dependabot pull request; not for
+  `docs/**` or `README.md`): it
   builds and deploys the new code from the raw data already in `data`, so a new page goes live at once, and
   "updated" on the pages moves only with new data (a code deploy that also ingested moved it, 2026-12-04).
 - **Every data run pushes `data`**, also a run that downloaded only the weather now: a code deploy builds the site
@@ -211,12 +212,12 @@ pytest, sqlfluff, `dbt build` + `dbt docs generate` on a sample, export with a f
 build, Tailwind, and the phone check (`scripts/screens.py --sizes main`, Playwright's own Chromium, the page clock
 fixed by day and at night): the one-screen pages must fit the Pixel 7a, and no page may pass the right edge or log
 an error ([frontend.md](frontend.md#quality-checks)). Added 2026-12-05, after a design change made Now scroll on the
-Pixel 7a and nobody had run the check by hand. Why every branch: `dev` is checked before the merge; CI only on `main` would be too late, because the
-scheduled runs use `main`.
+Pixel 7a and nobody had run the check by hand. Why every branch: `dev` is checked before it goes to `main` (the ruleset needs that green job on the
+same commit); CI only on `main` would be too late, because the scheduled runs use `main`.
 
 **CI runs dbt on a sample, not on the `data` branch:** `tests/fixtures/dbt_raw/` (595 KB of real files from
 2025–2026, made by `scripts/make_dbt_sample.py`). So the result depends only on the commit, and a source outage never
-turns a pull request red. The models do not use `now()`, so the build is deterministic. GHCN-Daily in the sample
+turns CI red. The models do not use `now()`, so the build is deterministic. GHCN-Daily in the sample
 starts in 2000: the contract of `mart_on_this_day` (not null) needs a station record for all 366 days, and 2005+ gives
 rain on 365 days (2010+ only on 240). The normal uses `--vars '{normal_first_year: 2025, normal_last_year: 2025}'`.
 A new raw column needs only that source's file again: on 2026-12-05 the forecast file was replaced by a fresh one
@@ -247,12 +248,18 @@ the contrast of the design colours. The dbt tests are in [data-model.md](data-mo
 
 ## Branches
 
-- `main` is the live code; the scheduled runs always use it. It changes only through a pull request from `dev` (or
-  from Dependabot) whose CI job "Lint, tests, dbt on the sample" is green: the ruleset "protect main" (2026-12-04)
-  allows no deletion, no force push, only merge commits, and no bypass, not even for the admin.
-- `dev` is the one work branch for every task. Pull requests are merged with a merge commit, not rebased or squashed:
-  then `dev` only fast-forwards to `main` after a merge and is never force-pushed. A manual "Run workflow" on `dev`
-  tests the whole pipeline on a clean machine without writing `data` or deploying.
+- `main` is the live code; the scheduled runs always use it. The ruleset "protect main" takes a commit only when it
+  already has a green CI job "Lint, tests, dbt on the sample", and allows no deletion, no force push and no bypass,
+  not even for the admin. So `dev` is pushed, its CI runs, and then the same commit goes to `main` by a fast-forward
+  push (`git push origin dev:main`). From 2026-12-04 to 2026-12-05 the ruleset also needed a pull request (merge
+  commits only); it was removed, because with one developer and no reviews a pull request only added a merge commit
+  to the history, and the CI gate does not need it. GitHub: "any commits must either be pushed to another branch and
+  then merged or pushed directly to the protected branch" (docs.github.com, "About protected branches"). Tested on
+  2026-12-05: a direct push of a commit without CI was refused (`GH013 … Required status check "Lint, tests, dbt on
+  the sample" is expected`), and the push of `dev` after its green CI was accepted. Dependabot still opens pull
+  requests; one is merged after its CI, and then `dev` fast-forwards to `main` before the next push.
+- `dev` is the one work branch for every task, never force-pushed; `main` and `dev` have the same history. A manual
+  "Run workflow" on `dev` tests the whole pipeline on a clean machine without writing `data` or deploying.
 - `data` holds the raw data and is written only by runs on `main`.
 
 ## Stack

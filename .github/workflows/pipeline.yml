@@ -9,8 +9,8 @@
 # - pipeline (workflow_dispatch): every 20 minutes (:17, :37, :57) a Cloudflare Worker calls it through the GitHub API
 #   (trigger/worker.js); the "Run workflow" button uses it too. It downloads the due sources, then builds and deploys:
 #   at :17 the "now" sources and the hourly ones (and daily/monthly when due), at :37 and :57 only the "now" sources.
-# - deploy code (push to main, that is a merged pull request): it builds and deploys the new code from the raw data
-#   already in the `data` branch, without ingest. So only the data decides "updated" on the pages, never a code change.
+# - deploy code (push to main: dev after its green CI, or a merged Dependabot PR): it builds and deploys the new
+#   code from the raw data already in the `data` branch, without ingest. So only the data decides "updated" on the pages, never a code change.
 name: pipeline
 run-name: ${{ github.event_name == 'push' && 'deploy code (no ingest)' || 'pipeline' }}
 
