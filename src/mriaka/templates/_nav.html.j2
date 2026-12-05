@@ -1,6 +1,7 @@
 {% from "_icons.html.j2" import icon %}
-{# The bottom menu: one tap target per tab, 52 px high (minimum 44 px). aria-current marks the open tab. #}
-<nav aria-label="Main" class="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-nav pb-[env(safe-area-inset-bottom)]">
+{# The bottom menu: one tap target per tab, 52 px high (minimum 44 px). aria-current marks the open tab. Its height is
+   the token --nav-h (design.css .nav-bar), so the page leaves exactly that much free under the footer. #}
+<nav aria-label="Main" class="nav-bar fixed inset-x-0 bottom-0 z-10 border-t border-line bg-nav pb-[env(safe-area-inset-bottom)]">
   <ul class="mx-auto grid max-w-md grid-cols-4 px-1 pt-1.5 pb-2">
   {% for tab in site.tabs %}
     {% set current = tab.page == page %}

@@ -107,6 +107,11 @@
     flex-direction: column;
     min-height: calc(100svh - var(--nav-h) - env(safe-area-inset-bottom));
   }
+  /* The bottom menu (templates/_nav.html.j2) is exactly --nav-h high plus the phone's safe area (border-box: the
+     border and the safe-area padding are inside), so the page frame and the body padding match it to the pixel. */
+  .nav-bar {
+    height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  }
   .page-frame > main {
     display: flex;
     flex: 1;

@@ -146,8 +146,10 @@ and a Map page.
   `contain-size`: ECharts draws a canvas of whole pixels, and without it a 220.5 px block got a 221 px canvas and
   pushed the 7-days page 1 px past the screen. Measured (Playwright, phone emulation, snap Chromium,
   `scrollHeight`): Now, 7 days and Sources are exactly one screen at 412×839, 412×915, 390×844 and 1280×1000, and
-  scroll at 360×740 and 360×640 (no free height); Months, History and How it works kept their heights; the footer
-  is 36 px high and ends 80 px above the end of the page (the menu) on every page and size.
+  scroll at 360×740 and 360×640 (no free height); Months, History and How it works kept their heights. The footer
+  has the same gap above and below (`my-4`, user 2026-12-05): the menu is exactly `--nav-h` high (`.nav-bar`; it was
+  67 px under a 68 px token), so the gap below ends at its top line. Measured: 16 px above and 16 px below on every
+  page at 412×839 and 360×640.
 - **One section title, one gap** (2026-12-05): every section title comes from the macro `section_head`
   (`_macros.html.j2`; before, History had it and the other pages wrote five different paddings). The rule: a section
   title starts 24 px from the screen edge, on the line of the page title; a card's own title (Months: "Week by week",
