@@ -87,6 +87,10 @@ and a Map page.
   791 px at 412 px wide, at night too (the moon adds a line to the sun card). Measured with snap Chromium
   (`document.documentElement.scrollHeight`, live data of 5 Dec 01:37): 861 px before; tighter vertical spacing (the
   top of the hero, the gaps between blocks, the detail rows) and "Tomorrow" in one line made it 791 px.
+  On a taller screen the page fills it (user, 2026-12-05: no empty band under the footer): the frame is at least
+  `100svh` minus the bottom menu, and the weather card (`flex-1`, at most 26rem) takes the free height with its content
+  in the middle, so the footer ends at the menu. Checked (screenshots): 412×839, 412×915 and 390×844 end at the menu;
+  360×740 and 360×640 have no free height and scroll as before.
 - **Pressure trend** over 3 hours: a change below 1 hPa is "steady" (our rule; not compared with a standard).
 - **Months:** "near normal" = a rounded difference below 0.5° (our rule); a week with fewer models than the first
   day says "N models" in the warning colour; only future days, weeks and months; the legend is HTML, visible without
