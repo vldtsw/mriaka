@@ -25,6 +25,28 @@ and a Map page.
   a navy page `#0F1B33` with navy cards `#1C2C50` and a gold accent `#F2B632`, and on Now three light colour blocks:
   the weather now on a gold-to-coral gradient card (`#F2B632` → `#FF7A59`), the sun on a lavender card (`#CBC8FD`),
   Tomorrow on a paper card (`#F9F9F7`); the text on them is a dark plum ink `#2A0A1E`.
+- **The weather block takes the colour of today against the normal** (user, 2026-12-05, design canvas round N,
+  "scale B"): today's mean ((min + max) / 2) minus the 1991–2020 normal mean of the date, cut into 5 steps at the
+  10/30/70/90 % points of that difference on the same dates (±7 days) of 30 years (`mart_normals`, see
+  `data-model.md`). Much colder `#B4CCFF → #7E9CF2`, colder `#DCE8FF → #A8C2F5`, usual sand `#F4ECDD → #E2D2BA`,
+  warmer `#F8D766 → #F2B632`, much warmer the K7 gold → coral. A baseline of the date, not of the season: a whole
+  winter of blue cards would say nothing. A pill under the temperatures says it in words ("3° colder than usual for
+  5 Dec", "As usual for 5 Dec" when the rounded difference is 0) with 5 dots, the dot of today's step long. The step
+  sets only the two gradient colours (`.step-*` in `design.css`, `build.anomaly_step`); the text colours stay, and a
+  test checks them and the pill on both ends of every step. Without a normal the block keeps gold → coral, no pill.
+- **The sun card's background follows the hour** (user, 2026-12-05, design canvas rounds P and Q: day P1a, night
+  R5, switch T3). Two gradient strips, each 4 times as wide as the card; the card shows the quarter around "now"
+  (`background-size: 400%`, the position from `--day-pos` / `--night-pos`). The day strip runs dawn (rose
+  `#E7B9D9`) → sunrise (peach) → golden hour end → midday (lavender `#CBC8FD`) → golden hour start → sunset (peach) →
+  dusk (rose); the night strip dusk (indigo `#4E4AA0`) → midnight (darkest `#1E2556`) → dawn (violet `#5A4592`),
+  with a rose glow at the bottom that is strongest at dusk and dawn and gone at midnight. `sun.sky_marks` computes
+  the points (astral: dawn and dusk at −6°, nautical at −12°, the golden hour at +6°) from the night before today to
+  the next sunrise; `build.sky_state` and `now.js` only interpolate between them, every minute.
+  **The switch is one moment** in the middle of the blue hour (on 5 Dec 16:54 and 06:42): the text is ink by day
+  and white at night, and no colour lets both reach 4.5:1, so a slow crossfade left the text below 4.5:1 for about
+  13 minutes a day (measured per minute on the canvas, round Q); one moment leaves 0. The night is a layer over the
+  day (`::before`) that fades in 2 s (a gradient itself cannot fade); "reduce motion" switches at once. A test
+  checks the text on every colour of both strips, also under the glow.
 - **Colour blocks on every page** (user, 2026-12-05: "the Now colours on the other pages too"). The first block of a
   page is the main one; charts stay on navy cards, because their colours are made for a dark background.
   7 days: the day list `surface-second`, today marked only by a bold label (it is not the main information; a
@@ -107,7 +129,8 @@ and a Map page.
   most). The arc is decoration (`aria-hidden`): the text next to it carries the times, so the light colours on the
   lavender card need no contrast rule.
 - **Stars at night** (user, 2026-12-05, chosen from 5 drawn variants): 12 small dots and 3 four-point sparkles over
-  the whole sun card, dark violet because the card stays lavender at night (white stars would not show on it); two
+  the whole sun card from sunset to sunrise: dark violet while the card still shows the day strip, light
+  (`#E9EBFA`) after the switch to the night strip; two
   sparkles twinkle (still under "reduce motion"). Their positions are shares of the card (%), not pixels, so they
   stay in place on any phone width, and none sits on the text; the moon moves over them, and its dark side is opaque,
   so a star never shows through the moon. `now.js` hides them by day.

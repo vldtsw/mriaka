@@ -12,11 +12,13 @@
 {% set sun = sun_state(now.sun, c.time) %}
 {% set night = sun.x is none %}
 {% set moon = moon_state(now.moon, c.time, tz) %}
+{% set step = anomaly_step(today, now.normal) %}
+{% set sky = sky_state(now.sun.sky, c.time) %}
 {{ page_header(now.location, now.updated_at, tz) }}
 
 {# flex-1: the block takes the free height of the screen, its content in the middle; at most 26rem, so a tall screen
    does not get a huge empty card. #}
-<section aria-label="The weather now" class="surface-main mx-4 mt-3 flex max-h-[26rem] flex-1 flex-col justify-center rounded-hero px-6 pt-4 pb-4 text-center">
+<section aria-label="The weather now" class="surface-main {{ step.class if step else '' }} mx-4 mt-3 flex max-h-[26rem] flex-1 flex-col justify-center rounded-hero px-6 pt-4 pb-4 text-center">
   <div class="relative flex flex-col items-center">
   {# The stale-data icon: its middle on the middle of the 64 px weather icon (32 px − 22 px), its right edge 8 px
      from the card's edge (the card has px-6). #}
@@ -29,6 +31,9 @@
     <span class="num font-semibold {{ today.temperature_min_c | temperature_class }}">{{ today.temperature_min_c | signed }}°</span> …
     <span class="num font-semibold {{ today.temperature_max_c | temperature_class }}">{{ today.temperature_max_c | signed }}°</span>
     {%- set wet = today.next_wet_hour | wet_hour_text(tz, c.weather_code) %}{% if wet %} · {{ wet }}{% endif %}</p>
+  {# Today against the normal of the date: the words, and the five steps of the block's colour as dots. #}
+  {% if step %}<p class="step-pill mt-2.5 flex items-center gap-2 rounded-full px-3 py-1 text-[13px] font-semibold">{{ step.text }}
+    <span class="flex items-center gap-[3px]" aria-hidden="true">{% for i in range(5) %}<span class="step-dot{{ ' step-dot-on' if i == step.index else '' }}"></span>{% endfor %}</span></p>{% endif %}
   </div>
 </section>
 {% if now.warnings %}{{ warnings_list(now.warnings, tz, today.date) }}{% endif %}
@@ -50,11 +55,14 @@
 </section>
 
 {# The sun, the moon and the text are right at build time; static/now.js moves them to the time the page is opened.
-   By day the arc shows the sun; at night the moon, in its phase, between its own rise and set. #}
+   By day the arc shows the sun; at night the moon, in its phase, between its own rise and set. The background follows
+   the hour (design.css .sky-card, build.sky_state); static/now.js moves it too. #}
 <section aria-label="Sunrise and sunset" id="sun" data-sunrise="{{ now.sun.sunrise }}" data-sunset="{{ now.sun.sunset }}" data-next-sunrise="{{ now.sun.next_sunrise }}"
          data-moon-events='{{ now.moon.events | tojson }}' data-moon-lit="{{ now.moon.lit_pct }}" data-tz="{{ tz }}"
          data-arc="{{ '%g %g %g %g' | format(arc.cx, arc.cy, arc.rx, arc.ry) }}"
-         class="card surface-second relative mx-4 mt-2.5 flex items-center gap-4 overflow-hidden py-2.5">
+         {%- if sky %} data-sky='{{ now.sun.sky | tojson }}'
+         style="--day-pos: {{ sky.day_pos }}; --night-pos: {{ sky.night_pos }}; --glow: {{ sky.glow }}"{% endif %}
+         class="card surface-second{{ (' sky-card ' ~ ('sky-night' if sky.night else 'sky-day')) if sky else '' }} relative mx-4 mt-2.5 flex items-center gap-4 overflow-hidden py-2.5">
   {# Stars over the whole card at night (T3), under the arc and the text; static/now.js hides them by day. #}
   <svg class="night-stars absolute inset-0 h-full w-full{{ ' hidden' if not night }}" aria-hidden="true">
   {% for x, y, r, opacity in night_stars %}

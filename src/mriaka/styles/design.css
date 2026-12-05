@@ -201,11 +201,12 @@
     transform-origin: center;
   }
   .moon-glow { stop-color: var(--moon-glow); }
-  .moon-base { fill: var(--color-second); }  /* under the dark side, so no star shows through the moon */
+  .moon-base { fill: var(--sky-moon-base, var(--color-second)); }  /* under the dark side: no star shows through */
   .moon-dark { fill: var(--moon-dark); opacity: 0.55; }
-  /* The stars on the sun card at night (round L3, T3): dark violet, as the card is lavender (user, 2026-12-05). */
+  /* The stars on the sun card after sunset (round L3, T3; user, 2026-12-05): dark violet on the day strip, light on
+     the night strip (.sky-day, .sky-night below). */
   .night-stars {
-    fill: #4b3f86;
+    fill: var(--sky-star, #4b3f86);
     pointer-events: none;
   }
   .star-twinkle {
@@ -291,6 +292,72 @@
     --color-line: var(--page-line);
     --color-line-2: var(--page-line-2);
     color: var(--color-text);
+  }
+
+  /* The weather block of Now takes the colour of today against the normal of the date (build.anomaly_step; the design
+     canvas, round N, scale B; user, 2026-12-05): sand on a usual day, blue on colder days, gold to coral only on
+     warmer ones. A step sets only the two colours of the `surface-main` gradient; its text colours stay. */
+  .step-much-colder { --color-main-from: #b4ccff; --color-main-to: #7e9cf2; }
+  .step-colder { --color-main-from: #dce8ff; --color-main-to: #a8c2f5; }
+  .step-usual { --color-main-from: #f4ecdd; --color-main-to: #e2d2ba; }
+  .step-warmer { --color-main-from: #f8d766; --color-main-to: #f2b632; }
+  .step-much-warmer { --color-main-from: #f2b632; --color-main-to: #ff7a59; }
+  /* The pill "3° colder than usual for 5 Dec" and its five dots: the dot of today's step is long. */
+  .step-pill { background: color-mix(in srgb, var(--color-ink) 10%, transparent); }
+  .step-dot { width: 6px; height: 6px; border-radius: 3px; background: var(--color-ink); opacity: 0.28; }
+  .step-dot-on { width: 18px; opacity: 1; }
+
+  /* The sun card's background follows the hour (the design canvas, rounds P and Q: day P1a, night R5, switch T3;
+     user, 2026-12-05). Each strip is a gradient 4 times as wide as the card, and the card shows the quarter around
+     "now": the page and static/now.js set --day-pos and --night-pos (0-1, from build.sky_state). The day strip runs
+     from dawn (rose) through sunrise (peach), the day (lavender) and sunset (peach) to dusk (rose); the night strip
+     from dusk (indigo) to the darkest midnight and back to dawn, with a rose glow at the horizon near both ends
+     (--glow). The night is a layer over the day (::before), so the switch in the middle of the blue hour is a 2 s
+     fade of that layer: a gradient itself cannot fade. By day the text is ink, at night white: no colour lets both
+     reach 4.5:1, so the text turns at one moment too. The stars are dark by day (after sunset), light at night. */
+  .sky-card {
+    --day-pos: 0.5;
+    --night-pos: 0.5;
+    --glow: 0;
+    background-image: linear-gradient(90deg, #e7b9d9 0%, #f8cdb6 12%, #dcc9f0 26%, #cbc8fd 50%, #dcc9f0 74%, #f8c4ae 88%, #e3b5d9 100%);
+    background-size: 400% 100%;
+    background-position: calc(clamp(0, (var(--day-pos) - 0.125) / 0.75, 1) * 100%) 0;
+  }
+  .sky-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-image:
+      linear-gradient(to top, rgb(232 96 122 / var(--glow)) 0%, transparent 70%),
+      linear-gradient(90deg, #4e4aa0 0%, #30347a 20%, #1e2556 50%, #2f3378 80%, #5a4592 100%);
+    background-size: 100% 100%, 400% 100%;
+    background-position: 0 0, calc(clamp(0, (var(--night-pos) - 0.125) / 0.75, 1) * 100%) 0;
+    opacity: 0;
+    transition: opacity 2s;
+  }
+  .sky-card, .sky-card * { transition: color 2s, fill 2s, stroke 2s; }
+  .sky-day {
+    --color-text: var(--color-ink);
+    --color-sec: #4a304b;
+    --color-muted: #5a3f5e;
+    --color-line-2: #9a85ae;
+    --sky-star: #4b3f86;
+    --sky-moon-base: #dcc9f0;
+    color: var(--color-text);
+  }
+  .sky-night {
+    --color-text: #ffffff;
+    --color-sec: #e6e8fb;
+    --color-muted: #e6e8fb;
+    --color-line-2: #7a82be;
+    --sky-star: #e9ebfa;
+    --sky-moon-base: #262d64;
+    color: var(--color-text);
+  }
+  .sky-night::before { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    .sky-card::before, .sky-card, .sky-card * { transition: none; }
   }
 }
 

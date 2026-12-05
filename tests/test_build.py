@@ -1,6 +1,6 @@
 import json
 import re
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -10,6 +10,7 @@ from mriaka.build import (
     PAGES,
     STATIC,
     TEMPLATES,
+    anomaly_step,
     arc_path,
     build_site,
     compared_with_today,
@@ -18,11 +19,13 @@ from mriaka.build import (
     moon_state,
     render,
     site_context,
+    sky_state,
     sun_state,
 )
 from mriaka.charts import base_option
 from mriaka.config import load_config
-from mriaka.sun import moon_summary
+from mriaka.export_common import to_utc_text
+from mriaka.sun import moon_summary, sky_marks
 
 CONFIG = Path(__file__).resolve().parents[1] / "config.toml"
 
@@ -81,6 +84,18 @@ SUN = {
     "next_sunrise": "2026-12-05T05:41:42Z",
     "day_length_min": 495,
     "day_length_change_min": -2,
+    "sky": [{**m, "time": to_utc_text(m["time"])} for m in sky_marks(date(2026, 12, 4), 50.45, 30.52, "Europe/Kyiv")],
+}
+
+# The normal of 4 Dec and the spread of the daily mean around it (mart_normals; the real numbers of 5 Dec).
+NORMAL = {
+    "temperature_min_c": -4.84,
+    "temperature_max_c": 2.58,
+    "temperature_mean_c": -1.13,
+    "mean_anomaly_p10_c": -7.17,
+    "mean_anomaly_p30_c": -1.29,
+    "mean_anomaly_p70_c": 2.54,
+    "mean_anomaly_p90_c": 4.96,
 }
 
 # The moon of 4–5 Dec 2026 in Kyiv (astral, checked against the US Naval Observatory): a waning crescent.
@@ -134,6 +149,7 @@ NOW = {
     ],
     "sun": SUN,
     "moon": MOON,
+    "normal": NORMAL,
     "tomorrow": {
         "date": "2026-12-05",
         "temperature_min_c": -8.0,
@@ -595,3 +611,104 @@ def test_dark_stars_cover_the_sun_card_at_night_only(site):
     assert stars.startswith(' absolute inset-0 h-full w-full"')
     assert stars.count("<circle ") == 12 and stars.count("<path ") == 3 and stars.count("star-twinkle") == 2
     assert 'cx="10.3%"' in stars
+
+
+# A simple normal for the steps: mean 0°, cuts at −4, −2, 2 and 4°.
+SIMPLE_NORMAL = {
+    "temperature_mean_c": 0.0,
+    **{f"mean_anomaly_p{p}_c": c for p, c in ((10, -4), (30, -2), (70, 2), (90, 4))},
+}
+
+
+@pytest.mark.parametrize(
+    ("mean", "cls", "index", "text"),
+    [
+        (-5.0, "step-much-colder", 0, "5° colder than usual for 4 Dec"),
+        (-4.0, "step-much-colder", 0, "4° colder than usual for 4 Dec"),  # on a cut: the step below
+        (-3.0, "step-colder", 1, "3° colder than usual for 4 Dec"),
+        (0.4, "step-usual", 2, "As usual for 4 Dec"),  # the rounded difference is 0
+        (2.0, "step-usual", 2, "2° warmer than usual for 4 Dec"),
+        (3.0, "step-warmer", 3, "3° warmer than usual for 4 Dec"),
+        (6.0, "step-much-warmer", 4, "6° warmer than usual for 4 Dec"),
+    ],
+)
+def test_the_step_of_today_against_the_normal(mean, cls, index, text):
+    today = {"date": "2026-12-04", "temperature_min_c": mean - 3, "temperature_max_c": mean + 3}
+    assert anomaly_step(today, SIMPLE_NORMAL) == {"class": cls, "index": index, "text": text}
+
+
+def test_no_step_without_a_normal_or_a_temperature():
+    today = {"date": "2026-12-04", "temperature_min_c": None, "temperature_max_c": 1.0}
+    assert anomaly_step(today, SIMPLE_NORMAL) is None
+    assert anomaly_step({**today, "temperature_min_c": 0.0}, None) is None
+
+
+def test_the_weather_block_takes_the_colour_of_its_step(site):
+    # Today −7 … −2 (mean −4.5) against the normal −1.13: 3.4° colder, between the 10 % and the 30 % point.
+    hero = render(page("index.html"), site, DATA).split('aria-label="The weather now"', 1)[1].split("</section>")[0]
+    assert 'class="surface-main step-colder ' in hero
+    assert "3° colder than usual for 4 Dec" in hero
+    assert hero.count('class="step-dot') == 5 and hero.count("step-dot-on") == 1
+    assert hero.index("step-dot-on") < hero.index('class="step-dot"></span><span class="step-dot"></span><span')
+    no_normal = json.loads(json.dumps(DATA))
+    no_normal["now"]["normal"] = None
+    hero = (
+        render(page("index.html"), site, no_normal).split('aria-label="The weather now"', 1)[1].split("</section>")[0]
+    )
+    assert 'class="surface-main  ' in hero and "step-pill" not in hero
+
+
+def kyiv(day: int, hm: str) -> str:
+    """A Kyiv time of Dec 2026 as UTC ISO text (Kyiv is UTC+2 in winter)."""
+    h, m = map(int, hm.split(":"))
+    return (datetime(2026, 12, day, h, m, tzinfo=UTC) - timedelta(hours=2)).isoformat()
+
+
+@pytest.mark.parametrize(
+    ("at", "night"),
+    [
+        # The card turns in the middle of the blue hour (T3; user, 2026-12-05): 4 Dec 16:54:45 and 5 Dec 06:42:13.
+        (kyiv(4, "16:54"), False),
+        (kyiv(4, "16:55"), True),
+        (kyiv(5, "06:42"), True),
+        (kyiv(5, "06:43"), False),
+        (kyiv(4, "12:00"), False),
+        (kyiv(4, "23:00"), True),
+    ],
+)
+def test_the_sun_card_turns_to_night_and_back_in_the_blue_hour(at, night):
+    assert sky_state(SUN["sky"], at)["night"] is night
+
+
+def test_the_sky_strips_move_with_the_hour():
+    marks = SUN["sky"]
+    noon = sky_state(marks, "2026-12-04T09:47:55+00:00")  # the sun's highest point: the middle of the day strip
+    assert abs(noon["day_pos"] - 0.5) < 0.001
+    midnight = sky_state(marks, "2026-12-04T21:48:30+00:00")  # the darkest middle of the night strip, no glow
+    assert abs(midnight["night_pos"] - 0.5) < 0.001 and midnight["glow"] < 0.001
+    halfway = sky_state(marks, kyiv(4, "20:00"))
+    assert 0.0 < halfway["night_pos"] < 0.5 and 0.0 < halfway["glow"] < 0.3
+    # Before the first mark and after the last one the end marks hold; no marks (an old now.json): no state.
+    assert sky_state(marks, "2026-12-01T00:00:00+00:00")["night"] is True
+    assert sky_state(marks, "2026-12-09T00:00:00+00:00") == {
+        k: marks[-1][k] for k in ("night", "day_pos", "night_pos", "glow")
+    }
+    assert sky_state([], kyiv(4, "12:00")) is None
+
+
+def test_the_sky_marks_run_from_the_night_before_to_the_next_sunrise():
+    marks = sky_marks(date(2026, 6, 21), 50.45, 30.52, "Europe/Kyiv")  # the shortest night, too
+    times = [m["time"] for m in marks]
+    assert times == sorted(times) and len(set(times)) == len(times)
+    assert [m["night"] for m in marks] == [True, True] + [False] * 8 + [True, True] + [False] * 3
+    assert all(0 <= m[k] <= 1 for m in marks for k in ("day_pos", "night_pos"))
+
+
+def test_the_sun_card_background_follows_the_hour(site):
+    day = render(page("index.html"), site, DATA).split('aria-label="Sunrise and sunset"', 1)[1].split(">", 1)[0]
+    assert "surface-second sky-card sky-day relative" in day and "data-sky='[{" in day
+    assert re.search(r'style="--day-pos: 0\.\d+; --night-pos: [\d.]+; --glow: [\d.]+"', day)
+    night_data = json.loads(json.dumps(DATA))
+    night_data["now"]["now"]["time"] = kyiv(4, "20:00")
+    night = render(page("index.html"), site, night_data).split('aria-label="Sunrise and sunset"', 1)[1].split(">", 1)[0]
+    assert "sky-card sky-night" in night

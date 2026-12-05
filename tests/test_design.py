@@ -1,11 +1,13 @@
 """The design system (src/mriaka/styles/design.css): every text colour must be readable on every background it is
 used on, so a new palette that breaks it fails here and not on a phone."""
 
+import itertools
 import re
 
 import pytest
 
 from mriaka.charts import COLOURS, DESIGN_CSS, FONT, theme_colours
+from mriaka.sun import NIGHT_GLOW
 
 WCAG_AA = 4.5  # normal-size text
 TEXT_TOKENS = ("text", "sec", "muted", "accent", "cold", "warm", "warn")
@@ -102,3 +104,51 @@ def test_chart_colours_come_from_the_design(tokens: dict[str, str]) -> None:
 
 def test_chart_font_is_the_page_font() -> None:
     assert FONT.startswith("system-ui,") and "Roboto" in FONT
+
+
+def mix(top: str, bottom: str, share: float) -> str:
+    """`top` over `bottom` with the opacity `share` (or a point `share` of the way from `bottom` to `top`)."""
+    a, b = ([int(c[i : i + 2], 16) for i in (1, 3, 5)] for c in (top, bottom))
+    return "#" + "".join(f"{round(x * share + y * (1 - share)):02x}" for x, y in zip(a, b, strict=True))
+
+
+def strip_colours(stops: list[str], samples: int = 8) -> list[str]:
+    """Every stop of a gradient and the colours between two stops (a card shows any part of the strip)."""
+    return [mix(b, a, i / samples) for a, b in itertools.pairwise(stops) for i in range(samples)] + stops[-1:]
+
+
+STEPS = ("step-much-colder", "step-colder", "step-usual", "step-warmer", "step-much-warmer")
+
+
+@pytest.mark.parametrize("step", STEPS)
+def test_the_weather_block_is_readable_on_every_step(css: str, tokens: dict[str, str], step: str) -> None:
+    """A step (build.anomaly_step) changes only the gradient of `surface-main`: every text colour of the block must
+    pass on both ends, and the pill's ink on the pill (the ink at 10 % over the block)."""
+    text = surface_colours(css, "surface-main")
+    ends = [surface_colours(css, step)[f"main-{end}"] for end in ("from", "to")]
+    low = {(t, bg): round(contrast(resolve(text[t], tokens), bg), 2) for t in TEXT_TOKENS for bg in ends}
+    low |= {("pill", end): round(contrast(tokens["ink"], mix(tokens["ink"], end, 0.10)), 2) for end in ends}
+    assert min(low.values()) >= WCAG_AA, {k: v for k, v in low.items() if v < WCAG_AA}
+
+
+@pytest.mark.parametrize(("sky", "layer"), [("sky-day", r"\.sky-card"), ("sky-night", r"\.sky-card::before")])
+def test_the_sun_card_text_is_readable_on_its_whole_strip(
+    css: str, tokens: dict[str, str], sky: str, layer: str
+) -> None:
+    """The text of the sun card on every colour of its strip: ink on the day strip, white on the night strip, also
+    under the night's rose glow at its strongest (sun.NIGHT_GLOW)."""
+    declarations = re.search(rf"{layer}\s*\{{([^}}]*)\}}", css).group(1)
+    stops = re.findall(r"#[0-9a-f]{6}", declarations)
+    backgrounds = strip_colours(stops)
+    glow = re.search(r"rgb\((\d+) (\d+) (\d+) / var\(--glow\)\)", declarations)
+    if glow:
+        rose = "#" + "".join(f"{int(c):02x}" for c in glow.groups())
+        backgrounds += [mix(rose, bg, NIGHT_GLOW) for bg in backgrounds]
+    text = surface_colours(css, sky)
+    low = {
+        (t, bg): round(contrast(resolve(text[t], tokens), bg), 2)
+        for t in ("text", "sec", "muted")
+        for bg in backgrounds
+    }
+    assert min(low.values()) >= WCAG_AA, {k: v for k, v in low.items() if v < WCAG_AA}
+    assert len(stops) >= 5 and (sky == "sky-day") != bool(glow)  # the glow is on the night strip only

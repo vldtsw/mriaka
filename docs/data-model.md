@@ -146,6 +146,12 @@ the temperature has 2 votes, not 3.
   one. 29 February needs no special rule: its window is 22.02–07.03 of every year (428 values, because 22 years
   have no 29 February).
 - **Anomaly** = actual − normal for the same day of the year.
+- **The spread of the daily mean** (2026-12-05, for the colour of the Now weather block): `mart_normals` also gives
+  `temperature_mean_c` (the normal of (min + max) / 2) and `mean_anomaly_p10_c … _p90_c`, the 10/30/70/90 % points
+  (`quantile_cont`) of the anomaly of every day in the same ±7-day window of 1991–2020, each day against the normal
+  of its own date. So "much colder" means "as cold as the coldest 10 % of days at this time of year". For 5 December
+  (450 days): normal mean −1.13 °C, points −7.17, −1.29, 2.54, 4.96 °C: the spread is not symmetric, cold spells go
+  further from the normal than warm ones. A unit test checks the points and the window over New Year.
 - **Check against the official normal:** the test `assert_normals_match_the_official_normal` requires every monthly
   normal within 0.75 °C of ЦГО (it runs only with the 1991–2020 vars; on the CI sample it returns 0 rows). After the
   NASA decision the difference is −0.14…−0.51 °C each month (January −3.44 against −3.2); it is largest in summer

@@ -72,7 +72,9 @@ models:
     description: >
       The normal of each calendar day (366 rows; `calendar_day` on the leap year 2000): the mean of the observed
       consensus 1991-2020 over ±7 days around the day (dbt vars normal_first_year, normal_last_year,
-      normal_window_days). °C and mm per day.
+      normal_window_days). °C and mm per day. The spread: the 10/30/70/90 % points of the anomaly of the daily mean
+      (each observed day against the normal of its own calendar day) in the same window; the Now page colours its top
+      card by them.
     config:
       contract: {enforced: true}
     columns:
@@ -92,7 +94,24 @@ models:
       - name: temperature_max_c
         data_type: double
         constraints: [{type: not_null}]
+      - name: temperature_mean_c
+        data_type: double
+        description: The normal of the daily mean, (min + max) / 2.
+        constraints: [{type: not_null}]
       - name: precipitation_mm
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: mean_anomaly_p10_c
+        data_type: double
+        description: 10 % of the days in the window had a daily mean at least this much from the normal (negative = colder).
+        constraints: [{type: not_null}]
+      - name: mean_anomaly_p30_c
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: mean_anomaly_p70_c
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: mean_anomaly_p90_c
         data_type: double
         constraints: [{type: not_null}]
       - name: days
@@ -566,10 +585,46 @@ unit_tests:
             day(range) as day,
             null::double as temperature_min_c,
             5.0 as temperature_max_c,
+            null::double as temperature_mean_c,
             null::double as precipitation_mm,
+            null::double as mean_anomaly_p10_c,
+            null::double as mean_anomaly_p30_c,
+            null::double as mean_anomaly_p70_c,
+            null::double as mean_anomaly_p90_c,
             1 as days,
             1 as years
         from range(date '2000-02-22', date '2000-03-08', interval 1 day)
+
+  - name: the_spread_of_the_daily_mean_and_its_window_over_new_year
+    description: >
+      Eleven years of 31 December with daily means 0, 1, ..., 10 °C: the normal is 5 °C and the anomalies are -5 ... 5,
+      so the 10/30/70/90 % points are exactly -4, -2, 2, 4. With a window of ±1 day, 30 December and 1 January (across
+      New Year) get the same spread.
+    model: mart_normals
+    overrides:
+      vars: {normal_first_year: 1991, normal_last_year: 2020, normal_window_days: 1}
+    given:
+      - input: ref('cns_daily_observed')
+        rows:
+          - {kyiv_date: 1991-12-31, temperature_min_c: -1.0, temperature_max_c: 1.0}
+          - {kyiv_date: 1992-12-31, temperature_min_c: 0.0, temperature_max_c: 2.0}
+          - {kyiv_date: 1993-12-31, temperature_min_c: 1.0, temperature_max_c: 3.0}
+          - {kyiv_date: 1994-12-31, temperature_min_c: 2.0, temperature_max_c: 4.0}
+          - {kyiv_date: 1995-12-31, temperature_min_c: 3.0, temperature_max_c: 5.0}
+          - {kyiv_date: 1996-12-31, temperature_min_c: 4.0, temperature_max_c: 6.0}
+          - {kyiv_date: 1997-12-31, temperature_min_c: 5.0, temperature_max_c: 7.0}
+          - {kyiv_date: 1998-12-31, temperature_min_c: 6.0, temperature_max_c: 8.0}
+          - {kyiv_date: 1999-12-31, temperature_min_c: 7.0, temperature_max_c: 9.0}
+          - {kyiv_date: 2000-12-31, temperature_min_c: 8.0, temperature_max_c: 10.0}
+          - {kyiv_date: 2001-12-31, temperature_min_c: 9.0, temperature_max_c: 11.0}
+    expect:
+      rows:
+        - {calendar_day: 2000-12-30, temperature_mean_c: 5.0, mean_anomaly_p10_c: -4.0, mean_anomaly_p30_c: -2.0,
+           mean_anomaly_p70_c: 2.0, mean_anomaly_p90_c: 4.0}
+        - {calendar_day: 2000-12-31, temperature_mean_c: 5.0, mean_anomaly_p10_c: -4.0, mean_anomaly_p30_c: -2.0,
+           mean_anomaly_p70_c: 2.0, mean_anomaly_p90_c: 4.0}
+        - {calendar_day: 2000-01-01, temperature_mean_c: 5.0, mean_anomaly_p10_c: -4.0, mean_anomaly_p30_c: -2.0,
+           mean_anomaly_p70_c: 2.0, mean_anomaly_p90_c: 4.0}
 
   - name: the_year_means_of_cgo_against_the_official_normal
     description: >
