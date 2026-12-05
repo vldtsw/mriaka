@@ -12,6 +12,7 @@ from mriaka.export_history import (
     place_json,
     scale_part,
     trend,
+    trend_labels,
     trend_summary,
 )
 
@@ -242,12 +243,25 @@ def test_the_trend_of_the_days_around_this_day(cfg):
         "clear": True,
         "summary": "Warmer by 10.0° every 10 years since 1881.",
     }
-    assert chart["xAxis"]["data"] == ["1880", "1881", "1882", "1883", "1884"]  # from the round year 1880
+    assert chart["xAxis"]["data"] == ["1881", "", "", "1884"]  # the first and the last year, at the ends
+    assert {"interval": 0, "alignMinLabel": "left", "alignMaxLabel": "right"}.items() <= chart["xAxis"][
+        "axisLabel"
+    ].items()
     dots, line = (series["data"] for series in chart["series"])
-    assert dots[0] is None and dots[3] is None  # 1880 before the data, 1883 a gap
-    assert [d["name"] for d in (dots[1], dots[4])] == ["1881: −3.0°", "1884: 0.0°"]
-    assert line == [None, -3.0, -2.0, -1.0, 0.0]  # the trend runs through the gap
+    assert dots[2] is None  # 1883 a gap
+    assert [d["name"] for d in (dots[0], dots[3])] == ["1881: −3.0°", "1884: 0.0°"]
+    assert line == [-3.0, -2.0, -1.0, 0.0]  # the trend runs through the gap
     assert chart["dataZoom"] == [] and chart["tooltip"]["formatter"] == "{b}"
+
+
+def test_the_trend_labels_the_ends_and_the_round_years_between():
+    # User, 2026-12-05: "2020", 4 years before the end, stuck out past the plot; a round year that close to an end
+    # is left out, the last year stands at the end instead.
+    labels = trend_labels(1881, 2024)
+    assert [label for label in labels if label] == ["1881", "1920", "1960", "2000", "2024"]
+    assert len(labels) == 2024 - 1881 + 1
+    assert [label for label in trend_labels(1881, 2036) if label] == ["1881", "1920", "1960", "2000", "2036"]
+    assert [label for label in trend_labels(1881, 2056) if label][-2:] == ["2040", "2056"]
 
 
 def test_without_years_around_the_day_there_is_no_trend(cfg):

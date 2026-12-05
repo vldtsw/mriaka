@@ -110,8 +110,8 @@
     </div>
   {% endfor %}
   </dl>
-  {{ chart(a.chart, "Bar chart: how many degrees warmer or colder than normal each day was, the last %d days" | format(a.chart_days),
-           "One bar per day: orange = warmer, blue = colder.") }}
+  {# No text under the chart: the colours say it (user, 2026-12-05). #}
+  {{ chart(a.chart, "Bar chart: how many degrees warmer or colder than normal each day was, the last %d days" | format(a.chart_days)) }}
 </section>
 
 {% if history.cgo.months %}
@@ -131,8 +131,9 @@
 <section aria-labelledby="stripes-title" class="section">
   {{ section_head("stripes-title", "Every year since " ~ st.first_year, cls="px-6 pb-2") }}
   <p class="px-6 text-sm text-pretty text-sec">{{ st.summary }}</p>
+  {# No text under the chart: the colours say it (user, 2026-12-05). #}
   {{ chart(st.chart, "Warming stripes: one stripe per year from %d to %d, blue = colder and red = warmer than the %s normal" | format(st.first_year, st.last_year, normal_years),
-           "One stripe per year: blue = colder, red = warmer than normal. Tap a stripe for its year.", "h-28") }}
+           "", "h-28") }}
 </section>
 {% endif %}
 {% endblock %}

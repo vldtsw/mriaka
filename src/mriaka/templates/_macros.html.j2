@@ -75,7 +75,9 @@
 <figure class="card mx-4 mt-3 px-2 py-4 {{ cls }}">
   <div data-chart="{{ name }}" class="chart {{ height }} w-full contain-size" role="img" aria-label="{{ label }}"></div>
   <script type="application/json" id="chart-{{ name }}">{{ charts[name] | tojson }}</script>
-  {% if summary or caller is defined %}<figcaption class="chart-caption note">{{ summary }}
+  {# The summary in its own span: a legend after it is then not the first child, so it keeps its 6 px (design.css
+     .legend); an inline span, so a source that goes on in the caller ("by the <a>…</a>") stays one sentence. #}
+  {% if summary or caller is defined %}<figcaption class="chart-caption note">{% if summary %}<span>{{ summary }}</span>{% endif %}
     {%- if caller is defined %}{{ caller() }}{% endif %}</figcaption>{% endif %}
 </figure>
 {%- endmacro %}

@@ -42,7 +42,12 @@ from mriaka.export_common import (
 ANOMALY_CHART = "history-anomaly"
 THIS_DAY_CHART = "history-this-day"
 DAY_TREND_CHART = "history-day-trend"
-TREND_LABEL_YEARS = 20  # the trend chart labels every 20th year: 1880, 1900, ...
+# The years under the trend chart: the first and the last year at the ends of the plot, as under the warming
+# stripes, and the round years every TREND_LABEL_YEARS between them, but none closer than TREND_END_YEARS to an end
+# (user, 2026-12-05: "2020" centred 4 years before the end stuck out past the plot, so the plot ended 20 px from the
+# card's edge, not 16).
+TREND_LABEL_YEARS = 40
+TREND_END_YEARS = 15
 Z_95 = 1.96  # the 95 % range of the trend: ± 1.96 standard errors (the normal approximation; ~140 years per day)
 CHART_DAYS = 365  # the chart shows one year of days, all of it at once (no zoom)
 COLUMN_C = 1.0  # "today among the years": the width of one column of dots, in °C
@@ -355,16 +360,28 @@ def trend_summary(fit: dict[str, float], first_year: int) -> tuple[str, bool]:
     return f"{word} by {abs(per_decade):.1f}° every 10 years since {first_year}.", True
 
 
+def trend_labels(first: int, last: int) -> list[str]:
+    """The x-axis categories of the trend chart, one per year from `first` to `last`: the year as text where it is
+    labelled, else "" (an option is JSON, so it cannot pick labels with a function). The tooltip reads the dot's own
+    name ("1927: −3.4°"), not the category."""
+
+    def shown(year: int) -> bool:
+        if year in (first, last):
+            return True
+        return year % TREND_LABEL_YEARS == 0 and min(year - first, last - year) >= TREND_END_YEARS
+
+    return [str(year) if shown(year) else "" for year in range(first, last + 1)]
+
+
 def day_trend_option(points: list[tuple[int, float]], fit: dict[str, float] | None) -> dict[str, Any]:
     """One dot per year at the station's mean of the 15 days around this calendar day, and the trend line. A year
-    without a value is a gap. The years run from a round TREND_LABEL_YEARS year (1880) so the labels are round.
+    without a value is a gap. The labels: trend_labels.
 
     Dots as in today_place_option: a line series with an invisible line (no scatter in the ECharts build). Each
     dot's name is its tooltip ("1927: −3.4°")."""
     by_year = dict(points)
     first, last = (points[0][0], points[-1][0]) if points else (0, -1)
-    start = first - first % TREND_LABEL_YEARS
-    years = range(start, last + 1)
+    years = range(first, last + 1)
     dots = [
         None
         if (mean := by_year.get(year)) is None
@@ -373,7 +390,7 @@ def day_trend_option(points: list[tuple[int, float]], fit: dict[str, float] | No
     ]
     line = [None if fit is None or year < first else round(fit["intercept"] + fit["slope"] * year, 2) for year in years]
     option = base_option(
-        [str(year) for year in years],
+        trend_labels(first, last),
         yAxis={
             "type": "value",
             "scale": True,
@@ -406,7 +423,9 @@ def day_trend_option(points: list[tuple[int, float]], fit: dict[str, float] | No
         ],
         dataZoom=[],  # all the years at once, as every History chart
     )
-    option["xAxis"]["axisLabel"]["interval"] = TREND_LABEL_YEARS - 1
+    # Every category gets its label, and only the labelled years have text; the first and the last sit inside the
+    # ends of the plot, not centred on them.
+    option["xAxis"]["axisLabel"] |= {"interval": 0, "alignMinLabel": "left", "alignMaxLabel": "right"}
     option["tooltip"] |= {"trigger": "item", "formatter": "{b}"}
     return option
 

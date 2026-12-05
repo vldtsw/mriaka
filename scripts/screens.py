@@ -23,7 +23,8 @@ bars), always on Chromium. The report says, for each page and phone:
   than the footer's own margin (a block that cannot grow any more, user 2026-12-05);
 - off the 16 px line: the content of a card does not start 16 px inside it, where every text of a card starts; a
   chart card instead needs 16 px free on all four sides: from the drawn chart (plot and axis labels) to the left
-  and right edge, above it, and below the centred text under it (static/charts.js, design.css .chart-caption);
+  and right edge, above it, and below the centred text under it, and 12 px from the x-axis labels to that text
+  (static/charts.js, design.css .chart-caption);
 - errors: console errors, page errors and failed requests.
 The exit code is 1 when there is an overflow, a text off the line, an error, or a one-screen page that does not fit
 the main phone. Pictures: one sheet per page (Android row, iPhone row),
@@ -143,6 +144,7 @@ async ({ full, width }) => {
   // canvas, which is wider on purpose, and not an absolutely placed layer such as the night stars); in a chart card
   // the y-axis labels must start on the same line.
   const LINE = 16;
+  const CAPTION_GAP = 12;
   const placed = (e) => { for (let p = e; p; p = p.parentElement) if (/absolute|fixed/.test(getComputedStyle(p).position)) return true; return false; };
   const contentLeft = (card) => {
     let left = Infinity;
@@ -182,10 +184,14 @@ async ({ full, width }) => {
     // The bottom of the text under the chart is the bottom of its last line box (its line-height), not of the
     // glyphs: the glyph box depends on how the platform rounds the font's metrics (CI on Linux gave 17 px where a
     // local Chromium gave 16).
-    const caption = card.querySelector("figcaption");
-    const bottom = caption ? caption.getBoundingClientRect().bottom : dom.top + b * z;
+    const caption = card.querySelector("figcaption")?.getBoundingClientRect();
+    const bottom = caption ? caption.bottom : dom.top + b * z;
     const c = card.getBoundingClientRect();
-    return { left: (dom.left - c.left) / z + l, right: (c.right - dom.left) / z - r, top: (dom.top - c.top) / z + t, bottom: (c.bottom - bottom) / z };
+    const gaps = { left: (dom.left - c.left) / z + l, right: (c.right - dom.left) / z - r, top: (dom.top - c.top) / z + t, bottom: (c.bottom - bottom) / z };
+    // Between the lowest text ECharts draws (the x-axis labels) and the text under the chart: CAPTION_GAP on every
+    // chart (design.css .chart-caption).
+    if (caption) gaps.caption = (caption.top - dom.top) / z - b;
+    return gaps;
   };
   const offLine = [];
   for (const card of document.querySelectorAll("main .card, main figure")) {
@@ -195,7 +201,8 @@ async ({ full, width }) => {
     // A chart card whose chart is not drawn yet (far below the screen, without --full) has nothing to check.
     const gaps = chart ? chartGaps(card, chart) ?? {} : card.querySelector("[data-chart]") ? {} : { left: (contentLeft(card) - edge) / z };
     for (const [side, gap] of Object.entries(gaps)) {
-      if (Number.isFinite(gap) && Math.abs(gap - LINE) > 0.5) offLine.push(`${label} ${side} ${Math.round(gap)} px`);
+      const want = side === "caption" ? CAPTION_GAP : LINE;
+      if (Number.isFinite(gap) && Math.abs(gap - want) > 0.5) offLine.push(`${label} ${side} ${Math.round(gap)} px`);
     }
   }
   // The free height above the footer beyond its own margin: 0 when a block of the page took the free height.
