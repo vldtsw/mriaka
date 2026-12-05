@@ -56,11 +56,20 @@
    By day the arc shows the sun; at night the moon, in its phase, between its own rise and set. #}
 <section aria-label="Sunrise and sunset" id="sun" data-sunrise="{{ now.sun.sunrise }}" data-sunset="{{ now.sun.sunset }}" data-next-sunrise="{{ now.sun.next_sunrise }}"
          data-moon-events='{{ now.moon.events | tojson }}' data-moon-lit="{{ now.moon.lit_pct }}" data-tz="{{ tz }}"
-         class="card surface-second mx-4 mt-2.5 flex items-center gap-4 py-2.5">
+         class="card surface-second relative mx-4 mt-2.5 flex items-center gap-4 overflow-hidden py-2.5">
+  {# Stars over the whole card at night (T3), under the arc and the text; static/now.js hides them by day. #}
+  <svg class="night-stars absolute inset-0 h-full w-full{{ ' hidden' if not night }}" aria-hidden="true">
+  {% for x, y, r, opacity in night_stars %}
+    <circle cx="{{ x }}%" cy="{{ y }}%" r="{{ r }}" opacity="{{ opacity }}"/>
+  {% endfor %}
+  {% for x, y, d, twinkles in night_sparkles %}
+    <svg x="{{ x }}%" y="{{ y }}%" overflow="visible"><path d="{{ d }}"{% if twinkles %} class="star-twinkle"{% endif %}{% if loop.index == 2 %} style="animation-delay: -2.2s"{% endif %}/></svg>
+  {% endfor %}
+  </svg>
   {# The sun (S9) and the moon (M8): their colours are in design.css (.sky-arc); --noon (0 at sunrise and sunset,
      1 at midday) mixes the colour of the sky under the arc. #}
   {% set phase = moon_phase_path(now.moon.lit_pct, now.moon.waxing) %}
-  <svg width="96" height="40" viewBox="0 0 96 40" aria-hidden="true" overflow="visible" class="sky-arc shrink-0"
+  <svg width="96" height="40" viewBox="0 0 96 40" aria-hidden="true" overflow="visible" class="sky-arc relative shrink-0"
        style="--noon: {{ sun.noon if sun.noon is not none else 0 }}">
     <defs>
       <linearGradient id="sun-sky-fill" x1="0" y1="0" x2="0" y2="1">
@@ -95,6 +104,7 @@
     <path id="moon-path" d="{% if night and moon.up %}M6 36 A 42 32 0 0 1 {{ moon.x }} {{ moon.y }}{% endif %}" fill="none" class="stroke-sec" stroke-width="2" stroke-linecap="round" opacity=".6"/>
     <g id="moon" transform="translate({{ moon.x }} {{ moon.y }})" class="{{ 'hidden' if not (night and moon.up) }}">
       <circle r="16" fill="url(#moon-glow)"/>
+      <circle r="7" class="moon-base"/>
       <circle r="7" class="moon-dark"/>
       <path d="{{ phase }}" class="moon-lit"/>
       <g clip-path="url(#moon-lit-part)">
@@ -105,7 +115,7 @@
       <path d="{{ phase }}" class="moon-rim" stroke-width=".35"/>
     </g>
   </svg>
-  <div class="flex flex-col gap-0.5">
+  <div class="relative flex flex-col gap-0.5">
     <span class="num text-[15px] font-semibold">{{ now.sun.sunrise | local_time(tz) }} – {{ now.sun.sunset | local_time(tz) }}</span>
     <span class="text-xs text-muted"><span id="sun-text" class="whitespace-nowrap">{{ sun.text }}</span> · <span class="whitespace-nowrap">day {{ now.sun.day_length_min | duration }}</span></span>
     <span id="moon-text" class="whitespace-nowrap text-xs text-muted{{ ' hidden' if not night }}">{{ moon.text }}</span>

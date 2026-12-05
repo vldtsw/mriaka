@@ -100,6 +100,8 @@ def environment() -> Environment:
     env.globals["moon_state"] = moon_state
     env.globals["moon_phase_path"] = moon_phase_path
     env.globals["moon_glow_opacity"] = moon_glow_opacity
+    env.globals["night_stars"] = NIGHT_STARS
+    env.globals["night_sparkles"] = [(x, y, sparkle_path(size), twinkles) for x, y, size, twinkles in NIGHT_SPARKLES]
     env.globals["moon_seas"] = [
         (round(x * MOON_R, 2), round(y * MOON_R, 2), round(r * MOON_R, 2)) for x, y, r in MOON_SEAS
     ]
@@ -266,6 +268,23 @@ MOON_R = 7.0
 # The dark "seas" (maria) on the lit part of the moon: (x, y, radius) as shares of MOON_R. Not a map of the real
 # seas: five soft spots, enough to read as the moon at 14 px (the design canvas, round L2, variant M8).
 MOON_SEAS = ((-0.32, -0.28, 0.30), (0.22, -0.12, 0.24), (0.04, 0.36, 0.20), (-0.38, 0.28, 0.14), (0.42, 0.34, 0.09))
+
+
+# The stars over the sun card at night (the design canvas, round L3, variant T3; dark stars on the lavender card: user,
+# 2026-12-05). Positions are shares of the card (%), so they stay in place on any phone width (none on the text); the moon moves over
+# them. Dots: (x %, y %, radius px, opacity). Sparkles (four-point stars): (x %, y %, size px, twinkles).
+NIGHT_STARS = (
+    (24.0, 90.0, 0.7, 0.5), (91.5, 46.9, 1.0, 0.65), (19.2, 51.1, 0.7, 0.5), (72.0, 96.0, 0.7, 0.5),
+    (10.3, 32.2, 1.4, 0.9), (10.0, 78.1, 1.4, 0.9), (68.9, 8.5, 1.0, 0.65), (97.1, 92.1, 1.0, 0.65),
+    (16.5, 6.0, 0.7, 0.5), (52.8, 10.1, 0.7, 0.5), (4.1, 46.7, 0.7, 0.5), (40.0, 95.0, 0.7, 0.5),
+)  # fmt: skip
+NIGHT_SPARKLES = ((29.0, 15.0, 3.6, True), (83.8, 78.1, 3.0, True), (62.0, 12.5, 2.2, False))
+
+
+def sparkle_path(size: float) -> str:
+    """A four-point star around (0, 0): four curved points of length `size`."""
+    s = f"{size:g}"
+    return f"M0 -{s}Q0 0 {s} 0Q0 0 0 {s}Q0 0 -{s} 0Q0 0 0 -{s}Z"
 
 
 def moon_glow_opacity(lit_pct: int) -> float:

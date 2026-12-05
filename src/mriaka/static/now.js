@@ -9,11 +9,12 @@
   const sunrise = new Date(block.dataset.sunrise);
   const sunset = new Date(block.dataset.sunset);
   const nextSunrise = new Date(block.dataset.nextSunrise);
-  const arc = block.querySelector("svg");
+  const arc = block.querySelector(".sky-arc");
   const path = document.getElementById("sun-path");
   const sky = document.getElementById("sun-sky");
   const sun = document.getElementById("sun");
   const text = document.getElementById("sun-text");
+  const stars = block.querySelector(".night-stars");
   const moon = document.getElementById("moon");
   const moonPath = document.getElementById("moon-path");
   const moonText = document.getElementById("moon-text");
@@ -61,6 +62,7 @@
     const day = at >= sunrise && at < sunset;
     moon.classList.toggle("hidden", day);
     moonText.classList.toggle("hidden", day);
+    stars.classList.toggle("hidden", day);
     if (day) {
       const fraction = (at - sunrise) / (sunset - sunrise);
       const [x, y] = point(fraction);

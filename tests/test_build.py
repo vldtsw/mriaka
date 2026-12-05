@@ -539,3 +539,16 @@ def test_the_sun_card_draws_the_sun_and_the_moon(site):
     # The moon is drawn (hidden by day) in its phase, with the seas clipped to the lit part and a glow for 12 % lit.
     assert 'clip-path="url(#moon-lit-part)"' in card and card.count('class="moon-sea"') == 5
     assert 'class="moon-glow" stop-opacity="0.22"' in card
+
+
+def test_dark_stars_cover_the_sun_card_at_night_only(site):
+    # T3 (user, 2026-12-05): 12 dots and 3 sparkles, 2 of them twinkle; positions in % of the card.
+    day = render(page("index.html"), site, DATA)
+    assert 'class="night-stars absolute inset-0 h-full w-full hidden"' in day
+    night_data = json.loads(json.dumps(DATA))
+    night_data["now"]["now"]["time"] = "2026-12-04T20:00:00Z"
+    night = render(page("index.html"), site, night_data)
+    stars = night.split('class="night-stars', 1)[1].split("\n  </svg>")[0]
+    assert stars.startswith(' absolute inset-0 h-full w-full"')
+    assert stars.count("<circle ") == 12 and stars.count("<path ") == 3 and stars.count("star-twinkle") == 2
+    assert 'cx="10.3%"' in stars

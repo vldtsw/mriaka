@@ -106,6 +106,11 @@ and a Map page.
   read as the moon at 14 px), and a glow of opacity 0.15 + 0.6 × lit share (a thin crescent glows little, a full moon
   most). The arc is decoration (`aria-hidden`): the text next to it carries the times, so the light colours on the
   lavender card need no contrast rule.
+- **Stars at night** (user, 2026-12-05, chosen from 5 drawn variants): 12 small dots and 3 four-point sparkles over
+  the whole sun card, dark violet because the card stays lavender at night (white stars would not show on it); two
+  sparkles twinkle (still under "reduce motion"). Their positions are shares of the card (%), not pixels, so they
+  stay in place on any phone width, and none sits on the text; the moon moves over them, and its dark side is opaque,
+  so a star never shows through the moon. `now.js` hides them by day.
 - **A wet hour** is ≥ 0.1 mm in the model mean (the dbt var `wet_hour_mm`, which `export.py` reads from `dbt_project.yml`); below it
   the cell is empty, so "0.1 mm" (a rounded 0.05) never contradicts the word "dry".
 - **Stale data** (user, 2026-12-05): only Now shows it, as a warning icon in the top right corner of the weather

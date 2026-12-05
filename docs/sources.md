@@ -155,7 +155,7 @@ merged (not checked).
   address or a link to the company website where we can find contact information"; otherwise "you risk being blocked
   without warning". Below 20 requests/s; respect `Expires`; send `If-Modified-Since` = the previous `Last-Modified`;
   coordinates with at most 4 decimals (5+ → 403). CC BY 4.0.
-- Our User-Agent: `mriaka/0.7 (+https://github.com/vldtsw/mriaka)` (the repo link is the contact).
+- Our User-Agent: `mriaka/0.8 (+https://github.com/vldtsw/mriaka)` (the repo link is the contact).
 - Measured: `Expires` = `Last-Modified` + 30 minutes.
 - Weather is a symbol (`lightsnow`, …), not a WMO code. The mapping uses MET's official list (github.com/metno/
   weathericons, `weather/legend.csv`, 41 symbols).

@@ -170,7 +170,20 @@
     transform-origin: center;
   }
   .moon-glow { stop-color: var(--moon-glow); }
+  .moon-base { fill: var(--color-second); }  /* under the dark side, so no star shows through the moon */
   .moon-dark { fill: var(--moon-dark); opacity: 0.55; }
+  /* The stars on the sun card at night (round L3, T3): dark violet, as the card is lavender (user, 2026-12-05). */
+  .night-stars {
+    fill: #4b3f86;
+    pointer-events: none;
+  }
+  .star-twinkle {
+    animation: star-twinkle 4.5s ease-in-out infinite;
+  }
+  @keyframes star-twinkle {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.9; }
+  }
   .moon-lit { fill: var(--moon-lit); }
   .moon-sea { fill: var(--moon-sea); opacity: 0.7; }
   .moon-rim { fill: none; stroke: var(--moon-rim); }
@@ -179,7 +192,7 @@
   }
   /* A phone set to "reduce motion" gets still rays. */
   @media (prefers-reduced-motion: reduce) {
-    .sun-rays { animation: none; }
+    .sun-rays, .star-twinkle { animation: none; }
   }
 
   /* Level 3: the colour blocks. Each text colour is checked on the block's background(s) by tests/test_design.py.
