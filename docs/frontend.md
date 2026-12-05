@@ -93,7 +93,9 @@ and a Map page.
   side is opaque, so a star never shows through the moon. `now.js` hides them by day.
 - **The sun and the moon lines in time order** (user, 2026-12-05): at night the sun card has two lines under the
   times; the one whose event comes first is on top ("Moonrise at 05:15" above "Sunrise in 12 h 25 min"). CSS `order`
-  (`.moon-first`), set by `build.moon_first` and kept right by `now.js` every minute; the times stay first.
+  (`.moon-first`), set by `build.moon_first` and kept right by `now.js` every minute; the times stay first. The
+  " · " fills the rest of the first column's cell (`flex-1`), so it stands in the middle of the free space between
+  the columns on each line (user, 2026-12-05: it stood right before the second column).
 - **Tomorrow lines up with the sun card:** the 40 px icon and "Tomorrow" take as much width as the sun arc (96 px)
   with the same gap, so the temperatures start under the sun times. A grid: the icon is in the middle of both
   lines, "Tomorrow" on the baseline of the first line (user, 2026-12-05: centred between the lines, it was on the
@@ -129,7 +131,8 @@ and a Map page.
   table's free width. One macro draws both (`temperature_range` in `_macros.html.j2`; `temperature_bar` and
   `two_digit_temperatures` in `export_common.py`); the paper block has the same four bar colours, ≥ 3:1 on it too.
   "Next 6 months" keeps "+1.3° warmer": SEAS5 gives only anomalies, no monthly low and high; its column is centred.
-  The rain header is "Rain (normal)", one line as in Next 6 months (the cells say "8 mm (11)"; user, 2026-12-05).
+  Both tables say "Precip." ("Precip. (normal)" in Week by week, one line; the cells say "8 mm (11)"), as 7 days
+  and Now (user, 2026-12-05).
 - **Rain on a day:** "in N of M models" counts the models with ≥ 1 mm; a dry day says "dry" and has no "in 0 of M".
   In the list "dry" has the size, weight and colour of the amounts (user, 2026-12-05: a quieter "dry" stood out).
   The models' range is not shown when there is only one source.
@@ -174,8 +177,8 @@ and a Map page.
   "1927: −13.5°". A dot chart of every year's max and min hid the story in noise (on 5 Dec the day's max goes from
   −13.5° to +14.0°). The caption says "Today is warmer than N % of the years since 1881" (`place.warmer_than_pct` in
   `history.json`: the share of years with a strictly colder mean; "every year" at 0 and 100 %); under it, on their
-  own lines, an HTML legend (warm and cold dots) and "Dot: one year, the mean of the day's min and max". The today
-  line has no legend key: the chart labels it "today" itself (user, 2026-12-05). The dots are a `line`
+  own line, "Dot: one year, the mean of the day's min and max". No legend keys (user, 2026-12-05): the warm and
+  cold dots need none, and the chart labels the today line "today" itself. The dots are a `line`
   series with a 0-width line: the ECharts build has no scatter chart.
 - **15 days around this day** (2026-12-05): its own section after "On this day", with the years on the right and
   one sentence: "Warmer by 0.1° every 10 years since 1881", or "…, but the years differ so much that this can be
@@ -274,7 +277,7 @@ and a Map page.
   hours of an opened day as `surface-dark` cells, as on Now. Months: the 45-day summary `surface-main`, Week by week
   `surface-third`, Next 6 months `surface-second`. History: On this day `surface-second` and the 7/30/365-day tiles
   `surface-third`, not the gradient, because on gold and coral the cold and warm colours become ink and the record
-  scale needs them; on lavender the scale is a vivid blue → orange, the normal a white band and today a navy frame
+  scale needs them; on lavender the scale is a vivid blue → orange, the normal a white band and today an indigo frame (`#2e2696`, the frost numbers of the block; navy until 2026-12-05, user: it looked black)
   (a test keeps the two marks at least 1.5:1 apart). How it works: the intro `surface-main`. Sources:
   `surface-third`.
 - **How a colour block works:** a `.surface-*` class sets the colour variables (`--color-text`, `--color-sec`,
@@ -336,13 +339,17 @@ and a Map page.
   centred (user, 2026-12-05, later the same day; it was left-aligned on the 16 px line before).
 - **One vertical rhythm in every chart card** (user, 2026-12-05): 16 px, the plot, 8 px (ECharts' `axisLabel.margin`),
   the x-axis labels, 12 px (`.chart-caption` margin; `grid.bottom` is 0 in `charts.py`), the text under the chart,
-  16 px; a legend right under the chart has no margin of its own, after a summary 6 px. Before, the gap from the
+  16 px to its baseline; a legend right under the chart has no margin of its own, after a summary 6 px. The bottom
+  counts to the baseline, as the top counts to the top of the digits (user, 2026-12-05: 16 px to the bottom of the
+  line box left 20.6 px under the letters, measured on the pixels): the card has 12 px of padding under text (a 12 px
+  line has ~4 px under its baseline) and 13 px under the x-axis labels when there is no text (their box has ~3 px).
+  Measured after: 16.0–17.1 px at the top and 16.0–16.4 px at the bottom of every chart (Pixel 7a). Before, the gap from the
   labels to the text was 7, 8 or 14 px, and 0 under the stripes (measured on the live site, Pixel 7a).
   `scripts/screens.py` checks the 12 px too.
 - **16 px free on every side of a chart card** (user, 2026-12-05): whatever the chart draws (the plot, the axis
   labels, a mark's label) starts and ends 16 px inside the card on the left and the right, the top y-axis label is
-  16 px under the card's top, and the centred text under the chart ends 16 px above its bottom. The card has
-  `px-2 py-4` (the `chart` macro); `grid.top` is 0 (`charts.py`: containLabel keeps room for the top label), the
+  16 px under the card's top, and the baseline of the centred text under the chart is 16 px above its bottom (see
+  above). The card has `px-2 pt-4` (the `chart` macro); `grid.top` is 0 (`charts.py`: containLabel keeps room for the top label), the
   dot chart's 17 px are only the room of its "today" label. Left and right are set after the layout by
   `static/charts.js` (`fitSides`): ECharts' containLabel also keeps room for the x-axis label of the first or last
   category, even when it is hidden, so the right gap was 16–24 px and changed with the data (measured 2026-12-05,
