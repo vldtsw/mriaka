@@ -25,90 +25,101 @@ forecast, with a long climate archive (back to 1881). There is no server: a sche
   <img src="docs/screenshots/now.webp" width="200" alt="Now: the current temperature, the next hours, sunrise and sunset, tomorrow, wind and humidity">
   <img src="docs/screenshots/7-days.webp" width="200" alt="7 days: a chart of the daily max and min with the spread of the models, then one row per day">
   <img src="docs/screenshots/months.webp" width="200" alt="Months: the 45-day outlook of three ensemble models against the normal, then week by week">
-  <img src="docs/screenshots/history.webp" width="200" alt="History: the normal and the records of this day since 1881, and how far recent days were from the normal">
+  <img src="docs/screenshots/history.webp" width="200" alt="History: the records of this day since 1881 as a scale with the normal and today, today's place among all the years, and the trend of the days around it">
 </p>
 
-*Phone screenshots of the four main pages, 4 December 2026.*
+*Phone screenshots of the four main pages, 5 December 2026.*
 
 | Page | Content |
 |---|---|
-| **Now** | The weather now (temperature, "feels like", wind, humidity, pressure and its trend), the next 6 hours, the sun, tomorrow |
-| **7 days** | One screen: a chart of min / max with the spread of the models, then one line per day (min / max, rain, wind); a tap opens the models' range, "rain in N of M models" and the hours |
-| **Months** | A 45-day outlook (ECMWF EC46 + GEFS / GEM ensembles), week by week against the normal, a 6-month outlook (SEAS5) |
-| **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today's place among all the years), how far each recent day was from the normal, the observatory's last 12 months, warming stripes since 1881 |
-| **Sources** | Every source, its credit and its licence |
-| **How it works** | The pipeline, the sources and how often each is downloaded, the rules of the mean |
+| **Now** | The weather now, the next 6 hours, the sun and the moon, tomorrow |
+| **7 days** | A chart of min / max with the spread of the models, then one line per day; a tap shows the models' range |
+| **Months** | The next 45 days week by week against the normal (EC46, GEFS, GEM), 6 months ahead (SEAS5) |
+| **History** | This day since 1881: records, normal, today's place among the years; recent days; warming stripes |
+| **Sources** / **How it works** | Every source with its licence; the pipeline and the rules of the mean |
 
-The site works as an app on a phone (PWA): it can be added to the home screen, opens at once from the cache when
-no run can have changed the page yet, and works offline ([front end](docs/frontend.md#pwa)).
+On a phone the site installs as an app (PWA) and works offline ([front end](docs/frontend.md#pwa)).
 
 ## Architecture
 
 ```mermaid
-flowchart LR
-    subgraph Sources
-        OM[Open-Meteo<br/>Archive, Forecast,<br/>Ensemble, Seasonal]
-        MET[MET Norway]
-        NASA[NASA POWER]
-        NOAA[NOAA GHCNh /<br/>GHCN-Daily]
-        CGO[ЦГО Kyiv<br/>observatory]
+flowchart TB
+    CRON(["⏱ <b>Cloudflare Worker</b><br/>every 20 min · :17 :37 :57"])
+
+    subgraph SRC["11 free sources · each downloaded only when it is due"]
+        direction TB
+        S1["<b>Now</b><br/>Open-Meteo current<br/>MET Norway<br/><i>every run</i>"]
+        S2["<b>Forecast</b><br/>Open-Meteo<br/>7 models<br/><i>hourly</i>"]
+        S3["<b>Months ahead</b><br/>EC46 · GEFS · GEM<br/>SEAS5<br/><i>daily · monthly</i>"]
+        S4["<b>Archives</b><br/>ERA5 · NASA POWER<br/>NOAA 33345 · ЦГО<br/><i>daily · monthly</i>"]
     end
 
-    subgraph GHA["GitHub Actions (one workflow, every 20 min)"]
-        ING[ingest<br/>Python, httpx, Polars]
-        DBT[dbt-duckdb<br/>staging → normalized →<br/>consensus → marts]
-        BUILD[export + build<br/>JSON, Jinja2, ECharts,<br/>dbt docs]
+    subgraph RUN["GitHub Actions · pipeline.yml"]
+        direction LR
+        ING["<b>1 · ingest</b><br/>Python · httpx<br/>Polars"]
+        RAW[("<b>2 · data branch</b><br/>raw Parquet<br/>per source")]
+        DBT["<b>3 · dbt build + tests</b><br/>staging → normalized<br/>→ consensus → marts"]
+        WEB["<b>4 · export + build</b><br/>JSON · Jinja2<br/>Tailwind · ECharts"]
+        STOP{{"a test fails:<br/>the run stops, the site<br/>keeps the last good data"}}
+        ING --> RAW --> DBT --> WEB
+        DBT -.-> STOP
     end
 
-    RAW[(data branch<br/>raw Parquet)]
-    PAGES[GitHub Pages]
-    CRON[Cloudflare Worker<br/>cron :17, :37, :57]
+    SITE(["<b>5 · GitHub Pages</b><br/>4 pages · PWA · dbt docs"])
 
-    CRON -. workflow_dispatch .-> GHA
-    Sources --> ING --> RAW --> DBT --> BUILD --> PAGES
+    CRON -. workflow_dispatch .-> RUN
+    SRC --> RUN
+    RUN --> SITE
+
+    classDef src fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    classDef step fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+    classDef store fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef site fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warn fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef trigger fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    class S1,S2,S3,S4 src
+    class ING,DBT,WEB step
+    class RAW store
+    class SITE site
+    class STOP warn
+    class CRON trigger
+    style SRC fill:transparent,stroke:#0284c7,stroke-dasharray:4 3
+    style RUN fill:transparent,stroke:#7c3aed,stroke-dasharray:4 3
 ```
 
-A Cloudflare Worker starts [`pipeline.yml`](.github/workflows/pipeline.yml) every 20 minutes, at :17, :37 and :57,
-because GitHub's own `schedule` trigger never fired for this repository
-([why](docs/architecture.md#why-a-cloudflare-worker-starts-the-run)). Each run downloads only the sources that are
-due (the weather now on every run, forecasts hourly, archives daily, climate tables monthly), keeps the raw files on
-the `data` branch, builds every dbt model from zero with its tests, and deploys the pages. A failed test stops the
-run, so bad data never reaches the site. Step by step: [architecture](docs/architecture.md#overview).
+The Worker starts the run because GitHub's own `schedule` never fired here
+([why](docs/architecture.md#why-a-cloudflare-worker-starts-the-run)). dbt builds every model from zero on each run.
+Step by step: [architecture](docs/architecture.md#overview).
 
 ### Key decisions
 
 Each one with its reason and evidence in the docs:
 
-- **No server.** One city means that everything can be computed in advance; the site is static files only.
-- **Raw data per source, unchanged**, the consensus on top: a new source is one new module, a new rule needs no new
-  download ([storage](docs/architecture.md#storage-raw-parquet-one-file-per-year)).
-- **Idempotent ingest** with three refresh patterns for late data and corrections: an upsert window, whole years
-  again, or the whole series ([idempotency](docs/architecture.md#idempotency-three-refresh-patterns)).
-- **Missed runs catch up:** a source is due when its last success is older than its last planned slot
-  ([schedule](docs/architecture.md#schedule-and-catch-up)).
-- **One failed source does not stop the site:** the others update it, and `dbt source freshness` puts a warning on
-  the page ([red or green](docs/architecture.md#github-actions)).
-- **dbt builds from zero** in a few seconds; CI runs it on a small sample of real raw data, so a source outage never
-  turns CI red ([CI](docs/architecture.md#ci)).
-- **Python computes, the browser draws:** chart settings are built in Python; a custom ECharts build loads only when
-  a chart comes near the screen ([charts](docs/frontend.md#charts)).
+- **No server:** one city, so everything is computed in advance and the site is static files.
+- **Raw data per source, unchanged:** a new rule needs no new download ([storage](docs/architecture.md#storage-raw-parquet-one-file-per-year)).
+- **Idempotent ingest** with three refresh patterns for late data ([idempotency](docs/architecture.md#idempotency-three-refresh-patterns)).
+- **Missed runs catch up** at the next run ([schedule](docs/architecture.md#schedule-and-catch-up)).
+- **One failed source does not stop the site:** the page shows a warning ([red or green](docs/architecture.md#github-actions)).
+- **CI runs dbt on a small sample** of real raw data, so a source outage never turns CI red ([CI](docs/architecture.md#ci)).
+- **Python computes, the browser draws:** chart settings come as JSON ([charts](docs/frontend.md#charts)).
 
 ## How the average is calculated
 
-Every independent source has the same weight, and the page shows the min–max range next to the mean. Models that
-are really one model count once (the ERA5 family; station 33345, which is in three datasets). Days are Kyiv days
-(23, 24 or 25 hours), computed per model first and then averaged. Wind direction uses the circular mean, the icon
-the most common weather code, rain the mean plus "rain in N of M models". NASA POWER votes only for rain and wind:
-its January nights are ~4 °C too cold for Kyiv. All rules with evidence: [data model](docs/data-model.md#the-rules-of-the-mean).
+- Every independent source has the same weight; the page shows the min–max range next to the mean.
+- Models that are really one model count once (the ERA5 family; station 33345, which is in three datasets).
+- A day is a Kyiv day (23, 24 or 25 hours), computed per model first, then averaged.
+- NASA POWER votes only for rain and wind: its January nights are ~4 °C too cold for Kyiv.
+
+All rules with evidence: [data model](docs/data-model.md#the-rules-of-the-mean).
 
 ## Docs
 
 | Document | What is in it |
 |---|---|
-| [Architecture](docs/architecture.md) | The pipeline, ingest and storage on the `data` branch, idempotent refresh patterns, scheduling and catch-up, the Cloudflare Worker, GitHub Actions security, CI, tests, branches, the stack |
-| [Data model](docs/data-model.md) | The dbt layers, time zones and Kyiv days, the rules of the mean, the station and NASA POWER decisions with evidence, normals, data quality, tests, SQL style |
-| [Data sources](docs/sources.md) | Every evaluated source with evidence: limits, licences, costs, quirks, known gaps; sources not used and why |
-| [Front end](docs/frontend.md) | Pages and their rules, the design system, charts, the PWA and its fast start, the phone check, measurements |
+| [Architecture](docs/architecture.md) | Pipeline, ingest and storage, schedule, the Worker, Actions security, CI, the stack |
+| [Data model](docs/data-model.md) | dbt layers, Kyiv days, the rules of the mean, normals, data quality, tests |
+| [Data sources](docs/sources.md) | Every evaluated source with evidence: limits, licences, quirks; sources not used and why |
+| [Front end](docs/frontend.md) | Pages, the design system, charts, the PWA, the phone check |
 | [Operations](docs/operations.md) | Health checks, the Cloudflare Worker token, regular tasks, risks |
 | [dbt docs](https://vldtsw.github.io/mriaka/docs/) | Every model, column and test, and the lineage graph ([front page](dbt/models/overview.md)) |
 
@@ -222,6 +233,5 @@ the full credits and licences.
 
 ## Licence
 
-The code is not open source: all rights reserved (see [LICENSE](LICENSE)). You may read it on GitHub, but you may not
-copy it or use it, commercially or otherwise, without written permission. The ECharts build in
-`src/mriaka/static/vendor/` keeps its own licences. The data keeps the licence of its source (see the table above).
+All rights reserved ([LICENSE](LICENSE)): you may read the code, but not copy or use it without written permission.
+The ECharts build in `src/mriaka/static/vendor/` and the data keep their own licences.
