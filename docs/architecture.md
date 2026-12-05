@@ -251,7 +251,8 @@ the contrast of the design colours. The dbt tests are in [data-model.md](data-mo
 - `main` is the live code; the scheduled runs always use it. The ruleset "protect main" takes a commit only when it
   already has a green CI job "Lint, tests, dbt on the sample", and allows no deletion, no force push and no bypass,
   not even for the admin. So `dev` is pushed, its CI runs, and then the same commit goes to `main` by a fast-forward
-  push (`git push origin dev:main`). From 2026-12-04 to 2026-12-05 the ruleset also needed a pull request (merge
+  push of that exact commit (`git push origin <sha>:main`, not `dev:main`: several sessions commit to `dev`, so
+  `dev` can move on while CI runs). From 2026-12-04 to 2026-12-05 the ruleset also needed a pull request (merge
   commits only); it was removed, because with one developer and no reviews a pull request only added a merge commit
   to the history, and the CI gate does not need it. GitHub: "any commits must either be pushed to another branch and
   then merged or pushed directly to the protected branch" (docs.github.com, "About protected branches"). Tested on
