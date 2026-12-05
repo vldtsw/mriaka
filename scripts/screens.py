@@ -5,7 +5,7 @@
 """Check the built site (site/) on 10 phones: a text report for every page and phone, and one picture per page.
 
     uv run scripts/screens.py [page ...] [--sizes all|main|android|iphone] [--no-shots] [--full] [--build] [--url URL]
-                              [--clock 2026-12-04T22:00+02:00]
+                              [--clock 2026-12-04T12:00+02:00 --clock 2026-12-04T22:00+02:00]
 
 The main phone is the owner's Pixel 7a (in Chrome and as an installed app, rows marked `*`): the design is made for
 it. The one-screen pages (Now, 7 days, Sources) must fit its screen; on the other phones they may scroll, but
@@ -16,8 +16,11 @@ bars), always on Chromium. The report says, for each page and phone:
 - `fits` or `+N px`: how much the page is higher than the screen (it scrolls by N px);
 - overflow: content that passes the right edge of the screen (a sideways scroll, a cut card), with the elements;
 - clipped: text cut by `overflow: hidden` or an ellipsis;
+- off the 16 px line: in a chart card, the text under the chart or the y-axis labels of a drawn chart do not start
+  16 px inside the card, where every text of a card starts (charts.py GRID_LEFT, design.css .chart-caption);
 - errors: console errors, page errors and failed requests.
-The exit code is 1 when there is an overflow, an error, or a one-screen page that does not fit the main phone. Pictures: one sheet per page (Android row, iPhone row),
+The exit code is 1 when there is an overflow, a text off the line, an error, or a one-screen page that does not fit
+the main phone. Pictures: one sheet per page (Android row, iPhone row),
 also at half size, in ~/snap/chromium/common/mriaka-shot/out/ (the snap Chromium can write only under ~/snap).
 
 The site is served over HTTP (as on GitHub Pages: the service worker and the requests work as live). Charts are
@@ -25,7 +28,10 @@ drawn without animation (`prefers-reduced-motion`, see static/charts.js), so the
 never for a fixed time. Run `--build` (or `python -m mriaka.build` and `scripts/tailwind.sh`) after a template change.
 
 `--clock` fixes the page's clock: static/now.js moves Now to the time the page is opened, and at night the sun card
-has one more line (the moon), so a check without it depends on the hour it runs. CI runs it by day and at night.
+has one more line (the moon), so a check without it depends on the hour it runs. Give it several times (CI and the
+pre-commit hook: by day and at night): Now is checked at each clock, the other pages, which do not read the clock,
+once. Each phone and clock gets one browser context, and its pages are opened in it one after another (fast: the
+fonts and CSS are in its cache). `--build` builds the pages and the CSS while the browser starts.
 The browser is the snap Chromium when it is there (the laptop), else Playwright's own (`playwright install chromium`,
 GitHub Actions).
 """
@@ -37,7 +43,6 @@ import asyncio
 import functools
 import http.server
 import os
-import subprocess
 import sys
 import threading
 import time
@@ -56,6 +61,9 @@ SNAP_CHROMIUM = "/snap/bin/chromium"
 CHROMIUM = os.environ.get("MRIAKA_CHROMIUM") or (SNAP_CHROMIUM if Path(SNAP_CHROMIUM).exists() else None)
 PAGES = ["index", "7-days", "months", "history"]
 PARALLEL = 8
+# The pages that read the browser clock (static/now.js): only they are checked at each --clock, the other pages
+# once without one (a fixed clock makes a page 2-3 times slower to check).
+CLOCK_PAGES = {"index"}
 ONE_SCREEN = {"index", "7-days", "sources"}  # must fit the main phone's screen (docs/frontend.md)
 MAIN = {"Pixel 7a", "Pixel 7a app"}  # the owner's phone: the design is made for it
 
@@ -72,6 +80,16 @@ PHONES = [
     ("iphone", "iPhone 17", "iPhone 17", None),
     ("iphone", "iPhone 16e", "iPhone 16e", None),
 ]
+
+# Runs before the page's scripts: keeps every chart that charts.js makes, so MEASURE_JS can find where ECharts drew
+# the y-axis labels (they are on a canvas, not in the DOM).
+CAPTURE_JS = """
+Object.defineProperty(window, "echarts", {
+  configurable: true,
+  get() { return this.__echarts; },
+  set(lib) { this.__echarts = { ...lib, init: (...a) => { const c = lib.init(...a); (window.__charts ??= []).push(c); return c; } }; },
+});
+"""
 
 # Runs in the page after load: waits for fonts and the charts near the screen, then measures.
 MEASURE_JS = """
@@ -110,8 +128,56 @@ async ({ full, width }) => {
     const cut = s.overflowX === "hidden" || s.overflowX === "clip" || s.textOverflow === "ellipsis";
     return cut && e.scrollWidth > e.clientWidth + 1 && e.textContent.trim();
   }).map(name);
+  // One rule for every card: its content starts 16 px inside it. The leftmost text or icon counts (not a chart's
+  // canvas, which is wider on purpose, and not an absolutely placed layer such as the night stars); in a chart card
+  // the y-axis labels must start on the same line.
+  const LINE = 16;
+  const placed = (e) => { for (let p = e; p; p = p.parentElement) if (/absolute|fixed/.test(getComputedStyle(p).position)) return true; return false; };
+  const contentLeft = (card) => {
+    let left = Infinity;
+    const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      const host = t.parentElement;
+      if (!t.textContent.trim() || host.closest("[data-chart], .sr-only, script") || placed(host)) continue;
+      const r = document.createRange();
+      r.selectNodeContents(t);
+      for (const q of r.getClientRects()) if (q.width) left = Math.min(left, q.left);
+    }
+    // Drawn shapes: an svg icon, or an element with a background or a border (a legend swatch, a number badge).
+    const drawn = (e) => {
+      const s = getComputedStyle(e);
+      return s.backgroundColor !== "rgba(0, 0, 0, 0)" || ["Top", "Right", "Bottom", "Left"].some((k) => parseFloat(s[`border${k}Width`]) > 0);
+    };
+    for (const e of card.querySelectorAll("*")) {
+      const shape = e.tagName === "svg" ? !e.parentElement.closest("svg") : !e.closest("svg") && drawn(e);
+      if (!shape || e.closest("[data-chart], .sr-only, script") || placed(e) || !e.getClientRects().length) continue;
+      left = Math.min(left, e.getBoundingClientRect().left);
+    }
+    return Number.isFinite(left) ? left : undefined;
+  };
+  const labelsLeft = (chart) => {  // the left edge of the texts left of the plot area, in page px
+    const plot = chart.getModel().getComponent("grid", 0)?.coordinateSystem?.getRect();
+    if (!plot) return undefined;
+    let left = Infinity;
+    for (const el of chart.getZr().storage.getDisplayList()) {
+      if (!el.style?.text) continue;
+      const box = el.getBoundingRect().clone();
+      if (el.transform) box.applyTransform(el.transform);
+      if (box.x + box.width <= plot.x + 1 && box.y + box.height >= plot.y && box.y <= plot.y + plot.height) left = Math.min(left, box.x);
+    }
+    return Number.isFinite(left) ? chart.getDom().getBoundingClientRect().left + left : undefined;
+  };
+  const offLine = [];
+  for (const card of document.querySelectorAll("main .card, main figure")) {
+    const label = card.querySelector("[data-chart]")?.dataset.chart ?? name(card);
+    const edge = card.getBoundingClientRect().left;
+    const chart = (window.__charts || []).find((c) => card.contains(c.getDom()));
+    for (const [what, x] of [["content", contentLeft(card)], ["labels", chart && labelsLeft(chart)]]) {
+      if (x !== undefined && Math.abs(x - edge - LINE) > 0.5) offLine.push(`${label} ${what} at ${Math.round(x - edge)} px`);
+    }
+  }
   const html = document.documentElement;
-  return { height: html.scrollHeight, screen: innerHeight, wide: html.scrollWidth > width, zoomed: innerWidth > width, overflow: outer, clipped };
+  return { height: html.scrollHeight, screen: innerHeight, wide: html.scrollWidth > width, zoomed: innerWidth > width, overflow: outer, clipped, offLine };
 }
 """
 
@@ -121,9 +187,11 @@ class Result:
     page: str
     phone: str
     size: str
+    clock: str = ""  # the page's fixed clock (HH:MM), when --clock is given
     extra: int = 0  # px the page is higher than the screen
     overflow: list[str] = field(default_factory=list)
     clipped: list[str] = field(default_factory=list)
+    off_line: list[str] = field(default_factory=list)  # chart texts not on the 16 px line of the card
     errors: list[str] = field(default_factory=list)
     shot: Path | None = None
 
@@ -141,34 +209,48 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-async def check(browser: Browser, pw: Playwright, base: str, page_name: str, phone: tuple, args, gate) -> Result:
+async def check_phone(
+    browser: Browser, pw: Playwright, base: str, phone: tuple, clock, pages: list[str], args, gate
+) -> list[Result]:
+    """The pages on one phone at one clock: one browser context, the pages one after another in one tab (a new
+    context per page cost ~0.3 s; a navigation in a warm one, with the fonts and CSS in its cache, ~0.05 s)."""
     _, label, preset, height = phone
     device = {k: v for k, v in pw.devices[preset].items() if k not in ("default_browser_type", "device_scale_factor")}
     if height:
         device["viewport"] = {**device["viewport"], "height": height}
-    size = f"{device['viewport']['width']}x{device['viewport']['height']}"
-    result = Result(page_name, label, size)
+    width = device["viewport"]["width"]
+    size = f"{width}x{device['viewport']['height']}"
+    at = clock.strftime("%H:%M") if clock else ""
+    results = []
     async with gate:
         context = await browser.new_context(**device, device_scale_factor=1, reduced_motion="reduce")
         try:
             page = await context.new_page()
-            page.on("console", lambda m: m.type == "error" and result.errors.append(f"console: {m.text[:120]}"))
-            page.on("pageerror", lambda e: result.errors.append(f"page error: {str(e)[:120]}"))
-            page.on("requestfailed", lambda r: result.errors.append(f"request failed: {r.url.removeprefix(base)}"))
-            if args.clock:
-                await page.clock.set_fixed_time(args.clock)
-            await page.goto(f"{base}/{page_name}.html", wait_until="load")
-            m = await page.evaluate(MEASURE_JS, {"full": args.full, "width": device["viewport"]["width"]})
-            result.extra = m["height"] - m["screen"]
-            wide = m["wide"] or m["zoomed"]
-            result.overflow = m["overflow"] or (["the page is wider than the screen"] if wide else [])
-            result.clipped = m["clipped"]
-            if not args.no_shots:
-                result.shot = WORK / "out" / f"{page_name}-{label.replace(' ', '_')}.png"
-                await page.screenshot(path=str(result.shot), full_page=args.full)
+            current: list[Result] = []  # the result of the page being checked: the listeners write to it
+            page.on("console", lambda m: m.type == "error" and current[-1].errors.append(f"console: {m.text[:120]}"))
+            page.on("pageerror", lambda e: current[-1].errors.append(f"page error: {str(e)[:120]}"))
+            page.on("requestfailed", lambda r: current[-1].errors.append(f"request failed: {r.url.removeprefix(base)}"))
+            await page.add_init_script(CAPTURE_JS)
+            if clock:
+                await page.clock.set_fixed_time(clock)
+            for page_name in pages:
+                result = Result(page_name, label, size, at)
+                current.append(result)
+                await page.goto(f"{base}/{page_name}.html", wait_until="load")
+                m = await page.evaluate(MEASURE_JS, {"full": args.full, "width": width})
+                result.extra = m["height"] - m["screen"]
+                wide = m["wide"] or m["zoomed"]
+                result.overflow = m["overflow"] or (["the page is wider than the screen"] if wide else [])
+                result.clipped = m["clipped"]
+                result.off_line = m["offLine"]
+                if not args.no_shots:
+                    suffix = f"-{at.replace(':', '')}" if at else ""
+                    result.shot = WORK / "out" / f"{page_name}-{label.replace(' ', '_')}{suffix}.png"
+                    await page.screenshot(path=str(result.shot), full_page=args.full)
+                results.append(result)
         finally:
             await context.close()
-    return result
+    return results
 
 
 def sheet(page_name: str, results: list[Result]) -> Path:
@@ -201,19 +283,32 @@ def report(results: list[Result]) -> bool:
     """Print one line per page and phone; True when nothing is wrong."""
     ok = True
     page_w = max(len(r.page) for r in results)
-    phone_w = max(len(f"{r.phone} {r.size}") for r in results)
+    phone_w = max(len(f"{r.phone} {r.size} {r.clock}".rstrip()) for r in results)
     for r in results:
         height = "fits" if r.extra <= 0 else f"+{r.extra} px"
         too_high = r.phone in MAIN and r.page in ONE_SCREEN and r.extra > 0
         problems = ["TOO HIGH for the main phone"] if too_high else []
         problems += [f"OVERFLOW {', '.join(r.overflow[:3])}"] if r.overflow else []
         problems += [f"clipped {', '.join(r.clipped[:3])}"] if r.clipped else []
+        problems += [f"OFF THE 16 PX LINE {', '.join(r.off_line[:3])}"] if r.off_line else []
         problems += [f"ERRORS {'; '.join(r.errors[:3])}"] if r.errors else []
-        ok &= not (too_high or r.overflow or r.errors)
+        ok &= not (too_high or r.overflow or r.off_line or r.errors)
         mark = "*" if r.phone in MAIN else " "
-        phone = f"{r.phone} {r.size}"
+        phone = f"{r.phone} {r.size} {r.clock}".rstrip()
         print(f"{r.page:<{page_w}} {mark} {phone:<{phone_w}}  {height:>8}  {' | '.join(problems)}".rstrip())
     return ok
+
+
+async def build() -> None:
+    """The pages (mriaka.build) and the CSS (Tailwind) from the working tree, quietly unless something fails."""
+    for command in (["uv", "run", "--project", str(ROOT), "python", "-m", "mriaka.build"], ["scripts/tailwind.sh"]):
+        process = await asyncio.create_subprocess_exec(
+            *command, cwd=ROOT, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT
+        )
+        output, _ = await process.communicate()
+        if process.returncode:
+            sys.stdout.write(output.decode())
+            raise SystemExit(f"{' '.join(command)} failed")
 
 
 async def run(args) -> int:
@@ -228,11 +323,27 @@ async def run(args) -> int:
     started = time.monotonic()
     try:
         async with async_playwright() as pw:
-            browser = await pw.chromium.launch(executable_path=CHROMIUM)
+            # The build (~1 s) runs while the browser starts (~1 s).
+            launch = pw.chromium.launch(executable_path=CHROMIUM)
+            browser, _ = await asyncio.gather(launch, build() if args.build else asyncio.sleep(0))
             try:
                 gate = asyncio.Semaphore(PARALLEL)
-                jobs = [check(browser, pw, base, name, phone, args, gate) for name in args.pages for phone in phones]
-                results = await asyncio.gather(*jobs)
+                jobs = []
+                for phone in phones:
+                    if not args.clock:
+                        jobs.append(check_phone(browser, pw, base, phone, None, args.pages, args, gate))
+                        continue
+                    plain = [name for name in args.pages if name not in CLOCK_PAGES]
+                    timed = [name for name in args.pages if name in CLOCK_PAGES]
+                    if plain:
+                        jobs.append(check_phone(browser, pw, base, phone, None, plain, args, gate))
+                    if timed:
+                        jobs += [
+                            check_phone(browser, pw, base, phone, clock, timed, args, gate) for clock in args.clock
+                        ]
+                groups = await asyncio.gather(*jobs)
+                # One line per page, then phone, then clock.
+                results = [r for name in args.pages for group in groups for r in group if r.page == name]
             finally:
                 await browser.close()
     finally:
@@ -257,12 +368,12 @@ def main() -> None:
     parser.add_argument("--build", action="store_true", help="build the pages and the CSS first")
     parser.add_argument("--url", help="check this site instead of site/, e.g. the live one")
     parser.add_argument(
-        "--clock", type=datetime.fromisoformat, help="the page's fixed clock, e.g. 2026-12-04T22:00+02:00 (night)"
+        "--clock",
+        type=datetime.fromisoformat,
+        action="append",
+        help="the page's fixed clock, e.g. 2026-12-04T22:00+02:00 (night); give it twice for day and night in one run",
     )
     args = parser.parse_args()
-    if args.build:
-        subprocess.run(["uv", "run", "--project", str(ROOT), "python", "-m", "mriaka.build"], cwd=ROOT, check=True)
-        subprocess.run(["scripts/tailwind.sh"], cwd=ROOT, check=True)
     sys.exit(asyncio.run(run(args)))
 
 

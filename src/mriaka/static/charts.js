@@ -78,27 +78,6 @@
     return node;
   };
 
-  // The text under a chart starts where the chart's y-axis labels start (user, 2026-12-05), not at a fixed padding:
-  // ECharts places the labels itself (grid.containLabel), so their left edge depends on the widest label. After each
-  // drawing (also after a resize), the left edge of the texts left of the plot area becomes --chart-text-left of the
-  // <figure>, which the `chart-caption` class (styles/design.css) uses. A chart without such labels keeps the default.
-  const alignCaption = (block, chart) => {
-    const figure = block.closest("figure");
-    if (!figure?.querySelector("figcaption")) return;
-    const plot = chart.getModel().getComponent("grid", 0)?.coordinateSystem?.getRect();
-    if (!plot) return;
-    let left = Infinity;
-    for (const element of chart.getZr().storage.getDisplayList()) {
-      if (!element.style?.text) continue;
-      const box = element.getBoundingRect().clone();
-      if (element.transform) box.applyTransform(element.transform);
-      const leftOfPlot = box.x + box.width <= plot.x + 1;
-      const besidePlot = box.y + box.height >= plot.y && box.y <= plot.y + plot.height;
-      if (leftOfPlot && besidePlot) left = Math.min(left, box.x);
-    }
-    if (Number.isFinite(left)) figure.style.setProperty("--chart-text-left", `${Math.round(left)}px`);
-  };
-
   const draw = async (block) => {
     try {
       const option = readOption(block.dataset.chart);
@@ -109,7 +88,6 @@
       if (option.tooltip && !option.tooltip.formatter) option.tooltip.valueFormatter = text;
       const chart = echarts.init(block, null, { renderer: "canvas" });
       charts.set(block, chart);
-      chart.on("finished", () => alignCaption(block, chart));
       chart.setOption(option);
       resizer.observe(block);
     } catch (error) {

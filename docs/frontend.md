@@ -252,12 +252,17 @@ and a Map page.
   come the chart, then everything that explains it: the summary, the legend (HTML, `legend_key` in `_macros.html.j2`
   + the `legend` class, also on 7 days instead of ECharts' own legend at the top) and the source. All of it is
   left-aligned, not centred: left-aligned text is easier to read, and it lines up with the numbers of the y axis.
-- **Text under a chart starts at the y-axis labels:** ECharts places its labels itself (`grid.containLabel`), so
-  `charts.js` measures their left edge after each drawing and sets `--chart-text-left` on the `<figure>`; the
-  `chart-caption` class uses it. Its start value (without JavaScript, before the drawing, without y labels) is
-  11 px, the value measured on every chart (2026-12-05, Playwright, Pixel 7a: 7 days, Months, History, and y ranges
-  10..30, 0..8, −30..−10, 100..1500): `containLabel` puts the widest label at `grid.left` (8 px), whatever the
-  labels are. With the old 0.5 rem start the legend moved 3 px right about 50 ms after the chart appeared.
+- **One line for every card** (user, 2026-12-05): the content of every card starts 16 px inside it (`.card`:
+  1rem), so text in cards one under another is on one line. A chart card has 8 px (the `chart` macro, `px-2`, so
+  the chart is wider); `.chart-caption` adds 8 px, and the y-axis labels start on the same line: `GRID_LEFT = 5`
+  in `charts.py` (16 − 8 px of the card − 3 px). `containLabel` puts the widest label at `grid.left` whatever the
+  labels are, and its text starts 3 px further (measured 2026-12-05, Playwright, Pixel 7a: y ranges 10..30, 0..8,
+  −30..−10, 100..1500 all gave the same edge; `grid.left` 0, 8, 20 gave 3, 11, 23 px; the cause of the 3 px is not
+  checked). The History tiles ("7 days −2.2°") were centred with 8 px padding; they are left-aligned like every card.
+  `scripts/screens.py` checks the line on every card (the leftmost text, icon, swatch or badge) and on the labels of
+  every drawn chart, so the pre-commit hook and CI catch a card off the line. Before: chart text and labels at 35 px
+  from the screen edge, every other card at 32 px; and until 2026-12-05 `charts.js` measured the labels after the
+  drawing and moved the text, so the legend jumped about 50 ms after the chart appeared.
 
 ## Charts
 
@@ -368,9 +373,21 @@ The site can be installed on a phone and works offline. Checked on Android with 
     the merge into `main` ([architecture.md](architecture.md#ci)). `--clock` fixes the page's clock, because
     `static/now.js` moves Now to the time it is opened, and at night the sun card has one more line (the moon). The
     sample is one data state; live data can still add a line (a warning, a longer rain text).
+  - **And before each commit** (user, 2026-12-05: not only after the push): the git hook `scripts/pre-commit`
+    (install once: `ln -sf ../../scripts/pre-commit .git/hooks/pre-commit`) runs the same check, by day and at
+    night, when the commit changes the front end (templates, styles, static files, `build.py`, `charts.py`,
+    `sun.py`, `screens.py`, `tailwind.sh`). It builds from the working tree and the local `site/data`; about 3 s.
+    A failed check stops the commit (tested: a 40 px bigger gap on Now gave "+129 px TOO HIGH", no commit).
   - The script needs no fixed waits: it turns motion off (`prefers-reduced-motion`, so the charts draw without
-    animation) and waits for the fonts and a drawn chart; all 40 checks of four pages take about 7 s, 10 s with
-    screenshots.
+    animation) and waits for the fonts and a drawn chart.
+  - **Speed** (user, 2026-12-05: the hook took about 11 s, goal under 5 s): 2.6–3.2 s now, build included.
+    Measured: one check in a new browser context cost about 0.33 s, a navigation in a warm context (fonts and CSS
+    in its cache) 0.03–0.1 s, and checks in parallel barely helped (12 checks: 4.0 s one by one, 2.2 s four at a
+    time, 2.4 s sixteen at a time). So the script opens one context per phone and clock and visits the pages in it
+    one by one; `--clock` can be given several times (one process, one browser start for day and night); only Now
+    reads the clock (`static/now.js`), so only Now is checked at each clock, the other pages once without one (a
+    fixed clock made a page 2–3 times slower); `--build` builds the pages and the CSS (~1.1 s) while the browser
+    starts (~1.1 s). Blocking the service worker changed nothing (tested).
 - **Phone screenshots** in the README come from a local build on fresh data: snap Chromium at 390×844, scale 2, only
   the first screen, WebP quality 82 (251 KB instead of 632 KB of PNG).
 

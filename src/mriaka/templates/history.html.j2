@@ -84,7 +84,8 @@
                   "Each day minus its %s normal. The archives come a few days late." | format(normal_years), cls="px-6 pb-2") }}
   <dl class="mx-4 grid grid-cols-3 gap-2">
   {% for p in a.periods %}
-    <div class="card surface-third flex flex-col items-center gap-0.5 px-2 py-2">
+    {# Left-aligned with the card's own padding, as every card (one rule: content 16 px inside). #}
+    <div class="card surface-third flex flex-col gap-0.5 py-2">
       <dt class="text-xs text-muted">{{ p.days }} days</dt>
       <dd class="num text-lg font-semibold {{ 'text-warm' if p.warmer else 'text-cold' if p.anomaly_c is not none and p.anomaly_c < 0 else 'text-text' }}">{{ p.text }}</dd>
     </div>
