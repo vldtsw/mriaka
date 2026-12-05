@@ -535,10 +535,17 @@ def test_the_sun_card_draws_the_sun_and_the_moon(site):
     # By day (09:15 UTC): the sun with its rays and the sky under the arc; --noon is set for the colours.
     assert re.search(r'style="--noon: 0\.\d+"', card)
     assert 'id="sun-sky" d="M6 36 A' in card and 'class="sun-rays"' in card
-    assert re.search(r'<g id="sun" transform="translate\([\d.]+ [\d.]+\)" class="">', card)
+    assert re.search(r'<g id="sun-mark" transform="translate\([\d.]+ [\d.]+\)" class="">', card)
     # The moon is drawn (hidden by day) in its phase, with the seas clipped to the lit part and a glow for 12 % lit.
     assert 'clip-path="url(#moon-lit-part)"' in card and card.count('class="moon-sea"') == 5
     assert 'class="moon-glow" stop-opacity="0.22"' in card
+
+
+def test_every_id_on_the_now_page_is_unique(site):
+    # static/now.js finds the card and the parts of the arc by id; a repeated id makes it move the wrong element
+    # (the card and the sun group were both "sun": the sun stayed while the sky under it moved on).
+    ids = re.findall(r'\sid="([^"]+)"', render(page("index.html"), site, DATA))
+    assert len(ids) == len(set(ids)), sorted(i for i in set(ids) if ids.count(i) > 1)
 
 
 def test_dark_stars_cover_the_sun_card_at_night_only(site):

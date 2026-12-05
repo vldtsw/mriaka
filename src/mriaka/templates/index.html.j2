@@ -96,7 +96,7 @@
     <line x1="2" x2="94" y1="36" y2="36" class="stroke-line-2" stroke-width="1"/>
     <path d="M6 36 A 42 32 0 0 1 90 36" fill="none" class="stroke-line-2" stroke-width="2" stroke-dasharray="2 4"/>
     <path id="sun-path" d="{% if sun.x is not none %}M6 36 A 42 32 0 0 1 {{ sun.x }} {{ sun.y }}{% endif %}" fill="none" class="sun-trail" stroke-width="2.2" stroke-linecap="round"/>
-    <g id="sun" transform="translate({{ sun.x if sun.x is not none else 48 }} {{ sun.y if sun.y is not none else 36 }})" class="{{ 'hidden' if sun.x is none }}">
+    <g id="sun-mark" transform="translate({{ sun.x if sun.x is not none else 48 }} {{ sun.y if sun.y is not none else 36 }})" class="{{ 'hidden' if sun.x is none }}">
       <circle r="8.3" fill="url(#sun-corona)"/>
       <path class="sun-rays" d="M7.2 0H10M-7.2 0H-10M0 7.2V10M0 -7.2V-10M5.09 5.09L7.07 7.07M-5.09 -5.09L-7.07 -7.07M5.09 -5.09L7.07 -7.07M-5.09 5.09L-7.07 7.07" fill="none" stroke-width="1.7" stroke-linecap="round"/>
       <circle r="5.2" fill="url(#sun-disc)"/>

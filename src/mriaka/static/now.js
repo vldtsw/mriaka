@@ -12,7 +12,7 @@
   const arc = block.querySelector(".sky-arc");
   const path = document.getElementById("sun-path");
   const sky = document.getElementById("sun-sky");
-  const sun = document.getElementById("sun");
+  const sun = document.getElementById("sun-mark");
   const text = document.getElementById("sun-text");
   const stars = block.querySelector(".night-stars");
   const moon = document.getElementById("moon");
