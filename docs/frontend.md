@@ -35,7 +35,8 @@ and a Map page.
   has `leading-[0.7]` (its line box was 96 px for a 67 px digit; now 67.2 px), the weather card `pt-2 pb-3` and
   `mt-2.5`, the pill `mt-2 py-0.5`, the hour cells `py-1`. Measured (Playwright, Pixel 7a preset, the clock fixed
   at 22:00 for the night): 839 px by day and at night, exactly one screen; by day the weather card takes the free
-  18 px.
+  18 px. The bigger icons (28 px hours, 40 px Tomorrow, same day) made the night page 842 px; the detail rows have
+  `py-[5px]` (was 6 px), so it is 839 px again, with 3 px free at night and 21 px by day.
 - **The rain line** ("snow from 18:00", "snow now"): when no hour of the rest of today reaches `wet_hour_mm` but
   together they do, it says "light snow on and off", not "dry" (2026-12-05: the forecast of 5 Dec had 0.86 mm in
   24 hours, the wettest hour 0.093 mm, while the page showed 0.9 mm today and snow icons). Dry is "dry for the rest of
@@ -242,9 +243,10 @@ and a Map page.
   title (Months: "Week by week", "Next 6 months") stays inside its card. The sections of a long page (Months,
   History, How it works) have one gap, `.section` in `design.css`; the one-screen pages keep their tighter gaps.
 - **Icon sizes** (user, 2026-12-05): one scale, `ICON_SIZE` in `templates/_icons.html.j2`, for every page: `hero`
-  64 px (the icon above the temperature on Now), `card` 32 px (the Tomorrow card), `row` 24 px (Next hours and the
-  7 days rows) and `detail` 20 px (the line icons of the details grid; with their 2 px stroke they look about as big
-  as the 24 px weather icons). Controls (nav tabs, chevron, alert, close) keep their own sizes.
+  64 px (the icon above the temperature on Now), `card` 40 px (the Tomorrow card), `row` 28 px (Next hours, the
+  7 days rows and hour cells) and `detail` 20 px (the line icons of the details grid; with their 2 px stroke they
+  look about as big as the weather icons). `card` and `row` were 32 and 24 px until the user asked for bigger ones
+  (2026-12-05). Controls (nav tabs, chevron, alert, close) keep their own sizes.
 - **One style for every chart card** (user, 2026-12-05): the section title stays above the card; inside the card
   come the chart, then everything that explains it: the summary, the legend (HTML, `legend_key` in `_macros.html.j2`
   + the `legend` class, also on 7 days instead of ECharts' own legend at the top) and the source. All of it is

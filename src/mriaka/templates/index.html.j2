@@ -134,9 +134,11 @@
 {% set wind = none if t.wind_speed_ms is none else "wind %.0f m/s" | format(t.wind_speed_ms) ~ ((" " ~ (t.wind_direction_deg | compass)) if t.wind_direction_deg is not none else "") %}
 {% set more = [t.temperature_max_c | compared_with_today(today.temperature_max_c), wind] | select | list %}
 <section aria-label="Tomorrow" class="card surface-third mx-4 mt-2.5 flex items-center gap-4 py-2.5">
-  <span class="flex w-24 shrink-0 items-center gap-2">
+  {# The 40 px icon and "Tomorrow" in 12 px with a 4 px gap: 102 px, about as much past the 96 px column as the
+     32 px icon with 13 px text and an 8 px gap was (6 px, into the 16 px gap). #}
+  <span class="flex w-24 shrink-0 items-center gap-1">
     <span class="opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.card) }}</span>
-    <span class="text-[13px] text-muted">Tomorrow</span>
+    <span class="text-xs text-muted">Tomorrow</span>
   </span>
   <span class="flex min-w-0 flex-col gap-0.5">
     <span class="text-sm text-sec"><span class="num text-[15px] font-semibold text-text">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
@@ -152,7 +154,7 @@
 <section aria-label="Details" class="mx-6 mt-1.5">
   <dl class="grid grid-cols-2 gap-x-6">
     {% macro detail(label, value, icon_name, cls="text-muted", style="", icon_label=none) %}
-    <div class="flex items-center gap-2 border-b border-line py-1.5">
+    <div class="flex items-center gap-2 border-b border-line py-[5px]">
       {# A <div> in a <dl> may hold only <dt> and <dd>, so the icon is inside the <dt>. #}
       <dt class="flex items-center gap-2 whitespace-nowrap text-[13px] text-muted">
         <span class="{{ cls }}">{{ icon(icon_name, ICON_SIZE.detail, label=icon_label, stroke_width=2, style=style) }}</span>{{ label }}</dt>
