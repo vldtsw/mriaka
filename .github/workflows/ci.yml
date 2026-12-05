@@ -74,7 +74,7 @@ jobs:
       - name: Generate the dbt docs (the page the pipeline publishes at /docs/)
         run: uv run dbt docs generate --static
 
-      # A fixed clock: the sample's newest forecast is from 2026-12-04.
+      # A fixed clock: the sample's current weather is from 2026-12-04 (its forecast from 2026-12-05, with 7 past days).
       - name: Export the marts to JSON
         run: uv run python -m mriaka.export --now 2026-12-04T09:17
 

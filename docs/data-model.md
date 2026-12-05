@@ -15,7 +15,7 @@ session is `TimeZone: UTC`, because the default zone differs between a laptop an
 | `staging` | view | one `stg_<source>` per raw source (11), seed `met_norway_symbols` | Clear names with units (`temperature_c`, `wind_speed_kmh`), no conversion. Quality rules become columns (GHCNh `temperature_is_valid`, GHCN-Daily `passed_qc`). Every hourly model gives `precipitation_start_utc`. |
 | `normalized` | table | `nrm_hourly`, `nrm_daily_by_model`, `nrm_daily_station`, `nrm_daily_observed`, `nrm_daily_ensemble` | Common units (°C, mm, cm of snow, hPa, %, **m/s**), Kyiv time and Kyiv days, daily values per model and per station, all observed sources in one shape. |
 | `consensus` | table | macro `daily_consensus`; `cns_daily_forecast`, `cns_daily_observed`, `cns_hourly_forecast`, `cns_daily_extended` | The equal mean of the independent votes with its low and high. One macro for forecast and past, so the rules live in one place. |
-| `marts` | table, enforced contract | `mart_now`, `mart_hourly`, `mart_daily`, `mart_history_daily`, `mart_normals`, `mart_station_daily`, `mart_on_this_day`, `mart_cgo_monthly`, `mart_cgo_yearly`, `mart_extended`, `mart_extended_weekly`, `mart_seasonal` | What the pages read. |
+| `marts` | table, enforced contract | `mart_now`, `mart_hourly`, `mart_daily`, `mart_history_daily`, `mart_normals`, `mart_station_daily`, `mart_on_this_day`, `mart_this_day_by_year`, `mart_cgo_monthly`, `mart_cgo_yearly`, `mart_extended`, `mart_extended_weekly`, `mart_seasonal` | What the pages read. |
 
 **Why from zero:** each Actions run starts on a clean machine; at this size a full build is simpler and safer than
 a stored database with incremental `merge`. Measured: 107 nodes at the time in 3.38 s inside dbt (`run_results.json`,
@@ -74,6 +74,11 @@ dbt-core 1.12.8, dbt-duckdb 1.11.1, DuckDB 2.0.1.
   - rain: the mean in mm plus "rain in N of M" (M = the votes that have rain). A wet day is ≥ 1.0 mm (var
     `wet_day_mm`, the ETCCDI "wet day", R1mm); less is often only model drizzle. A wet hour is ≥ 0.1 mm (var
     `wet_hour_mm`).
+  - chance of rain or snow (forecast only): per model and day, the highest hourly `precipitation_probability`
+    (the hour belongs to the Kyiv day in which it starts, as rain), the same rule as Open-Meteo's daily
+    `precipitation_probability_max`; across models, the equal mean of the votes that have it (`probability_sources`:
+    jma_seamless and MET Norway have none). It is in `cns_daily_forecast`, not in the `daily_consensus` macro,
+    because the observed days have no chance; `mart_daily` has it null on observed days.
 - **MET Norway symbols → WMO codes:** seed `met_norway_symbols` from MET's 41 symbols. Not exact: the WMO list has no
   sleet (sleet → snow of the same strength) and no thunderstorm with snow (any thunderstorm → 95, heavy → 97). A test
   checks that every symbol in the data has a code.
@@ -168,6 +173,23 @@ the temperature has 2 votes, not 3.
   143 years 1881–2025; ЦГО gives no year value for 1981 and 1991 (each misses a month), so they are gaps; every year
   value matches the mean of its 12 months within 0.05 °C (rounding at the source). The reference is ЦГО's official
   1991–2020 year normal (9.0 °C).
+- **The trend of the days around this day** (`mart_this_day_by_year`, 2026-12-05): for each calendar day and year,
+  the station's mean ((min + max) / 2) over the ±`normal_window_days` window (15 days), across New Year (the window
+  of 31 December takes 1–7 January of the next year). The export fits a least-squares line over the years before
+  this one and its 95 % range (±1.96 standard errors of the slope); the page says "can be chance" when that range
+  reaches zero. Decisions, checked on the station data:
+  - **15 days, not one day or a week:** the years spread around the trend line by 4.65 °C for one day, 3.93 °C for
+    7 days and 3.32 °C for 15 days (5 December, GHCN-Daily alone, 1881–2024); 3.52 / 2.44 / 1.92 °C on 15 July. A calendar week
+    (Mon–Sun) moves against the date from year to year, so it is not used.
+  - **The station alone, not station + ERA5:** in the same windows the station is warmer than ERA5 by 0.50 °C
+    (5 Dec), 0.73 °C (15 Jul) and 0.81 °C (15 Mar), 1940–2024, with a steady difference (spread 0.41–0.47 °C, trend
+    of the difference ≈ 0). A mean that adds ERA5 in 1940 would put a false step of −0.25…−0.4 °C into the series
+    and pull the trend down. One series also has no change in the number of votes (1940, 1981) to mark.
+  - **At least 10 of the 15 days** (var `this_day_min_days`), each with both the min and the max; a year with fewer
+    has no row, so it is a gap, not a zero. 1881–1939: 20 282 windows are full, 991 have 10–14 days, 145 fewer
+    than 10. The rule also drops recent windows where NOAA misses the 12 UTC report (no max): 5 December 2025 has
+    9 such days of 15, so its chart ends in 2024.
+  - Result on 5 December (`--now 2026-12-05`): 141 years 1881–2024, +0.13 °C per 10 years (95 %: 0.00…+0.26).
 
 ## Data quality
 

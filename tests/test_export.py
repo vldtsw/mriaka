@@ -34,6 +34,8 @@ def cfg(tmp_path):
                    0.06 * i as precipitation_mm,
                    case when i < 2 then 1 else 7 end as precipitation_sources,
                    case when i < 2 then 0 else 2 end as wet_sources,
+                   case when i < 2 then null else 12.4 + i end as precipitation_probability_pct,
+                   case when i < 2 then null else 6 end as probability_sources,
                    3.34 as wind_speed_ms, 182.6 as wind_direction_deg,
                    73 as weather_code,
                    case when i < 2 then 1 else 7 end as sources,
@@ -108,6 +110,10 @@ def test_export_writes_today_and_the_next_7_days(cfg):
     first = date(2026, 12, 5)  # Kyiv today, not the UTC date
     assert dates == [(first + timedelta(days=i)).isoformat() for i in range(DAYS_AHEAD + 1)]
     assert data["warnings"] == []
+    today = data["days"][0]  # i = 7: a chance of 19.4 %
+    assert (today["precipitation_probability_pct"], today["probability_sources"]) == (19, 6)
+    assert data["probability_min_pct"] == 15
+    assert today["details"].endswith("rain or snow in 2 of 7 models · chance 19% (6 models)")
 
 
 @pytest.mark.parametrize(

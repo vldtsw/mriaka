@@ -116,7 +116,8 @@ unit_tests:
                  timestamptz '2026-03-28 22:00:00+00' + to_hours(range) as time_utc, null::timestamp as time_kyiv,
                  date '2026-03-29' as kyiv_date, date '2026-03-29' as precipitation_kyiv_date,
                  1.0 + range as temperature_c, null::double as relative_humidity_pct, null::double as dew_point_c,
-                 null::double as apparent_temperature_c, 0.5 as precipitation_mm, null::double as snowfall_cm,
+                 null::double as apparent_temperature_c, 0.5 as precipitation_mm,
+                 null::double as precipitation_probability_pct, null::double as snowfall_cm,
                  null::double as pressure_msl_hpa, null::double as cloud_cover_pct, null::double as wind_speed_ms,
                  null::double as wind_direction_deg, null::smallint as weather_code, null::double as grid_latitude,
                  null::double as grid_longitude, null::timestamptz as ingested_at

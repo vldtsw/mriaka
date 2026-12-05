@@ -15,9 +15,9 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 | Page | Content | Data |
 |---|---|---|
 | **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours with the wind in each cell (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length; at night the moon in its phase on the same arc, "Moonset in …" or "Moonrise at …" and the lit %); a "Tomorrow" card (min … max, rain or snow, and "4° colder than today · wind 4 m/s N"); details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
-| **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon, min … max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
+| **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon with the chance of rain or snow, min … max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks against the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
-| **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
+| **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), the trend of the 15 days around the date since 1881, a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_this_day_by_year`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences on one phone screen (one card, a row per provider); the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
 
 Sources and How it works are linked from the footer, not from the bottom menu. The bottom menu has the four main
@@ -43,9 +43,9 @@ and a Map page.
   `pt-1 pb-2`, the weather line and the pill `mt-1.5`, Next hours `mt-2.5`, the sun and Tomorrow cards `py-2`, the
   details `mt-1` and rows `py-1`. Measured: the page fits 412×839 by day and at night. A 112 px icon would have been
   +36/+54 px. After the deploy the user found 96 px too big: the icon is 80 px (−17 %), with `-mt-1 -mb-1` (5.5 and
-  4.2 px of empty edge at 80 px), and still fits by day and at night. The temperature's box holds its digits and "°"
-  (the minus is an absolute span outside it), so the icon is centred on the digits with the degree sign (user: on
-  the digits only it looked shifted left on "0°").
+  4.2 px of empty edge at 80 px), and still fits by day and at night. The icon is centred on the whole temperature,
+  the minus and "°" included (user, 2026-12-05). Two earlier versions: on the digits only, it looked shifted left on
+  "0°"; on the digits and "°" with the minus hung outside the box, it looked shifted right on "−1°".
 - **The rain line** ("snow from 18:00", "snow now"): when no hour of the rest of today reaches `wet_hour_mm` but
   together they do, it says "light snow on and off", not "dry" (2026-12-05: the forecast of 5 Dec had 0.86 mm in
   24 hours, the wettest hour 0.093 mm, while the page showed 0.9 mm today and snow icons). Dry is "dry for the rest of
@@ -109,6 +109,12 @@ and a Map page.
   hidden. Before, the line was 20 px wider than a 360 px phone's card, and the chevron reached the card's edge.
 - **Rain on a day:** "in N of M models" counts the models with ≥ 1 mm; a dry day says "dry" and has no "in 0 of M".
   The models' range is not shown when there is only one source.
+- **Chance of rain or snow** (user, 2026-12-05): under the day's icon, 12 px `text-xs text-cold`, "42%", only from
+  15 % on (`PROBABILITY_MIN_PCT` in `export.py`); the opened day also says "chance 42% (6 models)". The label is
+  `absolute` under the icon, so the line keeps its 44 px and the page stays one screen; the icon is 6 px above the
+  centre on every line (`-translate-y-1.5`, also without a label), so the icons stay in one column and the label
+  ends ~2 px above the next line. Measured: `screens.py 7-days` gives the same page height as before on all 10
+  phones (fits the Pixel 7a).
 - **Hour blocks:** 8 blocks of 3 hours (00, 03 … 21 Kyiv) in a `<details>` element, no JavaScript. A block shows the
   temperature of its first hour, the rain sum, the most severe code, and day or night at its middle. Today starts
   with the block that contains "now".
@@ -143,6 +149,14 @@ and a Map page.
   own lines, an HTML legend (warm and cold dots) and "Dot: one year, the mean of the day's min and max". The today
   line has no legend key: the chart labels it "today" itself (user, 2026-12-05). The dots are a `line`
   series with a 0-width line: the ECharts build has no scatter chart.
+- **15 days around this day** (2026-12-05): its own section after "On this day", with the years on the right and
+  one sentence: "Warmer by 0.1° every 10 years since 1881", or "…, but the years differ so much that this can be
+  chance" when the 95 % range of the trend reaches zero (the data and its decisions:
+  [data-model.md](data-model.md)). An `h-48` chart: one neutral dot (`sec`) per year, a warm trend line, all years
+  at once with no zoom; the years start at a round year (1880) and every 20th is labelled. The dots need
+  `showAllSymbol: true`: on a category axis ECharts hides symbols that would touch, and on a phone it drew only
+  every 20th year. A year without a value is a gap; the trend line runs through it. HTML legend: "one year",
+  "trend". Without a trend (fewer than 3 years) the section is left out.
 - **Anomaly chart:** the anomaly of the day's mean temperature ((anomaly of min + anomaly of max) / 2), all 365 days
   at once with no zoom (user, 2026-12-05); one bar series with a colour per bar. The window ends on the last observed
   day, not today, because the archives are late.
@@ -203,6 +217,12 @@ and a Map page.
   the text below 4.5:1 for about 13 minutes a day (measured per minute); one moment leaves 0. The night is a layer
   over the day (`::before`) that fades in 2 s (a gradient itself cannot fade); "reduce motion" switches at once. A
   test checks the text on every colour of both strips, also under the glow.
+- **The card opens in the state of the moment** (user, 2026-12-05: a page built by day and opened after sunset faded
+  from day to night for 2 s on every open, and in the fade the text was dark on the night sky). The fade is only for
+  a change while the page is open: the card starts with `sky-instant` (no transitions), `now.js` is loaded right
+  after the card without `defer`, sets the state and removes the class two frames later. Measured in Chromium with
+  `now.js` held back 0.8 s: before, 52 transitions ran for 2 s after the script (night layer 1 → 0.2 in 1 s); now 0,
+  and the card has the state of the moment from `DOMContentLoaded` on.
 - **Colour blocks on every page** (user, 2026-12-05: "the Now colours on the other pages too"). The first block of a
   page is the main one; charts stay on navy cards, because their colours are made for a dark background.
   7 days: the day list `surface-second`, today marked only by a bold label (it is not the main information), the
@@ -268,10 +288,21 @@ and a Map page.
 - **One style for every chart card** (user, 2026-12-05): the section title stays above the card; inside the card
   come the chart, then everything that explains it: the summary, the legend (HTML, `legend_key` in `_macros.html.j2`
   + the `legend` class, also on 7 days instead of ECharts' own legend at the top) and the source. All of it is
-  left-aligned, not centred: left-aligned text is easier to read, and it lines up with the numbers of the y axis.
-- **One line for every card** (user, 2026-12-05): the content of every card starts 16 px inside it (`.card`:
+  centred (user, 2026-12-05, later the same day; it was left-aligned on the 16 px line before).
+- **16 px free on every side of a chart card** (user, 2026-12-05): whatever the chart draws (the plot, the axis
+  labels, a mark's label) starts and ends 16 px inside the card on the left and the right, the top y-axis label is
+  16 px under the card's top, and the centred text under the chart ends 16 px above its bottom. The card has
+  `px-2 py-4` (the `chart` macro); `grid.top` is 0 (`charts.py`: containLabel keeps room for the top label), the
+  dot chart's 17 px are only the room of its "today" label. Left and right are set after the layout by
+  `static/charts.js` (`fitSides`): ECharts' containLabel also keeps room for the x-axis label of the first or last
+  category, even when it is hidden, so the right gap was 16–24 px and changed with the data (measured 2026-12-05,
+  Pixel 7a: 7 days 19, Months 24, the History trend 18; `alignMaxLabel`, `outerBoundsMode` and `hideOverlap` did not
+  change it). `fitSides` measures the drawn edges and moves `grid.left`/`right` by the difference (up to 3 passes;
+  it first fixes the automatic label interval, else a narrower plot showed another last date and the passes never
+  settled). `scripts/screens.py` checks the four gaps of every drawn chart on 10 phones.
+- **One line for every card** (user, 2026-12-05): the content of every other card starts 16 px inside it (`.card`:
   1rem), so text in cards one under another is on one line. A chart card has 8 px (the `chart` macro, `px-2`, so
-  the chart is wider); `.chart-caption` adds 8 px, and the y-axis labels start on the same line: `GRID_LEFT = 5`
+  the chart is wider); the y-axis labels start on the same line: `GRID_LEFT = 5`
   in `charts.py` (16 − 8 px of the card − 3 px). `containLabel` puts the widest label at `grid.left` whatever the
   labels are, and its text starts 3 px further (measured 2026-12-05, Playwright, Pixel 7a: y ranges 10..30, 0..8,
   −30..−10, 100..1500 all gave the same edge; `grid.left` 0, 8, 20 gave 3, 11, 23 px; the cause of the 3 px is not

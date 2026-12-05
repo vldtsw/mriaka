@@ -72,7 +72,7 @@
    `contain-size`: the block's size comes only from its classes, never from the canvas ECharts draws in it (the canvas
    has whole pixels, so a block of 220.5 px got a 221 px canvas and pushed the 7-days page 1 px past the screen). #}
 {% macro chart(name, label, summary="", height="h-64", cls="") -%}
-<figure class="card mx-4 mt-3 px-2 pt-2 pb-1 {{ cls }}">
+<figure class="card mx-4 mt-3 px-2 py-4 {{ cls }}">
   <div data-chart="{{ name }}" class="chart {{ height }} w-full contain-size" role="img" aria-label="{{ label }}"></div>
   <script type="application/json" id="chart-{{ name }}">{{ charts[name] | tojson }}</script>
   {% if summary or caller is defined %}<figcaption class="chart-caption note">{{ summary }}

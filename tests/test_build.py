@@ -45,6 +45,8 @@ def daily_hours(day, first_block):
     ]
 
 
+CHANCES = [42, 14, 0, None, 100, 55, 60, 30]  # the chance of rain or snow of the 8 days, %
+
 DAILY = {
     "location": "Kyiv",
     "timezone": "Europe/Kyiv",
@@ -52,6 +54,7 @@ DAILY = {
     "warnings": [],
     "hour_step": 3,
     "wet_day_mm": 1.0,
+    "probability_min_pct": 15,
     "days": [
         {
             "date": f"2026-12-{4 + i:02d}",
@@ -66,6 +69,9 @@ DAILY = {
             "precipitation_mm": 0.0 if i == 2 else 1.0,
             "precipitation_sources": 7,
             "wet_sources": 0 if i == 2 else 3,
+            # Under the threshold (14), dry (0), no model with a chance (None), and the widest label (100).
+            "precipitation_probability_pct": CHANCES[i],
+            "probability_sources": None if CHANCES[i] is None else 6,
             "wind_speed_ms": 3.6,
             "weather_code": 73,
             "sources": 7,
@@ -194,6 +200,19 @@ HISTORY = {
         "chart_days": 365,
         "periods": [{"days": 30, "anomaly_c": 0.5, "text": "+0.5°", "warmer": True}],
     },
+    "day_trend": {
+        "chart": "history-day-trend",
+        "days": 15,
+        "window": "27 Nov – 11 Dec",
+        "first_year": 1881,
+        "last_year": 2025,
+        "years": 141,
+        "per_decade_c": 0.13,
+        "low_c": -0.03,
+        "high_c": 0.29,
+        "clear": False,
+        "summary": "Since 1881: +0.1° every 10 years, but the years differ so much that this can be chance.",
+    },
     "stripes": {
         "chart": "history-stripes",
         "first_year": 1881,
@@ -271,7 +290,15 @@ MONTHS = {
 # One option per chart of the pages above.
 CHARTS = {
     name: base_option(["Fri 4", "Sat 5"])
-    for name in ("7-days", "months-outlook", "history-anomaly", "history-this-day", "history-months", "history-stripes")
+    for name in (
+        "7-days",
+        "months-outlook",
+        "history-anomaly",
+        "history-this-day",
+        "history-day-trend",
+        "history-months",
+        "history-stripes",
+    )
 }
 
 DATA = {"daily": DAILY, "now": NOW, "history": HISTORY, "months": MONTHS, "charts": CHARTS}
@@ -346,7 +373,8 @@ def test_history_says_the_range_of_each_section_and_folds_nothing(site):
     assert "1881 – 2023" in html  # on this day: the years of the records
     assert "to 1 Dec 2026" in html  # warmer or colder: the newest observed day
     assert "Nov 2026 – Nov 2026" in html  # the months
-    assert "1881 – 2025" not in html  # the stripes: the title says the first year, the chart the rest (user)
+    # The stripes: the title says the first year, the chart the rest (user).
+    assert "1881 – 2025" not in html[html.index('id="stripes-title"') :]
     assert 'id="chart-history-this-day"' in html
     assert "Today is warmer than 36 % of the years since 1881." in html
     assert "Pinch" not in html  # the anomaly chart has no zoom
@@ -387,6 +415,26 @@ def test_the_dot_chart_has_a_legend_on_its_own_lines(site):
     # No key for the today line: the chart labels it itself (user, 2026-12-05).
     assert "today</span>" not in caption
     assert '<span class="mt-1 block">Dot: one year, the mean of the day\'s min and max.</span>' in caption
+
+
+def test_the_trend_of_the_days_around_this_day(site):
+    html = render(page("history.html"), site, DATA)
+    section = html[html.index('id="trend-title"') :].split("</section>")[0]
+
+    assert "15 days around 4 December" in section and "1881 – 2025" in section
+    assert "Station, 141 years · the mean of 27 Nov – 11 Dec in each year" in section
+    assert "the years differ so much that this can be chance" in section
+    assert 'id="chart-history-day-trend"' in section
+    assert "one year</span>" in section and "trend</span>" in section
+    # Before "Warmer or colder than normal": it belongs to this calendar day.
+    assert html.index('id="trend-title"') < html.index('id="anomaly-title"')
+
+
+def test_without_a_trend_there_is_no_trend_section(site):
+    history = HISTORY | {"day_trend": HISTORY["day_trend"] | {"per_decade_c": None, "years": 0}}
+    html = render(page("history.html"), site, DATA | {"history": history})
+
+    assert 'id="trend-title"' not in html
 
 
 def test_without_a_forecast_the_caption_has_no_today(site):
@@ -486,6 +534,17 @@ def test_sources_is_one_card_and_fills_the_screen(site):
     assert html.count('class="card ') == 1 and card.count("<article") == len(site["attribution"])
     assert "flex-1" in card.split(">")[0]  # it takes the free height of the page frame
     assert "The site shows the mean of these sources" in card
+
+
+def test_the_chance_of_rain_is_under_the_icon_from_the_threshold_on(site):
+    html = render(page("7-days.html"), site, DATA)
+    days = html.split('aria-labelledby="days-title"')[1].split("</section>")[0]
+    shown = re.findall(r"chance of rain or snow </span>(\d+)%", days)
+
+    assert shown == [str(c) for c in CHANCES if c is not None and c >= DAILY["probability_min_pct"]]
+    # Out of the flow: the line keeps its height; every icon is moved up the same, also without a label.
+    assert days.count("absolute top-full") == len(shown)
+    assert days.count("relative flex -translate-y-1.5 justify-center") == len(CHANCES)
 
 
 def test_seven_days_list_is_lavender_with_dark_hour_cells(site):
@@ -601,6 +660,21 @@ def test_the_sun_arc_numbers_are_only_in_build_py(site):
         assert "M6 36" not in text and "42 32" not in text
 
 
+def test_the_sun_card_opens_in_the_state_of_the_moment_without_a_fade(site):
+    # User, 2026-12-05: a page built by day and opened at night faded from day to night for 2 s. The card starts
+    # without transitions (sky-instant) and now.js runs right after it, not deferred; it removes the class later.
+    html = render(page("index.html"), site, DATA)
+    card, after = html.split('id="sun"')[1].split("</section>", 1)
+    assert "sky-instant" in card.split(">")[0]
+    assert after.lstrip().startswith('<script src="static/now.js"></script>')
+    assert html.count("static/now.js") == 1
+    assert 'classList.remove("sky-instant")' in (STATIC / "now.js").read_text()
+    assert (
+        ".sky-instant::before, .sky-instant, .sky-instant * { transition: none; }"
+        in (STATIC.parent / "styles" / "design.css").read_text()
+    )
+
+
 def test_every_id_on_the_now_page_is_unique(site):
     # static/now.js finds the card and the parts of the arc by id; a repeated id makes it move the wrong element
     # (the card and the sun group were both "sun": the sun stayed while the sky under it moved on).
@@ -714,7 +788,7 @@ def test_the_sky_marks_run_from_the_night_before_to_the_next_sunrise():
 
 def test_the_sun_card_background_follows_the_hour(site):
     day = render(page("index.html"), site, DATA).split('aria-label="Sunrise and sunset"', 1)[1].split(">", 1)[0]
-    assert "surface-second sky-card sky-day relative" in day and "data-sky='[{" in day
+    assert "surface-second sky-card sky-day sky-instant relative" in day and "data-sky='[{" in day
     assert re.search(r'style="--day-pos: 0\.\d+; --night-pos: [\d.]+; --glow: [\d.]+"', day)
     night_data = json.loads(json.dumps(DATA))
     night_data["now"]["now"]["time"] = kyiv(4, "20:00")

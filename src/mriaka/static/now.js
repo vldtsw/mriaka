@@ -3,7 +3,8 @@
 // build.sun_state and build.moon_state) and every minute after that. By day the arc shows the sun, at night the moon
 // between its own rise and set. The moon's phase is drawn at build time: it changes by less than 1 % an hour. The
 // card's background follows the hour too (the marks of sun.sky_marks, the same rule as build.sky_state).
-// Without JavaScript the page still shows the build-time values.
+// Without JavaScript the page still shows the build-time values. The script is loaded right after the card, not
+// deferred, so the card is shown in the state of the moment, never first in the build-time one.
 (() => {
   const block = document.getElementById("sun");
   if (!block) return;
@@ -107,6 +108,9 @@
     }
   };
 
+  // The first state without the 2 s fade (design.css .sky-instant): the page shows the moment it is opened, not the
+  // build time turning into it. The fade comes back two frames later, after the first state has been drawn.
   update();
+  requestAnimationFrame(() => requestAnimationFrame(() => block.classList.remove("sky-instant")));
   setInterval(update, 60000);
 })();

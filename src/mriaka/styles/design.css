@@ -139,16 +139,19 @@
     line-height: var(--text-xs--line-height);
     color: var(--color-muted);
   }
-  /* The text under a chart. Every text in a card starts 16 px inside it (.card: 1rem); a chart card has 8 px
-     (the `chart` macro, px-2, so the chart is wider), and this adds the other 8 px. The y-axis labels start on the
-     same line (charts.py GRID_LEFT); scripts/screens.py checks both. */
+  /* The text under a chart, centred (user, 2026-12-05). A chart card keeps 16 px free on every side: 8 px of the
+     card (the `chart` macro, px-2 py-4, so the chart is wider) plus 8 px of the chart's own (charts.py GRID_LEFT,
+     GRID_RIGHT) left and right, 16 px of the card above the top y-axis label and below this text. The 8 px here
+     keep a long caption off the edges too. scripts/screens.py checks the four gaps on the drawn charts. */
   .chart-caption {
-    padding: 0 0.5rem 0.25rem;
+    padding: 0 0.5rem;
+    text-align: center;
   }
-  /* The legend of a chart: small keys in one wrapping line, inside the chart card under the chart. */
+  /* The legend of a chart: small keys in one wrapping line, centred, inside the chart card under the chart. */
   .legend {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     column-gap: 1rem;
     row-gap: 0.25rem;
     margin-top: 0.375rem;
@@ -357,6 +360,9 @@
     color: var(--color-text);
   }
   .sky-night::before { opacity: 1; }
+  /* The first state of the page is set at once: the fade is only for a change while the page is open (static/now.js
+     removes the class after its first update). */
+  .sky-instant::before, .sky-instant, .sky-instant * { transition: none; }
   @media (prefers-reduced-motion: reduce) {
     .sky-card::before, .sky-card, .sky-card * { transition: none; }
   }

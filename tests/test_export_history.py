@@ -11,6 +11,8 @@ from mriaka.export_history import (
     export_history,
     place_json,
     scale_part,
+    trend,
+    trend_summary,
 )
 
 LOCATION = {"name": "Kyiv", "timezone": "Europe/Kyiv", "latitude": 50.45, "longitude": 30.52}
@@ -28,6 +30,8 @@ def cfg(tmp_path):
     mart_cgo_monthly: 14 months from Oct 2025, the newest without a mean yet; anomalies −2° … +10°.
     mart_cgo_yearly: 1881–2025 with only five years, so 1883 and 1885–2023 are gaps.
     mart_daily: today's forecast for 4 Dec only (−1° … 2°).
+    mart_this_day_by_year: 4 Dec on one exact line, 1 °C warmer each year (1881 −3°, 1882 −2°, 1884 0°; 1883 is a
+    gap), and rows that must not count: 2026 (this year) and 5 Dec.
     """
     database = tmp_path / "mriaka.duckdb"
     with duckdb.connect(database) as con:
@@ -85,6 +89,13 @@ def cfg(tmp_path):
             create table mart_daily as
             select date '2026-12-04' as kyiv_date, 'forecast' as kind, -1.0::double as temperature_min_c,
                    2.0::double as temperature_max_c
+        """)
+        con.execute("""
+            create table mart_this_day_by_year as
+            select month, day, year, temperature_mean_c::double as temperature_mean_c
+            from (values (12, 4, 1881, -3.0), (12, 4, 1882, -2.0), (12, 4, 1884, 0.0), (12, 4, 2026, 99.0),
+                         (12, 5, 1883, 99.0))
+                as t(month, day, year, temperature_mean_c)
         """)
         con.execute(
             "create table stg_open_meteo_forecast as select timestamptz '2026-12-04 09:17:03+00' as ingested_at"
@@ -152,6 +163,7 @@ def test_the_last_12_months_of_the_station(cfg):
         "history-this-day.json",
         "history-months.json",
         "history-stripes.json",
+        "history-day-trend.json",
     ]
     months = data["cgo"]["months"]
     # The newest month without a mean is skipped: Oct 2025 is too old, Nov 2025 … Oct 2026 are the 12.
@@ -209,6 +221,53 @@ def test_without_a_forecast_today_is_not_placed(cfg):
 
     assert json.loads(paths[0].read_text())["on_this_day"]["place"]["warmer_than_pct"] is None
     assert json.loads(paths[2].read_text())["series"][0]["markLine"] == {"data": []}
+
+
+def test_the_trend_of_the_days_around_this_day(cfg):
+    paths = export_history(cfg, datetime(2026, 12, 4, 12, 0, tzinfo=UTC))
+    data = json.loads(paths[0].read_text())["day_trend"]
+    chart = json.loads(paths[-1].read_text())
+
+    # An exact line: 1 °C a year = 10 °C per 10 years, with no spread, so the 95 % range is the line itself.
+    assert data == {
+        "chart": "history-day-trend",
+        "days": 15,
+        "window": "27 Nov – 11 Dec",
+        "first_year": 1881,
+        "last_year": 1884,  # not 2026 (this year's window is not complete) and not the 5 Dec row
+        "years": 3,
+        "per_decade_c": 10.0,
+        "low_c": 10.0,
+        "high_c": 10.0,
+        "clear": True,
+        "summary": "Warmer by 10.0° every 10 years since 1881.",
+    }
+    assert chart["xAxis"]["data"] == ["1880", "1881", "1882", "1883", "1884"]  # from the round year 1880
+    dots, line = (series["data"] for series in chart["series"])
+    assert dots[0] is None and dots[3] is None  # 1880 before the data, 1883 a gap
+    assert [d["name"] for d in (dots[1], dots[4])] == ["1881: −3.0°", "1884: 0.0°"]
+    assert line == [None, -3.0, -2.0, -1.0, 0.0]  # the trend runs through the gap
+    assert chart["dataZoom"] == [] and chart["tooltip"]["formatter"] == "{b}"
+
+
+def test_without_years_around_the_day_there_is_no_trend(cfg):
+    paths = export_history(cfg, datetime(2026, 12, 1, 12, 0, tzinfo=UTC))
+
+    data = json.loads(paths[0].read_text())["day_trend"]
+    assert (data["years"], data["per_decade_c"], data["summary"]) == (0, None, "")
+    assert trend([(1881, 1.0), (1882, 2.0)]) is None  # 2 years: no standard error
+
+
+def test_a_trend_smaller_than_the_spread_of_the_years_can_be_chance():
+    # Years that swing ±3° around a line that rises 0.01° a year: the slope is 0.1° per 10 years, the range wide.
+    points = [(year, 0.01 * (year - 1900) + (3.0 if year % 2 else -3.0)) for year in range(1900, 2000)]
+    fit = trend(points)
+
+    assert fit is not None and fit["margin"] > abs(fit["slope"])
+    assert trend_summary(fit, 1900) == (
+        "Since 1900: +0.1° every 10 years, but the years differ so much that this can be chance.",
+        False,
+    )
 
 
 @pytest.mark.parametrize(("today_mean", "share"), [(-20.0, 0), (-0.5, 33), (9.0, 100), (None, None)])

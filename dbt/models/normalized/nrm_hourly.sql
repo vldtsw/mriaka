@@ -18,6 +18,7 @@ hourly as (
         dew_point_c,
         apparent_temperature_c,
         precipitation_mm,
+        precipitation_probability_pct,  -- forecast only; null in the archive (union all by name)
         snowfall_cm,
         pressure_msl_hpa,
         cloud_cover_pct,
@@ -41,6 +42,7 @@ hourly as (
         null as dew_point_c,
         null as apparent_temperature_c,
         met.precipitation_mm,
+        null as precipitation_probability_pct,
         null as snowfall_cm,
         met.pressure_msl_hpa,
         met.cloud_cover_pct,
@@ -74,6 +76,7 @@ select
     dew_point_c,
     apparent_temperature_c,
     precipitation_mm,
+    precipitation_probability_pct,
     snowfall_cm,
     pressure_msl_hpa,
     cloud_cover_pct,

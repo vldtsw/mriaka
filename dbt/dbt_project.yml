@@ -1,7 +1,7 @@
 # dbt project of mriaka. Run every dbt command from the repository root (the raw-file paths are relative to it):
 #   uv run dbt build --project-dir dbt --profiles-dir dbt
 name: mriaka
-version: "0.9.5"
+version: "0.11.2"
 profile: mriaka
 config-version: 2
 require-dbt-version: [">=1.12.0", "<2.0.0"]
@@ -24,6 +24,10 @@ vars:
   normal_first_year: 1991
   normal_last_year: 2020
   normal_window_days: 7
+  # "This day in every year" (mart_this_day_by_year): a year counts only with at least this many station days (min
+  # and max) in the window of the day (15 days with normal_window_days 7). 1881-1939: 20 282 windows are full,
+  # 991 have 10-14 days and 145 fewer than 10 (checked 2026-12-05), so the rule drops under 1 % of the windows.
+  this_day_min_days: 10
 
 flags:
   send_anonymous_usage_stats: false
