@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, section_head %}
+{% from "_macros.html.j2" import page_header, section_head, table_head %}
 {# How the site is made: the pipeline as an ordered list (the order of the steps is the meaning, so <ol>), the sources
    from config.toml, the rules of the mean, and links to the dbt docs and the workflows. No weather data here, so
    no Open-Meteo link in the header. #}
@@ -15,20 +15,20 @@
   <span aria-hidden="true" class="num flex size-7 shrink-0 items-center justify-center rounded-full border border-line-2 text-sm font-semibold text-accent">{{ number }}</span>
   <div class="min-w-0">
     <h3 class="text-base font-semibold">{{ title }}</h3>
-    <p class="mt-1 text-sm text-pretty text-sec">{{ caller() }}</p>
-    <p class="mt-2 flex flex-wrap gap-1.5">
+    <p class="text-body mt-1">{{ caller() }}</p>
+    <p class="mt-2 flex flex-wrap gap-2">
     {% for name in tools %}
-      <span class="rounded-md border border-line px-1.5 py-0.5 text-xs text-muted">{{ name }}</span>
+      <span class="note rounded-chip border border-line px-2 py-0.5">{{ name }}</span>
     {% endfor %}
     </p>
   </div>
 </li>
 {%- endmacro %}
 
-<p class="card surface-main mx-4 mt-3 text-base text-pretty text-sec">This site has no server. Every 20 minutes, a GitHub Actions run
+<p class="card surface-main page-block text-base text-pretty text-sec">This site has no server. Every 20 minutes, a GitHub Actions run
   downloads new weather data, builds every table again from zero and publishes static pages. It costs nothing to run.</p>
 
-<section aria-labelledby="pipeline-title" class="section mx-4">
+<section aria-labelledby="pipeline-title" class="section">
   {{ section_head("pipeline-title", "The pipeline, every 20 minutes") }}
   <ol class="flex flex-col gap-2">
   {% call step(1, "Download", ["Python", "httpx", "Polars"]) %}
@@ -55,19 +55,14 @@
   </ol>
 </section>
 
-<section aria-labelledby="sources-title" class="section mx-4">
+<section aria-labelledby="sources-title" class="section">
   {{ section_head("sources-title", (site.sources | length) ~ " sources") }}
   <div class="card py-2">
-    <table class="w-full text-sm">
-      <thead>
-        <tr class="text-left text-xs text-muted">
-          <th scope="col" class="py-1.5 font-normal">Source</th>
-          <th scope="col" class="py-1.5 pl-3 text-right font-normal">Downloaded</th>
-        </tr>
-      </thead>
+    <table class="data-table">
+      {{ table_head(["Source", ("Downloaded", "pl-3 text-right")]) }}
       <tbody>
       {% for s in site.sources %}
-        <tr class="border-t border-line">
+        <tr>
           <td class="py-2 text-sec">{{ s.title }}</td>
           <td class="py-2 pl-3 text-right whitespace-nowrap text-muted">{{ s.schedule }}</td>
         </tr>
@@ -79,9 +74,9 @@
     page; the site is still built from the others. Licences: <a href="sources.html">Licences and sources</a>.</p>
 </section>
 
-<section aria-labelledby="rules-title" class="section mx-4">
+<section aria-labelledby="rules-title" class="section">
   {{ section_head("rules-title", "The rules of the mean") }}
-  <ul class="card flex flex-col gap-2 text-sm text-pretty text-sec">
+  <ul class="card text-body flex flex-col gap-2">
     <li><span class="text-text">One model, one vote.</span> Every independent source has the same weight; the pages
       show the lowest and the highest value next to the mean.</li>
     <li><span class="text-text">A day is a Kyiv day.</span> The data is stored in UTC and changed to Kyiv time only
@@ -96,9 +91,9 @@
   </ul>
 </section>
 
-<section aria-labelledby="checks-title" class="section mx-4">
+<section aria-labelledby="checks-title" class="section">
   {{ section_head("checks-title", "Checks and code") }}
-  <div class="card text-sm text-pretty text-sec">
+  <div class="card text-body">
     <p>Every commit runs the Python tests, the linters and the whole dbt project on a sample of real data. Every
       run tests the tables again on all the data before it publishes them.</p>
     <ul class="mt-2 flex flex-col gap-1">

@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import chart, legend_key, page_header, temperature_range with context %}
+{% from "_macros.html.j2" import chance, chart, hour_cell, legend_key, page_header, temperature_range with context %}
 {% from "_icons.html.j2" import ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The 7 days page: data from site/data/daily.json, the chart from site/data/charts/7-days.json.
@@ -16,27 +16,26 @@
    56 px in the 16 px label, "12.3 mm" 58, "12 m/s" 42); below 380 px the gaps are 4 px. #}
 {% macro day_row(day, today) -%}
 <span class="grid grid-cols-[3.5rem_1.75rem_1fr_3.75rem_2.75rem] items-center gap-x-2 max-[380px]:gap-x-1">
-  <time datetime="{{ day.date }}" class="whitespace-nowrap text-base {{ 'font-bold' if day.date == today else 'font-medium' }}">{{ day.date | day_label(today, short=True) }}</time>
+  {# A label: the text font, 400; today 600 (the design system's roles, design.css). #}
+  <time datetime="{{ day.date }}" class="whitespace-nowrap text-base {{ 'font-semibold' if day.date == today }}">{{ day.date | day_label(today, short=True) }}</time>
   {# The chance of rain or snow sits under the icon, out of the flow (absolute): the line keeps its height (the page
      is one screen) and its centre. The icon is 6 px above the centre on every line, also without a chance, so the
      icons stay in one column and the 12 px label fits above the next line. #}
-  {% set chance = day.precipitation_probability_pct %}
+  {% set pct = day.precipitation_probability_pct %}
   <span class="relative flex -translate-y-1.5 justify-center">
     {%- if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label) }}{% endif %}
-    {%- if chance is not none and chance >= daily.probability_min_pct %}
-    <span class="num absolute top-full left-1/2 -translate-x-1/2 whitespace-nowrap text-xs leading-none font-medium text-cold"><span class="sr-only">chance of rain or snow </span>{{ chance }}%</span>
-    {%- endif %}
+    {%- if pct is not none and pct >= daily.probability_min_pct %}{{ chance(pct) }}{% endif %}
   </span>
   {{ temperature_range(day.temperature_min_c, day.temperature_max_c, day.temperature_bar, daily.two_digit_temperatures, "text-base") }}
   {% if day.precipitation_mm is none %}
   <span class="text-right text-sm text-muted">–</span>
   {% elif day.precipitation_mm %}
-  <span class="num whitespace-nowrap text-right text-sm font-medium text-cold">{{ "%.1f" | format(day.precipitation_mm) }} mm</span>
+  <span class="num whitespace-nowrap text-right text-sm text-cold">{{ "%.1f" | format(day.precipitation_mm) }} mm</span>
   {% else %}
-  {# As the amounts: the same size, weight and colour (user, 2026-12-05: a quieter "dry" stood out). #}
-  <span class="text-right text-sm font-medium text-cold">dry</span>
+  {# The size and colour of the amounts (user, 2026-12-05: a quieter "dry" stood out); a word, so the text font. #}
+  <span class="text-right text-sm text-cold">dry</span>
   {% endif %}
-  <span class="num whitespace-nowrap text-right text-sm text-sec">{% if day.wind_speed_ms is not none %}{{ "%.0f" | format(day.wind_speed_ms) }}<span class="text-xs text-muted"> m/s</span>{% else %}–{% endif %}<span class="sr-only"> wind</span></span>
+  <span class="num whitespace-nowrap text-right text-sm text-sec">{% if day.wind_speed_ms is not none %}{{ "%.0f" | format(day.wind_speed_ms) }}<span class="note"> m/s</span>{% else %}–{% endif %}<span class="sr-only"> wind</span></span>
 </span>
 {%- endmacro %}
 
@@ -49,7 +48,7 @@
    menu on any phone, without an empty band. The chart is at least 12rem high (a small phone scrolls); the card at
    most 22rem (a chart of about 20rem and its legend), so a desktop window gets no huge chart. #}
 {# The legend is HTML under the chart, as on every chart card (user, 2026-12-05), not ECharts' own at the top. #}
-{% call chart("7-days", label="Chart: the lowest and highest temperature of each day with the range of the models, and the rain or snow", height="min-h-48 flex-1", cls="flex flex-1 flex-col max-h-[22rem]") %}
+{% call chart("7-days", label="Chart: the lowest and highest temperature of each day with the range of the models, and the rain or snow", height="min-h-48 flex-1", cls="page-block flex flex-1 flex-col max-h-[22rem]") %}
   <span class="legend">
     {{ legend_key("Max °C", "border-warm") }}
     {{ legend_key("Min °C", "border-cold") }}
@@ -59,29 +58,26 @@
 
 {# The list on a lavender block (user, 2026-12-05); today is marked only by a bolder label: it is not the main
    information of the page. The hour cells of an opened day stay dark (surface-dark), as on Now. #}
-<section aria-labelledby="days-title" class="card surface-second mx-4 mt-3 py-1">
+<section aria-labelledby="days-title" class="card surface-second page-block py-1">
   <h2 id="days-title" class="sr-only">Day by day</h2>
   <ul class="rows">
   {% for day in daily.days %}
     <li>
     {% if day.hours %}
       <details class="group">
-        <summary class="flex min-h-11 cursor-pointer list-none flex-col justify-center py-1.5 [&::-webkit-details-marker]:hidden">{{ day_row(day, today) }}</summary>
-        {% if day.details %}<p class="pb-2 text-xs text-muted">{{ day.details }}</p>{% endif %}
+        <summary class="flex min-h-11 cursor-pointer list-none flex-col justify-center py-2 [&::-webkit-details-marker]:hidden">{{ day_row(day, today) }}</summary>
+        {% if day.details %}<p class="note pb-2">{{ day.details }}</p>{% endif %}
         <ol class="grid grid-cols-4 gap-2 pb-3" aria-label="{{ day.date | day_label(today) }}, every {{ daily.hour_step }} hours">
         {% for h in day.hours %}
-          <li class="surface-dark flex flex-col items-center gap-0.5 rounded-2xl pt-2 pb-1.5 {{ 'bg-day' if h.is_day else 'bg-night' }}">
-            <time datetime="{{ h.time }}" class="text-xs text-muted">{{ h.time | local_time(tz) }}</time>
-            {{ weather_icon(h.weather_code | weather_icon(h.is_day), ICON_SIZE.row, h.weather_code | weather_label) }}
-            <span class="num text-base font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
-            <span class="num min-h-3.5 text-xs text-cold">{% if h.precipitation_mm %}{{ "%.1f" | format(h.precipitation_mm) }}<span class="sr-only"> mm</span>{% endif %}</span>
-          </li>
+          {% call hour_cell(h, h.time | local_time(tz), cls="surface-dark") %}
+            <span class="num min-h-4 text-xs text-cold">{% if h.precipitation_mm %}{{ "%.1f" | format(h.precipitation_mm) }}<span class="sr-only"> mm</span>{% endif %}</span>
+          {% endcall %}
         {% endfor %}
         </ol>
       </details>
     {% else %}
-      <div class="flex min-h-11 flex-col justify-center py-1.5">{{ day_row(day, today) }}</div>
-      {% if day.details %}<p class="pb-2 text-xs text-muted">{{ day.details }}</p>{% endif %}
+      <div class="flex min-h-11 flex-col justify-center py-2">{{ day_row(day, today) }}</div>
+      {% if day.details %}<p class="note pb-2">{{ day.details }}</p>{% endif %}
     {% endif %}
     </li>
   {% endfor %}

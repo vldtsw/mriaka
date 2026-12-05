@@ -89,6 +89,7 @@ def environment() -> Environment:
     env.filters["signed"] = signed
     env.filters["since"] = since
     env.filters["temperature_class"] = temperature_class
+    env.filters["value_font"] = value_font
     env.filters["hour"] = hour
     env.filters["duration"] = duration
     env.filters["compass"] = compass
@@ -169,6 +170,12 @@ def temperature_class(value: float) -> str:
     if value >= HEAT_FROM_C:
         return "text-warm"
     return "text-text"
+
+
+def value_font(text: str) -> str:
+    """The font class of a cell of values: "num" (the number font) for "+1.3°" or "8 mm", none for words ("as usual",
+    "no data"), which stay in the text font (the roles of the text, styles/design.css)."""
+    return "num" if any(ch.isdigit() for ch in text) else ""
 
 
 # The colour of the weather block of Now: today's mean temperature ((min + max) / 2) against the 1991-2020 normal of the

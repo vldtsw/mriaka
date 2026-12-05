@@ -1,5 +1,6 @@
 {# Small blocks that several pages share. #}
-{% from "_icons.html.j2" import icon %}
+{% from "_icons.html.j2" import icon, ICON_SIZE %}
+{% from "_weather_icons.html.j2" import weather_icon %}
 
 {# A source that failed in the last runs: the site is still built from the others, and Now says so with a small icon
    in the top right corner of its weather block (only Now: user, 2026-12-05; `cls` places it); a tap opens the list
@@ -15,11 +16,11 @@
 
 {% macro warnings_list(items, timezone, today) -%}
 <div id="stale-data" popover role="status"
-     class="inset-x-4 top-16 bottom-auto mx-auto my-0 max-w-sm rounded-2xl border border-line-2 bg-card px-4 pt-3 pb-3.5 text-sm text-sec shadow-xl backdrop:bg-bg/60">
+     class="inset-x-gutter top-16 bottom-auto mx-auto my-0 max-w-sm rounded-card border border-line-2 bg-card px-4 py-3 text-sm text-sec shadow-xl backdrop:bg-bg/60">
   <div class="flex items-start justify-between gap-3">
     <p class="font-semibold text-warn">Some data is not fresh</p>
     <button type="button" popovertarget="stale-data" popovertargetaction="hide" aria-label="Close"
-            class="-mt-2 -mr-2.5 flex size-9 shrink-0 cursor-pointer items-center justify-center text-muted">{{ icon("close", 18) }}</button>
+            class="-mt-2 -mr-2 flex size-9 shrink-0 cursor-pointer items-center justify-center text-muted">{{ icon("close", 18) }}</button>
   </div>
   {# No bullets: each source starts at the title's left edge (user, 2026-12-05). #}
   <ul class="mt-1">
@@ -32,15 +33,17 @@
 
 {# The header of a section: the title on the left, the range of its data on the right (optional), one line of
    meaning under it (optional). One rule for every page: a section title starts 24 px from the screen edge, on the
-   line of the page title (`page_header`, px-6). The default `cls` is for a section with `mx-4` (16 + 8 px); a section
-   without it gives `px-6 pb-2`, a title inside a card (the card's own title) `pb-1`. #}
-{% macro section_head(id, title, range="", note="", cls="px-2 pb-2") -%}
-<div class="{{ cls }}">
+   line of the page title (`page_header`, px-title): the section keeps the 16 px gutter (design.css .section,
+   .page-block), the title 8 px more, and 8 px down to the section's first part. `in_card`: the card's own title
+   (Months: "Week by week"), on the line of the card's text and 4 px above it. The range is a label (dates, years),
+   so it is in the text font, not in the number font. #}
+{% macro section_head(id, title, range="", note="", in_card=false) -%}
+<div class="section-head {{ 'pb-1' if in_card else 'px-2 pb-2' }}">
   <div class="flex items-baseline justify-between gap-3">
     <h2 id="{{ id }}" class="section-title">{{ title }}</h2>
-    {% if range %}<span class="num shrink-0 text-xs text-muted">{{ range }}</span>{% endif %}
+    {% if range %}<span class="note shrink-0">{{ range }}</span>{% endif %}
   </div>
-  {% if note %}<p class="mt-0.5 text-xs text-pretty text-muted">{{ note }}</p>{% endif %}
+  {% if note %}<p class="note mt-0.5 text-pretty">{{ note }}</p>{% endif %}
 </div>
 {%- endmacro %}
 
@@ -48,7 +51,7 @@
    the date, because its numbers change once a day). The Open-Meteo credit is only in the footer (the user's decision
    2026-12-04), as for every other provider. #}
 {% macro page_header(title, updated_at, timezone, show_updated=true, show_date=true) -%}
-<header class="flex items-start justify-between px-6 pt-4">
+<header class="flex items-start justify-between px-title pt-4">
   <div>
     <h1 class="text-xl font-semibold tracking-tight">{{ title }}</h1>
     {% if show_date %}
@@ -75,12 +78,13 @@
    2026-12-05: 16 px to the bottom of the line box left about 20 px under the letters). A 12 px text line is 16 px high
    and has about 4 px under its baseline, so a card with text under the chart has 12 px of padding at the bottom; a
    card without it ends with the x-axis labels, whose box has about 3 px under their baseline: 13 px (measured on the
-   pixels, Pixel 7a, 2026-12-05: 16.4 px at the top, 16.4 and 16.0 px at the bottom). #}
+   pixels, Pixel 7a, 2026-12-05: 16.4 px at the top, 16.4 and 16.0 px at the bottom).
+   The card has no margin of its own: inside a `section` the section places it, on 7 days `cls` gives `page-block`. #}
 {% macro chart(name, label, summary="", height="h-64", cls="") -%}
-<figure class="card mx-4 mt-3 px-2 pt-4 {{ 'pb-3' if summary or caller is defined else 'pb-[13px]' }} {{ cls }}">
+<figure class="card px-2 pt-4 {{ 'pb-3' if summary or caller is defined else 'pb-[13px]' }} {{ cls }}">
   <div data-chart="{{ name }}" class="chart {{ height }} w-full contain-size" role="img" aria-label="{{ label }}"></div>
   <script type="application/json" id="chart-{{ name }}">{{ charts[name] | tojson }}</script>
-  {# The summary in its own span: a legend after it is then not the first child, so it keeps its 6 px (design.css
+  {# The summary in its own span: a legend after it is then not the first child, so it keeps its 8 px (design.css
      .legend); an inline span, so a source that goes on in the caller ("by the <a>…</a>") stays one sentence. #}
   {% if summary or caller is defined %}<figcaption class="chart-caption note">{% if summary %}<span>{{ summary }}</span>{% endif %}
     {%- if caller is defined %}{{ caller() }}{% endif %}</figcaption>{% endif %}
@@ -107,15 +111,58 @@
 {%- endmacro %}
 
 
-{# One key of a chart legend, in HTML (there before the chart loads, also without JavaScript). `kind`: line, dashed,
-   box (an area or bars), dot, tick (a thin vertical line); `swatch` is the colour class (border-* for line and
-   dashed, bg-* for the others). #}
+{# One key of a legend, in HTML (there before the chart loads, also without JavaScript). `kind`: line, dashed,
+   box (an area or bars), dot, tick (a thin vertical line), band (the normal band of the History scale), frame (its
+   today frame); `swatch` is the colour class (border-* for line, dashed and frame, bg-* for the others). The text
+   is `text`, or the call body when it holds markup (a number in `num`). #}
 {% macro legend_key(text, swatch, kind="line") -%}
-<span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+<span class="inline-flex items-center gap-2 whitespace-nowrap">
   {%- if kind in ("line", "dashed") %}<span class="inline-block w-4 border-t-2 {{ 'border-dashed' if kind == 'dashed' }} {{ swatch }}" aria-hidden="true"></span>
-  {%- elif kind == "box" %}<span class="inline-block h-2.5 w-4 rounded-sm {{ swatch }}" aria-hidden="true"></span>
+  {%- elif kind == "box" %}<span class="inline-block h-2.5 w-4 rounded-mark {{ swatch }}" aria-hidden="true"></span>
   {%- elif kind == "dot" %}<span class="inline-block size-2 rounded-full {{ swatch }}" aria-hidden="true"></span>
+  {%- elif kind == "band" %}<span class="inline-block h-2 w-3.5 rounded-mark ring-1 ring-line {{ swatch }}" aria-hidden="true"></span>
+  {%- elif kind == "frame" %}<span class="inline-block h-2.5 w-3.5 rounded-mark border-2 {{ swatch }}" aria-hidden="true"></span>
   {%- else %}<span class="inline-block h-3 w-0.5 {{ swatch }}" aria-hidden="true"></span>{% endif %}
-  {{- text -}}
+  {%- if caller is defined %}<span>{{ caller() }}</span>{% else %}{{ text }}{% endif -%}
 </span>
+{%- endmacro %}
+
+
+{# The chance of rain or snow under a weather icon (Now: the next hours; 7 days: a day), out of the flow (absolute),
+   so a line or a cell keeps its height with or without it; the parent is `relative`. #}
+{% macro chance(pct) -%}
+<span class="num absolute top-full left-1/2 -translate-x-1/2 whitespace-nowrap text-xs leading-none text-cold"><span class="sr-only">chance of rain or snow </span>{{ pct }}%</span>
+{%- endmacro %}
+
+
+{# One hour of a forecast (Now: the next hours; 7 days: the hours of an opened day), design.css .hour-cell: the time,
+   the icon, the temperature, then the call body (Now: the wind; 7 days: the rain or snow). `chance_min`: show the
+   chance of rain or snow from this % under the icon, in a space that every cell keeps (Now). `cls`: more classes
+   (7 days: `surface-dark`, the dark cells inside the lavender list). #}
+{% macro hour_cell(h, time_label, chance_min=none, cls="") -%}
+<li class="hour-cell {{ 'bg-day' if h.is_day else 'bg-night' }} {{ cls }}">
+  <time datetime="{{ h.time }}" class="note">{{ time_label }}</time>
+  {% set icon_html = weather_icon(h.weather_code | weather_icon(h.is_day), ICON_SIZE.row, h.weather_code | weather_label) %}
+  {% if chance_min is none %}{{ icon_html }}{% else %}
+  {% set pct = h.precipitation_probability_pct %}
+  <span class="relative mb-3 flex justify-center">{{ icon_html }}
+    {%- if pct is not none and pct >= chance_min %}{{ chance(pct) }}{% endif %}</span>
+  {% endif %}
+  <span class="num text-base font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
+  {{ caller() }}
+</li>
+{%- endmacro %}
+
+
+{# The head of a small table (design.css .data-table): a column is "Text" or ("Text", "classes"), e.g. its
+   alignment. The head says what each number is compared with, so a cell is only "+1.2°" or "8 mm". #}
+{% macro table_head(columns) -%}
+<thead>
+  <tr class="text-left">
+  {% for column in columns %}
+    {% set text, cls = (column, "") if column is string else column %}
+    <th scope="col" class="{{ cls }}">{{ text }}</th>
+  {% endfor %}
+  </tr>
+</thead>
 {%- endmacro %}

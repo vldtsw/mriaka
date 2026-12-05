@@ -465,7 +465,7 @@ def test_every_page_has_the_same_frame(site, name):
     assert '<div class="page-frame mx-auto max-w-md">' in html and "<main>" in html
     assert "100svh" not in html and "4.25rem" not in html  # the frame and the menu height live only in design.css
     # The same gap above and below the footer (user, 2026-12-05); the menu is exactly --nav-h high (.nav-bar).
-    assert '<footer class="mx-4 my-3 ' in html and '<nav aria-label="Main" class="nav-bar ' in html
+    assert '<footer class="mx-gutter my-3 ' in html and '<nav aria-label="Main" class="nav-bar ' in html
 
 
 def test_one_block_of_a_page_takes_the_free_height(site):
@@ -520,7 +520,7 @@ def test_tomorrow_says_how_it_differs_from_today_and_the_wind(site):
     # line, the icon in the middle of both lines (user, 2026-12-05).
     assert "grid-cols-[2.5rem_3.5rem_minmax(0,1fr)] items-baseline" in card
     assert 'class="row-span-2 self-center' in card and card.count('class="ml-4 ') == 1
-    assert 'class="col-start-3 ml-4 text-xs text-muted"' in card
+    assert 'class="note col-start-3 ml-4"' in card
     assert "−8° … −4°" in card
     assert (
         '<span class="whitespace-nowrap">2° colder than today</span> · <span class="whitespace-nowrap">wind 5 m/s E</span>'
@@ -547,7 +547,7 @@ def test_months_has_the_legend_in_the_chart_card_and_models_on_every_week(site):
     weeks = html.split('id="weeks-title"')[1].split("</section>")[0]
 
     assert "All model runs" in figure  # the legend is inside the chart card (user, 2026-12-05)
-    assert '<span class="note block font-normal">1 model</span>' in weeks
+    assert '<span class="note block">1 model</span>' in weeks
     # No line of which model ends when under the chart (user, 2026-12-05): only the legend.
     assert "until" not in figure and "alone" not in figure
 
@@ -616,8 +616,8 @@ def test_seven_days_list_is_lavender_with_dark_hour_cells(site):
 
     # Today is not the main information of the page (user, 2026-12-05): only a bolder label, no colour block.
     assert 'class="card surface-second' in html and "surface-main" not in html
-    assert days.count("font-bold") == 1
-    assert 'class="surface-dark flex flex-col items-center' in days
+    assert len(re.findall(r'<time [^>]*class="whitespace-nowrap text-base font-semibold"', days)) == 1
+    assert re.search(r'class="hour-cell bg-(day|night) surface-dark"', days)
 
 
 @pytest.mark.parametrize(
@@ -891,7 +891,7 @@ def test_the_sky_marks_run_from_the_night_before_to_the_next_sunrise():
 
 def test_the_sun_card_background_follows_the_hour(site):
     day = render(page("index.html"), site, DATA).split('aria-label="Sunrise and sunset"', 1)[1].split(">", 1)[0]
-    assert "surface-second sky-card sky-day sky-instant relative" in day and "data-sky='[{" in day
+    assert "surface-second sky-card sky-day sky-instant page-block relative" in day and "data-sky='[{" in day
     assert re.search(r'style="--day-pos: 0\.\d+; --night-pos: [\d.]+; --glow: [\d.]+"', day)
     night_data = json.loads(json.dumps(DATA))
     night_data["now"]["now"]["time"] = kyiv(4, "20:00")

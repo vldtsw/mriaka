@@ -1,10 +1,12 @@
 /* The design system of the site: the whole look in this one file, in three levels.
 
-   1. Tokens (@theme): every colour, the fonts, the card radius. Tailwind makes classes from them (bg-card,
-      text-muted, rounded-card, ...), and charts.py reads the dark colours from here for the charts.
-   2. Components (@layer components): the shapes that repeat on the pages: `page-frame`, `section`, `card`,
-      `section-title`, `note`, `chart-caption`, `legend`, `rows`. A template writes `class="card"`, not a long list of classes, and a change here
-      changes every page. Tailwind classes next to them still win (`card py-1` = a card with less padding).
+   1. Tokens (@theme): every colour, the fonts, the spacing roles, the corners, the rules of the text. Tailwind
+      makes classes from them (bg-card, text-muted, mx-gutter, mt-stack, rounded-chip, ...), and charts.py reads the
+      dark colours from here for the charts.
+   2. Components (@layer components): the shapes that repeat on the pages: `page-frame`, `page-block`, `section`,
+      `card`, `section-title`, `note`, `chart-caption`, `legend`, `rows`, `data-table`, `hour-cell`. A template
+      writes `class="card"`, not a long list of classes, and a change here changes every page. Tailwind classes next
+      to them still win (`card py-1` = a card with less padding).
    3. Variants: the colour blocks `surface-main`, `surface-second`, `surface-third`, named by their role, not by
       their colour. A variant sets the colour tokens again for everything inside the block, so the same classes, the
       weather icons and the temperature colours become the block's own colours. Use: `class="card surface-main"`.
@@ -19,8 +21,31 @@
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-num: "Space Grotesk", system-ui, sans-serif;
 
-  --radius-card: 1rem;       /* cards, chart cards, colour blocks */
+  /* Spacing. Every margin, padding and gap is a step of Tailwind's scale, only these: 0.5, 1, 2, 3, 4, 6 (2, 4, 8,
+     12, 16, 24 px), or one of the named roles below (mx-gutter, mt-stack, ...). tests/test_design.py refuses any
+     other step (1.5, 2.5, `[13px]`, ...) outside its short list of measured exceptions.
+     A role's name must not end a Tailwind class: Tailwind makes `inline-<name>` (a width) and more from it, so a role
+     named "block" made `inline-block` 8 px wide (tests/test_design.py checks the names). */
+  --spacing-gutter: 1rem;    /* the screen edge to a block (card, chart, colour block) */
+  --spacing-title: 1.5rem;   /* the screen edge to the text of a page or section title: gutter + 8 px */
+  --spacing-stack: 0.5rem;   /* between the blocks of a page and the parts of a section: the 8 px of a title to its
+                                content and of the hour cells too, so a page has one small gap and one big one */
+  --spacing-section: 1.5rem; /* between the sections of a long page (Months, History, How it works) */
+
+  /* Corners: only these and rounded-full (pills, dots, bars). */
+  --radius-card: 1rem;       /* cards, chart cards, colour blocks, hour cells, the popover */
   --radius-hero: 28px;       /* the big weather block of Now */
+  --radius-chip: 0.375rem;   /* small framed things: the tool tags of How it works, the today frame of History */
+  --radius-mark: 3px;        /* small marks and legend keys: the normal band of History, a box key */
+
+  /* Text: five sizes (Tailwind's text-xs 12, text-sm 14, text-base 16, text-xl 20, text-8xl 96 px) and two weights
+     in the templates, font-normal and font-semibold. The font and the weight come from the role of the text:
+     a title: the system font, 600 (`section-title`, `font-semibold`);
+     a label (a row label, a column head, a date, a year, a range of dates): the system font, 400;
+     a value made of digits (a measure, a time as data): `num` (Space Grotesk), 500, its lightest weight (app.css
+     @font-face has only 500 and 600, so `num` alone is 500);
+     the main number of a card or a cell: `num font-semibold`, 600;
+     words in a column of values ("as usual", "dry"): the system font, 400. */
 
   /* The dark surfaces: the page, cards, hour cells, the menu. */
   --color-bg: #0f1b33;       /* page (navy) */
@@ -121,10 +146,23 @@
     flex: 1;
     flex-direction: column;
   }
-  /* A section of a long page (Months, History, How it works): one gap between sections, the same on every page.
-     The one-screen pages (Now, 7 days, Sources) keep their tighter gaps, so they fit the screen. */
+  /* The page margin is set in one place: a block of a page is either a `page-block` (one-screen pages: Now, 7 days,
+     Sources, the intro of How it works) or a `section` (the parts of a long page). Both keep the gutter on the left and
+     the right, so a card, a chart or a list inside never sets its own. */
+  .page-block {
+    margin: var(--spacing-stack) var(--spacing-gutter) 0;
+  }
   .section {
-    margin-top: 1.25rem;
+    margin: var(--spacing-section) var(--spacing-gutter) 0;
+  }
+  /* The rhythm inside a section, the same on every page: its title, 8 px (the title's own padding, `section_head`),
+     the first part, then 8 px between the parts (a card, a chart, a summary). A Tailwind margin on a part still
+     wins (the note under a table keeps `mt-1`). */
+  .section > * + * {
+    margin-top: var(--spacing-stack);
+  }
+  .section > .section-head + * {
+    margin-top: 0;
   }
   .card {
     border-radius: var(--radius-card);
@@ -156,14 +194,14 @@
     text-align: center;
   }
   /* The legend of a chart: small keys in one wrapping line, centred, inside the chart card under the chart. Right
-     under the chart it has no margin of its own (the caption's 12 px); after a summary it keeps 6 px. */
+     under the chart it has no margin of its own (the caption's 12 px); after a summary it keeps 8 px. */
   .legend {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     column-gap: 1rem;
     row-gap: 0.25rem;
-    margin-top: 0.375rem;
+    margin-top: 0.5rem;
   }
   .legend:first-child {
     margin-top: 0;
@@ -175,6 +213,38 @@
   /* A list whose items are divided by thin lines (a table body, a list of days). */
   .rows > * + * {
     border-top: 1px solid var(--color-line);
+  }
+  /* A small table (Months, How it works): the column heads are quiet labels, the rows are divided by thin lines, a
+     row label is a label (400, not bold as a <th> is by default). */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+  }
+  .data-table thead th {
+    padding-bottom: 0.25rem;
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+  .data-table tbody tr {
+    border-top: 1px solid var(--color-line);
+  }
+  .data-table tbody th {
+    font-weight: 400;
+    text-align: left;
+  }
+  /* One hour of a forecast (Now: the next hours; 7 days: the hours of an opened day): a small rounded cell, its
+     lines centred, darker after sunset (`hour_cell` in _macros.html.j2). */
+  .hour-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.125rem;
+    border-radius: var(--radius-card);
+    padding: 0.25rem 0;
   }
 
   /* The sun and the moon on the arc of the Now page (the design canvas, round L2: sun S9, moon M8; user,
@@ -396,7 +466,16 @@
   }
 }
 
+/* A value made of digits ("+1.3°", "8 mm", "07:41"): Space Grotesk, 500 (its lightest face), digits of one width so
+   a column of numbers lines up. Not for words or for labels (dates, years, a range in a header). */
 @utility num {
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
+}
+/* A paragraph of text: 14 px, the secondary colour, no single word on the last line. */
+@utility text-body {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  color: var(--color-sec);
+  text-wrap: pretty;
 }

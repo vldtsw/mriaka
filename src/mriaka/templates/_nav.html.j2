@@ -2,7 +2,9 @@
 {# The bottom menu: one tap target per tab, 52 px high (minimum 44 px). aria-current marks the open tab. Its height is
    the token --nav-h (design.css .nav-bar), so the page leaves exactly that much free under the footer. #}
 <nav aria-label="Main" class="nav-bar fixed inset-x-0 bottom-0 z-10 border-t border-line bg-nav pb-[env(safe-area-inset-bottom)]">
-  <ul class="mx-auto grid max-w-md grid-cols-4 px-1 pt-1.5 pb-2">
+  {# 8 px above the tabs, 4 px under them: the menu is 1 px of border + 67 px, so the 52 px tabs keep 8 px above and
+     7 px below, centred to a pixel (6 and 9 px with pt-1.5 pb-2 before the spacing scale). #}
+  <ul class="mx-auto grid max-w-md grid-cols-4 px-1 pt-2 pb-1">
   {% for tab in site.tabs %}
     {% set current = tab.page == page %}
     <li>

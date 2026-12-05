@@ -2,7 +2,7 @@
    site works (the link to the code is there). Each line stays one line on a 360 px phone: short names here, the
    full credit on the Sources page. The same gap above and below (my-3): below it ends at the menu's top line, because
    the menu is exactly --nav-h high (design.css), the height the page leaves free for it. #}
-<footer class="mx-4 my-3 text-center text-xs leading-normal text-muted">
+<footer class="mx-gutter my-3 text-center text-xs leading-normal text-muted">
   <p>Data:
   {% for p in site.attribution %}
     <a href="{{ p.home }}">{{ p.short }}</a>{% if not loop.last %} ·{% endif %}

@@ -40,7 +40,7 @@
 {# `page-frame` (design.css): one layout for every page, the footer at the bottom of the screen or after the content. #}
 <div class="page-frame mx-auto max-w-md">
   {# Shown by static/pwa.js only while the phone is offline (the service worker then shows the saved page). #}
-  <p id="offline-note" class="px-6 pt-3 text-sm text-warn" aria-live="polite" hidden>Offline: the data is from the last update.</p>
+  <p id="offline-note" class="px-title pt-3 text-sm text-warn" aria-live="polite" hidden>Offline: the data is from the last update.</p>
   <main>
 {% block main %}{% endblock %}
   </main>

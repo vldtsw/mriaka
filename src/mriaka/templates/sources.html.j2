@@ -8,20 +8,20 @@
    48rem, so a desktop window does not get a huge card. #}
 {% block main %}
 {{ page_header("Licences and sources", daily.updated_at, daily.timezone, show_date=false) }}
-<section aria-label="Data sources" class="card surface-third mx-4 mt-3 flex max-h-[48rem] flex-1 flex-col py-1">
+<section aria-label="Data sources" class="card surface-third page-block flex max-h-[48rem] flex-1 flex-col py-1">
   <div class="rows flex flex-1 flex-col">
   {% for p in site.attribution %}
-    <article class="flex flex-1 flex-col justify-center py-2.5">
+    <article class="flex flex-1 flex-col justify-center py-2">
       <div class="flex items-baseline justify-between gap-3">
         <h2 class="text-base font-semibold"><a href="{{ p.home }}">{{ p.name }}</a></h2>
         <p class="note shrink-0 text-right">
           {%- if p.licence_url %}<a href="{{ p.licence_url }}">{{ p.licence }}</a>{% else %}{{ p.licence }}{% endif %}</p>
       </div>
-      <p class="mt-0.5 text-sm text-pretty text-sec">{{ p.credit }}</p>
+      <p class="text-body mt-0.5">{{ p.credit }}</p>
     </article>
   {% endfor %}
   </div>
-  <p class="note border-t border-line pt-2.5 pb-2">The site shows the mean of these sources; it does not change their
+  <p class="note border-t border-line py-2">The site shows the mean of these sources; it does not change their
     data in any other way.</p>
 </section>
 {% endblock %}

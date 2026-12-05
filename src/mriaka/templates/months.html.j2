@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, section_head, chart, legend_key, temperature_range with context %}
+{% from "_macros.html.j2" import page_header, section_head, chart, legend_key, table_head, temperature_range with context %}
 {# The Months page: data from site/data/months.json and data/charts/months-*.json (export_months.py).
    The texts ("1.2° warmer than normal") come ready from the export; the template only places them. #}
 {% block title %}{{ site.location }}: Months{% endblock %}
@@ -14,9 +14,9 @@
 
 <section aria-labelledby="outlook-title" class="section">
   {# The summary is the main block of the page (colour blocks: user, 2026-12-05). #}
-  <div class="card surface-main mx-4">
-    {{ section_head("outlook-title", "Next %d days" | format(o.days), o.range, cls="") }}
-    <p class="mt-1 text-sm text-sec">{{ o.summary }}</p>
+  <div class="card surface-main">
+    {{ section_head("outlook-title", "Next %d days" | format(o.days), o.range, in_card=true) }}
+    <p class="text-body">{{ o.summary }}</p>
   </div>
   {# Only the legend under the chart: no line of which model ends when (user, 2026-12-05). #}
   {% call chart("months-outlook", "Daily high and low temperature for the next " ~ o.days ~ " days, with the normal and the range of all model runs", "", "h-64") %}
@@ -29,30 +29,20 @@
   {% endcall %}
 </section>
 
-{# A small table: the header says what each number is compared with, so a cell is only "+1.2°" or "8 mm". #}
-{% macro table_head(first, second, third, second_align="text-right") -%}
-<thead>
-  <tr class="text-left text-xs text-muted">
-    <th scope="col" class="pb-1 font-normal">{{ first }}</th>
-    <th scope="col" class="pb-1 {{ second_align }} font-normal">{{ second }}</th>
-    <th scope="col" class="pb-1 text-right font-normal">{{ third }}</th>
-  </tr>
-</thead>
-{%- endmacro %}
-
 {% if m.weeks %}
-<section aria-labelledby="weeks-title" class="section card surface-third mx-4">
-  {{ section_head("weeks-title", "Week by week", cls="pb-1") }}
-  <table class="w-full border-collapse text-sm">
+<section aria-labelledby="weeks-title" class="section card surface-third">
+  {{ section_head("weeks-title", "Week by week", in_card=true) }}
+  <table class="data-table">
     {# "Precip.", as in Next 6 months and on the other pages, in one line; the cells say "mm" (user, 2026-12-05). #}
-    {{ table_head("Week", "Low … high", "Precip. (normal)", "text-center") }}
+    {{ table_head(["Week", ("Low … high", "text-center"), ("Precip. (normal)", "text-right")]) }}
     <tbody>
     {% for w in m.weeks %}
-      <tr class="border-t border-line">
-        <th scope="row" class="h-11 whitespace-nowrap pr-2 text-left font-medium">
-          <time datetime="{{ w.start }}" class="num">{{ w.label }}</time>
+      <tr>
+        {# A row label: the text font, 400 (the roles of the text, design.css). #}
+        <th scope="row" class="h-11 whitespace-nowrap pr-2">
+          <time datetime="{{ w.start }}">{{ w.label }}</time>
           {# The models on every row, quiet: it is not the main information (user, 2026-12-05). #}
-          <span class="note block font-normal">{{ w.models_text }}</span>
+          <span class="note block">{{ w.models_text }}</span>
         </th>
         {# The week's mean low and high on a bar, as a day on 7 days (user, 2026-12-05: instead of "+1.2°" against
            the normal). The cell takes the free width of the table. #}
@@ -68,17 +58,18 @@
 
 {% if m.seasonal.months %}
 {% set first, last = m.seasonal.months[0], m.seasonal.months[-1] %}
-<section aria-labelledby="seasonal-title" class="section card surface-second mx-4">
-  {{ section_head("seasonal-title", "Next %d months" | format(m.seasonal.months | length), first.label ~ " – " ~ last.label, cls="pb-1") }}
-  <table class="w-full border-collapse text-sm">
+<section aria-labelledby="seasonal-title" class="section card surface-second">
+  {{ section_head("seasonal-title", "Next %d months" | format(m.seasonal.months | length), first.label ~ " – " ~ last.label, in_card=true) }}
+  <table class="data-table">
     {# The temperature column centred (user, 2026-12-05). #}
-    {{ table_head("Month", "Temperature", "Precip.", "text-center") }}
+    {{ table_head(["Month", ("Temperature", "text-center"), ("Precip.", "text-right")]) }}
     <tbody>
     {% for s in m.seasonal.months %}
-      <tr class="border-t border-line">
-        <th scope="row" class="h-11 whitespace-nowrap pr-2 text-left font-medium"><time datetime="{{ s.month[:7] }}">{{ s.label }}</time></th>
-        <td class="num whitespace-nowrap text-center {{ s.temperature_class }}">{{ s.temperature_text }}</td>
-        <td class="num whitespace-nowrap text-right text-sec">{{ s.precipitation_text }}</td>
+      <tr>
+        <th scope="row" class="h-11 whitespace-nowrap pr-2"><time datetime="{{ s.month[:7] }}">{{ s.label }}</time></th>
+        {# The number font only for numbers: "as usual" is a word (value_font). #}
+        <td class="{{ s.temperature_text | value_font }} whitespace-nowrap text-center {{ s.temperature_class }}">{{ s.temperature_text }}</td>
+        <td class="{{ s.precipitation_text | value_font }} whitespace-nowrap text-right text-sec">{{ s.precipitation_text }}</td>
       </tr>
     {% endfor %}
     </tbody>

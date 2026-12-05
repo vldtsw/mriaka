@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, section_head, warnings_button, warnings_list %}
+{% from "_macros.html.j2" import hour_cell, page_header, section_head, warnings_button, warnings_list %}
 {% from "_icons.html.j2" import icon, ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The Now page, design K7 (the colour blocks are the .surface-* variants of styles/design.css): data from site/data/now.json. #}
@@ -18,7 +18,7 @@
 
 {# flex-1: the block takes the free height of the screen, its content in the middle; at most 26rem, so a tall screen
    does not get a huge empty card. #}
-<section aria-label="The weather now" class="surface-main {{ step.class if step else '' }} mx-4 mt-2.5 flex max-h-[26rem] flex-1 flex-col justify-center rounded-hero px-6 pt-1 pb-2 text-center">
+<section aria-label="The weather now" class="surface-main {{ step.class if step else '' }} page-block flex max-h-[26rem] flex-1 flex-col justify-center rounded-hero px-6 pt-1 pb-2 text-center">
   <div class="relative flex flex-col items-center">
   {# The stale-data icon: its middle on the middle of the 80 px weather icon (40 px − 4 px − 22 px), its right edge
      8 px from the card's edge (the card has px-6). #}
@@ -32,9 +32,9 @@
      inside the "°" and the text looks shifted right of the icon. The minus of this font has an empty edge on its left
      (~7 px at this size, measured 2026-12-05): -ml-[0.07em] takes it back, so "−1°" is centred by what is drawn. #}
   {% set temp_text = c.temperature_c | signed %}
-  <p class="num mt-1 pr-[0.05em] text-8xl font-medium leading-[0.7] tracking-tighter">
+  <p class="num mt-1 pr-[0.05em] text-8xl leading-[0.7] tracking-tighter">
     {%- if temp_text.startswith("−") %}<span class="-ml-[0.07em]">−</span>{% endif %}{{ temp_text.lstrip("−") }}°</p>
-  <p class="mt-1.5 text-base text-sec">{{ c.weather_code | weather_label }}
+  <p class="mt-2 text-base text-sec">{{ c.weather_code | weather_label }}
     {%- if c.apparent_temperature_c is not none %} · feels like {{ c.apparent_temperature_c | signed }}°{% endif %}</p>
   {# No visible "Today": the place under the temperature says it (user, 2026-12-05); a screen reader still hears it. #}
   <p class="mt-1 text-sm text-muted"><span class="sr-only">Today </span>
@@ -42,32 +42,22 @@
     <span class="num font-semibold {{ today.temperature_max_c | temperature_class }}">{{ today.temperature_max_c | signed }}°</span>
     {%- set wet = today.next_wet_hour | wet_hour_text(tz, c.weather_code) %}{% if wet %} · {{ wet }}{% endif %}</p>
   {# Today against the normal of the date: the words, and the five steps of the block's colour as dots. #}
-  {% if step %}<p class="step-pill mt-1.5 flex items-center gap-2 rounded-full px-3 py-0.5 text-sm font-semibold">{{ step.text }}
-    <span class="flex items-center gap-[3px]" aria-hidden="true">{% for i in range(5) %}<span class="step-dot{{ ' step-dot-on' if i == step.index else '' }}"></span>{% endfor %}</span></p>{% endif %}
+  {% if step %}<p class="step-pill mt-2 flex items-center gap-2 rounded-full px-3 py-0.5 text-sm font-semibold">{{ step.text }}
+    <span class="flex items-center gap-1" aria-hidden="true">{% for i in range(5) %}<span class="step-dot{{ ' step-dot-on' if i == step.index else '' }}"></span>{% endfor %}</span></p>{% endif %}
   </div>
 </section>
 {% if now.warnings %}{{ warnings_list(now.warnings, tz, today.date) }}{% endif %}
 
-<section aria-labelledby="hours-title" class="mx-4 mt-2.5">
+<section aria-labelledby="hours-title" class="page-block">
   {{ section_head("hours-title", "Next hours") }}
   <ol class="grid grid-cols-6 gap-2">
+  {# The chance of rain or snow from 15 %, as on 7 days: under the icon, in a space that every cell has (so the cells
+     stay equal and the icons in one row); user, 2026-12-05. The wind in every cell (user, 2026-12-05): an amount of
+     rain in only some cells was not clear and left the other cells with an empty line; the icon says rain or snow. #}
   {% for h in now.hours %}
-    <li class="flex flex-col items-center gap-0.5 rounded-2xl py-1 {{ 'bg-day' if h.is_day else 'bg-night' }}">
-      <time datetime="{{ h.time }}" class="text-xs text-muted">{{ h.time | hour(tz) }}</time>
-      {# The chance of rain or snow from 15 %, as on 7 days: under the icon, in an 8 px space that every cell has (so the
-         cells stay equal and the icons in one row), out of the flow (absolute); user, 2026-12-05. #}
-      {% set chance = h.precipitation_probability_pct %}
-      <span class="relative mb-2 flex justify-center">
-        {{- weather_icon(h.weather_code | weather_icon(h.is_day), ICON_SIZE.row, h.weather_code | weather_label) }}
-        {%- if chance is not none and chance >= now.probability_min_pct %}
-        <span class="num absolute top-full left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] leading-none font-medium text-cold"><span class="sr-only">chance of rain or snow </span>{{ chance }}%</span>
-        {%- endif %}
-      </span>
-      <span class="num text-base font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
-      {# The wind in every cell (user, 2026-12-05): an amount of rain in only some cells was not clear and left the
-         other cells with an empty line; the icon already says rain or snow. #}
-      <span class="num whitespace-nowrap text-xs text-muted">{% if h.wind_speed_ms is not none %}{{ "%.0f" | format(h.wind_speed_ms) }} m/s<span class="sr-only"> wind</span>{% else %}–{% endif %}</span>
-    </li>
+    {% call hour_cell(h, h.time | hour(tz), chance_min=now.probability_min_pct) %}
+      <span class="num note whitespace-nowrap">{% if h.wind_speed_ms is not none %}{{ "%.0f" | format(h.wind_speed_ms) }} m/s<span class="sr-only"> wind</span>{% else %}–{% endif %}</span>
+    {% endcall %}
   {% endfor %}
   </ol>
 </section>
@@ -83,7 +73,7 @@
          data-arc="{{ '%g %g %g %g' | format(arc.cx, arc.cy, arc.rx, arc.ry) }}"
          {%- if sky %} data-sky='{{ now.sun.sky | tojson }}'
          style="--day-pos: {{ sky.day_pos }}; --night-pos: {{ sky.night_pos }}; --glow: {{ sky.glow }}"{% endif %}
-         class="card surface-second{{ (' sky-card ' ~ ('sky-night' if sky.night else 'sky-day')) if sky else '' }} sky-instant relative mx-4 mt-2.5 flex items-center gap-4 overflow-hidden py-2">
+         class="card surface-second{{ (' sky-card ' ~ ('sky-night' if sky.night else 'sky-day')) if sky else '' }} sky-instant page-block relative flex items-center gap-4 overflow-hidden py-2">
   {# Stars over the whole card at night (T3), under the arc and the text; static/now.js hides them by day. #}
   <svg class="night-stars absolute inset-0 h-full w-full{{ ' hidden' if not night }}" aria-hidden="true">
   {% for x, y, r, opacity in night_stars %}
@@ -169,27 +159,28 @@
    the two lines, "Tomorrow" was on the line of neither). #}
 {% set wind = none if t.wind_speed_ms is none else "wind %.0f m/s" | format(t.wind_speed_ms) ~ ((" " ~ (t.wind_direction_deg | compass)) if t.wind_direction_deg is not none else "") %}
 {% set more = [t.temperature_max_c | compared_with_today(today.temperature_max_c), wind] | select | list %}
-<section aria-label="Tomorrow" class="card surface-third mx-4 mt-2.5 grid grid-cols-[2.5rem_3.5rem_minmax(0,1fr)] items-baseline gap-y-0.5 py-2">
+<section aria-label="Tomorrow" class="card surface-third page-block grid grid-cols-[2.5rem_3.5rem_minmax(0,1fr)] items-baseline gap-y-0.5 py-2">
   <span class="row-span-2 self-center opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.card) }}</span>
-  <span class="pl-1 text-xs whitespace-nowrap text-muted">Tomorrow</span>
+  <span class="note pl-1 whitespace-nowrap">Tomorrow</span>
   <span class="ml-4 text-sm text-sec"><span class="num text-base font-semibold text-text">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
     {# "dry" or the amount as small as "Tomorrow" (user, 2026-12-05). #}
-    <span class="whitespace-nowrap text-xs text-muted">· {{ t.weather_code | precipitation_text(t.precipitation_mm) }}</span></span>
+    <span class="note whitespace-nowrap">· {{ t.weather_code | precipitation_text(t.precipitation_mm) }}</span></span>
   {# Each part stays whole on a narrow screen: the line breaks only at " · ". #}
-  {% if more %}<span class="col-start-3 ml-4 text-xs text-muted">
+  {% if more %}<span class="note col-start-3 ml-4">
     {%- for part in more %}<span class="whitespace-nowrap">{{ part }}</span>{% if not loop.last %} · {% endif %}{% endfor -%}
   </span>{% endif %}
 </section>
 
 {% set trend = c.pressure_change_3h_hpa | pressure_trend %}
-<section aria-label="Details" class="mx-6 mt-1">
+{# The details are a list, not a card: their text starts on the line of the section titles (mx-title). #}
+<section aria-label="Details" class="mx-title mt-stack">
   <dl class="grid grid-cols-2 gap-x-6">
     {% macro detail(label, value, icon_name, cls="text-muted", style="", icon_label=none) %}
     <div class="flex items-center gap-2 border-b border-line py-1">
       {# A <div> in a <dl> may hold only <dt> and <dd>, so the icon is inside the <dt>. #}
       <dt class="flex items-center gap-2 whitespace-nowrap text-sm text-muted">
         <span class="{{ cls }}">{{ icon(icon_name, ICON_SIZE.detail, label=icon_label, stroke_width=2, style=style) }}</span>{{ label }}</dt>
-      <dd class="num ml-auto whitespace-nowrap text-sm font-medium">{{ value }}</dd>
+      <dd class="num ml-auto whitespace-nowrap text-sm">{{ value }}</dd>
     </div>
     {% endmacro %}
     {# The arrow points where the wind blows TO: the wind from NW blows to SE. #}

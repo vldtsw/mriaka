@@ -14,44 +14,42 @@
 
 <section aria-labelledby="day-title" class="section">
   {{ section_head("day-title", "On this day · " ~ day.title, day.first_year ~ " – " ~ day.last_year,
-                  "Station records, %d years · normal %s" | format(day.years, normal_years), cls="px-6 pb-2") }}
+                  "Station records, %d years · normal %s" | format(day.years, normal_years)) }}
   {# One block: a scale from the record low (left) to the record high (right); the normal of the day is a white
      band on it and today's forecast a frame. The positions in % come from the export. The colours are the scale
      tokens of design.css, so they are bright and apart on any block. #}
   {% set sc = day.scale %}
-  <div class="card surface-second mx-4 pt-3.5 pb-3">
+  <div class="card surface-second">
     <dl class="flex items-start justify-between gap-3">
       <div class="flex flex-col gap-0.5">
-        <dt class="text-xs text-muted">Record low</dt>
+        <dt class="note">Record low</dt>
         <dd><span class="num text-xl font-semibold {{ day.record_low.value_c | temperature_class }}">{{ day.record_low.value_c | signed }}°</span>
-          <span class="text-xs text-muted">in {{ day.record_low.year }}</span></dd>
+          <span class="note">in {{ day.record_low.year }}</span></dd>
       </div>
       <div class="flex flex-col items-end gap-0.5">
-        <dt class="text-xs text-muted">Record high</dt>
-        <dd><span class="text-xs text-muted">in {{ day.record_high.year }}</span>
+        <dt class="note">Record high</dt>
+        <dd><span class="note">in {{ day.record_high.year }}</span>
           <span class="num text-xl font-semibold {{ day.record_high.value_c | temperature_class }}">{{ day.record_high.value_c | signed }}°</span></dd>
       </div>
     </dl>
     {% set normal_text = (day.normal_min_c | signed) ~ "° … " ~ (day.normal_max_c | signed) ~ "°" %}
     {% if day.today_min_c is not none %}{% set today_text = (day.today_min_c | signed) ~ "° … " ~ (day.today_max_c | signed) ~ "°" %}{% endif %}
     {% if sc.normal %}
-    <div role="img" class="relative mt-3 mb-2.5 h-2 rounded-full bg-linear-to-r from-scale-cold via-line-2 via-55% to-scale-warm"
+    <div role="img" class="relative mt-3 mb-3 h-2 rounded-full bg-linear-to-r from-scale-cold via-line-2 via-55% to-scale-warm"
          aria-label="Scale from the record low {{ day.record_low.value_c | signed }}° to the record high {{ day.record_high.value_c | signed }}°: the normal is {{ normal_text }}{% if sc.today %}, today's forecast {{ today_text }}{% endif %}">
-      <div class="absolute -top-[3px] h-3.5 rounded-sm bg-scale-normal ring-1 ring-line" style="left: {{ sc.normal.left }}%; width: {{ sc.normal.width }}%"></div>
+      <div class="absolute -top-[3px] h-3.5 rounded-mark bg-scale-normal ring-1 ring-line" style="left: {{ sc.normal.left }}%; width: {{ sc.normal.width }}%"></div>
       {% if sc.today %}
-      <div class="absolute -top-[5px] h-[18px] min-w-2 rounded-md border-[2.5px] border-scale-today" style="left: {{ sc.today.left }}%; width: {{ sc.today.width }}%"></div>
+      <div class="absolute -top-[5px] h-[18px] min-w-2 rounded-chip border-[2.5px] border-scale-today" style="left: {{ sc.today.left }}%; width: {{ sc.today.width }}%"></div>
       {% endif %}
     </div>
     {% endif %}
-    <p class="flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-muted">
-      <span class="inline-flex items-center gap-1.5"><span class="h-2 w-3.5 rounded-xs bg-scale-normal ring-1 ring-line" aria-hidden="true"></span><span class="whitespace-nowrap">normal <span class="num">{{ normal_text }}</span></span></span>
-      {% if sc.today %}
-      {# The key is rounded like the today mark on the scale: a third of its height (18 px mark, 6 px corners). #}
-      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-3.5 rounded-[3.5px] border-2 border-scale-today" aria-hidden="true"></span><span class="whitespace-nowrap">today <span class="num">{{ today_text }}</span></span></span>
-      {% endif %}
+    {# The keys of the scale: the legend of a chart, left-aligned under the scale (its margin is the scale's). #}
+    <p class="legend note mt-0 justify-start">
+      {% call legend_key("", "bg-scale-normal", "band") %}normal <span class="num">{{ normal_text }}</span>{% endcall %}
+      {% if sc.today %}{% call legend_key("", "border-scale-today", "frame") %}today <span class="num">{{ today_text }}</span>{% endcall %}{% endif %}
     </p>
     {% if day.wettest %}
-    <p class="mt-2.5 flex items-baseline justify-between gap-3 border-t border-line pt-2.5 text-sm">
+    <p class="mt-3 flex items-baseline justify-between gap-3 border-t border-line pt-3 text-sm">
       <span class="text-muted">Wettest</span>
       <span><span class="num font-semibold text-cold">{{ "%.1f mm" | format(day.wettest.value_mm) }}</span>
         <span class="text-muted">in {{ day.wettest.year }} · normal {{ "%.1f mm" | format(day.normal_precipitation_mm) }}</span></span>
@@ -73,7 +71,7 @@
     <span class="{{ 'mt-1 ' if place_text }}block">Dot: one year, the mean of the day's min and max.</span>
   {% endcall %}
   {% endif %}
-  {% if day.leap_day %}<p class="mt-2 px-6 text-xs text-pretty text-muted">29 February: only {{ day.years }} years.</p>{% endif %}
+  {% if day.leap_day %}<p class="note mt-2 px-2 text-pretty">29 February: only {{ day.years }} years.</p>{% endif %}
 </section>
 
 {# The trend of the days around this calendar day since 1881: the station alone, one dot per year (the mean of the
@@ -82,8 +80,8 @@
 {% if tr and tr.per_decade_c is not none %}
 <section aria-labelledby="trend-title" class="section">
   {{ section_head("trend-title", "%d days around %s" | format(tr.days, day.title), tr.first_year ~ " – " ~ tr.last_year,
-                  "Station, %d years · the mean of %s in each year" | format(tr.years, tr.window), cls="px-6 pb-2") }}
-  <p class="px-6 text-sm text-pretty text-sec">{{ tr.summary }}</p>
+                  "Station, %d years · the mean of %s in each year" | format(tr.years, tr.window)) }}
+  <p class="px-2 text-body">{{ tr.summary }}</p>
   {% call chart(tr.chart, "Dot chart: the mean temperature of %s in each year from %d to %d, with its trend line: %s" | format(tr.window, tr.first_year, tr.last_year, tr.summary),
                 "", "h-48") %}
     <span class="legend">
@@ -96,12 +94,12 @@
 
 <section aria-labelledby="anomaly-title" class="section">
   {{ section_head("anomaly-title", "Warmer or colder than normal", "to " ~ a.newest_title,
-                  "Each day minus its %s normal. The archives come a few days late." | format(normal_years), cls="px-6 pb-2") }}
-  <dl class="mx-4 grid grid-cols-3 gap-2">
+                  "Each day minus its %s normal. The archives come a few days late." | format(normal_years)) }}
+  <dl class="grid grid-cols-3 gap-2">
   {% for p in a.periods %}
     {# Left-aligned with the card's own padding, as every card (one rule: content 16 px inside). #}
     <div class="card surface-third flex flex-col gap-0.5 py-2">
-      <dt class="text-xs text-muted">{{ p.days }} days</dt>
+      <dt class="note">{{ p.days }} days</dt>
       <dd class="num text-xl font-semibold {{ 'text-warm' if p.warmer else 'text-cold' if p.anomaly_c is not none and p.anomaly_c < 0 else 'text-text' }}">{{ p.text }}</dd>
     </div>
   {% endfor %}
@@ -113,8 +111,8 @@
 {% if history.cgo.months %}
 {% set c = history.cgo %}
 <section aria-labelledby="months-title" class="section">
-  {{ section_head("months-title", "The last %d months" | format(c.months | length), c.months[0].label ~ " – " ~ c.months[-1].label, cls="px-6 pb-2") }}
-  <p class="px-6 text-sm text-pretty text-sec">{{ c.summary }}</p>
+  {{ section_head("months-title", "The last %d months" | format(c.months | length), c.months[0].label ~ " – " ~ c.months[-1].label) }}
+  <p class="px-2 text-body">{{ c.summary }}</p>
   {% call chart(c.chart, "How far the mean temperature of each of the last " ~ (c.months | length) ~ " months was from the normal",
                 "Monthly means of the station by the ", "h-48") -%}
     <a href="{{ c.home }}">Central Geophysical Observatory</a>, against the official {{ normal_years }} normal.
@@ -125,8 +123,8 @@
 {% if history.stripes.years %}
 {% set st = history.stripes %}
 <section aria-labelledby="stripes-title" class="section">
-  {{ section_head("stripes-title", "Every year since " ~ st.first_year, cls="px-6 pb-2") }}
-  <p class="px-6 text-sm text-pretty text-sec">{{ st.summary }}</p>
+  {{ section_head("stripes-title", "Every year since " ~ st.first_year) }}
+  <p class="px-2 text-body">{{ st.summary }}</p>
   {# No text under the chart: the colours say it (user, 2026-12-05). #}
   {{ chart(st.chart, "Warming stripes: one stripe per year from %d to %d, blue = colder and red = warmer than the %s normal" | format(st.first_year, st.last_year, normal_years),
            "", "h-28") }}
