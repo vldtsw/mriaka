@@ -118,6 +118,62 @@
     border-top: 1px solid var(--color-line);
   }
 
+  /* The sun and the moon on the arc of the Now page (the design canvas, round L2: sun S9, moon M8; user,
+     2026-12-05). A realistic sun (a white-hot centre, a gold body, an orange edge, a corona) with slowly turning
+     rays, and a warm sky under the part of the arc it has passed. The colours of the sky, the rays, the trail and the
+     sun's edge follow the hour: `--noon` (the page and static/now.js set it) is 0 at sunrise and sunset, 1 at midday;
+     each colour is a mix of its "low" (pink-orange) and its "noon" (gold) value. The moon: cream, in its phase, the
+     dark side faint, soft seas on the lit part, a glow that the page makes stronger for a fuller moon. */
+  .sky-arc {
+    --noon: 1;
+    --noon-share: calc(var(--noon) * 100%);
+    --sun-sky-low: #ff8f70;     /* the sky under the arc: top ... */
+    --sun-sky-noon: #ffd66b;
+    --sun-haze-low: #e8607a;    /* ... and at the horizon */
+    --sun-haze-noon: #ffb070;
+    --sun-ray-low: #e0662a;
+    --sun-ray-noon: #e08e14;
+    --sun-trail-low: #c2482a;
+    --sun-trail-noon: #c8741c;
+    --sun-edge-low: #d9482b;
+    --sun-edge-noon: #e9791c;
+    --sun-core: #fffceb;
+    --sun-body: #ffe36b;
+    --sun-limb: #ffb02a;
+    --sun-corona: #fff0a0;
+    --moon-lit: #fff6d8;
+    --moon-dark: #3d4668;
+    --moon-sea: #d9cca4;
+    --moon-rim: #c9b98a;
+    --moon-glow: #fffbe8;
+  }
+  .sun-sky-top { stop-color: color-mix(in srgb, var(--sun-sky-noon) var(--noon-share), var(--sun-sky-low)); }
+  .sun-sky-bottom { stop-color: color-mix(in srgb, var(--sun-haze-noon) var(--noon-share), var(--sun-haze-low)); }
+  .sun-trail { stroke: color-mix(in srgb, var(--sun-trail-noon) var(--noon-share), var(--sun-trail-low)); }
+  .sun-core { stop-color: var(--sun-core); }
+  .sun-body { stop-color: var(--sun-body); }
+  .sun-limb { stop-color: var(--sun-limb); }
+  .sun-edge { stop-color: color-mix(in srgb, var(--sun-edge-noon) var(--noon-share), var(--sun-edge-low)); }
+  .sun-corona { stop-color: var(--sun-corona); }
+  .sun-rays {
+    stroke: color-mix(in srgb, var(--sun-ray-noon) var(--noon-share), var(--sun-ray-low));
+    animation: sun-rays-turn 24s linear infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .moon-glow { stop-color: var(--moon-glow); }
+  .moon-dark { fill: var(--moon-dark); opacity: 0.55; }
+  .moon-lit { fill: var(--moon-lit); }
+  .moon-sea { fill: var(--moon-sea); opacity: 0.7; }
+  .moon-rim { fill: none; stroke: var(--moon-rim); }
+  @keyframes sun-rays-turn {
+    to { transform: rotate(360deg); }
+  }
+  /* A phone set to "reduce motion" gets still rays. */
+  @media (prefers-reduced-motion: reduce) {
+    .sun-rays { animation: none; }
+  }
+
   /* Level 3: the colour blocks. Each text colour is checked on the block's background(s) by tests/test_design.py.
      The lines are the block's text colour, faint (lines carry no text, so they have no contrast rule). */
   .surface-main {
@@ -144,7 +200,7 @@
     --color-muted: #614b6a;
     --color-cold: #2e2696;
     --color-warm: #8a2a00;
-    --color-accent: var(--color-bg);  /* the sun on the arc */
+    --color-accent: var(--color-bg);
     --color-warn: #6b3d00;
     --color-line: color-mix(in srgb, var(--color-ink) 15%, transparent);
     --color-line-2: #8b7ca4;

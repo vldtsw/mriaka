@@ -92,6 +92,16 @@ and a Map page.
   by less than 1 % an hour). Checked against the US Naval Observatory (`aa.usno.navy.mil/api/rstt/oneday`) on 5, 6, 12
   and 20 Dec 2026: rise and set to the minute, the lit share within 1–2 % (a test). `astral.moon.phase()` counts a
   28-unit cycle (0 new, 14 full), not 29.53 days.
+- **How the sun and the moon look** (user, 2026-12-05, chosen from 20 drawn variants): the sun is realistic (a
+  white-hot centre, a gold body, an orange edge, a soft corona) with 8 short rays that turn once in 24 s; the part of
+  the sky it has passed is filled with warm light. The colour of that sky, the rays, the trail and the sun's edge
+  follows the hour: `sun_state` gives `noon` (0 at sunrise and sunset, 1 at midday), the page puts it on the SVG as
+  `--noon`, and `design.css` (`.sky-arc`) mixes a pink-orange "low" and a gold "noon" colour with `color-mix()`;
+  `now.js` updates only `--noon` and the positions. A phone set to "reduce motion" gets still rays. The moon is
+  cream with its dark side faint, five soft "seas" clipped to the lit part (not a map of the real seas: enough to
+  read as the moon at 14 px), and a glow of opacity 0.15 + 0.6 × lit share (a thin crescent glows little, a full moon
+  most). The arc is decoration (`aria-hidden`): the text next to it carries the times, so the light colours on the
+  lavender card need no contrast rule.
 - **A wet hour** is ≥ 0.1 mm in the model mean (the dbt var `wet_hour_mm`, which `export.py` reads from `dbt_project.yml`); below it
   the cell is empty, so "0.1 mm" (a rounded 0.05) never contradicts the word "dry".
 - **Stale data** (user, 2026-12-05): only Now shows it, as a warning icon in the top right corner of the weather

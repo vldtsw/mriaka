@@ -10,10 +10,12 @@ from mriaka.build import (
     PAGES,
     build_site,
     compared_with_today,
+    moon_glow_opacity,
     moon_phase_path,
     moon_state,
     render,
     site_context,
+    sun_state,
 )
 from mriaka.charts import base_option
 from mriaka.config import load_config
@@ -495,3 +497,29 @@ def test_the_moon_on_the_arc_at_night():
     assert up["text"] == "Moonset in 4 h 45 min · 12 % lit"
     # A half moon: the terminator is a straight line (radius 0); a waning moon is lit on the left (sweep 0).
     assert moon_phase_path(50, False) == "M0 -7A7 7 0 0 0 0 7A0 7 0 0 0 0 -7Z"
+
+
+def test_the_sky_under_the_sun_follows_the_hour():
+    # `noon` mixes the colour of the sky (design.css .sky-arc): 0 = pink-orange at sunrise and sunset, 1 = gold.
+    rise, sset = (datetime.fromisoformat(SUN[k]) for k in ("sunrise", "sunset"))
+    midday = (rise + (sset - rise) / 2).isoformat()
+    assert sun_state(SUN, midday)["noon"] == 1.0
+    assert sun_state(SUN, (rise + timedelta(minutes=1)).isoformat())["noon"] < 0.01
+    assert sun_state(SUN, "2026-12-04T20:00:00+00:00")["noon"] is None  # night
+
+
+def test_a_fuller_moon_glows_more():
+    assert (moon_glow_opacity(0), moon_glow_opacity(50), moon_glow_opacity(100)) == (0.15, 0.45, 0.75)
+
+
+def test_the_sun_card_draws_the_sun_and_the_moon(site):
+    html = render(page("index.html"), site, DATA)
+    card = html.split('id="sun"', 1)[1].split("</section>")[0]
+
+    # By day (09:15 UTC): the sun with its rays and the sky under the arc; --noon is set for the colours.
+    assert re.search(r'style="--noon: 0\.\d+"', card)
+    assert 'id="sun-sky" d="M6 36 A' in card and 'class="sun-rays"' in card
+    assert re.search(r'<g id="sun" transform="translate\([\d.]+ [\d.]+\)" class="">', card)
+    # The moon is drawn (hidden by day) in its phase, with the seas clipped to the lit part and a glow for 12 % lit.
+    assert 'clip-path="url(#moon-lit-part)"' in card and card.count('class="moon-sea"') == 5
+    assert 'class="moon-glow" stop-opacity="0.22"' in card
