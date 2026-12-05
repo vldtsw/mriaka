@@ -317,6 +317,62 @@
     .sun-rays, .star-twinkle { animation: none; }
   }
 
+  /* Weather icons in motion (design W7e, user 2026-12-05; templates/_weather_icons.html.j2). Rain and snow fall in
+     every icon; only the big icon on Now (`.wx-hero`) also turns its rays, floats its cloud, rocks its moon, drifts
+     its fog and flashes its lightning, so the rows of small icons stay calm. Lengths are in the icon's 24-unit box
+     (`transform-box: view-box`): a 3-unit fall is 3.5 px in a 28 px icon. The hero's sun mask floats with its cloud. */
+  [class*="wx-"] { transform-box: view-box; }
+  .wx-drop { animation: wx-drop 1.2s linear infinite; }
+  .wx-flake { animation: wx-flake 2.4s linear infinite; }
+  .wx-drop.wx-late-1 { animation-delay: -0.4s; }
+  .wx-drop.wx-late-2 { animation-delay: -0.8s; }
+  .wx-drop.wx-late-3 { animation-delay: -0.2s; }
+  .wx-drop.wx-late-4 { animation-delay: -0.6s; }
+  .wx-flake.wx-late-1 { animation-delay: -0.8s; }
+  .wx-flake.wx-late-2 { animation-delay: -1.6s; }
+  .wx-hero .wx-spin { transform-origin: 12px 12px; animation: sun-rays-turn 14s linear infinite; }
+  .wx-hero .wx-spin-small { transform-origin: 8px 8px; animation: sun-rays-turn 14s linear infinite; }
+  .wx-hero .wx-rock { transform-origin: 12px 12px; animation: wx-rock 5s ease-in-out infinite alternate; }
+  .wx-hero .wx-rock-small { transform-origin: 7px 7px; animation: wx-rock 5s ease-in-out infinite alternate; }
+  .wx-hero .wx-float, .wx-float-mask { animation: wx-float 6s ease-in-out infinite; }
+  .wx-hero .wx-fog { animation: wx-drift 3s ease-in-out infinite alternate; }
+  .wx-hero .wx-fog-back { animation-direction: alternate-reverse; }
+  .wx-hero .wx-flash { animation: wx-flash 4s linear infinite; }
+  @keyframes wx-drop {
+    0% { transform: translateY(-1.5px); opacity: 0; }
+    25% { opacity: 1; }
+    100% { transform: translateY(3px); opacity: 0; }
+  }
+  @keyframes wx-flake {
+    0% { transform: translate(0, -1.5px); opacity: 0; }
+    25% { opacity: 1; }
+    50% { transform: translate(0.8px, 1.5px); }
+    100% { transform: translate(-0.4px, 4px); opacity: 0; }
+  }
+  @keyframes wx-rock {
+    from { transform: rotate(-10deg); }
+    to { transform: rotate(10deg); }
+  }
+  @keyframes wx-float {
+    0%, 100% { transform: translate(-1.5px, 0); }
+    25% { transform: translate(0, -0.7px); }
+    50% { transform: translate(1.5px, 0); }
+    75% { transform: translate(0, 0.7px); }
+  }
+  @keyframes wx-drift {
+    from { transform: translateX(-1.2px); }
+    to { transform: translateX(1.2px); }
+  }
+  @keyframes wx-flash {
+    0%, 84%, 90%, 100% { opacity: 1; }
+    86%, 92% { opacity: 0.15; }
+  }
+  /* "Reduce motion" (and the phone check, scripts/screens.py): the still drawing, every drop and flake in place.
+     `!important`: "no motion" must win over every `.wx-hero …` rule above, whatever their specificity. */
+  @media (prefers-reduced-motion: reduce) {
+    [class*="wx-"], .wx-hero * { animation: none !important; }
+  }
+
   /* Level 3: the colour blocks. Each text colour is checked on the block's background(s) by tests/test_design.py.
      The lines are the block's text colour, faint (lines carry no text, so they have no contrast rule). */
   .surface-main {

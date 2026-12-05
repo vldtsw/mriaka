@@ -1,4 +1,5 @@
 {% from "_icons.html.j2" import icon %}
+{% from "_weather_icons.html.j2" import weather_icon_defs %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -37,6 +38,7 @@
 </head>
 {# The bottom menu is fixed; the body's padding (design.css) keeps the footer above it. #}
 <body class="bg-bg font-sans text-text antialiased">
+{{ weather_icon_defs() }}
 {# `page-frame` (design.css): one layout for every page, the footer at the bottom of the screen or after the content. #}
 <div class="page-frame mx-auto max-w-md">
   {# Shown by static/pwa.js only while the phone is offline (the service worker then shows the saved page). #}

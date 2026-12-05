@@ -375,6 +375,19 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
   7 days rows and hour cells) and `detail` 20 px (the line icons of the details grid; with their 2 px stroke they
   look about as big as the weather icons). `card` and `row` were 32 and 24 px until the user asked for bigger ones
   (2026-12-05). Controls (nav tabs, chevron, alert, close) keep their own sizes.
+- **Weather icons in motion** (user, 2026-12-05, design W7e from 14 variants): our own line icons stay, with CSS
+  motion (`styles/design.css` «Weather icons in motion»). Rain and snow fall in every icon; only the big icon on
+  Now (`weather_icon(..., hero=true)`, class `wx-hero`) also turns its rays (14 s), floats its cloud (6 s, ±1.5
+  units left–right and ±0.7 up–down), rocks its moon, drifts its fog and flashes its lightning, so the rows of small
+  icons stay calm. "Reduce motion" stops everything (`!important`: the `.wx-hero …` rules are more specific), so the
+  phone check sees the still drawing. Not chosen: the animated Meteocons icons (MIT; fill, line, flat, monochrome).
+  Their white clouds and small pale snow were lost on the blue weather card and the paper Tomorrow card, their motion
+  was hard to see at 28 px, and their SVGs repeat the same `id`s, so they would need `<img>` files and a second
+  colour set for the light cards. The sun behind a cloud now has all 8 rays; a mask (`weather_icon_defs()`, once
+  per page in `base.html.j2`) cuts the cloud's shape, 1 unit wider, out of the sun, so a turning ray goes under the
+  cloud and comes out again. Before, only the 4 rays outside the cloud were drawn, and a turning sun showed the gap.
+  The mask lives in a 0 px `<svg>` (a mask inside `display: none` is not drawn); the hero's mask floats with its
+  cloud.
 - **One style for every chart card** (user, 2026-12-05): the section title stays above the card; inside the card
   come the chart, then everything that explains it: the summary, the legend (HTML, `legend_key` in `_macros.html.j2`
   + the `legend` class, also on 7 days instead of ECharts' own legend at the top) and the source. All of it is

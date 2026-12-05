@@ -1,23 +1,42 @@
-{# Weather icons (24 × 24 line icons, drawn for this site; animated Meteocons come after the MVP).
+{# Weather icons (24 × 24 line icons, drawn for this site), with a little motion (design W7e, user 2026-12-05).
    The name comes from weather_codes.icon_name(): clear, clear-night, partly, partly-night, cloudy, fog, drizzle,
-   rain, sleet, snow, thunder. Colours: the sun amber, the moon and clouds light grey, water and snow blue. #}
-{% set CLOUD = '<path class="stroke-sec" d="M7 17h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 10.2 3.5 3.5 0 0 0 7 17z"/>' %}
-{% set CLOUD_UP = '<path class="stroke-sec" d="M7 14h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 7.2 3.5 3.5 0 0 0 7 14z"/>' %}
-{% set SMALL_CLOUD = '<path class="stroke-sec" d="M9 20h8a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.3 13.6 3 3 0 0 0 9 20z"/>' %}
+   rain, sleet, snow, thunder. Colours: the sun amber, the moon and clouds light grey, water and snow blue.
+   Motion (styles/design.css «Weather icons in motion»): rain and snow fall in every icon; only the big icon on Now
+   (`hero=true`, class `wx-hero`) also turns its rays, floats its cloud, rocks its moon, drifts its fog and flashes its
+   lightning. The moving parts are separate elements with a `wx-*` class; "reduce motion" stops all of them, and the
+   still icon is the same drawing. #}
+{% set CLOUD_PATH = "M7 17h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 10.2 3.5 3.5 0 0 0 7 17z" %}
+{% set SMALL_CLOUD_PATH = "M9 20h8a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.3 13.6 3 3 0 0 0 9 20z" %}
+{% set CLOUD = '<path class="stroke-sec wx-float" d="' ~ CLOUD_PATH ~ '"/>' %}
+{% set CLOUD_UP = '<path class="stroke-sec wx-float" d="M7 14h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 7.2 3.5 3.5 0 0 0 7 14z"/>' %}
+{% set SMALL_CLOUD = '<path class="stroke-sec wx-float" d="' ~ SMALL_CLOUD_PATH ~ '"/>' %}
+{# The sun behind a cloud has all 8 rays; the mask (weather_icon_defs) hides the part under the cloud, so a turning
+   ray goes under the cloud and comes out again. #}
 {% set WEATHER_PATHS = {
-  "clear": '<g class="stroke-accent"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></g>',
-  "clear-night": '<path class="stroke-sec" d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>',
-  "partly": '<g class="stroke-accent"><circle cx="8" cy="8" r="3"/><path d="M8 2.5v1M2.5 8h1M4.1 4.1l.7.7M11.9 4.1l-.7.7"/></g>' ~ SMALL_CLOUD,
-  "partly-night": '<path class="stroke-sec" d="M12 9.5A5 5 0 1 1 6.5 3a4 4 0 0 0 5.5 6.5z"/>' ~ SMALL_CLOUD,
+  "clear": '<g class="stroke-accent"><circle cx="12" cy="12" r="4"/><path class="wx-spin" d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></g>',
+  "clear-night": '<path class="stroke-sec wx-rock" d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>',
+  "partly": '<g class="stroke-accent" mask="url(#wx-sun-mask)"><circle cx="8" cy="8" r="3"/><path class="wx-spin-small" d="M8 2.5v1M8 12.5v1M2.5 8h1M12.5 8h1M4.1 4.1l.7.7M11.2 11.2l.7.7M4.1 11.9l.7-.7M11.2 4.8l.7-.7"/></g>' ~ SMALL_CLOUD,
+  "partly-night": '<path class="stroke-sec wx-rock-small" d="M12 9.5A5 5 0 1 1 6.5 3a4 4 0 0 0 5.5 6.5z"/>' ~ SMALL_CLOUD,
   "cloudy": CLOUD,
-  "fog": '<path class="stroke-sec" d="M4 9h16M6 13h12M4 17h16"/>',
-  "drizzle": CLOUD_UP ~ '<path class="stroke-cold" stroke-width="2.2" d="M9 17.5v.5M13 17.5v.5M17 17.5v.5M11 20.5v.5M15 20.5v.5"/>',
-  "rain": CLOUD_UP ~ '<path class="stroke-cold" d="M9 16.5l-1 3M13 16.5l-1 3M17 16.5l-1 3"/>',
-  "sleet": CLOUD_UP ~ '<path class="stroke-cold" d="M9 16.5l-1 3M17 16.5l-1 3"/><path class="stroke-cold" stroke-width="2.6" d="M12.5 18v.01"/>',
-  "snow": CLOUD_UP ~ '<path class="stroke-cold" stroke-width="2.6" d="M9 17.5v.01M12.5 19v.01M16 17.5v.01"/>',
-  "thunder": CLOUD_UP ~ '<path class="stroke-accent" d="M13 14l-2 4h3l-2 4"/>',
+  "fog": '<g class="stroke-sec"><path class="wx-fog" d="M4 9h16"/><path class="wx-fog wx-fog-back" d="M6 13h12"/><path class="wx-fog" d="M4 17h16"/></g>',
+  "drizzle": CLOUD_UP ~ '<g class="stroke-cold" stroke-width="2.2"><path class="wx-drop" d="M9 17.5v.5"/><path class="wx-drop wx-late-1" d="M13 17.5v.5"/><path class="wx-drop wx-late-2" d="M17 17.5v.5"/><path class="wx-drop wx-late-3" d="M11 20.5v.5"/><path class="wx-drop wx-late-4" d="M15 20.5v.5"/></g>',
+  "rain": CLOUD_UP ~ '<g class="stroke-cold"><path class="wx-drop" d="M9 16.5l-1 3"/><path class="wx-drop wx-late-1" d="M13 16.5l-1 3"/><path class="wx-drop wx-late-2" d="M17 16.5l-1 3"/></g>',
+  "sleet": CLOUD_UP ~ '<g class="stroke-cold"><path class="wx-drop" d="M9 16.5l-1 3"/><path class="wx-drop wx-late-2" d="M17 16.5l-1 3"/><path class="wx-flake wx-late-1" stroke-width="2.6" d="M12.5 18v.01"/></g>',
+  "snow": CLOUD_UP ~ '<g class="stroke-cold" stroke-width="2.6"><path class="wx-flake" d="M9 17.5v.01"/><path class="wx-flake wx-late-1" d="M12.5 19v.01"/><path class="wx-flake wx-late-2" d="M16 17.5v.01"/></g>',
+  "thunder": CLOUD_UP ~ '<path class="stroke-accent wx-flash" d="M13 14l-2 4h3l-2 4"/>',
 } %}
 
-{% macro weather_icon(name, size=24, label=none) -%}
-<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"{% if label %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true"{% endif %}>{{ WEATHER_PATHS[name] | safe }}</svg>
+{% macro weather_icon(name, size=24, label=none, hero=false) -%}
+{% set paths = WEATHER_PATHS[name] | replace("#wx-sun-mask)", "#wx-sun-mask-hero)") if hero else WEATHER_PATHS[name] -%}
+<svg {% if hero %}class="wx-hero" {% endif %}width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"{% if label %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true"{% endif %}>{{ paths | safe }}</svg>
+{%- endmacro %}
+
+{# Once per page (base.html.j2): the masks of the sun behind a small cloud. The cloud's shape, 1 unit wider, cuts the
+   sun; the hero's mask floats with the hero's cloud. Not `display: none` (a mask there is not drawn): a box of 0 px. #}
+{% macro weather_icon_defs() -%}
+<svg class="absolute size-0 overflow-hidden" aria-hidden="true" focusable="false"><defs>
+  {%- for id, cls in [("wx-sun-mask", ""), ("wx-sun-mask-hero", "wx-float-mask")] %}
+  <mask id="{{ id }}" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><path{% if cls %} class="{{ cls }}"{% endif %} d="{{ SMALL_CLOUD_PATH }}" fill="#000" stroke="#000" stroke-width="3.5"/></mask>
+  {%- endfor %}
+</defs></svg>
 {%- endmacro %}
