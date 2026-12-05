@@ -37,9 +37,17 @@ def theme_colours(css: str) -> dict[str, str]:
     return dict(re.findall(r"--color-([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;", theme.group(1)))
 
 
-COLOURS = {name.replace("-", "_"): hex_colour for name, hex_colour in theme_colours(DESIGN_CSS.read_text()).items()}
+def theme_font(css: str, name: str) -> str:
+    """`--font-<name>: ...;` of design.css: the chart text uses the same font as the page."""
+    found = re.search(rf"--font-{name}:\s*([^;]+);", css)
+    if found is None:
+        raise ValueError(f"design.css has no --font-{name}")
+    return found.group(1).strip()
 
-FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+
+_DESIGN = DESIGN_CSS.read_text()
+COLOURS = {name.replace("-", "_"): hex_colour for name, hex_colour in theme_colours(_DESIGN).items()}
+FONT = theme_font(_DESIGN, "sans")
 
 
 def base_option(categories: list[str], **extra: Any) -> dict[str, Any]:

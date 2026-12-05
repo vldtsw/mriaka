@@ -56,6 +56,7 @@ DAILY_SCHEMA = {
     "precipitation_sources": pl.Int64,
     "wet_sources": pl.Int64,
     "wind_speed_ms": pl.Float64,
+    "wind_direction_deg": pl.Float64,
     "weather_code": pl.Int64,
     "sources": pl.Int64,
     "temperature_sources": pl.Int64,
@@ -86,6 +87,7 @@ HOURLY_SCHEMA = {
     "time_kyiv": pl.Datetime("us"),
     "temperature_c": pl.Float64,
     "precipitation_mm": pl.Float64,
+    "wind_speed_ms": pl.Float64,
     "weather_code": pl.Int64,
 }
 
@@ -409,7 +411,7 @@ def now_json(
             {
                 "time": to_utc_text(row["time_utc"]),
                 "temperature_c": round(row["temperature_c"], 1),
-                "precipitation_mm": wet_amount(row["precipitation_mm"]),
+                "wind_speed_ms": round_or_none(row["wind_speed_ms"]),
                 "weather_code": row["weather_code"],
                 "is_day": is_day,
             }
@@ -432,6 +434,8 @@ def now_json(
             "temperature_min_c": round(tomorrow["temperature_min_c"], 1),
             "temperature_max_c": round(tomorrow["temperature_max_c"], 1),
             "precipitation_mm": round_or_none(tomorrow["precipitation_mm"]),
+            "wind_speed_ms": round_or_none(tomorrow["wind_speed_ms"]),
+            "wind_direction_deg": round_or_none(tomorrow["wind_direction_deg"], 0),
             "weather_code": tomorrow["weather_code"],
         },
     }

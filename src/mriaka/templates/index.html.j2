@@ -44,7 +44,9 @@
       <time datetime="{{ h.time }}" class="text-xs text-muted">{{ h.time | hour(tz) }}</time>
       {{ weather_icon(h.weather_code | weather_icon(h.is_day), 24, h.weather_code | weather_label) }}
       <span class="num text-[15px] font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
-      <span class="num min-h-3.5 text-[11px] text-cold">{% if h.precipitation_mm %}{{ "%.1f" | format(h.precipitation_mm) }}<span class="sr-only"> mm</span>{% endif %}</span>
+      {# The wind in every cell (user, 2026-12-05): an amount of rain in only some cells was not clear and left the
+         other cells with an empty line; the icon already says rain or snow. #}
+      <span class="num whitespace-nowrap text-[11px] text-muted">{% if h.wind_speed_ms is not none %}{{ "%.0f" | format(h.wind_speed_ms) }} m/s<span class="sr-only"> wind</span>{% else %}–{% endif %}</span>
     </li>
   {% endfor %}
   </ol>
@@ -74,12 +76,23 @@
 </section>
 
 {% set t = now.tomorrow %}
-{# One line (two only when the weather text is long): the page fits one phone screen, as 7 days does. #}
-<section aria-label="Tomorrow" class="card surface-third mx-4 mt-2.5 flex min-h-11 items-center gap-3 py-2">
-  <span class="opacity-80">{{ weather_icon(t.weather_code | weather_icon, 28) }}</span>
-  <span class="min-w-0 text-sm text-sec"><span class="text-muted">Tomorrow</span>
-    <span class="num font-semibold">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
-    · <span class="whitespace-nowrap">{{ t.weather_code | precipitation_text(t.precipitation_mm) }}</span></span>
+{# Two columns, as the sun card above: the left one is as wide as the arc (w-24) with the same gap, so "−7°" starts
+   right under "07:41" and the second line under "Sunset in" (user, 2026-12-05). #}
+{% set wind = none if t.wind_speed_ms is none else "wind %.0f m/s" | format(t.wind_speed_ms) ~ ((" " ~ (t.wind_direction_deg | compass)) if t.wind_direction_deg is not none else "") %}
+{% set more = [t.temperature_max_c | compared_with_today(today.temperature_max_c), wind] | select | list %}
+<section aria-label="Tomorrow" class="card surface-third mx-4 mt-2.5 flex items-center gap-4 py-2.5">
+  <span class="flex w-24 shrink-0 items-center gap-2">
+    <span class="opacity-80">{{ weather_icon(t.weather_code | weather_icon, 24) }}</span>
+    <span class="text-[13px] text-muted">Tomorrow</span>
+  </span>
+  <span class="flex min-w-0 flex-col gap-0.5">
+    <span class="text-sm text-sec"><span class="num text-[15px] font-semibold text-text">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
+      · <span class="whitespace-nowrap">{{ t.weather_code | precipitation_text(t.precipitation_mm) }}</span></span>
+    {# Each part stays whole on a narrow screen: the line breaks only at " · ". #}
+    {% if more %}<span class="text-xs text-muted">
+      {%- for part in more %}<span class="whitespace-nowrap">{{ part }}</span>{% if not loop.last %} · {% endif %}{% endfor -%}
+    </span>{% endif %}
+  </span>
 </section>
 
 {% set trend = c.pressure_change_3h_hpa | pressure_trend %}

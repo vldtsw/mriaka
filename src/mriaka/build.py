@@ -93,6 +93,7 @@ def environment() -> Environment:
     env.filters["pressure_trend"] = pressure_trend
     env.filters["precipitation_text"] = precipitation_text
     env.filters["wet_hour_text"] = wet_hour_text
+    env.filters["compared_with_today"] = compared_with_today
     env.filters["weather_label"] = lambda code: weather(code).label
     env.filters["weather_icon"] = icon_name
     env.globals["sun_state"] = sun_state
@@ -192,6 +193,19 @@ def precipitation_text(code: int | None, mm: float | None) -> str:
         return "dry"
     kind = weather(code).kind or "rain or snow"
     return f"{kind} about {mm:.0f} mm" if mm >= 1 else f"{kind} about {mm:.1f} mm"
+
+
+def compared_with_today(tomorrow_max_c: float | None, today_max_c: float | None) -> str:
+    """'4° colder than today', '2° warmer than today' or 'same as today' (the Tomorrow card), by the day's highest
+    temperature. It compares the values as the page shows them (whole degrees), so the text agrees with the numbers
+    next to it: today 0.4 ("0°") and tomorrow −4.3 ("−4°") are 4° apart, not 4.7°. "" when one is missing."""
+    if tomorrow_max_c is None or today_max_c is None:
+        return ""
+    shown = [int(whole_degrees(v).replace("−", "-")) for v in (tomorrow_max_c, today_max_c)]
+    difference = shown[0] - shown[1]
+    if difference == 0:
+        return "same as today"
+    return f"{abs(difference)}° {'warmer' if difference > 0 else 'colder'} than today"
 
 
 def wet_hour_text(next_wet_hour: dict[str, Any] | None, timezone: str, now_code: int | None = None) -> str:

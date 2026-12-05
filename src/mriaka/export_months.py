@@ -256,7 +256,7 @@ def outlook_json(days: pl.DataFrame) -> dict[str, Any]:
     }
 
 
-def weeks_json(weeks: pl.DataFrame, max_sources: int) -> list[dict[str, Any]]:
+def weeks_json(weeks: pl.DataFrame) -> list[dict[str, Any]]:
     rows = []
     for w in weeks.iter_rows(named=True):
         anomaly = (w["anomaly_temperature_min_c"] + w["anomaly_temperature_max_c"]) / 2
@@ -274,9 +274,8 @@ def weeks_json(weeks: pl.DataFrame, max_sources: int) -> list[dict[str, Any]]:
                 "normal_precipitation_text": f"{half_up(w['normal_precipitation_mm'])}",
                 "sources_min": w["sources_min"],
                 # Honest about the weeks after GEFS and GEM end: the fewest models on any day of the week. The page
-                # shows it only for such a week.
+                # shows it on every week, quietly (user, 2026-12-05).
                 "models_text": models_text(w["sources_min"]),
-                "fewer_models": w["sources_min"] < max_sources,
             }
         )
     return rows
@@ -330,7 +329,7 @@ def export_months(cfg: dict[str, Any], now: datetime) -> list[Path]:
         "updated_at": to_utc_text(updated_at),
         "warnings": page_warnings(cfg),
         "outlook": outlook_json(days),
-        "weeks": weeks_json(marts["weeks"], int(days["sources"].max())),
+        "weeks": weeks_json(marts["weeks"]),
         "seasonal": seasonal_json(marts["seasonal"], issued),
     }
     site_root = cfg["storage"]["site_root"]

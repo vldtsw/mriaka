@@ -21,19 +21,24 @@
 </span>
 {%- endmacro %}
 
-<section aria-labelledby="outlook-title" class="mt-5">
-  <div class="flex items-baseline justify-between gap-3 px-5">
-    <h2 id="outlook-title" class="section-title">Next {{ o.days }} days</h2>
-    <span class="num text-xs text-muted">{{ o.range }}</span>
+<section aria-labelledby="outlook-title" class="mt-4">
+  {# The summary is the main block of the page (colour blocks: user, 2026-12-05). #}
+  <div class="card surface-main mx-4">
+    <div class="flex items-baseline justify-between gap-3">
+      <h2 id="outlook-title" class="section-title">Next {{ o.days }} days</h2>
+      <span class="num text-xs text-muted">{{ o.range }}</span>
+    </div>
+    <p class="mt-1 text-sm text-sec">{{ o.summary }}</p>
   </div>
-  <p class="mt-1 px-5 text-sm text-sec">{{ o.summary }}</p>
-  {{ chart("months-outlook", "Daily high and low temperature for the next " ~ o.days ~ " days, with the normal and the range of all model runs", o.models_text, "h-64") }}
-  <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 px-5 text-xs text-muted">
-    {{ key("border-warm", "High") }}
-    {{ key("border-cold", "Low") }}
-    {{ key("border-muted", "Normal", dashed=True) }}
-    {{ key("", "All model runs", shade=True) }}
-  </p>
+  {# The legend is inside the chart card, under the models line (user, 2026-12-05). #}
+  {% call chart("months-outlook", "Daily high and low temperature for the next " ~ o.days ~ " days, with the normal and the range of all model runs", o.models_text, "h-64") %}
+    <span class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+      {{ key("border-warm", "High") }}
+      {{ key("border-cold", "Low") }}
+      {{ key("border-muted", "Normal", dashed=True) }}
+      {{ key("", "All model runs", shade=True) }}
+    </span>
+  {% endcall %}
 </section>
 
 {# A small table: the header says what each number is compared with, so a cell is only "+1.2°" or "8 mm". #}
@@ -48,7 +53,7 @@
 {%- endmacro %}
 
 {% if m.weeks %}
-<section aria-labelledby="weeks-title" class="card mx-4 mt-5">
+<section aria-labelledby="weeks-title" class="card surface-third mx-4 mt-5">
   <h2 id="weeks-title" class="section-title pb-1">Week by week</h2>
   <table class="w-full border-collapse text-sm">
     {{ table_head("Week", "vs normal", "Rain, mm (normal)") }}
@@ -57,7 +62,8 @@
       <tr class="border-t border-line">
         <th scope="row" class="h-11 whitespace-nowrap pr-2 text-left font-medium">
           <time datetime="{{ w.start }}" class="num">{{ w.label }}</time>
-          {% if w.fewer_models %}<span class="block text-xs font-normal text-warn">{{ w.models_text }}</span>{% endif %}
+          {# The models on every row, quiet: it is not the main information (user, 2026-12-05). #}
+          <span class="note block font-normal">{{ w.models_text }}</span>
         </th>
         <td class="num whitespace-nowrap text-right {{ w.temperature_class }}">{{ w.temperature_text }}</td>
         <td class="num whitespace-nowrap text-right text-sec">{{ w.precipitation_text }} <span class="text-muted">({{ w.normal_precipitation_text }})</span></td>
@@ -71,7 +77,7 @@
 
 {% if m.seasonal.months %}
 {% set first, last = m.seasonal.months[0], m.seasonal.months[-1] %}
-<section aria-labelledby="seasonal-title" class="card mx-4 mt-5">
+<section aria-labelledby="seasonal-title" class="card surface-second mx-4 mt-5">
   <div class="flex items-baseline justify-between gap-3 pb-1">
     <h2 id="seasonal-title" class="section-title">Next {{ m.seasonal.months | length }} months</h2>
     <span class="num text-xs text-muted">{{ first.label }} – {{ last.label }}</span>

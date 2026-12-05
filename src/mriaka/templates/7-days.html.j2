@@ -45,10 +45,13 @@
   <h2 id="days-title" class="sr-only">Day by day</h2>
   <ul class="rows">
   {% for day in daily.days %}
+    {# The line of today is the main block of the list (colour blocks: user, 2026-12-05). Only the line: the hours
+       that open under it keep the dark cells, which are not readable on gold and coral. #}
+    {% set line_cls = "surface-main -mx-2.5 my-1 rounded-xl px-2.5" if loop.first else "" %}
     <li>
     {% if day.hours %}
       <details class="group">
-        <summary class="flex min-h-11 cursor-pointer list-none flex-col justify-center py-1.5 [&::-webkit-details-marker]:hidden">{{ day_row(day, today, true) }}</summary>
+        <summary class="{{ line_cls }} flex min-h-11 cursor-pointer list-none flex-col justify-center py-1.5 [&::-webkit-details-marker]:hidden">{{ day_row(day, today, true) }}</summary>
         {% if day.details %}<p class="pb-2 text-xs text-muted">{{ day.details }}</p>{% endif %}
         <ol class="grid grid-cols-4 gap-2 pb-3" aria-label="{{ day.date | day_label(today) }}, every {{ daily.hour_step }} hours">
         {% for h in day.hours %}
@@ -62,7 +65,7 @@
         </ol>
       </details>
     {% else %}
-      <div class="flex min-h-11 flex-col justify-center py-1.5">{{ day_row(day, today, false) }}</div>
+      <div class="{{ line_cls }} flex min-h-11 flex-col justify-center py-1.5">{{ day_row(day, today, false) }}</div>
       {% if day.details %}<p class="pb-2 text-xs text-muted">{{ day.details }}</p>{% endif %}
     {% endif %}
     </li>

@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from mriaka.charts import COLOURS, DESIGN_CSS, theme_colours
+from mriaka.charts import COLOURS, DESIGN_CSS, FONT, theme_colours
 
 WCAG_AA = 4.5  # normal-size text
 TEXT_TOKENS = ("text", "sec", "muted", "accent", "cold", "warm", "warn")
@@ -73,3 +73,7 @@ def test_chart_colours_come_from_the_design(tokens: dict[str, str]) -> None:
     assert COLOURS["card"] == tokens["card"]
     assert COLOURS["line_2"] == tokens["line-2"]
     assert set(COLOURS) >= {"bg", "card", "line", "line_2", "text", "sec", "muted", "accent", "cold", "warm"}
+
+
+def test_chart_font_is_the_page_font() -> None:
+    assert FONT.startswith("system-ui,") and "Roboto" in FONT

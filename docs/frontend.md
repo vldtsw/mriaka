@@ -7,11 +7,11 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 
 | Page | Content | Data |
 |---|---|---|
-| **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length; at night the moon in its phase on the same arc, "Moonset in …" or "Moonrise at …" and the lit %); a calm "Tomorrow" card; details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
+| **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours with the wind in each cell (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length; at night the moon in its phase on the same arc, "Moonset in …" or "Moonrise at …" and the lit %); a "Tomorrow" card (min … max, rain or snow, and "4° colder than today · wind 4 m/s N"); details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
 | **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon, min … max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks against the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
-| **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences; the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
+| **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences on one phone screen (one card, a row per provider); the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
 
 Sources and How it works are linked from the footer, not from the bottom menu. The bottom menu has the four main
 pages. More History charts are planned (records, past years, wind rose, calendar heatmap, comparison of sources),
@@ -24,8 +24,20 @@ and a Map page.
 - **Palette K7** (chosen 2026-12-05 from 40 palette variants; the earlier charcoal-and-amber palette looked dull):
   a navy page `#0F1B33` with navy cards `#1C2C50` and a gold accent `#F2B632`, and on Now three light colour blocks:
   the weather now on a gold-to-coral gradient card (`#F2B632` → `#FF7A59`), the sun on a lavender card (`#CBC8FD`),
-  Tomorrow on a paper card (`#F9F9F7`); the text on them is a dark plum ink `#2A0A1E`. The other pages use the navy
-  tokens.
+  Tomorrow on a paper card (`#F9F9F7`); the text on them is a dark plum ink `#2A0A1E`.
+- **Colour blocks on every page** (user, 2026-12-05: "the Now colours on the other pages too"). The first block of a
+  page is the main one; charts stay on navy cards, because their colours are made for a dark background.
+  7 days: the line of today `surface-main` (only the line: the hours that open under it are dark cells, unreadable on
+  gold); Months: the 45-day summary `surface-main`, Week by week `surface-third`, Next 6 months `surface-second`;
+  History: On this day `surface-second` and the 7/30/365-day tiles `surface-third`, not the gradient, because on gold
+  and coral the cold and warm colours become ink and the record scale needs them; How it works: the intro
+  `surface-main`; Sources: `surface-third`.
+- **Text under a chart starts at the y-axis labels** (user, 2026-12-05): ECharts places its labels itself
+  (`grid.containLabel`), so `charts.js` measures their left edge after each drawing and sets `--chart-text-left` on
+  the `<figure>`; the `chart-caption` class uses it (default 0.5 rem without JavaScript or without y labels).
+- **Tomorrow lines up with the sun card:** its left column is as wide as the sun arc (96 px) with the same gap, so
+  the temperatures start under the sun times. "Colder than today" compares the highest temperatures as the page shows
+  them (whole degrees), so the text agrees with the numbers.
 - **Design system: the whole look in one file** (2026-12-05, the user wants to keep changing it):
   `src/mriaka/styles/design.css`, in three levels, like constants, classes and modifiers:
   1. tokens (`@theme`): every colour, the fonts, the card radius; Tailwind makes `bg-card`, `text-muted`,
@@ -103,9 +115,9 @@ and a Map page.
   in the middle, so the footer ends at the menu. Checked (screenshots): 412×839, 412×915 and 390×844 end at the menu;
   360×740 and 360×640 have no free height and scroll as before.
 - **Pressure trend** over 3 hours: a change below 1 hPa is "steady" (our rule; not compared with a standard).
-- **Months:** "near normal" = a rounded difference below 0.5° (our rule); a week with fewer models than the first
-  day says "N models" in the warning colour; only future days, weeks and months; the legend is HTML, visible without
-  JavaScript. Simplified on 2026-12-04 (user: too much text and too many charts): one chart (the 45 days), the
+- **Months:** "near normal" = a rounded difference below 0.5° (our rule); every week says its number of models
+  ("3 models", small and muted: not the main information; user, 2026-12-05); only future days, weeks and months; the legend is HTML, visible without
+  JavaScript, inside the chart card (user, 2026-12-05). Simplified on 2026-12-04 (user: too much text and too many charts): one chart (the 45 days), the
   weeks and months as tables whose header says the reference, so a cell is only "+1.2°" or "+2 mm"; the SEAS5 bar
   chart was removed (it repeated the table).
 - **History text** (user, 2026-12-04: nothing folded, the range next to each block): no `<details>`; each section

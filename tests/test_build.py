@@ -9,6 +9,7 @@ from jinja2 import UndefinedError
 from mriaka.build import (
     PAGES,
     build_site,
+    compared_with_today,
     moon_phase_path,
     moon_state,
     render,
@@ -120,7 +121,7 @@ NOW = {
         {
             "time": f"2026-12-04T{10 + i:02d}:00:00Z",
             "temperature_c": -3.0 - i / 2,
-            "precipitation_mm": 0.4 if i == 5 else 0.0,
+            "wind_speed_ms": None if i == 5 else 3.0 + i,
             "weather_code": 71 if i == 5 else 3,
             "is_day": 10 + i < 14,
         }
@@ -133,6 +134,8 @@ NOW = {
         "temperature_min_c": -8.0,
         "temperature_max_c": -4.0,
         "precipitation_mm": 3.0,
+        "wind_speed_ms": 5.2,
+        "wind_direction_deg": 90.0,
         "weather_code": 73,
     },
 }
@@ -226,7 +229,6 @@ MONTHS = {
             "normal_precipitation_text": "11",
             "sources_min": 1,
             "models_text": "1 model",
-            "fewer_models": True,
         }
     ],
     "seasonal": {
@@ -384,6 +386,58 @@ def test_the_weather_card_of_now_takes_the_free_height(site):
     assert "flex-1" in hero and "justify-center" in hero
     for other in ("7-days.html", "history.html"):
         assert '<main class="">' in render(page(other), site, DATA)
+
+
+def test_the_hours_of_now_show_the_wind_in_every_cell(site):
+    html = render(page("index.html"), site, DATA)
+    cells = html.split('id="hours-title"')[1].split("</section>")[0]
+
+    assert '3 m/s<span class="sr-only"> wind</span>' in cells and "7 m/s" in cells
+    assert cells.count(" m/s") == 5 and "–</span>" in cells  # a missing wind is a dash, not an empty line
+    assert " mm" not in cells
+
+
+def test_tomorrow_says_how_it_differs_from_today_and_the_wind(site):
+    html = render(page("index.html"), site, DATA)
+    card = html.split('aria-label="Tomorrow"')[1].split("</section>")[0]
+
+    # The left column is as wide as the sun arc (w-24) with the same gap-4, so the temperatures line up with the
+    # sun card's times.
+    assert 'class="flex w-24 shrink-0 items-center gap-2"' in card and "gap-4" in card
+    assert "−8° … −4°" in card
+    assert (
+        '<span class="whitespace-nowrap">2° colder than today</span> · <span class="whitespace-nowrap">wind 5 m/s E</span>'
+        in card
+    )
+
+
+@pytest.mark.parametrize(
+    ("tomorrow", "today", "text"),
+    [
+        (-4.3, 0.4, "4° colder than today"),  # as shown: −4° and 0°, not 4.7°
+        (3.0, 1.2, "2° warmer than today"),
+        (-0.4, 0.3, "same as today"),  # both are shown as 0°
+        (None, 1.0, ""),
+    ],
+)
+def test_compared_with_today(tomorrow, today, text):
+    assert compared_with_today(tomorrow, today) == text
+
+
+def test_months_has_the_legend_in_the_chart_card_and_models_on_every_week(site):
+    html = render(page("months.html"), site, DATA)
+    figure = html.split('data-chart="months-outlook"')[1].split("</figure>")[0]
+    weeks = html.split('id="weeks-title"')[1].split("</section>")[0]
+
+    assert "All model runs" in figure  # the legend is inside the chart card (user, 2026-12-05)
+    assert '<span class="note block font-normal">1 model</span>' in weeks
+
+
+def test_sources_is_one_card_and_fills_the_screen(site):
+    html = render(page("sources.html"), site, DATA)
+
+    assert html.count('class="card ') == 1 and html.count("<article") == len(site["attribution"])
+    assert '<main class="flex-1">' in html
 
 
 def test_stale_data_is_an_icon_in_the_weather_block_of_now_only(site):
