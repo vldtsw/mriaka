@@ -376,11 +376,18 @@ The site can be installed on a phone and works offline. Checked on Android with 
   - **And before each commit** (user, 2026-12-05: not only after the push): the git hook `scripts/pre-commit`
     (install once: `ln -sf ../../scripts/pre-commit .git/hooks/pre-commit`) runs the same check, by day and at
     night, when the commit changes the front end (templates, styles, static files, `build.py`, `charts.py`,
-    `sun.py`, `screens.py`, `tailwind.sh`). It builds from the working tree and the local `site/data`; about 11 s.
+    `sun.py`, `screens.py`, `tailwind.sh`). It builds from the working tree and the local `site/data`; about 3 s.
     A failed check stops the commit (tested: a 40 px bigger gap on Now gave "+129 px TOO HIGH", no commit).
   - The script needs no fixed waits: it turns motion off (`prefers-reduced-motion`, so the charts draw without
-    animation) and waits for the fonts and a drawn chart; all 40 checks of four pages take about 7 s, 10 s with
-    screenshots.
+    animation) and waits for the fonts and a drawn chart.
+  - **Speed** (user, 2026-12-05: the hook took about 11 s, goal under 5 s): 2.6–3.2 s now, build included.
+    Measured: one check in a new browser context cost about 0.33 s, a navigation in a warm context (fonts and CSS
+    in its cache) 0.03–0.1 s, and checks in parallel barely helped (12 checks: 4.0 s one by one, 2.2 s four at a
+    time, 2.4 s sixteen at a time). So the script opens one context per phone and clock and visits the pages in it
+    one by one; `--clock` can be given several times (one process, one browser start for day and night); only Now
+    reads the clock (`static/now.js`), so only Now is checked at each clock, the other pages once without one (a
+    fixed clock made a page 2–3 times slower); `--build` builds the pages and the CSS (~1.1 s) while the browser
+    starts (~1.1 s). Blocking the service worker changed nothing (tested).
 - **Phone screenshots** in the README come from a local build on fresh data: snap Chromium at 390×844, scale 2, only
   the first screen, WebP quality 82 (251 KB instead of 632 KB of PNG).
 

@@ -87,9 +87,9 @@ jobs:
 
       # Now, 7 days and Sources must fit one screen of the main phone (Pixel 7a, in Chrome and as an app); no page may
       # pass the right edge or log an error. Now has one more line at night (the moon), so it is checked by day and
-      # at night, on the sample's day. The job name stays: the ruleset of main requires it.
-      - name: Check the pages on the main phone (day)
-        run: uv run scripts/screens.py --sizes main --no-shots --clock 2026-12-04T12:00+02:00 index 7-days sources months history how-it-works
-
-      - name: Check the pages on the main phone (night)
-        run: uv run scripts/screens.py --sizes main --no-shots --clock 2026-12-04T22:00+02:00 index 7-days sources
+      # at night, on the sample's day (the other pages do not read the clock and are checked once). The job name
+      # stays: the ruleset of main requires it.
+      - name: Check the pages on the main phone (day and night)
+        run: >-
+          uv run scripts/screens.py --sizes main --no-shots --clock 2026-12-04T12:00+02:00 --clock 2026-12-04T22:00+02:00
+          index 7-days sources months history how-it-works
