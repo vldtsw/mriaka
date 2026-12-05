@@ -43,9 +43,9 @@ and a Map page.
   `pt-1 pb-2`, the weather line and the pill `mt-1.5`, Next hours `mt-2.5`, the sun and Tomorrow cards `py-2`, the
   details `mt-1` and rows `py-1`. Measured: the page fits 412×839 by day and at night. A 112 px icon would have been
   +36/+54 px. After the deploy the user found 96 px too big: the icon is 80 px (−17 %), with `-mt-1 -mb-1` (5.5 and
-  4.2 px of empty edge at 80 px), and still fits by day and at night. The temperature's box holds its digits and "°"
-  (the minus is an absolute span outside it), so the icon is centred on the digits with the degree sign (user: on
-  the digits only it looked shifted left on "0°").
+  4.2 px of empty edge at 80 px), and still fits by day and at night. The icon is centred on the whole temperature,
+  the minus and "°" included (user, 2026-12-05). Two earlier versions: on the digits only, it looked shifted left on
+  "0°"; on the digits and "°" with the minus hung outside the box, it looked shifted right on "−1°".
 - **The rain line** ("snow from 18:00", "snow now"): when no hour of the rest of today reaches `wet_hour_mm` but
   together they do, it says "light snow on and off", not "dry" (2026-12-05: the forecast of 5 Dec had 0.86 mm in
   24 hours, the wettest hour 0.093 mm, while the page showed 0.9 mm today and snow icons). Dry is "dry for the rest of
@@ -217,6 +217,12 @@ and a Map page.
   the text below 4.5:1 for about 13 minutes a day (measured per minute); one moment leaves 0. The night is a layer
   over the day (`::before`) that fades in 2 s (a gradient itself cannot fade); "reduce motion" switches at once. A
   test checks the text on every colour of both strips, also under the glow.
+- **The card opens in the state of the moment** (user, 2026-12-05: a page built by day and opened after sunset faded
+  from day to night for 2 s on every open, and in the fade the text was dark on the night sky). The fade is only for
+  a change while the page is open: the card starts with `sky-instant` (no transitions), `now.js` is loaded right
+  after the card without `defer`, sets the state and removes the class two frames later. Measured in Chromium with
+  `now.js` held back 0.8 s: before, 52 transitions ran for 2 s after the script (night layer 1 → 0.2 in 1 s); now 0,
+  and the card has the state of the moment from `DOMContentLoaded` on.
 - **Colour blocks on every page** (user, 2026-12-05: "the Now colours on the other pages too"). The first block of a
   page is the main one; charts stay on navy cards, because their colours are made for a dark background.
   7 days: the day list `surface-second`, today marked only by a bold label (it is not the main information), the

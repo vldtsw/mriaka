@@ -660,6 +660,21 @@ def test_the_sun_arc_numbers_are_only_in_build_py(site):
         assert "M6 36" not in text and "42 32" not in text
 
 
+def test_the_sun_card_opens_in_the_state_of_the_moment_without_a_fade(site):
+    # User, 2026-12-05: a page built by day and opened at night faded from day to night for 2 s. The card starts
+    # without transitions (sky-instant) and now.js runs right after it, not deferred; it removes the class later.
+    html = render(page("index.html"), site, DATA)
+    card, after = html.split('id="sun"')[1].split("</section>", 1)
+    assert "sky-instant" in card.split(">")[0]
+    assert after.lstrip().startswith('<script src="static/now.js"></script>')
+    assert html.count("static/now.js") == 1
+    assert 'classList.remove("sky-instant")' in (STATIC / "now.js").read_text()
+    assert (
+        ".sky-instant::before, .sky-instant, .sky-instant * { transition: none; }"
+        in (STATIC.parent / "styles" / "design.css").read_text()
+    )
+
+
 def test_every_id_on_the_now_page_is_unique(site):
     # static/now.js finds the card and the parts of the arc by id; a repeated id makes it move the wrong element
     # (the card and the sun group were both "sun": the sun stayed while the sky under it moved on).
@@ -773,7 +788,7 @@ def test_the_sky_marks_run_from_the_night_before_to_the_next_sunrise():
 
 def test_the_sun_card_background_follows_the_hour(site):
     day = render(page("index.html"), site, DATA).split('aria-label="Sunrise and sunset"', 1)[1].split(">", 1)[0]
-    assert "surface-second sky-card sky-day relative" in day and "data-sky='[{" in day
+    assert "surface-second sky-card sky-day sky-instant relative" in day and "data-sky='[{" in day
     assert re.search(r'style="--day-pos: 0\.\d+; --night-pos: [\d.]+; --glow: [\d.]+"', day)
     night_data = json.loads(json.dumps(DATA))
     night_data["now"]["now"]["time"] = kyiv(4, "20:00")

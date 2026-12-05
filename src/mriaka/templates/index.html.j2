@@ -26,11 +26,9 @@
   {# The negative margins take back the empty edge inside the icon (measured: at least 1.65 of 24 units on top, 1.25
      at the bottom, with the stroke; 5.5 and 4.2 px at 80 px), so the big icon costs less height. #}
   <span class="-mt-1 -mb-1 block">{{ weather_icon(c.weather_code | weather_icon(c.is_day), ICON_SIZE.hero, c.weather_code | weather_label) }}</span>
-  {# The box of the temperature holds its digits and "°"; the minus hangs outside it, so the icon above is centred on
-     the digits with the degree sign (user, 2026-12-05). #}
-  {% set temp_text = c.temperature_c | signed %}
-  <p class="num relative mt-1 text-8xl font-medium leading-[0.7] tracking-tighter">
-    {%- if temp_text.startswith("−") %}<span class="absolute right-full">−</span>{% endif %}{{ temp_text.lstrip("−") }}°</p>
+  {# The icon above is centred on the whole temperature: the minus, the digits and "°" (user, 2026-12-05; before,
+     the minus hung outside the box and the icon was centred on the digits and "°" only). #}
+  <p class="num mt-1 text-8xl font-medium leading-[0.7] tracking-tighter">{{ c.temperature_c | signed }}°</p>
   <p class="mt-1.5 text-base text-sec">{{ c.weather_code | weather_label }}
     {%- if c.apparent_temperature_c is not none %} · feels like {{ c.apparent_temperature_c | signed }}°{% endif %}</p>
   <p class="mt-1 text-sm text-muted">Today
@@ -62,13 +60,16 @@
 
 {# The sun, the moon and the text are right at build time; static/now.js moves them to the time the page is opened.
    By day the arc shows the sun; at night the moon, in its phase, between its own rise and set. The background follows
-   the hour (design.css .sky-card, build.sky_state); static/now.js moves it too. #}
+   the hour (design.css .sky-card, build.sky_state); static/now.js moves it too.
+   The page shows only the state of the moment it is opened (user, 2026-12-05: a page built by day and opened at night
+   faded from day to night for 2 s): the card starts with `sky-instant` (no transitions), and now.js runs right after
+   the card, not deferred, so it sets the state before the card is shown and then removes `sky-instant`. #}
 <section aria-label="Sunrise and sunset" id="sun" data-sunrise="{{ now.sun.sunrise }}" data-sunset="{{ now.sun.sunset }}" data-next-sunrise="{{ now.sun.next_sunrise }}"
          data-moon-events='{{ now.moon.events | tojson }}' data-moon-lit="{{ now.moon.lit_pct }}" data-tz="{{ tz }}"
          data-arc="{{ '%g %g %g %g' | format(arc.cx, arc.cy, arc.rx, arc.ry) }}"
          {%- if sky %} data-sky='{{ now.sun.sky | tojson }}'
          style="--day-pos: {{ sky.day_pos }}; --night-pos: {{ sky.night_pos }}; --glow: {{ sky.glow }}"{% endif %}
-         class="card surface-second{{ (' sky-card ' ~ ('sky-night' if sky.night else 'sky-day')) if sky else '' }} relative mx-4 mt-2.5 flex items-center gap-4 overflow-hidden py-2">
+         class="card surface-second{{ (' sky-card ' ~ ('sky-night' if sky.night else 'sky-day')) if sky else '' }} sky-instant relative mx-4 mt-2.5 flex items-center gap-4 overflow-hidden py-2">
   {# Stars over the whole card at night (T3), under the arc and the text; static/now.js hides them by day. #}
   <svg class="night-stars absolute inset-0 h-full w-full{{ ' hidden' if not night }}" aria-hidden="true">
   {% for x, y, r, opacity in night_stars %}
@@ -133,6 +134,7 @@
     <span id="moon-text" class="whitespace-nowrap text-xs text-muted{{ ' hidden' if not night }}">{{ moon.text }}</span>
   </div>
 </section>
+<script src="static/now.js"></script>
 
 {% set t = now.tomorrow %}
 {# Two columns, as the sun card above: the left one is as wide as the arc (w-24) with the same gap, so "−7°" starts
@@ -179,5 +181,4 @@
     {{ detail("Dew point", (c.dew_point_c | signed) ~ "°", "thermometer", "text-cold") }}
   </dl>
 </section>
-<script src="static/now.js" defer></script>
 {% endblock %}
