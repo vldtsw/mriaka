@@ -141,7 +141,8 @@ def stripes_chart(years: pl.DataFrame) -> dict[str, Any]:
     hidden_axis = {"type": "value", "show": False, "min": 0, "max": 1}
     option = base_option(
         labels,
-        grid={"left": 0, "right": 0, "top": 0, "bottom": 0, "containLabel": True},
+        # The stripes start and end 16 px inside the card, as every chart (the card has 8 px of its own).
+        grid={"left": 8, "right": 8, "top": 0, "bottom": 0, "containLabel": True},
         yAxis=[hidden_axis, {"type": "value", "show": False, "scale": True}],
         dataZoom=[],  # the whole picture is the point
         series=[
@@ -157,10 +158,14 @@ def stripes_chart(years: pl.DataFrame) -> dict[str, Any]:
         ],
     )
     # Only the first and the last year under the stripes.
-    option["xAxis"] |= {
-        "axisTick": {"show": False},
-        "axisLine": {"show": False},
-        "axisLabel": {"color": COLOURS["muted"], "interval": len(labels) - 2, "showMaxLabel": True},
+    option["xAxis"]["axisLine"] = {"show": False}
+    # The two years sit under the ends of the stripes, not centred on the first and last stripe (half of each would
+    # stick out, and static/charts.js would then make the stripes narrower).
+    option["xAxis"]["axisLabel"] |= {
+        "interval": len(labels) - 2,
+        "showMaxLabel": True,
+        "alignMinLabel": "left",
+        "alignMaxLabel": "right",
     }
     option["tooltip"]["formatter"] = "{b0}: {c1}° from normal"
     option["tooltip"]["axisPointer"] = {"type": "none"}

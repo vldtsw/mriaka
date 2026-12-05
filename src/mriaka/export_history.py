@@ -311,7 +311,9 @@ def today_place_option(
         ],
         dataZoom=[],
     )
-    option["grid"]["top"] = 20  # room for the "today" label above the line
+    # Room for the "today" label above the line, and no more: the label's top is the top of the chart, so the card's
+    # 16 px are the gap above it, as above the top y-axis label of the other charts.
+    option["grid"]["top"] = 17
     option["tooltip"] |= {"trigger": "item", "formatter": "{b}"}
     return option
 
@@ -398,10 +400,7 @@ def day_trend_option(points: list[tuple[int, float]], fit: dict[str, float] | No
         ],
         dataZoom=[],  # all the years at once, as every History chart
     )
-    option["xAxis"] |= {
-        "axisTick": {"show": False},
-        "axisLabel": {"color": COLOURS["muted"], "interval": TREND_LABEL_YEARS - 1},
-    }
+    option["xAxis"]["axisLabel"]["interval"] = TREND_LABEL_YEARS - 1
     option["tooltip"] |= {"trigger": "item", "formatter": "{b}"}
     return option
 

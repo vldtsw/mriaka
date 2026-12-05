@@ -27,8 +27,13 @@
      at the bottom, with the stroke; 5.5 and 4.2 px at 80 px), so the big icon costs less height. #}
   <span class="-mt-1 -mb-1 block">{{ weather_icon(c.weather_code | weather_icon(c.is_day), ICON_SIZE.hero, c.weather_code | weather_label) }}</span>
   {# The icon above is centred on the whole temperature: the minus, the digits and "°" (user, 2026-12-05; before,
-     the minus hung outside the box and the icon was centred on the digits and "°" only). #}
-  <p class="num mt-1 text-8xl font-medium leading-[0.7] tracking-tighter">{{ c.temperature_c | signed }}°</p>
+     the minus hung outside the box and the icon was centred on the digits and "°" only). pr-[0.05em] gives back the
+     letter spacing that tracking-tighter (−0.05em) also puts after the last sign: without it the box ends ~5 px
+     inside the "°" and the text looks shifted right of the icon. The minus of this font has an empty edge on its left
+     (~7 px at this size, measured 2026-12-05): -ml-[0.07em] takes it back, so "−1°" is centred by what is drawn. #}
+  {% set temp_text = c.temperature_c | signed %}
+  <p class="num mt-1 pr-[0.05em] text-8xl font-medium leading-[0.7] tracking-tighter">
+    {%- if temp_text.startswith("−") %}<span class="-ml-[0.07em]">−</span>{% endif %}{{ temp_text.lstrip("−") }}°</p>
   <p class="mt-1.5 text-base text-sec">{{ c.weather_code | weather_label }}
     {%- if c.apparent_temperature_c is not none %} · feels like {{ c.apparent_temperature_c | signed }}°{% endif %}</p>
   <p class="mt-1 text-sm text-muted">Today

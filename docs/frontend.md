@@ -288,10 +288,21 @@ and a Map page.
 - **One style for every chart card** (user, 2026-12-05): the section title stays above the card; inside the card
   come the chart, then everything that explains it: the summary, the legend (HTML, `legend_key` in `_macros.html.j2`
   + the `legend` class, also on 7 days instead of ECharts' own legend at the top) and the source. All of it is
-  left-aligned, not centred: left-aligned text is easier to read, and it lines up with the numbers of the y axis.
-- **One line for every card** (user, 2026-12-05): the content of every card starts 16 px inside it (`.card`:
+  centred (user, 2026-12-05, later the same day; it was left-aligned on the 16 px line before).
+- **16 px free on every side of a chart card** (user, 2026-12-05): whatever the chart draws (the plot, the axis
+  labels, a mark's label) starts and ends 16 px inside the card on the left and the right, the top y-axis label is
+  16 px under the card's top, and the centred text under the chart ends 16 px above its bottom. The card has
+  `px-2 py-4` (the `chart` macro); `grid.top` is 0 (`charts.py`: containLabel keeps room for the top label), the
+  dot chart's 17 px are only the room of its "today" label. Left and right are set after the layout by
+  `static/charts.js` (`fitSides`): ECharts' containLabel also keeps room for the x-axis label of the first or last
+  category, even when it is hidden, so the right gap was 16–24 px and changed with the data (measured 2026-12-05,
+  Pixel 7a: 7 days 19, Months 24, the History trend 18; `alignMaxLabel`, `outerBoundsMode` and `hideOverlap` did not
+  change it). `fitSides` measures the drawn edges and moves `grid.left`/`right` by the difference (up to 3 passes;
+  it first fixes the automatic label interval, else a narrower plot showed another last date and the passes never
+  settled). `scripts/screens.py` checks the four gaps of every drawn chart on 10 phones.
+- **One line for every card** (user, 2026-12-05): the content of every other card starts 16 px inside it (`.card`:
   1rem), so text in cards one under another is on one line. A chart card has 8 px (the `chart` macro, `px-2`, so
-  the chart is wider); `.chart-caption` adds 8 px, and the y-axis labels start on the same line: `GRID_LEFT = 5`
+  the chart is wider); the y-axis labels start on the same line: `GRID_LEFT = 5`
   in `charts.py` (16 − 8 px of the card − 3 px). `containLabel` puts the widest label at `grid.left` whatever the
   labels are, and its text starts 3 px further (measured 2026-12-05, Playwright, Pixel 7a: y ranges 10..30, 0..8,
   −30..−10, 100..1500 all gave the same edge; `grid.left` 0, 8, 20 gave 3, 11, 23 px; the cause of the 3 px is not

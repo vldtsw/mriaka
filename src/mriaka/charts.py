@@ -65,7 +65,9 @@ def base_option(categories: list[str], **extra: Any) -> dict[str, Any]:
         "animationDuration": 300,
         "backgroundColor": "transparent",
         "textStyle": {"fontFamily": FONT, "color": COLOURS["sec"], "fontSize": 12},
-        "grid": {"left": GRID_LEFT, "right": GRID_RIGHT, "top": 24, "bottom": 8, "containLabel": True},
+        # top 0: containLabel already leaves room for the top y-axis label, so the label starts at the top of the
+        # chart and the card's own padding is the gap above it (16 px on every side of a chart card, user 2026-12-05).
+        "grid": {"left": GRID_LEFT, "right": GRID_RIGHT, "top": 0, "bottom": 8, "containLabel": True},
         "tooltip": {
             "trigger": "axis",
             "confine": True,

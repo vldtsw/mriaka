@@ -16,8 +16,9 @@ bars), always on Chromium. The report says, for each page and phone:
 - `fits` or `+N px`: how much the page is higher than the screen (it scrolls by N px);
 - overflow: content that passes the right edge of the screen (a sideways scroll, a cut card), with the elements;
 - clipped: text cut by `overflow: hidden` or an ellipsis;
-- off the 16 px line: in a chart card, the text under the chart or the y-axis labels of a drawn chart do not start
-  16 px inside the card, where every text of a card starts (charts.py GRID_LEFT, design.css .chart-caption);
+- off the 16 px line: the content of a card does not start 16 px inside it, where every text of a card starts; a
+  chart card instead needs 16 px free on all four sides: from the drawn chart (plot and axis labels) to the left
+  and right edge, above it, and below the centred text under it (static/charts.js, design.css .chart-caption);
 - errors: console errors, page errors and failed requests.
 The exit code is 1 when there is an overflow, a text off the line, an error, or a one-screen page that does not fit
 the main phone. Pictures: one sheet per page (Android row, iPhone row),
@@ -155,25 +156,42 @@ async ({ full, width }) => {
     }
     return Number.isFinite(left) ? left : undefined;
   };
-  const labelsLeft = (chart) => {  // the left edge of the texts left of the plot area, in page px
+  // A chart card: the free space on each side, in px. The drawn chart is its plot area and every text ECharts
+  // draws (axis labels, a mark's label); below it, the text under the chart (centred, so not on the 16 px line).
+  const chartGaps = (card, chart) => {
     const plot = chart.getModel().getComponent("grid", 0)?.coordinateSystem?.getRect();
     if (!plot) return undefined;
-    let left = Infinity;
+    const dom = chart.getDom().getBoundingClientRect();
+    let [l, r, t, b] = [plot.x, plot.x + plot.width, plot.y, plot.y + plot.height];
     for (const el of chart.getZr().storage.getDisplayList()) {
-      if (!el.style?.text) continue;
+      if (!el.style?.text || el.ignore || el.invisible) continue;
       const box = el.getBoundingRect().clone();
       if (el.transform) box.applyTransform(el.transform);
-      if (box.x + box.width <= plot.x + 1 && box.y + box.height >= plot.y && box.y <= plot.y + plot.height) left = Math.min(left, box.x);
+      [l, r, t, b] = [Math.min(l, box.x), Math.max(r, box.x + box.width), Math.min(t, box.y), Math.max(b, box.y + box.height)];
     }
-    return Number.isFinite(left) ? chart.getDom().getBoundingClientRect().left + left : undefined;
+    let bottom = dom.top + b;
+    const caption = card.querySelector("figcaption");
+    if (caption) {
+      const walker = document.createTreeWalker(caption, NodeFilter.SHOW_TEXT);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        if (!t.textContent.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(t);
+        for (const q of range.getClientRects()) if (q.width) bottom = Math.max(bottom, q.bottom);
+      }
+    }
+    const c = card.getBoundingClientRect();
+    return { left: dom.left + l - c.left, right: c.right - dom.left - r, top: dom.top + t - c.top, bottom: c.bottom - bottom };
   };
   const offLine = [];
   for (const card of document.querySelectorAll("main .card, main figure")) {
     const label = card.querySelector("[data-chart]")?.dataset.chart ?? name(card);
     const edge = card.getBoundingClientRect().left;
     const chart = (window.__charts || []).find((c) => card.contains(c.getDom()));
-    for (const [what, x] of [["content", contentLeft(card)], ["labels", chart && labelsLeft(chart)]]) {
-      if (x !== undefined && Math.abs(x - edge - LINE) > 0.5) offLine.push(`${label} ${what} at ${Math.round(x - edge)} px`);
+    // A chart card whose chart is not drawn yet (far below the screen, without --full) has nothing to check.
+    const gaps = chart ? chartGaps(card, chart) ?? {} : card.querySelector("[data-chart]") ? {} : { left: contentLeft(card) - edge };
+    for (const [side, gap] of Object.entries(gaps)) {
+      if (Number.isFinite(gap) && Math.abs(gap - LINE) > 0.5) offLine.push(`${label} ${side} ${Math.round(gap)} px`);
     }
   }
   const html = document.documentElement;

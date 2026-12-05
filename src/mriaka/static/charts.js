@@ -39,7 +39,14 @@
   // (a turned phone, a resized window). ResizeObserver sees both, and calls back at most once per frame.
   // (Every browser that runs this script, with its `??=`, also has ResizeObserver and IntersectionObserver.)
   const charts = new Map();
-  const resizer = new ResizeObserver((entries) => entries.forEach((entry) => charts.get(entry.target)?.resize()));
+  const resizer = new ResizeObserver((entries) =>
+    entries.forEach((entry) => {
+      const chart = charts.get(entry.target);
+      if (!chart) return;
+      chart.resize();
+      fitSides(chart); // a new width can change the labels, and so the room ECharts keeps for them
+    }),
+  );
 
   const showError = (block, error) => {
     console.error("chart", block.dataset.chart, error);
@@ -78,6 +85,45 @@
     return node;
   };
 
+  // Equal sides (user, 2026-12-05): whatever the chart draws (the plot, the axis labels) starts and ends EDGE px
+  // inside the canvas, so 16 px inside the card on both sides. ECharts cannot be told this: its containLabel keeps
+  // room for an x-axis label of the first or last category even when that label is hidden, and for the widest
+  // y-axis label it can imagine, so the gap on the right was 16-24 px and changed with the data. So after a layout
+  // the gaps are measured and the grid moves by the difference; moving it can move the x-axis labels, so it is
+  // measured again (the second pass changes about 1 px, a third nothing that shows).
+  const EDGE = 8;
+  const drawnSides = (chart) => {
+    const plot = chart.getModel().getComponent("grid", 0)?.coordinateSystem?.getRect();
+    if (!plot) return undefined;
+    let left = plot.x;
+    let right = plot.x + plot.width;
+    for (const el of chart.getZr().storage.getDisplayList()) {
+      if (!el.style?.text || el.ignore || el.invisible) continue;
+      const box = el.getBoundingRect().clone();
+      if (el.transform) box.applyTransform(el.transform);
+      left = Math.min(left, box.x);
+      right = Math.max(right, box.x + box.width);
+    }
+    return { left, right: chart.getWidth() - right };
+  };
+  const fitSides = (chart) => {
+    // Keep the labels that ECharts chose: with an automatic interval, a plot a few px narrower can show other
+    // labels (another last date), which moves the right edge again, and the passes never settle (months-outlook).
+    const xAxis = chart.getModel().getComponent("xAxis", 0)?.axis;
+    if (xAxis?.type === "category" && xAxis.model.get(["axisLabel", "interval"]) === "auto") {
+      chart.setOption({ xAxis: { axisLabel: { interval: xAxis.calculateCategoryInterval() } } });
+    }
+    for (let pass = 0; pass < 3; pass++) {
+      const grid = chart.getOption().grid?.[0];
+      const sides = drawnSides(chart);
+      if (!grid || !sides || typeof grid.left !== "number" || typeof grid.right !== "number") return;
+      const left = grid.left + EDGE - sides.left;
+      const right = grid.right + EDGE - sides.right;
+      if (Math.abs(left - grid.left) < 0.5 && Math.abs(right - grid.right) < 0.5) return;
+      chart.setOption({ grid: { left, right } });
+    }
+  };
+
   const draw = async (block) => {
     try {
       const option = readOption(block.dataset.chart);
@@ -89,6 +135,7 @@
       const chart = echarts.init(block, null, { renderer: "canvas" });
       charts.set(block, chart);
       chart.setOption(option);
+      fitSides(chart);
       resizer.observe(block);
     } catch (error) {
       showError(block, error);
