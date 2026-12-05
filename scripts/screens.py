@@ -2,20 +2,25 @@
 # requires-python = ">=3.12"
 # dependencies = ["playwright==1.65.3", "pillow>=12"]
 # ///
-"""Check the built site (site/) on 10 phones: a text report for every page and phone, and one picture per page.
+"""Check the built site (site/) on 10 phones and a laptop: a text report for every page and phone, and one picture per page.
 
-    uv run scripts/screens.py [page ...] [--sizes all|main|android|iphone] [--no-shots] [--full] [--build] [--url URL]
+    uv run scripts/screens.py [page ...] [--sizes all|main|android|iphone|desktop] [--no-shots] [--full] [--build] [--url URL]
                               [--clock 2026-12-04T12:00+02:00 --clock 2026-12-04T22:00+02:00]
 
 The main phone is the owner's Pixel 7a (in Chrome and as an installed app, rows marked `*`): the design is made for
 it. The one-screen pages (Now, 7 days, Sources) must fit its screen; on the other phones they may scroll, but
-nothing may pass the right edge.
+nothing may pass the right edge. A screen bigger than the Pixel 7a (the owner's laptop, a 1920×1080 window, also
+marked `*`; a tall phone) shows its layout zoomed (templates/base.html.j2), so a one-screen page must fill it like the
+phone: no empty band above the footer, on every size. Every measure below is in the page's own pixels (screen
+pixels / zoom).
 
 The phones are Playwright device presets (user agent, touch, the viewport the browser really shows, without its
 bars), always on Chromium. The report says, for each page and phone:
 - `fits` or `+N px`: how much the page is higher than the screen (it scrolls by N px);
 - overflow: content that passes the right edge of the screen (a sideways scroll, a cut card), with the elements;
 - clipped: text cut by `overflow: hidden` or an ellipsis;
+- empty band: on a one-screen page, more free height between the last block and the footer
+  than the footer's own margin (a block that cannot grow any more, user 2026-12-05);
 - off the 16 px line: the content of a card does not start 16 px inside it, where every text of a card starts; a
   chart card instead needs 16 px free on all four sides: from the drawn chart (plot and axis labels) to the left
   and right edge, above it, and below the centred text under it (static/charts.js, design.css .chart-caption);
@@ -66,12 +71,13 @@ PARALLEL = 8
 # once without one (a fixed clock makes a page 2-3 times slower to check).
 CLOCK_PAGES = {"index"}
 ONE_SCREEN = {"index", "7-days", "sources"}  # must fit the main phone's screen (docs/frontend.md)
-MAIN = {"Pixel 7a", "Pixel 7a app"}  # the owner's phone: the design is made for it
+MAIN = {"Pixel 7a", "Pixel 7a app", "Laptop"}  # the owner's phone (the design is made for it) and laptop
+PHONE_HEIGHT = 839  # the Pixel 7a screen: a bigger screen is zoomed to it (the same number in templates/base.html.j2)
 
-# (row, label, Playwright preset, viewport height override). The main phone comes first.
+# (row, label, Playwright preset, viewport override). The main phone comes first.
 PHONES = [
     ("android", "Pixel 7a", "Pixel 7a", None),
-    ("android", "Pixel 7a app", "Pixel 7a", 915),  # installed as an app: no address bar, the whole screen
+    ("android", "Pixel 7a app", "Pixel 7a", {"height": 915}),  # installed as an app: no address bar, the whole screen
     ("android", "Galaxy S24", "Galaxy S24", None),
     ("android", "Galaxy A55", "Galaxy A55", None),
     ("android", "Pixel 9 Pro XL", "Pixel 9 Pro XL", None),
@@ -80,6 +86,7 @@ PHONES = [
     ("iphone", "iPhone 16 Plus", "iPhone 16 Plus", None),
     ("iphone", "iPhone 17", "iPhone 17", None),
     ("iphone", "iPhone 16e", "iPhone 16e", None),
+    ("desktop", "Laptop", "Desktop Chrome", {"width": 1920, "height": 1080}),  # the owner's laptop, a browser window
 ]
 
 # Runs before the page's scripts: keeps every chart that charts.js makes, so MEASURE_JS can find where ECharts drew
@@ -111,6 +118,9 @@ async ({ full, width }) => {
     await waitCharts(blocks.filter((b) => b.getBoundingClientRect().top < innerHeight + 200));
   }
   await frames();
+  // A wide window zooms the page (design.css `html { zoom }`): the rectangles are in screen pixels, every rule below
+  // in the page's own pixels.
+  const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
 
   const name = (e) => {
     const cls = [...e.classList].slice(0, 2).map((c) => "." + c).join("");
@@ -161,7 +171,7 @@ async ({ full, width }) => {
   const chartGaps = (card, chart) => {
     const plot = chart.getModel().getComponent("grid", 0)?.coordinateSystem?.getRect();
     if (!plot) return undefined;
-    const dom = chart.getDom().getBoundingClientRect();
+    const dom = chart.getDom().getBoundingClientRect();  // screen pixels; the chart's own sizes are page pixels
     let [l, r, t, b] = [plot.x, plot.x + plot.width, plot.y, plot.y + plot.height];
     for (const el of chart.getZr().storage.getDisplayList()) {
       if (!el.style?.text || el.ignore || el.invisible) continue;
@@ -173,9 +183,9 @@ async ({ full, width }) => {
     // glyphs: the glyph box depends on how the platform rounds the font's metrics (CI on Linux gave 17 px where a
     // local Chromium gave 16).
     const caption = card.querySelector("figcaption");
-    const bottom = caption ? caption.getBoundingClientRect().bottom : dom.top + b;
+    const bottom = caption ? caption.getBoundingClientRect().bottom : dom.top + b * z;
     const c = card.getBoundingClientRect();
-    return { left: dom.left + l - c.left, right: c.right - dom.left - r, top: dom.top + t - c.top, bottom: c.bottom - bottom };
+    return { left: (dom.left - c.left) / z + l, right: (c.right - dom.left) / z - r, top: (dom.top - c.top) / z + t, bottom: (c.bottom - bottom) / z };
   };
   const offLine = [];
   for (const card of document.querySelectorAll("main .card, main figure")) {
@@ -183,13 +193,19 @@ async ({ full, width }) => {
     const edge = card.getBoundingClientRect().left;
     const chart = (window.__charts || []).find((c) => card.contains(c.getDom()));
     // A chart card whose chart is not drawn yet (far below the screen, without --full) has nothing to check.
-    const gaps = chart ? chartGaps(card, chart) ?? {} : card.querySelector("[data-chart]") ? {} : { left: contentLeft(card) - edge };
+    const gaps = chart ? chartGaps(card, chart) ?? {} : card.querySelector("[data-chart]") ? {} : { left: (contentLeft(card) - edge) / z };
     for (const [side, gap] of Object.entries(gaps)) {
       if (Number.isFinite(gap) && Math.abs(gap - LINE) > 0.5) offLine.push(`${label} ${side} ${Math.round(gap)} px`);
     }
   }
+  // The free height above the footer beyond its own margin: 0 when a block of the page took the free height.
+  const main = document.querySelector("main"), footer = document.querySelector("footer");
+  const sections = main ? [...main.children].filter((e) => e.getClientRects().length) : [];
+  const band = sections.length && footer
+    ? (footer.getBoundingClientRect().top - sections.at(-1).getBoundingClientRect().bottom) / z - parseFloat(getComputedStyle(footer).marginTop)
+    : 0;
   const html = document.documentElement;
-  return { height: html.scrollHeight, screen: innerHeight, wide: html.scrollWidth > width, zoomed: innerWidth > width, overflow: outer, clipped, offLine };
+  return { height: html.scrollHeight, screen: innerHeight, band: Math.round(band), wide: html.scrollWidth > width, zoomed: innerWidth > width, overflow: outer, clipped, offLine };
 }
 """
 
@@ -201,6 +217,7 @@ class Result:
     size: str
     clock: str = ""  # the page's fixed clock (HH:MM), when --clock is given
     extra: int = 0  # px the page is higher than the screen
+    band: int = 0  # px of empty band above the footer, beyond its margin
     overflow: list[str] = field(default_factory=list)
     clipped: list[str] = field(default_factory=list)
     off_line: list[str] = field(default_factory=list)  # chart texts not on the 16 px line of the card
@@ -226,10 +243,10 @@ async def check_phone(
 ) -> list[Result]:
     """The pages on one phone at one clock: one browser context, the pages one after another in one tab (a new
     context per page cost ~0.3 s; a navigation in a warm one, with the fonts and CSS in its cache, ~0.05 s)."""
-    _, label, preset, height = phone
+    _, label, preset, view = phone
     device = {k: v for k, v in pw.devices[preset].items() if k not in ("default_browser_type", "device_scale_factor")}
-    if height:
-        device["viewport"] = {**device["viewport"], "height": height}
+    if view:
+        device["viewport"] = {**device["viewport"], **view}
     width = device["viewport"]["width"]
     size = f"{width}x{device['viewport']['height']}"
     at = clock.strftime("%H:%M") if clock else ""
@@ -251,6 +268,7 @@ async def check_phone(
                 await page.goto(f"{base}/{page_name}.html", wait_until="load")
                 m = await page.evaluate(MEASURE_JS, {"full": args.full, "width": width})
                 result.extra = m["height"] - m["screen"]
+                result.band = m["band"]
                 wide = m["wide"] or m["zoomed"]
                 result.overflow = m["overflow"] or (["the page is wider than the screen"] if wide else [])
                 result.clipped = m["clipped"]
@@ -299,12 +317,14 @@ def report(results: list[Result]) -> bool:
     for r in results:
         height = "fits" if r.extra <= 0 else f"+{r.extra} px"
         too_high = r.phone in MAIN and r.page in ONE_SCREEN and r.extra > 0
+        band = r.page in ONE_SCREEN and r.band > 1
         problems = ["TOO HIGH for the main phone"] if too_high else []
+        problems += [f"EMPTY BAND {r.band} px above the footer"] if band else []
         problems += [f"OVERFLOW {', '.join(r.overflow[:3])}"] if r.overflow else []
         problems += [f"clipped {', '.join(r.clipped[:3])}"] if r.clipped else []
         problems += [f"OFF THE 16 PX LINE {', '.join(r.off_line[:3])}"] if r.off_line else []
         problems += [f"ERRORS {'; '.join(r.errors[:3])}"] if r.errors else []
-        ok &= not (too_high or r.overflow or r.off_line or r.errors)
+        ok &= not (too_high or band or r.overflow or r.off_line or r.errors)
         mark = "*" if r.phone in MAIN else " "
         phone = f"{r.phone} {r.size} {r.clock}".rstrip()
         print(f"{r.page:<{page_w}} {mark} {phone:<{phone_w}}  {height:>8}  {' | '.join(problems)}".rstrip())
@@ -374,7 +394,7 @@ def main() -> None:
     parser.add_argument(
         "pages", nargs="*", default=PAGES, help=f"page names without .html (default: {' '.join(PAGES)})"
     )
-    parser.add_argument("--sizes", choices=["all", "main", "android", "iphone"], default="all")
+    parser.add_argument("--sizes", choices=["all", "main", "android", "iphone", "desktop"], default="all")
     parser.add_argument("--no-shots", action="store_true", help="only the text report (fastest)")
     parser.add_argument("--full", action="store_true", help="shots of the whole page, not only the first screen")
     parser.add_argument("--build", action="store_true", help="build the pages and the CSS first")

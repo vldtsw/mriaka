@@ -53,6 +53,26 @@
     }),
   );
 
+  // A laptop zooms the whole page (templates/base.html.j2 sets --zoom, design.css `html { zoom }`). ECharts reads the
+  // mouse position from the event's offsetX/offsetY, and under the zoom Chromium gives them in screen pixels, not in
+  // the chart's own pixels: the tooltip showed Thursday with the mouse on Wednesday (measured 2026-12-05, offsetX 100
+  // on a canvas 400 px wide, 515 px on the screen). So before ECharts sees a mouse event, its position is set again
+  // in the chart's pixels: (screen position − element's screen edge) × layout width / screen width. This does not
+  // depend on how a browser reports offsetX; layerX gets the same value (ECharts reads it in Firefox).
+  const pageZoom = () => Number(document.documentElement.style.getPropertyValue("--zoom")) || 1;
+  const MOUSE_EVENTS = ["pointerdown", "pointermove", "pointerup", "pointerout", "mousedown", "mousemove", "mouseup",
+    "mouseout", "click", "dblclick", "contextmenu", "wheel"];
+  const unzoomMouse = (event) => {
+    const target = event.target;
+    if (pageZoom() === 1 || !(target instanceof HTMLElement) || !target.offsetWidth) return;
+    const box = target.getBoundingClientRect();
+    const x = ((event.clientX - box.left) * target.offsetWidth) / box.width;
+    const y = ((event.clientY - box.top) * target.offsetHeight) / box.height;
+    for (const [key, value] of [["offsetX", x], ["layerX", x], ["offsetY", y], ["layerY", y]]) {
+      Object.defineProperty(event, key, { value, configurable: true });
+    }
+  };
+
   const showError = (block, error) => {
     console.error("chart", block.dataset.chart, error);
     charts.get(block)?.dispose();
@@ -137,7 +157,11 @@
       if (reducedMotion.matches) option.animation = false;
       withMinusSigns(option);
       if (option.tooltip && !option.tooltip.formatter) option.tooltip.valueFormatter = text;
-      const chart = echarts.init(block, null, { renderer: "canvas" });
+      // Under a page zoom the canvas is drawn with zoom × more pixels, so it is sharp, not stretched (a window
+      // resized later keeps the first zoom's pixels until the page is opened again).
+      const chart = echarts.init(block, null, { renderer: "canvas", devicePixelRatio: devicePixelRatio * pageZoom() });
+      // Capture: on the block, so it runs before ECharts' own listeners inside it.
+      MOUSE_EVENTS.forEach((type) => block.addEventListener(type, unzoomMouse, { capture: true, passive: true }));
       charts.set(block, chart);
       // fitSides moves the grid with setOption, and ECharts animates that move: during the start animation the plot
       // slid sideways for 300 ms and was measured while it moved, so the sides came out uneven (8 and 11 px,

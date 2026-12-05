@@ -472,6 +472,20 @@ def test_one_block_of_a_page_takes_the_free_height(site):
     assert {"flex-1", "max-h-[22rem]"} <= set(chart[1].split()) and {"flex-1", "min-h-48"} <= set(chart[2].split())
 
 
+@pytest.mark.parametrize("name", [p.file for p in PAGES])
+def test_a_big_screen_shows_the_phone_layout_zoomed(site, name):
+    # The user's decision (2026-12-05): the laptop and a tall phone look like the Pixel 7a, without an empty band above
+    # the footer. The zoom is set in <head>, before the CSS, from the same phone height as in scripts/screens.py.
+    html = render(page(name), site, DATA)
+    head = html[: html.index("</head>")]
+    script = re.search(r"const PHONE_WIDTH = (\d+), PHONE_HEIGHT = (\d+);", head)
+    screens = (CONFIG.parent / "scripts" / "screens.py").read_text()
+
+    assert script and head.index("--zoom") < head.index('href="static/app.css"')
+    assert f"PHONE_HEIGHT = {script[2]}  #" in screens
+    assert script[1] == "412"  # the Pixel 7a: the main phone keeps zoom 1
+
+
 def test_the_hours_of_now_show_the_wind_in_every_cell(site):
     html = render(page("index.html"), site, DATA)
     cells = html.split('id="hours-title"')[1].split("</section>")[0]

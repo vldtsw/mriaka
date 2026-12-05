@@ -194,6 +194,20 @@ and a Map page.
 
 - **Layout:** one column, a bottom navigation bar, touch targets of at least 44 px, chart tooltips on tap, chart zoom
   with two fingers (`dataZoom` inside, no slider), except the History charts that show all their data at once.
+- **A bigger screen shows the phone, bigger** (2026-12-05). The one-screen pages give the free height to one block,
+  capped (`max-h-*`) so that a tall window gets no huge block; on a screen taller than the Pixel 7a that left an empty
+  band above the footer: in a 1920×1080 laptop window 80 px on Now and 145 px on 7 days, on the Galaxy A55
+  (480×1040) 40 and 105 px (the footer's own 12 px not counted). Now the page is laid out at most as big as the
+  Pixel 7a screen (412×839) and drawn bigger with CSS `zoom` = min(height / 839, width / 412), never below 1: the
+  laptop window 1.29, the A55 1.165, the Pixel 9 Pro XL 1.087; the Pixel 7a and every smaller phone keep 1. An inline
+  script in `<head>` (`templates/base.html.j2`) sets `--zoom` before the first paint; `design.css` sets
+  `html { zoom }` and divides the frame's `100svh` by the zoom (Chromium zooms `svh` too). Result: the Pixel 7a
+  layout, bigger, the footer 12 px × zoom under the last block. Charts: under the zoom Chromium gives `offsetX` in
+  screen pixels (measured: 100 on a canvas 400 px wide in the layout, 515 px on the screen), so the tooltip named
+  the next day; `static/charts.js` sets the pointer position again in the chart's pixels before ECharts reads it,
+  and draws the canvas with `devicePixelRatio × zoom`, so it is sharp. Checked in Chromium: the mouse (zoom 1, 1.29,
+  1.43) and a tap (A55, Pixel 9 Pro XL, Pixel 7a) name the right day. Not checked: Firefox and Safari (a big iPhone
+  as an installed app is taller than 839 px and gets a zoom), a two-finger zoom of a chart under the page zoom.
 - **Links in text are underlined** (WCAG 1.4.1: colour alone must not mark a link); the menu is not.
 - **Number font:** Space Grotesk (OFL), served from the site (Latin subset, 22 KB, `font-display: swap`, preload), not
   from Google Fonts: one origin, nothing sent to a third party. Text uses the phone's system font.
@@ -425,10 +439,12 @@ The site can be installed on a phone and works offline. Checked on Android with 
 - **Lighthouse** (mobile, local): 99–100 in Performance, Accessibility and Best practices on every page. How to run
   it with snap Chromium: [below](#lighthouse-with-snap-chromium).
 - Phone checks (Firefox Android): pinch zoom on the 7 days chart, screen rotation, speed on mobile internet: all fine.
-- **Phone sizes** (2026-12-05): `uv run scripts/screens.py [page ...]` opens every built page on 10 phones and prints
+- **Phone sizes** (2026-12-05): `uv run scripts/screens.py [page ...]` opens every built page on 10 phones and the
+  owner's laptop (a 1920×1080 window, zoomed as above; it counts as a main device) and prints
   one line per page and phone: `fits` or how many px the page scrolls, content past the right edge of the screen,
   text cut by `overflow: hidden` or an ellipsis, console errors and failed requests (exit code 1 on an overflow or an
-  error, or when Now, 7 days or Sources do not fit the main phone), then saves one screenshot sheet per page;
+  error, or when Now, 7 days or Sources do not fit the main phone or leave an empty band above the footer on any
+  size), then saves one screenshot sheet per page;
   `--url` checks the live site.
   - The phones are Playwright device presets, popular models from 2023 on: Pixel 7a (also as an installed app,
     412×915), Galaxy S24, Galaxy A55, Pixel 9 Pro XL, Pixel 10, iPhone 17 Pro Max, iPhone 16 Plus, iPhone 17,
