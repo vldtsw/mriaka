@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
+from mriaka.charts import COLOURS
 from mriaka.config import attributed_providers, load_config
 from mriaka.export_common import whole_degrees
 from mriaka.ingest.storage import atomic_write
@@ -323,11 +324,12 @@ def moon_phase_path(lit_pct: int, waxing: bool, r: float = MOON_R) -> str:
 
 
 def site_context(cfg: dict[str, Any]) -> dict[str, Any]:
-    """What every page shares: the city, the menu, the credits for every provider whose data is shown, and the
-    enabled sources (the How it works page)."""
+    """What every page shares: the city, the menu, the credits for every provider whose data is shown, the
+    enabled sources (the How it works page), and the page colour for the browser bar (from design.css)."""
     providers = cfg["providers"]
     return {
         "location": cfg["location"]["name"],
+        "theme_colour": COLOURS["bg"],
         "tabs": [{"page": tab, "label": label, "icon": icon, "href": href} for tab, label, icon, href in TABS],
         "attribution": [
             {

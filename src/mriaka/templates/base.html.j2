@@ -7,7 +7,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}{{ site.location }} weather{% endblock %} · mriaka</title>
   <meta name="description" content="{% block description %}{{ site.location }}: the weather now, the next days and the history, the mean of several weather models.{% endblock %}">
-  <meta name="theme-color" content="#0f1b33">
+  {# The colour of the browser bar: the page colour, --color-bg of design.css (static/manifest.webmanifest: the same, by a test). #}
+  <meta name="theme-color" content="{{ site.theme_colour }}">
   {# The PWA: the manifest makes "Install" / "Add to Home screen" possible; static/pwa.js registers sw.js. #}
   <link rel="manifest" href="static/manifest.webmanifest">
   <link rel="apple-touch-icon" href="static/icons/apple-touch-icon-kyiv.png">
