@@ -3,12 +3,17 @@
 
 {# A source that failed in the last runs: the site is still built from the others, and Now says so with a small icon
    in the top right corner of its weather block (only Now: user, 2026-12-05; `cls` places it); a tap opens the list
-   over the page (the HTML popover: no JavaScript, a tap outside closes it), so the page keeps its height. #}
-{% macro warnings(items, timezone, today, cls="") -%}
+   over the page (the HTML popover: no JavaScript, a tap outside closes it), so the page keeps its height.
+   Two macros: the button sits in the coloured weather card and takes its colours; the list is outside the card,
+   so it keeps the dark page colours. #}
+{% macro warnings_button(cls="") -%}
 <button type="button" popovertarget="stale-data" aria-label="Some data is not fresh: show which"
-        class="{{ cls }} flex size-11 cursor-pointer items-center justify-center rounded-full text-warn hover:bg-card">
+        class="{{ cls }} flex size-11 cursor-pointer items-center justify-center rounded-full text-warn hover:bg-black/10">
   {{ icon("alert", 22) }}
 </button>
+{%- endmacro %}
+
+{% macro warnings_list(items, timezone, today) -%}
 <div id="stale-data" popover role="status"
      class="inset-x-4 top-16 bottom-auto mx-auto my-0 max-w-sm rounded-2xl border border-line-2 bg-card px-4 pt-3 pb-3.5 text-sm text-sec shadow-xl backdrop:bg-bg/60">
   <div class="flex items-start justify-between gap-3">

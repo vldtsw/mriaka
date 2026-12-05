@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}{{ site.location }} weather{% endblock %} · mriaka</title>
   <meta name="description" content="{% block description %}{{ site.location }}: the weather now, the next days and the history, the mean of several weather models.{% endblock %}">
-  <meta name="theme-color" content="#101418">
+  <meta name="theme-color" content="#0f1b33">
   {# The PWA: the manifest makes "Install" / "Add to Home screen" possible; static/pwa.js registers sw.js. #}
   <link rel="manifest" href="static/manifest.webmanifest">
   <link rel="apple-touch-icon" href="static/icons/apple-touch-icon-kyiv.png">
@@ -19,10 +19,11 @@
 </head>
 {# The bottom menu is fixed; the padding keeps the footer above it. #}
 <body class="bg-bg font-sans text-text antialiased pb-[calc(4.25rem+env(safe-area-inset-bottom))]">
-<div class="mx-auto max-w-md">
+{# A page can fill the screen: `frame_class` and `main_class` (Now: the free height goes to its top block). #}
+<div class="mx-auto max-w-md {% block frame_class %}{% endblock %}">
   {# Shown by static/pwa.js only while the phone is offline (the service worker then shows the saved page). #}
   <p id="offline-note" class="px-6 pt-3 text-[13px] text-warn" aria-live="polite" hidden>Offline: the data is from the last update.</p>
-  <main>
+  <main class="{% block main_class %}{% endblock %}">
 {% block main %}{% endblock %}
   </main>
 {% include "_footer.html.j2" %}

@@ -374,15 +374,30 @@ def test_without_a_forecast_the_legend_has_no_today(site):
     assert "Today is" not in caption and "today</span>" not in caption and "colder than normal" in caption
 
 
+def test_the_weather_card_of_now_takes_the_free_height(site):
+    # The user's decision (2026-12-05): no empty band under the footer on a tall screen.
+    html = render(page("index.html"), site, DATA)
+
+    assert 'class="mx-auto max-w-md flex min-h-[calc(100svh-4.25rem-env(safe-area-inset-bottom))] flex-col"' in html
+    assert '<main class="flex flex-1 flex-col">' in html
+    hero = re.search(r'<section aria-label="The weather now" class="([^"]*)"', html)[1].split()
+    assert "flex-1" in hero and "justify-center" in hero
+    for other in ("7-days.html", "history.html"):
+        assert '<main class="">' in render(page(other), site, DATA)
+
+
 def test_stale_data_is_an_icon_in_the_weather_block_of_now_only(site):
     stale = [{"source": "MET Norway", "since": "2026-12-03T10:00:00Z"}]
     data = DATA | {key: DATA[key] | {"warnings": stale} for key in ("now", "daily", "history", "months")}
     html = render(page("index.html"), site, data)
     block = html.split('aria-label="The weather now"')[1].split("</section>")[0]
 
-    # In the corner of the weather block (no block that makes the page taller), and the list opens over the page.
-    assert 'popovertarget="stale-data"' in block and 'id="stale-data" popover' in block
-    assert "MET Norway: no new data since" in block
+    # The icon is in the corner of the weather card (no block that makes the page taller). The list opens over the
+    # page; it is outside the card, so it keeps the dark page colours and not the card's (app.css .surface-hero).
+    after = html.split('aria-label="The weather now"')[1].split("</section>", 1)[1]
+    assert 'popovertarget="stale-data"' in block and 'id="stale-data" popover' not in block
+    assert after.lstrip().startswith('<div id="stale-data" popover')
+    assert "MET Norway: no new data since" in after
     assert "stale-data" not in render(page("index.html"), site, DATA)  # no warning: no icon
     # Only Now shows it (user, 2026-12-05): the other pages stay as they are.
     for other in ("7-days.html", "months.html", "history.html"):
