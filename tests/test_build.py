@@ -393,7 +393,7 @@ def test_stale_data_is_an_icon_in_the_weather_block_of_now_only(site):
     block = html.split('aria-label="The weather now"')[1].split("</section>")[0]
 
     # The icon is in the corner of the weather card (no block that makes the page taller). The list opens over the
-    # page; it is outside the card, so it keeps the dark page colours and not the card's (app.css .surface-hero).
+    # page; it is outside the card, so it keeps the dark page colours and not the card's (design.css .surface-main).
     after = html.split('aria-label="The weather now"')[1].split("</section>", 1)[1]
     assert 'popovertarget="stale-data"' in block and 'id="stale-data" popover' not in block
     assert after.lstrip().startswith('<div id="stale-data" popover')

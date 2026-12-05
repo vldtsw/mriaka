@@ -1,8 +1,7 @@
 /* Tailwind input: scripts/tailwind.sh builds site/static/app.css from it.
-   The colours are design K7 (user, 2026-12-05): a navy page, a gold-to-coral card for the weather now, a lavender
-   sun card and a paper "Tomorrow" card. Every text colour has a contrast of at least 4.8:1 on every background it
-   is used on (WCAG minimum: 4.5:1). */
+   The look of the site (colours, cards, colour blocks) is in design.css; this file only puts the parts together. */
 @import "tailwindcss";
+@import "./design.css";
 
 /* Tailwind writes only the classes that the templates use. */
 @source "../templates";
@@ -14,100 +13,4 @@
   font-weight: 500 600;
   font-display: swap;
   src: url("fonts/space-grotesk-latin.woff2") format("woff2");
-}
-
-@theme {
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-num: "Space Grotesk", system-ui, sans-serif;
-
-  /* The dark surfaces: the page, cards, hour cells, the menu. */
-  --color-bg: #0f1b33;       /* page (navy) */
-  --color-card: #1c2c50;     /* cards, charts */
-  --color-day: #1c2c50;      /* hour cells in daylight */
-  --color-night: #16223e;    /* hour cells after sunset */
-  --color-nav: #0a1326;      /* bottom menu */
-  --color-line: #353f54;     /* borders */
-  --color-line-2: #525b6c;   /* dashed lines */
-  --color-text: #ffffff;     /* main text, 13.8:1 on the lightest surface (card) */
-  --color-sec: #cfd1d6;      /* secondary text, 9.0:1 */
-  --color-muted: #9da2ab;    /* labels, 5.4:1 */
-  --color-accent: #f2b632;   /* links, the active menu item, the sun: gold, 7.5:1 */
-  --color-cold: #bfd8ff;     /* temperatures below 0 °C, rain and snow, 9.5:1 */
-  --color-warm: #ffa37a;     /* temperatures of 25 °C and more, 7.1:1 */
-  --color-warn: #f5c46b;     /* the "data is not fresh" note, 8.5:1 */
-
-  /* The colour blocks of the Now page (the .surface-* classes below). */
-  --color-gold: #f2b632;
-  --color-coral: #ff7a59;
-  --color-lavender: #cbc8fd;
-  --color-paper: #f9f9f7;
-  --color-ink: #2a0a1e;      /* text on the light blocks */
-}
-
-@layer base {
-  html {
-    color-scheme: dark;
-    background: var(--color-bg);
-    color: var(--color-text);
-    -webkit-text-size-adjust: 100%;
-  }
-  /* A link in text must not look like text (WCAG 1.4.1: colour alone is not enough), so it is underlined. */
-  a {
-    color: var(--color-sec);
-    text-decoration-line: underline;
-    text-decoration-color: var(--color-line-2);
-    text-underline-offset: 3px;
-  }
-  a:hover {
-    color: var(--color-text);
-  }
-  :focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-  }
-}
-
-/* A light colour block. It sets the colour variables again for everything inside it, so the Tailwind classes
-   there (text-sec, stroke-cold, fill-accent, the weather icons, temperature_class) take the block's own dark
-   colours. Each pair is checked on the block's background(s); the hero gradient is checked on both ends. */
-@layer components {
-  .surface-hero {
-    background: linear-gradient(160deg, var(--color-gold) 0%, var(--color-coral) 100%);
-    --color-text: var(--color-ink);  /* 7.1:1 on coral, the darker end */
-    --color-sec: var(--color-ink);
-    --color-muted: #59232b;          /* 4.8:1 */
-    --color-cold: var(--color-ink);  /* no blue or orange passes 4.5:1 on gold and coral: the number says it */
-    --color-warm: var(--color-ink);
-    --color-accent: var(--color-bg); /* 6.7:1 */
-    --color-warn: var(--color-ink);
-    --color-line-2: #aa4d41;
-    color: var(--color-text);
-  }
-  .surface-lavender {
-    background: var(--color-lavender);
-    --color-text: var(--color-ink);  /* 11.4:1 */
-    --color-sec: #4a304b;            /* 7.3:1 */
-    --color-muted: #614b6a;          /* 4.9:1 */
-    --color-cold: #2e2696;           /* 7.2:1 */
-    --color-warm: #8a2a00;           /* 5.5:1 */
-    --color-accent: var(--color-bg); /* the sun on the arc, 10.8:1 */
-    --color-line-2: #8b7ca4;
-    color: var(--color-text);
-  }
-  .surface-paper {
-    background: var(--color-paper);
-    --color-text: var(--color-ink);  /* 17.2:1 */
-    --color-sec: #533a49;            /* 9.6:1 */
-    --color-muted: #7b6773;          /* 4.9:1 */
-    --color-cold: #2e2696;           /* 10.9:1 */
-    --color-warm: #8a2a00;           /* 8.3:1 */
-    --color-accent: #b3361a;         /* 5.8:1 */
-    --color-line-2: #a699a0;
-    color: var(--color-text);
-  }
-}
-
-@utility num {
-  font-family: var(--font-num);
-  font-variant-numeric: tabular-nums;
 }

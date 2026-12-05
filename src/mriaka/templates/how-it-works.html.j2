@@ -11,7 +11,7 @@
 
 {# One step of the pipeline: a number, a title, the text (the call body) and the tools it uses. #}
 {% macro step(number, title, tools) -%}
-<li class="flex gap-3 rounded-2xl bg-card px-4 py-3">
+<li class="card flex gap-3">
   <span aria-hidden="true" class="num flex size-7 shrink-0 items-center justify-center rounded-full border border-line-2 text-sm font-semibold text-accent">{{ number }}</span>
   <div class="min-w-0">
     <h3 class="text-[15px] font-semibold">{{ title }}</h3>
@@ -29,7 +29,7 @@
   downloads new weather data, builds every table again from zero and publishes static pages. It costs nothing to run.</p>
 
 <section aria-labelledby="pipeline-title" class="mx-4 mt-5">
-  <h2 id="pipeline-title" class="px-2 pb-2 text-[13px] font-semibold">The pipeline, every hour</h2>
+  <h2 id="pipeline-title" class="section-title px-2 pb-2">The pipeline, every hour</h2>
   <ol class="flex flex-col gap-2">
   {% call step(1, "Download", ["Python", "httpx", "Polars"]) %}
     The sources that are due: some every hour, some once a day or once a month. Every answer becomes a table
@@ -55,8 +55,8 @@
 </section>
 
 <section aria-labelledby="sources-title" class="mx-4 mt-5">
-  <h2 id="sources-title" class="px-2 pb-2 text-[13px] font-semibold">{{ site.sources | length }} sources</h2>
-  <div class="rounded-2xl bg-card px-4 py-2">
+  <h2 id="sources-title" class="section-title px-2 pb-2">{{ site.sources | length }} sources</h2>
+  <div class="card py-2">
     <table class="w-full text-sm">
       <thead>
         <tr class="text-left text-xs text-muted">
@@ -74,13 +74,13 @@
       </tbody>
     </table>
   </div>
-  <p class="mt-2 px-2 text-xs text-muted">Each source is stored as it came. A source that is late gives a note on the
+  <p class="note mt-2 px-2">Each source is stored as it came. A source that is late gives a note on the
     page; the site is still built from the others. Licences: <a href="sources.html">Licences and sources</a>.</p>
 </section>
 
 <section aria-labelledby="rules-title" class="mx-4 mt-5">
-  <h2 id="rules-title" class="px-2 pb-2 text-[13px] font-semibold">The rules of the mean</h2>
-  <ul class="flex flex-col gap-2 rounded-2xl bg-card px-4 py-3 text-sm text-pretty text-sec">
+  <h2 id="rules-title" class="section-title px-2 pb-2">The rules of the mean</h2>
+  <ul class="card flex flex-col gap-2 text-sm text-pretty text-sec">
     <li><span class="text-text">One model, one vote.</span> Every independent source has the same weight; the pages
       show the lowest and the highest value next to the mean.</li>
     <li><span class="text-text">A day is a Kyiv day.</span> The data is stored in UTC and changed to Kyiv time only
@@ -96,8 +96,8 @@
 </section>
 
 <section aria-labelledby="checks-title" class="mx-4 mt-5">
-  <h2 id="checks-title" class="px-2 pb-2 text-[13px] font-semibold">Checks and code</h2>
-  <div class="rounded-2xl bg-card px-4 py-3 text-sm text-pretty text-sec">
+  <h2 id="checks-title" class="section-title px-2 pb-2">Checks and code</h2>
+  <div class="card text-sm text-pretty text-sec">
     <p>Every commit runs the Python tests, the linters and the whole dbt project on a sample of real data. Every
       hourly run tests the tables again on all the data before it publishes them.</p>
     <ul class="mt-2 flex flex-col gap-1">

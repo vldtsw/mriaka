@@ -23,7 +23,7 @@
 
 <section aria-labelledby="outlook-title" class="mt-5">
   <div class="flex items-baseline justify-between gap-3 px-5">
-    <h2 id="outlook-title" class="text-[13px] font-semibold">Next {{ o.days }} days</h2>
+    <h2 id="outlook-title" class="section-title">Next {{ o.days }} days</h2>
     <span class="num text-xs text-muted">{{ o.range }}</span>
   </div>
   <p class="mt-1 px-5 text-sm text-sec">{{ o.summary }}</p>
@@ -48,8 +48,8 @@
 {%- endmacro %}
 
 {% if m.weeks %}
-<section aria-labelledby="weeks-title" class="mx-4 mt-5 rounded-2xl bg-card px-4 py-3">
-  <h2 id="weeks-title" class="pb-1 text-[13px] font-semibold">Week by week</h2>
+<section aria-labelledby="weeks-title" class="card mx-4 mt-5">
+  <h2 id="weeks-title" class="section-title pb-1">Week by week</h2>
   <table class="w-full border-collapse text-sm">
     {{ table_head("Week", "vs normal", "Rain, mm (normal)") }}
     <tbody>
@@ -65,15 +65,15 @@
     {% endfor %}
     </tbody>
   </table>
-  <p class="mt-1 text-xs text-muted">Normal: the 1991–2020 average for the same days.</p>
+  <p class="note mt-1">Normal: the 1991–2020 average for the same days.</p>
 </section>
 {% endif %}
 
 {% if m.seasonal.months %}
 {% set first, last = m.seasonal.months[0], m.seasonal.months[-1] %}
-<section aria-labelledby="seasonal-title" class="mx-4 mt-5 rounded-2xl bg-card px-4 py-3">
+<section aria-labelledby="seasonal-title" class="card mx-4 mt-5">
   <div class="flex items-baseline justify-between gap-3 pb-1">
-    <h2 id="seasonal-title" class="text-[13px] font-semibold">Next {{ m.seasonal.months | length }} months</h2>
+    <h2 id="seasonal-title" class="section-title">Next {{ m.seasonal.months | length }} months</h2>
     <span class="num text-xs text-muted">{{ first.label }} – {{ last.label }}</span>
   </div>
   <table class="w-full border-collapse text-sm">
@@ -88,7 +88,7 @@
     {% endfor %}
     </tbody>
   </table>
-  <p class="mt-1 text-xs text-muted">A tendency for the whole month, against its usual weather (ECMWF SEAS5).</p>
+  <p class="note mt-1">A tendency for the whole month, against its usual weather (ECMWF SEAS5).</p>
 </section>
 {% endif %}
 

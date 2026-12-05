@@ -25,14 +25,25 @@ and a Map page.
   a navy page `#0F1B33` with navy cards `#1C2C50` and a gold accent `#F2B632`, and on Now three light colour blocks:
   the weather now on a gold-to-coral gradient card (`#F2B632` → `#FF7A59`), the sun on a lavender card (`#CBC8FD`),
   Tomorrow on a paper card (`#F9F9F7`); the text on them is a dark plum ink `#2A0A1E`. The other pages use the navy
-  tokens. Colours are Tailwind `@theme` tokens in `src/mriaka/styles/app.css`; `COLOURS` in `charts.py` repeats the
-  dark ones for the charts.
+  tokens.
+- **Design system: the whole look in one file** (2026-12-05, the user wants to keep changing it):
+  `src/mriaka/styles/design.css`, in three levels, like constants, classes and modifiers:
+  1. tokens (`@theme`): every colour, the fonts, the card radius; Tailwind makes `bg-card`, `text-muted`,
+     `rounded-card` from them, and `charts.py` reads the dark colours from the same block (`COLOURS`), so the charts
+     follow a new palette with no code change;
+  2. components: `card`, `section-title`, `note`, `chart-caption`, `rows` (items divided by thin lines); the
+     templates write `class="card"`, and Tailwind classes next to it still win (`card py-1`);
+  3. variants, named by role and not by colour: `surface-main` (gold → coral), `surface-second` (lavender),
+     `surface-third` (paper); `class="card surface-third"`.
+  To restyle the site, edit only `design.css` and run the tests: `tests/test_design.py` checks every text colour
+  against every background it is used on (WCAG AA 4.5:1; a gradient on both ends), and that every variant sets all
+  text colours again.
 - **How a colour block works:** a `.surface-*` class sets the colour variables (`--color-text`, `--color-sec`,
   `--color-cold`, ...) again for everything inside the block, so the same Tailwind classes, the weather icons and the
   temperature colours become the block's dark colours with no change in the templates. A popover must not sit inside
   a block (it would take the block's colours on the dark card): the stale-data list is right after the weather card.
-- **Contrast:** a script checked every text/background pair against WCAG; the lowest is 4.8:1 (WCAG minimum 4.5:1),
-  the gradient on both ends. On the weather card no blue or orange passes 4.5:1, so the temperatures there are ink and
+- **Contrast:** `tests/test_design.py` checks every text/background pair against WCAG; the lowest is 4.8:1 (muted
+  text on the coral end; WCAG minimum 4.5:1). On the weather card no blue or orange passes 4.5:1, so the temperatures there are ink and
   the number carries the meaning.
 - **Temperature colour:** below 0 °C (by the shown, rounded value) cold blue, ≥ 25 °C warm orange, else normal text.
   Colour is never the only signal: the number is next to it.
@@ -168,7 +179,7 @@ The site can be installed on a phone and works offline. Checked on Android with 
 
 - **The data is inside the HTML**, so **pages and `data/` are network first** (fresh when online, the cache only
   offline), and **`static/` is cache first**. An offline page still says "updated 11:17"; `pwa.js` adds "Offline".
-- **Cache version = a hash of the code** (`static/`, `templates/`, `styles/app.css`), not the build time: a
+- **Cache version = a hash of the code** (`static/`, `templates/`, `styles/`), not the build time: a
   deploy does not make the phone download ECharts again. Precache: 5 pages, CSS, the font, `charts.js`, `now.js`;
   ECharts is cached at runtime, once a chart was opened. The precache asks the network with `cache: "reload"`
   (2026-12-05): a plain `cache.addAll` takes a file from the browser's HTTP cache (`max-age=600`), so an old file could

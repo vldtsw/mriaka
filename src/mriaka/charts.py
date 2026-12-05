@@ -22,20 +22,22 @@ from typing import Any
 
 from mriaka.ingest.storage import atomic_write
 
-# The site colours (styles/app.css @theme). Series colours: warm = maximum / above normal, cold = minimum / below
-# normal and precipitation, muted = the normal, accent = a highlight (today, the sun).
-COLOURS = {
-    "bg": "#0f1b33",
-    "card": "#1c2c50",
-    "line": "#353f54",
-    "line_2": "#525b6c",
-    "text": "#ffffff",
-    "sec": "#cfd1d6",
-    "muted": "#9da2ab",
-    "accent": "#f2b632",
-    "cold": "#bfd8ff",
-    "warm": "#ffa37a",
-}
+# The site colours come from the design system (styles/design.css, its @theme block), so the charts follow a new
+# palette with no change here. Series colours: warm = maximum / above normal, cold = minimum / below normal and
+# precipitation, muted = the normal, accent = a highlight (today, the sun).
+DESIGN_CSS = Path(__file__).parent / "styles" / "design.css"
+
+
+def theme_colours(css: str) -> dict[str, str]:
+    """`--color-<name>: #hex;` of the @theme block: {"card": "#1c2c50", "line-2": "#525b6c", ...}. Only the @theme
+    block: the colour blocks (.surface-*) set some names again for their own inside."""
+    theme = re.search(r"@theme\s*\{([^}]*)\}", css)
+    if theme is None:
+        raise ValueError("design.css has no @theme block")
+    return dict(re.findall(r"--color-([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;", theme.group(1)))
+
+
+COLOURS = {name.replace("-", "_"): hex_colour for name, hex_colour in theme_colours(DESIGN_CSS.read_text()).items()}
 
 FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 
