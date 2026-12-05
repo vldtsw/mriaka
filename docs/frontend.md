@@ -91,8 +91,13 @@ and a Map page.
   after the switch to the night strip; two sparkles twinkle (still under "reduce motion"). Their positions are shares
   of the card (%), not pixels, so they stay in place on any phone width, and none sits on the text; the moon's dark
   side is opaque, so a star never shows through the moon. `now.js` hides them by day.
-- **Tomorrow lines up with the sun card:** its left column is as wide as the sun arc (96 px) with the same gap, so
-  the temperatures start under the sun times. "Colder than today" compares the highest temperatures as the page shows
+- **The sun and the moon lines in time order** (user, 2026-12-05): at night the sun card has two lines under the
+  times; the one whose event comes first is on top ("Moonrise at 05:15" above "Sunrise in 12 h 25 min"). CSS `order`
+  (`.moon-first`), set by `build.moon_first` and kept right by `now.js` every minute; the times stay first.
+- **Tomorrow lines up with the sun card:** the 40 px icon and "Tomorrow" take as much width as the sun arc (96 px)
+  with the same gap, so the temperatures start under the sun times. A grid: the icon is in the middle of both
+  lines, "Tomorrow" on the baseline of the first line (user, 2026-12-05: centred between the lines, it was on the
+  line of neither). "Colder than today" compares the highest temperatures as the page shows
   them (whole degrees), so the text agrees with the numbers.
 
 ### 7 days
@@ -123,8 +128,10 @@ and a Map page.
   week's mean daily low and high (`mart_extended_weekly`) on the scale of the weeks shown, in a column that takes the
   table's free width. One macro draws both (`temperature_range` in `_macros.html.j2`; `temperature_bar` and
   `two_digit_temperatures` in `export_common.py`); the paper block has the same four bar colours, ≥ 3:1 on it too.
-  "Next 6 months" keeps "+1.3° warmer": SEAS5 gives only anomalies, no monthly low and high.
+  "Next 6 months" keeps "+1.3° warmer": SEAS5 gives only anomalies, no monthly low and high; its column is centred.
+  The rain header is "Rain (normal)", one line as in Next 6 months (the cells say "8 mm (11)"; user, 2026-12-05).
 - **Rain on a day:** "in N of M models" counts the models with ≥ 1 mm; a dry day says "dry" and has no "in 0 of M".
+  In the list "dry" has the size, weight and colour of the amounts (user, 2026-12-05: a quieter "dry" stood out).
   The models' range is not shown when there is only one source.
 - **Chance of rain or snow** (user, 2026-12-05): under the day's icon, 12 px `text-xs text-cold`, "42%", only from
   15 % on (`PROBABILITY_MIN_PCT` in `export.py`); the opened day also says "chance 42% (6 models)". The label is
@@ -174,12 +181,15 @@ and a Map page.
   one sentence: "Warmer by 0.1° every 10 years since 1881", or "…, but the years differ so much that this can be
   chance" when the 95 % range of the trend reaches zero (the data and its decisions:
   [data-model.md](data-model.md)). An `h-48` chart: one neutral dot (`sec`) per year, a warm trend line, all years
-  at once with no zoom; the years start at a round year (1880) and every 20th is labelled. The dots need
+  at once with no zoom. The labels: the first and the last year at the ends of the plot, as under the stripes, and
+  every 40th year between them, none closer than 15 years to an end (`trend_labels`; user, 2026-12-05: "2020"
+  centred 4 years before the end stuck out past the plot, so the plot ended 20 px from the card's edge). The dots need
   `showAllSymbol: true`: on a category axis ECharts hides symbols that would touch, and on a phone it drew only
   every 20th year. A year without a value is a gap; the trend line runs through it. HTML legend: "one year",
   "trend". Without a trend (fewer than 3 years) the section is left out.
 - **Anomaly chart:** the anomaly of the day's mean temperature ((anomaly of min + anomaly of max) / 2), all 365 days
-  at once with no zoom (user, 2026-12-05); one bar series with a colour per bar. The window ends on the last observed
+  at once with no zoom (user, 2026-12-05); one bar series with a colour per bar; no text under it (the colours say
+  it; the stripes neither). The window ends on the last observed
   day, not today, because the archives are late.
 - **The last 12 months:** each bar carries its number (above a warm bar, below a cold one); no table, because it only
   repeated the chart (user, 2026-12-04).
@@ -324,6 +334,11 @@ and a Map page.
   come the chart, then everything that explains it: the summary, the legend (HTML, `legend_key` in `_macros.html.j2`
   + the `legend` class, also on 7 days instead of ECharts' own legend at the top) and the source. All of it is
   centred (user, 2026-12-05, later the same day; it was left-aligned on the 16 px line before).
+- **One vertical rhythm in every chart card** (user, 2026-12-05): 16 px, the plot, 8 px (ECharts' `axisLabel.margin`),
+  the x-axis labels, 12 px (`.chart-caption` margin; `grid.bottom` is 0 in `charts.py`), the text under the chart,
+  16 px; a legend right under the chart has no margin of its own, after a summary 6 px. Before, the gap from the
+  labels to the text was 7, 8 or 14 px, and 0 under the stripes (measured on the live site, Pixel 7a).
+  `scripts/screens.py` checks the 12 px too.
 - **16 px free on every side of a chart card** (user, 2026-12-05): whatever the chart draws (the plot, the axis
   labels, a mark's label) starts and ends 16 px inside the card on the left and the right, the top y-axis label is
   16 px under the card's top, and the centred text under the chart ends 16 px above its bottom. The card has
