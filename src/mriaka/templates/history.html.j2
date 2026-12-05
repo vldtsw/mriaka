@@ -46,7 +46,8 @@
     <p class="flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-muted">
       <span class="inline-flex items-center gap-1.5"><span class="h-2 w-3.5 rounded-xs bg-scale-normal ring-1 ring-line" aria-hidden="true"></span><span class="whitespace-nowrap">normal <span class="num">{{ normal_text }}</span></span></span>
       {% if sc.today %}
-      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-3.5 rounded-xs border-2 border-scale-today" aria-hidden="true"></span><span class="whitespace-nowrap">today <span class="num">{{ today_text }}</span></span></span>
+      {# The key is rounded like the today mark on the scale: a third of its height (18 px mark, 6 px corners). #}
+      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-3.5 rounded-[3.5px] border-2 border-scale-today" aria-hidden="true"></span><span class="whitespace-nowrap">today <span class="num">{{ today_text }}</span></span></span>
       {% endif %}
     </p>
     {% if day.wettest %}
