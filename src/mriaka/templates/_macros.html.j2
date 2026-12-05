@@ -21,12 +21,12 @@
     <button type="button" popovertarget="stale-data" popovertargetaction="hide" aria-label="Close"
             class="-mt-2 -mr-2.5 flex size-9 shrink-0 cursor-pointer items-center justify-center text-muted">{{ icon("close", 18) }}</button>
   </div>
-  <ul class="mt-1 list-disc pl-5">
+  {# No bullets: each source starts at the title's left edge (user, 2026-12-05). #}
+  <ul class="mt-1">
   {% for w in items %}
     <li>{{ w.source }}: {% if w.since %}no new data since {{ w.since | since(timezone, today) }}{% else %}could not be read{% endif %}</li>
   {% endfor %}
   </ul>
-  <p class="mt-2 text-xs text-muted">The page is made from the other sources.</p>
 </div>
 {%- endmacro %}
 
