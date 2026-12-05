@@ -18,8 +18,8 @@
     {{ section_head("outlook-title", "Next %d days" | format(o.days), o.range, cls="") }}
     <p class="mt-1 text-sm text-sec">{{ o.summary }}</p>
   </div>
-  {# The legend is inside the chart card, under the models line (user, 2026-12-05). #}
-  {% call chart("months-outlook", "Daily high and low temperature for the next " ~ o.days ~ " days, with the normal and the range of all model runs", o.models_text, "h-64") %}
+  {# Only the legend under the chart: no line of which model ends when (user, 2026-12-05). #}
+  {% call chart("months-outlook", "Daily high and low temperature for the next " ~ o.days ~ " days, with the normal and the range of all model runs", "", "h-64") %}
     <span class="legend">
       {{ legend_key("High", "border-warm") }}
       {{ legend_key("Low", "border-cold") }}

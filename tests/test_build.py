@@ -257,7 +257,6 @@ MONTHS = {
         "range": "4 Dec – 17 Jan",
         "summary": "Highs −5° to 2°, lows −8° to −1°. On average near the 1991–2020 normal.",
         "models": [{"model": "EC46", "last": "2027-01-17"}],
-        "models_text": "EC46 only.",
     },
     "weeks": [
         {

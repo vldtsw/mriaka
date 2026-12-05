@@ -125,15 +125,6 @@ def model_spans(days: pl.DataFrame) -> list[dict[str, str]]:
     ]
 
 
-def spans_text(spans: list[dict[str, str]]) -> str:
-    """'GEM until 8 Jan, GEFS until 6 Jan; then EC46 alone.' (the shortest model last in the text)."""
-    longest, *shorter = spans
-    if not shorter:
-        return f"{longest['model']} only."
-    ends = ", ".join(f"{s['model']} until {day_label(date.fromisoformat(s['last']))}" for s in reversed(shorter))
-    return f"{ends}; then {longest['model']} alone."
-
-
 def outlook_summary(days: pl.DataFrame) -> str:
     """Two sentences for the 45 days: the range of highs and lows, and the mean difference from the normal."""
     highs, lows = days["temperature_max_c"], days["temperature_min_c"]
@@ -246,15 +237,14 @@ def read_marts(con: duckdb.DuckDBPyConnection, today: date) -> dict[str, pl.Data
 
 
 def outlook_json(days: pl.DataFrame) -> dict[str, Any]:
-    spans = model_spans(days)
     return {
         "first": days["utc_date"][0].isoformat(),
         "last": days["utc_date"][-1].isoformat(),
         "days": days.height,
         "range": f"{day_label(days['utc_date'][0])} – {day_label(days['utc_date'][-1])}",
         "summary": outlook_summary(days),
-        "models": spans,
-        "models_text": spans_text(spans),
+        # Until which day each model reaches: data for the JSON; the page does not show it (user, 2026-12-05).
+        "models": model_spans(days),
     }
 
 
