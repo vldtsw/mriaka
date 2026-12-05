@@ -435,7 +435,7 @@ def test_tomorrow_says_how_it_differs_from_today_and_the_wind(site):
 
     # The left column is as wide as the sun arc (w-24) with the same gap-4, so the temperatures line up with the
     # sun card's times.
-    assert 'class="flex w-24 shrink-0 items-center gap-2"' in card and "gap-4" in card
+    assert 'class="flex w-24 shrink-0 items-center gap-1"' in card and "gap-4" in card
     assert "−8° … −4°" in card
     assert (
         '<span class="whitespace-nowrap">2° colder than today</span> · <span class="whitespace-nowrap">wind 5 m/s E</span>'
