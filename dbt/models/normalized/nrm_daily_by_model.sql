@@ -24,6 +24,9 @@ period as (
         precipitation_kyiv_date as kyiv_date,
         count(precipitation_mm) as precipitation_hours,
         sum(precipitation_mm) as precipitation_mm,
+        -- The chance of rain or snow in the day: the highest hourly chance, the same rule as Open-Meteo's own daily
+        -- precipitation_probability_max. Null for a model or source without it.
+        max(precipitation_probability_pct) as precipitation_probability_pct,
         -- The most severe weather of the day, the same rule as Open-Meteo's own daily weather_code
         -- (open-meteo.com/en/docs: "The most severe weather condition on a given day"): the highest WMO code.
         max(weather_code) as weather_code
@@ -55,6 +58,7 @@ select
     precipitation_hours,
     precipitation_mm,
     precipitation_mm >= {{ var('wet_day_mm') }} as is_wet_day,
+    precipitation_probability_pct,
     weather_code,
     wind_speed_mean_ms,
     wind_speed_max_ms,

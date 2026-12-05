@@ -137,8 +137,18 @@ merged (not checked).
   days), ICON 12-11T13, GEM 12-14T01, JMA 12-14T18, ECMWF IFS 12-18T15 (≈ 14.6 days), AIFS 12-19T06, GFS: all 16
   days. Nulls appear only after the horizon, never in the middle. In ECMWF, AIFS and JMA, rain and the weather code
   end 2–5 hours before the temperature.
-- **Cost:** 7 models × 11 variables, `past_days=7`, `forecast_days=16` = 552 hours, 77 columns: 12.65 calls. The
-  same request with `current=` costs 25.3 (twice as much), so `current=` is a separate request.
+- **Cost:** 7 models × 12 variables, `past_days=7`, `forecast_days=16` = 552 hours, 84 columns: 13.8 calls
+  (2026-12-05; 12.65 with 11 variables). The same request with `current=` costs 25.3 (twice as much, measured with
+  11 variables), so `current=` is a separate request.
+- **`precipitation_probability`** (added 2026-12-05, the chance under the icon on "7 days"): "Probability of
+  precipitation with more than 0.1 mm of the preceding hour. Probability is based on ensemble weather models"
+  (open-meteo.com/en/docs). Request of 2026-12-05: 6 of the 7 models have it; `jma_seamless` returns only nulls.
+  The values differ per model (8 Dec: ECMWF IFS 94, AIFS 100, GFS 97, ICON 100, GEM 86, UKMO 89 %), so each model
+  seems to get its own ensemble (not checked). GEM's and UKMO's probability goes on after their temperature ends
+  (GEM to 12-20T23 instead of 12-15T00, UKMO to 12-15T06 instead of 12-12T00); only complete days vote, so these
+  hours do not reach the page. Our daily value (the highest hourly chance in the Kyiv day of the hour's start)
+  equals the API's own daily `precipitation_probability_max` with `timezone=Europe/Kyiv` for every model on 8 Dec.
+  Without `models=` the API gives the ICON values (`best_match`). MET Norway has no probability in our data.
 - **`current=` with `models=` returns the value of the FIRST model in the list, not `best_match`.** Without
   `models=` it is `best_match` at another grid point (50.4233, 30.4912), every 15 minutes (`interval: 900`).
   Evidence: no models 0.7 °C / 92 % cloud; `ecmwf_ifs025,gfs_seamless` 0.5 / 100; `gfs_seamless,ecmwf_ifs025`
@@ -155,7 +165,7 @@ merged (not checked).
   address or a link to the company website where we can find contact information"; otherwise "you risk being blocked
   without warning". Below 20 requests/s; respect `Expires`; send `If-Modified-Since` = the previous `Last-Modified`;
   coordinates with at most 4 decimals (5+ → 403). CC BY 4.0.
-- Our User-Agent: `mriaka/0.10 (+https://github.com/vldtsw/mriaka)` (the repo link is the contact).
+- Our User-Agent: `mriaka/0.11 (+https://github.com/vldtsw/mriaka)` (the repo link is the contact).
 - Measured: `Expires` = `Last-Modified` + 30 minutes.
 - Weather is a symbol (`lightsnow`, …), not a WMO code. The mapping uses MET's official list (github.com/metno/
   weathericons, `weather/legend.csv`, 41 symbols).
@@ -208,8 +218,8 @@ merged (not checked).
 - **Licence:** CC BY 4.0: credit the source, link the licence, "indicate if changes were made", and "You must include
   a link next to any location Open-Meteo data are displayed" (/en/licence).
 - **CORS:** with an `Origin` header the answer has `access-control-allow-origin: *`.
-- **Daily budget** (measured `X-RateLimit-Cost`): Forecast 24 × 12.65 ≈ 304 + current 72 × 1.1 ≈ 79 (every run,
-  every 20 minutes) + archive 2.4 + Ensemble 66.9 + EC46 1.0 ≈ **453 of 10 000 calls a day (4.5 %)**; SEAS5 once a month.
+- **Daily budget** (measured `X-RateLimit-Cost`): Forecast 24 × 13.8 ≈ 331 + current 72 × 1.1 ≈ 79 (every run,
+  every 20 minutes) + archive 2.4 + Ensemble 66.9 + EC46 1.0 ≈ **480 of 10 000 calls a day (4.8 %)**; SEAS5 once a month.
 
 ## Evaluated but not used
 

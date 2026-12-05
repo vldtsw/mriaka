@@ -219,6 +219,8 @@ scheduled runs use `main`.
 turns a pull request red. The models do not use `now()`, so the build is deterministic. GHCN-Daily in the sample
 starts in 2000: the contract of `mart_on_this_day` (not null) needs a station record for all 366 days, and 2005+ gives
 rain on 365 days (2010+ only on 240). The normal uses `--vars '{normal_first_year: 2025, normal_last_year: 2025}'`.
+A new raw column needs only that source's file again: on 2026-12-05 the forecast file was replaced by a fresh one
+(with `precipitation_probability`); the other files stay the snapshot of 2026-12-04.
 
 ## Tests
 

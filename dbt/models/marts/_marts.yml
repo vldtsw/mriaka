@@ -49,6 +49,14 @@ models:
       - name: wet_sources
         description: How many of them have a wet day (at least `wet_day_mm`), N in "rain in N of M".
         data_type: bigint
+      - name: precipitation_probability_pct
+        description: >
+          The chance of rain or snow (%): the equal mean of each model's highest hourly chance of more than 0.1 mm.
+          Forecast days only (null on observed days).
+        data_type: double
+      - name: probability_sources
+        description: How many models have the chance (jma_seamless and MET Norway do not); null on observed days.
+        data_type: bigint
       - name: weather_code
         description: The most common daily WMO code of the sources (a tie → the more severe code).
         data_type: smallint

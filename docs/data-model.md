@@ -74,6 +74,11 @@ dbt-core 1.12.8, dbt-duckdb 1.11.1, DuckDB 2.0.1.
   - rain: the mean in mm plus "rain in N of M" (M = the votes that have rain). A wet day is ≥ 1.0 mm (var
     `wet_day_mm`, the ETCCDI "wet day", R1mm); less is often only model drizzle. A wet hour is ≥ 0.1 mm (var
     `wet_hour_mm`).
+  - chance of rain or snow (forecast only): per model and day, the highest hourly `precipitation_probability`
+    (the hour belongs to the Kyiv day in which it starts, as rain), the same rule as Open-Meteo's daily
+    `precipitation_probability_max`; across models, the equal mean of the votes that have it (`probability_sources`:
+    jma_seamless and MET Norway have none). It is in `cns_daily_forecast`, not in the `daily_consensus` macro,
+    because the observed days have no chance; `mart_daily` has it null on observed days.
 - **MET Norway symbols → WMO codes:** seed `met_norway_symbols` from MET's 41 symbols. Not exact: the WMO list has no
   sleet (sleet → snow of the same strength) and no thunderstorm with snow (any thunderstorm → 95, heavy → 97). A test
   checks that every symbol in the data has a code.

@@ -15,6 +15,10 @@ models:
         description: How many models voted (M in "rain in N of M models").
       - name: wet_sources
         description: How many of them have at least `wet_day_mm` of rain (N).
+      - name: precipitation_probability_pct
+        description: The equal mean of the votes' daily chance of rain or snow (%); a vote without it is left out.
+      - name: probability_sources
+        description: How many votes have the chance (not jma_seamless, not MET Norway).
 
   - name: cns_daily_observed
     description: >
@@ -48,16 +52,17 @@ unit_tests:
   - name: forecast_consensus_rules
     description: >
       Only complete days of the forecast sources vote (ERA5 and an incomplete day do not). Equal mean with the
-      lowest / highest vote; the most common weather code; the circular mean of the wind directions; rain in N of M.
+      lowest / highest vote; the most common weather code; the circular mean of the wind directions; rain in N of M;
+      the chance of rain = the mean of the votes that have it (MET Norway has none: 2 votes, not 3).
     model: cns_daily_forecast
     given:
       - input: ref('nrm_daily_by_model')
         rows:
-          - {source: open_meteo_forecast, model: a, kyiv_date: 2026-12-05, is_complete: true, temperature_min_c: -3.0, precipitation_mm: 2.0, is_wet_day: true, weather_code: 71, wind_direction_deg: 350.0}
-          - {source: open_meteo_forecast, model: b, kyiv_date: 2026-12-05, is_complete: true, temperature_min_c: -5.0, precipitation_mm: 0.0, is_wet_day: false, weather_code: 3, wind_direction_deg: 10.0}
+          - {source: open_meteo_forecast, model: a, kyiv_date: 2026-12-05, is_complete: true, temperature_min_c: -3.0, precipitation_mm: 2.0, is_wet_day: true, precipitation_probability_pct: 60.0, weather_code: 71, wind_direction_deg: 350.0}
+          - {source: open_meteo_forecast, model: b, kyiv_date: 2026-12-05, is_complete: true, temperature_min_c: -5.0, precipitation_mm: 0.0, is_wet_day: false, precipitation_probability_pct: 20.0, weather_code: 3, wind_direction_deg: 10.0}
           - {source: met_norway, model: met_norway, kyiv_date: 2026-12-05, is_complete: true, temperature_min_c: -7.0, precipitation_mm: 1.0, is_wet_day: true, weather_code: 71, wind_direction_deg: 0.0}
-          - {source: open_meteo_forecast, model: c, kyiv_date: 2026-12-05, is_complete: false, temperature_min_c: 30.0, precipitation_mm: 50.0, is_wet_day: true, weather_code: 95, wind_direction_deg: 180.0}
-          - {source: open_meteo_archive, model: era5, kyiv_date: 2026-12-05, is_complete: true, temperature_min_c: 30.0, precipitation_mm: 50.0, is_wet_day: true, weather_code: 95, wind_direction_deg: 180.0}
+          - {source: open_meteo_forecast, model: c, kyiv_date: 2026-12-05, is_complete: false, temperature_min_c: 30.0, precipitation_mm: 50.0, is_wet_day: true, precipitation_probability_pct: 100.0, weather_code: 95, wind_direction_deg: 180.0}
+          - {source: open_meteo_archive, model: era5, kyiv_date: 2026-12-05, is_complete: true, temperature_min_c: 30.0, precipitation_mm: 50.0, is_wet_day: true, precipitation_probability_pct: 100.0, weather_code: 95, wind_direction_deg: 180.0}
     expect:
       rows:
-        - {kyiv_date: 2026-12-05, sources: 3, source_names: "a,b,met_norway", temperature_min_c: -5.0, temperature_min_c_low: -7.0, temperature_min_c_high: -3.0, precipitation_mm: 1.0, wet_sources: 2, weather_code: 71, wind_direction_deg: 0.0}
+        - {kyiv_date: 2026-12-05, sources: 3, source_names: "a,b,met_norway", temperature_min_c: -5.0, temperature_min_c_low: -7.0, temperature_min_c_high: -3.0, precipitation_mm: 1.0, wet_sources: 2, precipitation_probability_pct: 40.0, probability_sources: 2, weather_code: 71, wind_direction_deg: 0.0}

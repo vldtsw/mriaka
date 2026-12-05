@@ -29,6 +29,10 @@ models:
         data_tests: [not_null]
       - name: ingested_at
         data_tests: [not_null]
+      - name: precipitation_probability_pct
+        description: >
+          Chance (%) of more than 0.1 mm in the hour that starts at `precipitation_start_utc`, from ensembles.
+          Null for a model without it (jma_seamless). The range 0..100 is tested on mart_daily.
 
   - name: stg_open_meteo_current
     description: The current weather (Open-Meteo best_match), one row; the "Now" page.

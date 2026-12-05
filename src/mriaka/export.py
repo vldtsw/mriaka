@@ -57,6 +57,8 @@ DAILY_SCHEMA = {
     "precipitation_mm": pl.Float64,
     "precipitation_sources": pl.Int64,
     "wet_sources": pl.Int64,
+    "precipitation_probability_pct": pl.Float64,
+    "probability_sources": pl.Int64,
     "wind_speed_ms": pl.Float64,
     "wind_direction_deg": pl.Float64,
     "weather_code": pl.Int64,
@@ -64,6 +66,10 @@ DAILY_SCHEMA = {
     "temperature_sources": pl.Int64,
     "source_names": pl.String,
 }
+
+# The 7 days page shows the chance of rain or snow under the day's icon only from this % on (user, 2026-12-05): a
+# smaller chance would only fill the list with numbers.
+PROBABILITY_MIN_PCT = 15
 
 HOURS_AHEAD = 6  # the Now page: the next 6 hours
 
@@ -124,6 +130,7 @@ def to_json(
         "warnings": warnings,
         "hour_step": HOUR_STEP,
         "wet_day_mm": dbt_var("wet_day_mm"),  # a wet day: this much in one model's day
+        "probability_min_pct": PROBABILITY_MIN_PCT,
         "days": [
             {
                 "date": row["kyiv_date"].isoformat(),
@@ -139,6 +146,9 @@ def to_json(
                 "precipitation_mm": round_or_none(row["precipitation_mm"]),
                 "precipitation_sources": row["precipitation_sources"],
                 "wet_sources": row["wet_sources"],
+                # Whole %: the models give whole numbers, and the page shows "40%".
+                "precipitation_probability_pct": whole_percent(row["precipitation_probability_pct"]),
+                "probability_sources": row["probability_sources"],
                 "wind_speed_ms": round_or_none(row["wind_speed_ms"]),
                 "weather_code": row["weather_code"],
                 "sources": row["sources"],
@@ -149,6 +159,10 @@ def to_json(
             for row in days.iter_rows(named=True)
         ],
     }
+
+
+def whole_percent(value: float | None) -> int | None:
+    return None if value is None else round(value)
 
 
 def details_text(row: dict[str, Any]) -> str:
@@ -166,6 +180,9 @@ def details_text(row: dict[str, Any]) -> str:
     precipitation = round_or_none(row["precipitation_mm"])
     if precipitation and row["precipitation_sources"]:
         parts.append(f"rain or snow in {row['wet_sources']} of {row['precipitation_sources']} models")
+    chance = whole_percent(row["precipitation_probability_pct"])
+    if chance and row["probability_sources"]:
+        parts.append(f"chance {chance}% ({row['probability_sources']} models)")
     text = " · ".join(parts)
     return text[:1].upper() + text[1:]
 

@@ -38,6 +38,9 @@ select
     precipitation_mm_high,
     precipitation_sources,
     wet_sources,
+    -- Forecast days only: the observed days have no chance of rain (null).
+    precipitation_probability_pct,
+    probability_sources,
     weather_code,
     wind_speed_ms,
     wind_direction_deg,

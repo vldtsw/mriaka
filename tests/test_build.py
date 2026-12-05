@@ -45,6 +45,8 @@ def daily_hours(day, first_block):
     ]
 
 
+CHANCES = [42, 14, 0, None, 100, 55, 60, 30]  # the chance of rain or snow of the 8 days, %
+
 DAILY = {
     "location": "Kyiv",
     "timezone": "Europe/Kyiv",
@@ -52,6 +54,7 @@ DAILY = {
     "warnings": [],
     "hour_step": 3,
     "wet_day_mm": 1.0,
+    "probability_min_pct": 15,
     "days": [
         {
             "date": f"2026-12-{4 + i:02d}",
@@ -66,6 +69,9 @@ DAILY = {
             "precipitation_mm": 0.0 if i == 2 else 1.0,
             "precipitation_sources": 7,
             "wet_sources": 0 if i == 2 else 3,
+            # Under the threshold (14), dry (0), no model with a chance (None), and the widest label (100).
+            "precipitation_probability_pct": CHANCES[i],
+            "probability_sources": None if CHANCES[i] is None else 6,
             "wind_speed_ms": 3.6,
             "weather_code": 73,
             "sources": 7,
@@ -528,6 +534,17 @@ def test_sources_is_one_card_and_fills_the_screen(site):
     assert html.count('class="card ') == 1 and card.count("<article") == len(site["attribution"])
     assert "flex-1" in card.split(">")[0]  # it takes the free height of the page frame
     assert "The site shows the mean of these sources" in card
+
+
+def test_the_chance_of_rain_is_under_the_icon_from_the_threshold_on(site):
+    html = render(page("7-days.html"), site, DATA)
+    days = html.split('aria-labelledby="days-title"')[1].split("</section>")[0]
+    shown = re.findall(r"chance of rain or snow </span>(\d+)%", days)
+
+    assert shown == [str(c) for c in CHANCES if c is not None and c >= DAILY["probability_min_pct"]]
+    # Out of the flow: the line keeps its height; every icon is moved up the same, also without a label.
+    assert days.count("absolute top-full") == len(shown)
+    assert days.count("relative flex -translate-y-1.5 justify-center") == len(CHANCES)
 
 
 def test_seven_days_list_is_lavender_with_dark_hour_cells(site):

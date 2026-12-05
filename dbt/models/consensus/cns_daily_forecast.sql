@@ -9,4 +9,24 @@ with votes as (
         and source in ('open_meteo_forecast', 'met_norway')
 ),
 
-{{ daily_consensus('votes') }}
+days as (
+    with {{ daily_consensus('votes') }}
+),
+
+-- The chance of rain or snow: only the forecast has it, so it is not in daily_consensus (the observed days use it
+-- too). The equal mean of the votes that have it (`probability_sources`): jma_seamless and MET Norway do not.
+probability as (
+    select
+        kyiv_date,
+        avg(precipitation_probability_pct) as precipitation_probability_pct,
+        count(precipitation_probability_pct) as probability_sources
+    from votes
+    group by kyiv_date
+)
+
+select
+    days.*,
+    probability.precipitation_probability_pct,
+    probability.probability_sources
+from days
+inner join probability using (kyiv_date)

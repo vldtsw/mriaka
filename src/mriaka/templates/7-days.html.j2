@@ -20,7 +20,16 @@
 {% macro day_row(day, today, opens) -%}
 <span class="grid grid-cols-[3.5rem_1.75rem_1fr_3.75rem_2.75rem_1rem] items-center gap-x-2 max-[380px]:grid-cols-[3.5rem_1.75rem_1fr_3.75rem_2.75rem] max-[380px]:gap-x-1">
   <time datetime="{{ day.date }}" class="whitespace-nowrap text-base {{ 'font-bold' if day.date == today else 'font-medium' }}">{{ day.date | day_label(today, short=True) }}</time>
-  <span class="flex justify-center">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label) }}{% endif %}</span>
+  {# The chance of rain or snow sits under the icon, out of the flow (absolute): the line keeps its height (the page
+     is one screen) and its centre. The icon is 6 px above the centre on every line, also without a chance, so the
+     icons stay in one column and the 12 px label fits above the next line. #}
+  {% set chance = day.precipitation_probability_pct %}
+  <span class="relative flex -translate-y-1.5 justify-center">
+    {%- if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label) }}{% endif %}
+    {%- if chance is not none and chance >= daily.probability_min_pct %}
+    <span class="num absolute top-full left-1/2 -translate-x-1/2 whitespace-nowrap text-xs leading-none font-medium text-cold"><span class="sr-only">chance of rain or snow </span>{{ chance }}%</span>
+    {%- endif %}
+  </span>
   <span class="num grid grid-cols-[2.25rem_auto_2.25rem] items-baseline gap-x-1 whitespace-nowrap text-base font-semibold">
     <span class="text-right"><span class="sr-only">lowest </span><span class="{{ day.temperature_min_c | temperature_class }}">{{ day.temperature_min_c | signed }}°</span></span>
     <span class="font-normal text-muted" aria-hidden="true">…</span>
