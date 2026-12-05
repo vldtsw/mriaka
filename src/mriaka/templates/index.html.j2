@@ -20,17 +20,17 @@
    does not get a huge empty card. #}
 <section aria-label="The weather now" class="surface-main {{ step.class if step else '' }} mx-4 mt-2.5 flex max-h-[26rem] flex-1 flex-col justify-center rounded-hero px-6 pt-1 pb-2 text-center">
   <div class="relative flex flex-col items-center">
-  {# The stale-data icon: its middle on the middle of the 96 px weather icon (48 px − 6 px − 22 px), its right edge
+  {# The stale-data icon: its middle on the middle of the 80 px weather icon (40 px − 4 px − 22 px), its right edge
      8 px from the card's edge (the card has px-6). #}
-  {% if now.warnings %}{{ warnings_button(cls="absolute top-[20px] -right-4") }}{% endif %}
+  {% if now.warnings %}{{ warnings_button(cls="absolute top-[14px] -right-4") }}{% endif %}
   {# The negative margins take back the empty edge inside the icon (measured: at least 1.65 of 24 units on top, 1.25
-     at the bottom, with the stroke; 6.6 and 5 px at 96 px), so the bigger icon costs less height. #}
-  <span class="-mt-1.5 -mb-1 block">{{ weather_icon(c.weather_code | weather_icon(c.is_day), ICON_SIZE.hero, c.weather_code | weather_label) }}</span>
-  {# The box of the temperature holds only its digits; the minus and "°" hang outside it, so the icon above is centred
-     on the digits (user, 2026-12-05). #}
+     at the bottom, with the stroke; 5.5 and 4.2 px at 80 px), so the big icon costs less height. #}
+  <span class="-mt-1 -mb-1 block">{{ weather_icon(c.weather_code | weather_icon(c.is_day), ICON_SIZE.hero, c.weather_code | weather_label) }}</span>
+  {# The box of the temperature holds its digits and "°"; the minus hangs outside it, so the icon above is centred on
+     the digits with the degree sign (user, 2026-12-05). #}
   {% set temp_text = c.temperature_c | signed %}
   <p class="num relative mt-1 text-8xl font-medium leading-[0.7] tracking-tighter">
-    {%- if temp_text.startswith("−") %}<span class="absolute right-full">−</span>{% endif %}{{ temp_text.lstrip("−") }}<span class="absolute left-full">°</span></p>
+    {%- if temp_text.startswith("−") %}<span class="absolute right-full">−</span>{% endif %}{{ temp_text.lstrip("−") }}°</p>
   <p class="mt-1.5 text-base text-sec">{{ c.weather_code | weather_label }}
     {%- if c.apparent_temperature_c is not none %} · feels like {{ c.apparent_temperature_c | signed }}°{% endif %}</p>
   <p class="mt-1 text-sm text-muted">Today
