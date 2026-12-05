@@ -246,7 +246,10 @@ and a Map page.
   left-aligned, not centred: left-aligned text is easier to read, and it lines up with the numbers of the y axis.
 - **Text under a chart starts at the y-axis labels:** ECharts places its labels itself (`grid.containLabel`), so
   `charts.js` measures their left edge after each drawing and sets `--chart-text-left` on the `<figure>`; the
-  `chart-caption` class uses it (default 0.5 rem without JavaScript or without y labels).
+  `chart-caption` class uses it. Its start value (without JavaScript, before the drawing, without y labels) is
+  11 px, the value measured on every chart (2026-12-05, Playwright, Pixel 7a: 7 days, Months, History, and y ranges
+  10..30, 0..8, −30..−10, 100..1500): `containLabel` puts the widest label at `grid.left` (8 px), whatever the
+  labels are. With the old 0.5 rem start the legend moved 3 px right about 50 ms after the chart appeared.
 
 ## Charts
 
