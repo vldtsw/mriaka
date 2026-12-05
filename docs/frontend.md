@@ -293,5 +293,18 @@ The site can be installed on a phone and works offline. Checked on Android with 
 
 - **Lighthouse** (mobile, local): 99–100 in Performance, Accessibility and Best practices on every page.
 - Phone checks (Firefox Android): pinch zoom on the 7 days chart, screen rotation, speed on mobile internet: all fine.
+- **Phone sizes** (2026-12-05): `uv run scripts/screens.py [page ...]` opens every built page on 10 phones and prints
+  one line per page and phone: `fits` or how many px the page scrolls, content past the right edge of the screen,
+  text cut by `overflow: hidden` or an ellipsis, console errors and failed requests (exit code 1 on an overflow or an
+  error), then saves one screenshot sheet per page. The phones are Playwright device presets, popular models from
+  2023 on: Pixel 7a (also as an installed app, 412×915), Galaxy S24, Galaxy A55, Pixel 9 Pro XL, Pixel 10,
+  iPhone 17 Pro Max, iPhone 16 Plus, iPhone 17, iPhone 16e (360–480 px wide). A preset's viewport is the part the
+  browser shows: on an iPhone it is 651–763 px high, not the 844–956 px of the screen, because Safari's bars take
+  the rest. Measured 2026-12-05: Now and 7 days fit one screen on Pixel 7a, Galaxy A55 and Pixel 9 Pro XL, and
+  scroll on Galaxy S24, Pixel 10 and every iPhone (7 days: +35 to +164 px). The script needs no fixed waits: it
+  turns motion off (`prefers-reduced-motion`, so the charts draw without animation) and waits for the fonts and a
+  drawn chart; all 40 checks of four pages take about 7 s, 10 s with screenshots. A plain
+  `chromium --headless --window-size=360,...` is not a phone check: it lays the page out 500 px wide and only crops
+  the picture.
 - **Phone screenshots** in the README come from a local build on fresh data: snap Chromium at 390×844, scale 2, only
   the first screen, WebP quality 82 (251 KB instead of 632 KB of PNG).
