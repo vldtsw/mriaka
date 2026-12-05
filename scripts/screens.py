@@ -169,17 +169,11 @@ async ({ full, width }) => {
       if (el.transform) box.applyTransform(el.transform);
       [l, r, t, b] = [Math.min(l, box.x), Math.max(r, box.x + box.width), Math.min(t, box.y), Math.max(b, box.y + box.height)];
     }
-    let bottom = dom.top + b;
+    // The bottom of the text under the chart is the bottom of its last line box (its line-height), not of the
+    // glyphs: the glyph box depends on how the platform rounds the font's metrics (CI on Linux gave 17 px where a
+    // local Chromium gave 16).
     const caption = card.querySelector("figcaption");
-    if (caption) {
-      const walker = document.createTreeWalker(caption, NodeFilter.SHOW_TEXT);
-      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
-        if (!t.textContent.trim()) continue;
-        const range = document.createRange();
-        range.selectNodeContents(t);
-        for (const q of range.getClientRects()) if (q.width) bottom = Math.max(bottom, q.bottom);
-      }
-    }
+    const bottom = caption ? caption.getBoundingClientRect().bottom : dom.top + b;
     const c = card.getBoundingClientRect();
     return { left: dom.left + l - c.left, right: c.right - dom.left - r, top: dom.top + t - c.top, bottom: c.bottom - bottom };
   };
