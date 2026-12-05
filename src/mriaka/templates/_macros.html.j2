@@ -51,6 +51,9 @@
    2026-12-04). Import the macro `with context`, so it sees `charts`.
    `label` describes the chart for screen readers (role="img"); `summary` is the same fact as text, shown also
    without JavaScript (a chart is never the only place where a number is). #}
+{# Every chart card has the same parts (user, 2026-12-05): the chart, then everything that explains it, inside the
+   card and left-aligned where the y-axis labels start (`chart-caption`): the summary, the legend (`legend` +
+   `legend_key`), the source. The section title stays above the card, as on every page. #}
 {% macro chart(name, label, summary="", height="h-64") -%}
 <figure class="card mx-4 mt-3 px-2 pt-2 pb-1">
   <div data-chart="{{ name }}" class="chart {{ height }} w-full" role="img" aria-label="{{ label }}"></div>
@@ -58,4 +61,18 @@
   {% if summary or caller is defined %}<figcaption class="chart-caption note">{{ summary }}
     {%- if caller is defined %}{{ caller() }}{% endif %}</figcaption>{% endif %}
 </figure>
+{%- endmacro %}
+
+
+{# One key of a chart legend, in HTML (there before the chart loads, also without JavaScript). `kind`: line, dashed,
+   box (an area or bars), dot, tick (a thin vertical line); `swatch` is the colour class (border-* for line and
+   dashed, bg-* for the others). #}
+{% macro legend_key(text, swatch, kind="line") -%}
+<span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+  {%- if kind in ("line", "dashed") %}<span class="inline-block w-4 border-t-2 {{ 'border-dashed' if kind == 'dashed' }} {{ swatch }}" aria-hidden="true"></span>
+  {%- elif kind == "box" %}<span class="inline-block h-2.5 w-4 rounded-sm {{ swatch }}" aria-hidden="true"></span>
+  {%- elif kind == "dot" %}<span class="inline-block size-2 rounded-full {{ swatch }}" aria-hidden="true"></span>
+  {%- else %}<span class="inline-block h-3 w-0.5 {{ swatch }}" aria-hidden="true"></span>{% endif %}
+  {{- text -}}
+</span>
 {%- endmacro %}

@@ -33,8 +33,12 @@ and a Map page.
   and coral the cold and warm colours become ink and the record scale needs them. On lavender the scale is a vivid
   blue → orange, the normal a white band and today a navy frame (2026-12-05: ink band and navy frame merged; a test
   keeps the two marks at least 1.5:1 apart, as white and gold on navy were); How it works: the intro
-  `surface-main`; Sources: `surface-third`, one card that takes the free height of the screen (rows spread evenly,
-  at most 48 rem), with the note at its bottom.
+  `surface-main`; Sources: `surface-third`, one card that takes the free height of the screen (each row gets an
+  equal share, its text in the middle, so no row looks stretched; at most 48 rem), with the note at its bottom.
+- **One style for every chart card** (user, 2026-12-05): the section title stays above the card; inside the card
+  come the chart, then everything that explains it: the summary, the legend (HTML, `legend_key` in `_macros.html.j2`
+  + the `legend` class, also on 7 days instead of ECharts' own legend at the top) and the source. All of it is
+  left-aligned, not centred: left-aligned text is easier to read, and it lines up with the numbers of the y axis.
 - **Text under a chart starts at the y-axis labels** (user, 2026-12-05): ECharts places its labels itself
   (`grid.containLabel`), so `charts.js` measures their left edge after each drawing and sets `--chart-text-left` on
   the `<figure>`; the `chart-caption` class uses it (default 0.5 rem without JavaScript or without y labels).

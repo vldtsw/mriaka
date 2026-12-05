@@ -455,6 +455,22 @@ def test_seven_days_list_is_lavender_with_dark_hour_cells(site):
     assert 'class="surface-dark flex flex-col items-center' in days
 
 
+@pytest.mark.parametrize(
+    ("name", "chart", "text"),
+    [
+        ("7-days.html", "7-days", "Precip. mm"),  # the legend: HTML under the chart, not ECharts' own at the top
+        ("months.html", "months-outlook", "All model runs"),
+        ("history.html", "history-months", "Central Geophysical Observatory"),  # the source of the data
+    ],
+)
+def test_what_explains_a_chart_is_inside_its_card(site, name, chart, text):
+    # One style for every chart card (user, 2026-12-05): the chart, then its summary, legend and source in the
+    # figcaption, which starts where the y-axis labels start (chart-caption).
+    html = render(page(name), site, DATA)
+    figure = html.split(f'data-chart="{chart}"')[1].split("</figure>")[0]
+    assert '<figcaption class="chart-caption note">' in figure and text in figure
+
+
 def test_the_record_scale_of_history_uses_the_scale_colours(site):
     html = render(page("history.html"), site, DATA)
 

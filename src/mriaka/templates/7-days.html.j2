@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import chart, page_header with context %}
+{% from "_macros.html.j2" import chart, legend_key, page_header with context %}
 {% from "_icons.html.j2" import icon %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The 7 days page: data from site/data/daily.json, the chart from site/data/charts/7-days.json.
@@ -39,7 +39,14 @@
 
 {# The chart takes the free height of the screen (svh: the height with the browser bars shown, so it does not jump
    while the page scrolls): the page then ends at the bottom menu on any phone, without an empty band. #}
-{{ chart("7-days", label="Chart: the lowest and highest temperature of each day with the range of the models, and the rain or snow", height="h-[clamp(12rem,calc(100svh-37.5rem),20rem)]") }}
+{# The legend is HTML under the chart, as on every chart card (user, 2026-12-05), not ECharts' own at the top. #}
+{% call chart("7-days", label="Chart: the lowest and highest temperature of each day with the range of the models, and the rain or snow", height="h-[clamp(12rem,calc(100svh-38.25rem),20rem)]") %}
+  <span class="legend mt-0">
+    {{ legend_key("Max °C", "border-warm") }}
+    {{ legend_key("Min °C", "border-cold") }}
+    {{ legend_key("Precip. mm", "bg-cold/45", "box") }}
+  </span>
+{% endcall %}
 
 {# The list on a lavender block (user, 2026-12-05); today is marked only by a bolder label: it is not the main
    information of the page. The hour cells of an opened day stay dark (surface-dark), as on Now. #}

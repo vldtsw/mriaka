@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, chart with context %}
+{% from "_macros.html.j2" import page_header, chart, legend_key with context %}
 {# The Months page: data from site/data/months.json and data/charts/months-*.json (export_months.py).
    The texts ("1.2° warmer than normal") come ready from the export; the template only places them. #}
 {% block title %}{{ site.location }}: Months{% endblock %}
@@ -12,15 +12,6 @@
 {% set o = m.outlook %}
 {{ page_header(site.location ~ " · Months", m.updated_at, tz) }}
 
-{# A small legend in HTML, not in the chart: it is there before the chart loads and also without JavaScript. #}
-{% macro key(colour_class, text, dashed=False, shade=False) -%}
-<span class="inline-flex items-center gap-1.5 whitespace-nowrap">
-  {%- if shade %}<span class="inline-block h-2.5 w-4 rounded-sm bg-line-2" aria-hidden="true"></span>
-  {%- else %}<span class="inline-block w-4 border-t-2 {{ 'border-dashed' if dashed }} {{ colour_class }}" aria-hidden="true"></span>{% endif %}
-  {{- text -}}
-</span>
-{%- endmacro %}
-
 <section aria-labelledby="outlook-title" class="mt-4">
   {# The summary is the main block of the page (colour blocks: user, 2026-12-05). #}
   <div class="card surface-main mx-4">
@@ -32,11 +23,11 @@
   </div>
   {# The legend is inside the chart card, under the models line (user, 2026-12-05). #}
   {% call chart("months-outlook", "Daily high and low temperature for the next " ~ o.days ~ " days, with the normal and the range of all model runs", o.models_text, "h-64") %}
-    <span class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
-      {{ key("border-warm", "High") }}
-      {{ key("border-cold", "Low") }}
-      {{ key("border-muted", "Normal", dashed=True) }}
-      {{ key("", "All model runs", shade=True) }}
+    <span class="legend">
+      {{ legend_key("High", "border-warm") }}
+      {{ legend_key("Low", "border-cold") }}
+      {{ legend_key("Normal", "border-muted", "dashed") }}
+      {{ legend_key("All model runs", "bg-line-2", "box") }}
     </span>
   {% endcall %}
 </section>
