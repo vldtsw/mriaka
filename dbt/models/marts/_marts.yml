@@ -493,6 +493,11 @@ models:
       - name: wet_sources
         description: How many models have at least `wet_hour_mm` in the hour.
         data_type: bigint
+      - name: precipitation_probability_pct
+        description: >
+          The chance (%) of more than 0.1 mm in the hour: the equal mean of the models that have it (not jma_seamless,
+          not MET Norway); null when none has it. The Now page shows it from `PROBABILITY_MIN_PCT` (export.py).
+        data_type: double
       - name: snowfall_cm
         data_type: double
       - name: weather_code

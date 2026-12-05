@@ -105,6 +105,7 @@ HOURLY_SCHEMA = {
     "time_kyiv": pl.Datetime("us"),
     "temperature_c": pl.Float64,
     "precipitation_mm": pl.Float64,
+    "precipitation_probability_pct": pl.Float64,
     "wind_speed_ms": pl.Float64,
     "weather_code": pl.Int64,
 }
@@ -455,6 +456,7 @@ def now_json(
         "timezone": location["timezone"],
         "updated_at": to_utc_text(updated_at),
         "warnings": warnings,
+        "probability_min_pct": PROBABILITY_MIN_PCT,
         "now": {
             "time": to_utc_text(now["time_utc"]),
             "is_day": now["is_day"],
@@ -483,6 +485,8 @@ def now_json(
                 "temperature_c": round(row["temperature_c"], 1),
                 "wind_speed_ms": round_or_none(row["wind_speed_ms"]),
                 "weather_code": row["weather_code"],
+                # The chance of rain or snow in the hour that starts here, whole % as on 7 days.
+                "precipitation_probability_pct": whole_percent(row["precipitation_probability_pct"]),
                 "is_day": is_day,
             }
             for row, is_day in zip(next_hours.iter_rows(named=True), daylight, strict=True)

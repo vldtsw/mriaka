@@ -125,6 +125,7 @@ NOW = {
     "timezone": "Europe/Kyiv",
     "updated_at": "2026-12-04T09:17:03Z",
     "warnings": [],
+    "probability_min_pct": 15,
     "now": {
         "time": "2026-12-04T09:15:00Z",
         "is_day": True,
@@ -153,6 +154,7 @@ NOW = {
             "temperature_c": -3.0 - i / 2,
             "wind_speed_ms": None if i == 5 else 3.0 + i,
             "weather_code": 71 if i == 5 else 3,
+            "precipitation_probability_pct": {4: 14, 5: 60}.get(i, 0 if i else None),
             "is_day": 10 + i < 14,
         }
         for i in range(6)
@@ -492,6 +494,15 @@ def test_the_hours_of_now_show_the_wind_in_every_cell(site):
     assert '3 m/s<span class="sr-only"> wind</span>' in cells and "7 m/s" in cells
     assert cells.count(" m/s") == 5 and "–</span>" in cells  # a missing wind is a dash, not an empty line
     assert " mm" not in cells
+
+
+def test_the_hours_of_now_show_a_chance_of_rain_or_snow_from_15_percent(site):
+    # User, 2026-12-05: as on 7 days, under the icon, only from 15 % (14 % and 0 % are not shown).
+    html = render(page("index.html"), site, DATA)
+    cells = html.split('id="hours-title"')[1].split("</section>")[0]
+
+    assert re.findall(r"chance of rain or snow </span>(\d+)%", cells) == ["60"]
+    assert "absolute top-full" in cells  # out of the flow: the cell keeps its height
 
 
 def test_tomorrow_says_how_it_differs_from_today_and_the_wind(site):

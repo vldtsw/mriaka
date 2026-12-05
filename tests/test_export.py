@@ -65,6 +65,8 @@ def cfg(tmp_path):
                    timestamp '2026-12-04 02:00' + to_hours(cast(i as integer)) as time_kyiv,
                    -2.04 - i / 10 as temperature_c,
                    case i when 16 then 0.5 when 11 then 0.05 else 0.0 end as precipitation_mm,
+                   case when i between 9 and 10 then 42.6::double when i = 11 then null else 5.0::double end
+                       as precipitation_probability_pct,
                    2.96 + i / 10 as wind_speed_ms,
                    case i when 16 then 71 else 3 end as weather_code
             from range(48) as t(i)
@@ -140,6 +142,13 @@ def test_now_has_the_wind_of_each_hour_and_of_tomorrow(cfg):
     assert [h["wind_speed_ms"] for h in now["hours"]][:2] == [4.0, 4.1]
     assert "precipitation_mm" not in now["hours"][0]  # the icon says rain or snow; the amount was not clear
     assert (now["tomorrow"]["wind_speed_ms"], now["tomorrow"]["wind_direction_deg"]) == (3.3, 183.0)
+
+
+def test_now_has_the_chance_of_rain_or_snow_of_each_hour(cfg):
+    now = json.loads(export_now(cfg, now=datetime(2026, 12, 4, 9, 40, tzinfo=UTC)).read_text())
+    # From 10:00 UTC (i = 10): 42.6 % → whole 43; i = 11 has no model with the chance; then 5 %.
+    assert [h["precipitation_probability_pct"] for h in now["hours"]][:3] == [43, None, 5]
+    assert now["probability_min_pct"] == 15  # the page shows a chance from 15 % on, as 7 days
 
 
 def test_now_has_the_normal_of_today_and_the_sky_marks(cfg):

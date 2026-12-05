@@ -38,6 +38,7 @@ hour_votes as (
         precipitation_start_utc as hour_start_utc,
         model,
         precipitation_mm,
+        precipitation_probability_pct,
         snowfall_cm,
         weather_code
     from votes
@@ -63,6 +64,8 @@ hours as (
         max(hour_votes.precipitation_mm) as precipitation_mm_high,
         count(hour_votes.precipitation_mm) as precipitation_sources,
         count(*) filter (where hour_votes.precipitation_mm >= {{ var('wet_hour_mm') }}) as wet_sources,
+        -- The equal mean of the models that have the chance (not jma_seamless, not MET Norway), as in a day.
+        avg(hour_votes.precipitation_probability_pct) as precipitation_probability_pct,
         avg(hour_votes.snowfall_cm) as snowfall_cm,
         any_value(most_common_code.weather_code) as weather_code
     from hour_votes
@@ -90,6 +93,7 @@ select
     hours.precipitation_mm_high,
     hours.precipitation_sources,
     hours.wet_sources,
+    hours.precipitation_probability_pct,
     hours.snowfall_cm,
     hours.weather_code
 from instant

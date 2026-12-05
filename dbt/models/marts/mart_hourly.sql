@@ -18,6 +18,7 @@ select
     precipitation_mm_high,
     precipitation_sources,
     wet_sources,
+    precipitation_probability_pct,
     snowfall_cm,
     weather_code,
     sources,

@@ -43,7 +43,8 @@ models:
       The forecast hour by hour: the equal mean of the 7 Open-Meteo Forecast models and MET Norway that have the hour.
       Instant values by their own hour; rain, snow and the weather code by the hour in which the rain starts
       (`precipitation_start_utc`), because Open-Meteo stores an hour's rain at its end and MET Norway at its start.
-      `wet_sources` = the models with at least `wet_hour_mm` in the hour.
+      `wet_sources` = the models with at least `wet_hour_mm` in the hour; `precipitation_probability_pct` = the mean
+      chance of the models that have it, by the same hour as the rain.
     columns:
       - name: time_utc
         data_tests: [not_null, unique]
