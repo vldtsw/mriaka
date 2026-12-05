@@ -1,6 +1,6 @@
 {% extends "base.html.j2" %}
 {% from "_macros.html.j2" import chart, legend_key, page_header with context %}
-{% from "_icons.html.j2" import icon %}
+{% from "_icons.html.j2" import icon, ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The 7 days page: data from site/data/daily.json, the chart from site/data/charts/7-days.json.
    The whole page fits one phone screen: one line per day. A day opens on tap with <details> (no JavaScript): the
@@ -14,7 +14,7 @@
 {% macro day_row(day, today, opens) -%}
 <span class="grid grid-cols-[3.5rem_1.75rem_1fr_3.75rem_2.75rem_1rem] items-center gap-x-2">
   <time datetime="{{ day.date }}" class="whitespace-nowrap text-[15px] {{ 'font-bold' if day.date == today else 'font-medium' }}">{{ day.date | day_label(today, short=True) }}</time>
-  <span class="flex justify-center">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, 24, day.weather_code | weather_label) }}{% endif %}</span>
+  <span class="flex justify-center">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label) }}{% endif %}</span>
   <span class="num whitespace-nowrap text-base font-semibold">
     <span class="sr-only">lowest </span><span class="{{ day.temperature_min_c | temperature_class }}">{{ day.temperature_min_c | signed }}°</span>
     <span class="font-normal text-muted" aria-hidden="true">…</span>
@@ -64,7 +64,7 @@
         {% for h in day.hours %}
           <li class="surface-dark flex flex-col items-center gap-0.5 rounded-2xl pt-2 pb-1.5 {{ 'bg-day' if h.is_day else 'bg-night' }}">
             <time datetime="{{ h.time }}" class="text-xs text-muted">{{ h.time | local_time(tz) }}</time>
-            {{ weather_icon(h.weather_code | weather_icon(h.is_day), 24, h.weather_code | weather_label) }}
+            {{ weather_icon(h.weather_code | weather_icon(h.is_day), ICON_SIZE.row, h.weather_code | weather_label) }}
             <span class="num text-[15px] font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
             <span class="num min-h-3.5 text-[11px] text-cold">{% if h.precipitation_mm %}{{ "%.1f" | format(h.precipitation_mm) }}<span class="sr-only"> mm</span>{% endif %}</span>
           </li>

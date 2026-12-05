@@ -1,6 +1,6 @@
 {% extends "base.html.j2" %}
 {% from "_macros.html.j2" import page_header, section_head, warnings_button, warnings_list %}
-{% from "_icons.html.j2" import icon %}
+{% from "_icons.html.j2" import icon, ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The Now page, design K7 (the colour blocks are the .surface-* variants of styles/design.css): data from site/data/now.json. #}
 {# The page frame (design.css .page-frame) is one screen high; the free height goes to the top block (user,
@@ -12,16 +12,18 @@
 {% set sun = sun_state(now.sun, c.time) %}
 {% set night = sun.x is none %}
 {% set moon = moon_state(now.moon, c.time, tz) %}
+{% set step = anomaly_step(today, now.normal) %}
+{% set sky = sky_state(now.sun.sky, c.time) %}
 {{ page_header(now.location, now.updated_at, tz) }}
 
 {# flex-1: the block takes the free height of the screen, its content in the middle; at most 26rem, so a tall screen
    does not get a huge empty card. #}
-<section aria-label="The weather now" class="surface-main mx-4 mt-3 flex max-h-[26rem] flex-1 flex-col justify-center rounded-hero px-6 pt-4 pb-4 text-center">
+<section aria-label="The weather now" class="surface-main {{ step.class if step else '' }} mx-4 mt-3 flex max-h-[26rem] flex-1 flex-col justify-center rounded-hero px-6 pt-4 pb-4 text-center">
   <div class="relative flex flex-col items-center">
-  {# The stale-data icon: its middle on the middle of the 48 px weather icon (24 px − 22 px), its right edge 8 px
+  {# The stale-data icon: its middle on the middle of the 64 px weather icon (32 px − 22 px), its right edge 8 px
      from the card's edge (the card has px-6). #}
-  {% if now.warnings %}{{ warnings_button(cls="absolute top-[2px] -right-4") }}{% endif %}
-  {{ weather_icon(c.weather_code | weather_icon(c.is_day), 48, c.weather_code | weather_label) }}
+  {% if now.warnings %}{{ warnings_button(cls="absolute top-[10px] -right-4") }}{% endif %}
+  {{ weather_icon(c.weather_code | weather_icon(c.is_day), ICON_SIZE.hero, c.weather_code | weather_label) }}
   <p class="num mt-1 text-8xl font-medium leading-none tracking-tighter">{{ c.temperature_c | signed }}°</p>
   <p class="mt-1.5 text-[15px] text-sec">{{ c.weather_code | weather_label }}
     {%- if c.apparent_temperature_c is not none %} · feels like {{ c.apparent_temperature_c | signed }}°{% endif %}</p>
@@ -29,6 +31,9 @@
     <span class="num font-semibold {{ today.temperature_min_c | temperature_class }}">{{ today.temperature_min_c | signed }}°</span> …
     <span class="num font-semibold {{ today.temperature_max_c | temperature_class }}">{{ today.temperature_max_c | signed }}°</span>
     {%- set wet = today.next_wet_hour | wet_hour_text(tz, c.weather_code) %}{% if wet %} · {{ wet }}{% endif %}</p>
+  {# Today against the normal of the date: the words, and the five steps of the block's colour as dots. #}
+  {% if step %}<p class="step-pill mt-2.5 flex items-center gap-2 rounded-full px-3 py-1 text-[13px] font-semibold">{{ step.text }}
+    <span class="flex items-center gap-[3px]" aria-hidden="true">{% for i in range(5) %}<span class="step-dot{{ ' step-dot-on' if i == step.index else '' }}"></span>{% endfor %}</span></p>{% endif %}
   </div>
 </section>
 {% if now.warnings %}{{ warnings_list(now.warnings, tz, today.date) }}{% endif %}
@@ -39,7 +44,7 @@
   {% for h in now.hours %}
     <li class="flex flex-col items-center gap-0.5 rounded-2xl py-1.5 {{ 'bg-day' if h.is_day else 'bg-night' }}">
       <time datetime="{{ h.time }}" class="text-xs text-muted">{{ h.time | hour(tz) }}</time>
-      {{ weather_icon(h.weather_code | weather_icon(h.is_day), 24, h.weather_code | weather_label) }}
+      {{ weather_icon(h.weather_code | weather_icon(h.is_day), ICON_SIZE.row, h.weather_code | weather_label) }}
       <span class="num text-[15px] font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
       {# The wind in every cell (user, 2026-12-05): an amount of rain in only some cells was not clear and left the
          other cells with an empty line; the icon already says rain or snow. #}
@@ -50,11 +55,14 @@
 </section>
 
 {# The sun, the moon and the text are right at build time; static/now.js moves them to the time the page is opened.
-   By day the arc shows the sun; at night the moon, in its phase, between its own rise and set. #}
+   By day the arc shows the sun; at night the moon, in its phase, between its own rise and set. The background follows
+   the hour (design.css .sky-card, build.sky_state); static/now.js moves it too. #}
 <section aria-label="Sunrise and sunset" id="sun" data-sunrise="{{ now.sun.sunrise }}" data-sunset="{{ now.sun.sunset }}" data-next-sunrise="{{ now.sun.next_sunrise }}"
          data-moon-events='{{ now.moon.events | tojson }}' data-moon-lit="{{ now.moon.lit_pct }}" data-tz="{{ tz }}"
          data-arc="{{ '%g %g %g %g' | format(arc.cx, arc.cy, arc.rx, arc.ry) }}"
-         class="card surface-second relative mx-4 mt-2.5 flex items-center gap-4 overflow-hidden py-2.5">
+         {%- if sky %} data-sky='{{ now.sun.sky | tojson }}'
+         style="--day-pos: {{ sky.day_pos }}; --night-pos: {{ sky.night_pos }}; --glow: {{ sky.glow }}"{% endif %}
+         class="card surface-second{{ (' sky-card ' ~ ('sky-night' if sky.night else 'sky-day')) if sky else '' }} relative mx-4 mt-2.5 flex items-center gap-4 overflow-hidden py-2.5">
   {# Stars over the whole card at night (T3), under the arc and the text; static/now.js hides them by day. #}
   <svg class="night-stars absolute inset-0 h-full w-full{{ ' hidden' if not night }}" aria-hidden="true">
   {% for x, y, r, opacity in night_stars %}
@@ -127,7 +135,7 @@
 {% set more = [t.temperature_max_c | compared_with_today(today.temperature_max_c), wind] | select | list %}
 <section aria-label="Tomorrow" class="card surface-third mx-4 mt-2.5 flex items-center gap-4 py-2.5">
   <span class="flex w-24 shrink-0 items-center gap-2">
-    <span class="opacity-80">{{ weather_icon(t.weather_code | weather_icon, 24) }}</span>
+    <span class="opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.card) }}</span>
     <span class="text-[13px] text-muted">Tomorrow</span>
   </span>
   <span class="flex min-w-0 flex-col gap-0.5">
@@ -147,7 +155,7 @@
     <div class="flex items-center gap-2 border-b border-line py-1.5">
       {# A <div> in a <dl> may hold only <dt> and <dd>, so the icon is inside the <dt>. #}
       <dt class="flex items-center gap-2 whitespace-nowrap text-[13px] text-muted">
-        <span class="{{ cls }}">{{ icon(icon_name, 16, label=icon_label, stroke_width=2, style=style) }}</span>{{ label }}</dt>
+        <span class="{{ cls }}">{{ icon(icon_name, ICON_SIZE.detail, label=icon_label, stroke_width=2, style=style) }}</span>{{ label }}</dt>
       <dd class="num ml-auto whitespace-nowrap text-sm font-medium">{{ value }}</dd>
     </div>
     {% endmacro %}

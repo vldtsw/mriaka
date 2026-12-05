@@ -25,6 +25,28 @@ and a Map page.
   a navy page `#0F1B33` with navy cards `#1C2C50` and a gold accent `#F2B632`, and on Now three light colour blocks:
   the weather now on a gold-to-coral gradient card (`#F2B632` → `#FF7A59`), the sun on a lavender card (`#CBC8FD`),
   Tomorrow on a paper card (`#F9F9F7`); the text on them is a dark plum ink `#2A0A1E`.
+- **The weather block takes the colour of today against the normal** (user, 2026-12-05, design canvas round N,
+  "scale B"): today's mean ((min + max) / 2) minus the 1991–2020 normal mean of the date, cut into 5 steps at the
+  10/30/70/90 % points of that difference on the same dates (±7 days) of 30 years (`mart_normals`, see
+  `data-model.md`). Much colder `#B4CCFF → #7E9CF2`, colder `#DCE8FF → #A8C2F5`, usual sand `#F4ECDD → #E2D2BA`,
+  warmer `#F8D766 → #F2B632`, much warmer the K7 gold → coral. A baseline of the date, not of the season: a whole
+  winter of blue cards would say nothing. A pill under the temperatures says it in words ("3° colder than usual for
+  5 Dec", "As usual for 5 Dec" when the rounded difference is 0) with 5 dots, the dot of today's step long. The step
+  sets only the two gradient colours (`.step-*` in `design.css`, `build.anomaly_step`); the text colours stay, and a
+  test checks them and the pill on both ends of every step. Without a normal the block keeps gold → coral, no pill.
+- **The sun card's background follows the hour** (user, 2026-12-05, design canvas rounds P and Q: day P1a, night
+  R5, switch T3). Two gradient strips, each 4 times as wide as the card; the card shows the quarter around "now"
+  (`background-size: 400%`, the position from `--day-pos` / `--night-pos`). The day strip runs dawn (rose
+  `#E7B9D9`) → sunrise (peach) → golden hour end → midday (lavender `#CBC8FD`) → golden hour start → sunset (peach) →
+  dusk (rose); the night strip dusk (indigo `#4E4AA0`) → midnight (darkest `#1E2556`) → dawn (violet `#5A4592`),
+  with a rose glow at the bottom that is strongest at dusk and dawn and gone at midnight. `sun.sky_marks` computes
+  the points (astral: dawn and dusk at −6°, nautical at −12°, the golden hour at +6°) from the night before today to
+  the next sunrise; `build.sky_state` and `now.js` only interpolate between them, every minute.
+  **The switch is one moment** in the middle of the blue hour (on 5 Dec 16:54 and 06:42): the text is ink by day
+  and white at night, and no colour lets both reach 4.5:1, so a slow crossfade left the text below 4.5:1 for about
+  13 minutes a day (measured per minute on the canvas, round Q); one moment leaves 0. The night is a layer over the
+  day (`::before`) that fades in 2 s (a gradient itself cannot fade); "reduce motion" switches at once. A test
+  checks the text on every colour of both strips, also under the glow.
 - **Colour blocks on every page** (user, 2026-12-05: "the Now colours on the other pages too"). The first block of a
   page is the main one; charts stay on navy cards, because their colours are made for a dark background.
   7 days: the day list `surface-second`, today marked only by a bold label (it is not the main information; a
@@ -107,12 +129,17 @@ and a Map page.
   most). The arc is decoration (`aria-hidden`): the text next to it carries the times, so the light colours on the
   lavender card need no contrast rule.
 - **Stars at night** (user, 2026-12-05, chosen from 5 drawn variants): 12 small dots and 3 four-point sparkles over
-  the whole sun card, dark violet because the card stays lavender at night (white stars would not show on it); two
+  the whole sun card from sunset to sunrise: dark violet while the card still shows the day strip, light
+  (`#E9EBFA`) after the switch to the night strip; two
   sparkles twinkle (still under "reduce motion"). Their positions are shares of the card (%), not pixels, so they
   stay in place on any phone width, and none sits on the text; the moon moves over them, and its dark side is opaque,
   so a star never shows through the moon. `now.js` hides them by day.
 - **A wet hour** is ≥ 0.1 mm in the model mean (the dbt var `wet_hour_mm`, which `export.py` reads from `dbt_project.yml`); below it
   the cell is empty, so "0.1 mm" (a rounded 0.05) never contradicts the word "dry".
+- **Icon sizes** (user, 2026-12-05): one scale, `ICON_SIZE` in `templates/_icons.html.j2`, for every page:
+  `hero` 64 px (the icon above the temperature on Now), `card` 32 px (the Tomorrow card), `row` 24 px (Next hours and
+  the 7 days rows) and `detail` 20 px (the line icons of the details grid; with their 2 px stroke they look about as
+  big as the 24 px weather icons). Controls (nav tabs, chevron, alert, close) keep their own sizes.
 - **Stale data** (user, 2026-12-05): only Now shows it, as a warning icon in the top right corner of the weather
   block (its middle on the middle of the weather icon, its right edge 24 px from the page edge like the header text
   on the left); a tap opens the list of stale sources over the page (the HTML `popover`), so no page gets taller.
@@ -147,8 +174,8 @@ and a Map page.
   pushed the 7-days page 1 px past the screen. Measured (Playwright, phone emulation, snap Chromium,
   `scrollHeight`): Now, 7 days and Sources are exactly one screen at 412×839, 412×915, 390×844 and 1280×1000, and
   scroll at 360×740 and 360×640 (no free height); Months, History and How it works kept their heights. The footer
-  has the same gap above and below (`my-4`, user 2026-12-05): the menu is exactly `--nav-h` high (`.nav-bar`; it was
-  67 px under a 68 px token), so the gap below ends at its top line. Measured: 16 px above and 16 px below on every
+  has the same gap above and below (`my-3`, user 2026-12-05; 16 px was too much): the menu is exactly `--nav-h` high (`.nav-bar`; it was
+  67 px under a 68 px token), so the gap below ends at its top line. Measured: 12 px above and 12 px below on every
   page at 412×839 and 360×640.
 - **One section title, one gap** (2026-12-05): every section title comes from the macro `section_head`
   (`_macros.html.j2`; before, History had it and the other pages wrote five different paddings). The rule: a section
@@ -289,5 +316,18 @@ The site can be installed on a phone and works offline. Checked on Android with 
 
 - **Lighthouse** (mobile, local): 99–100 in Performance, Accessibility and Best practices on every page.
 - Phone checks (Firefox Android): pinch zoom on the 7 days chart, screen rotation, speed on mobile internet: all fine.
+- **Phone sizes** (2026-12-05): `uv run scripts/screens.py [page ...]` opens every built page on 10 phones and prints
+  one line per page and phone: `fits` or how many px the page scrolls, content past the right edge of the screen,
+  text cut by `overflow: hidden` or an ellipsis, console errors and failed requests (exit code 1 on an overflow or an
+  error), then saves one screenshot sheet per page. The phones are Playwright device presets, popular models from
+  2023 on: Pixel 7a (also as an installed app, 412×915), Galaxy S24, Galaxy A55, Pixel 9 Pro XL, Pixel 10,
+  iPhone 17 Pro Max, iPhone 16 Plus, iPhone 17, iPhone 16e (360–480 px wide). A preset's viewport is the part the
+  browser shows: on an iPhone it is 651–763 px high, not the 844–956 px of the screen, because Safari's bars take
+  the rest. Measured 2026-12-05: Now and 7 days fit one screen on Pixel 7a, Galaxy A55 and Pixel 9 Pro XL, and
+  scroll on Galaxy S24, Pixel 10 and every iPhone (7 days: +35 to +164 px). The script needs no fixed waits: it
+  turns motion off (`prefers-reduced-motion`, so the charts draw without animation) and waits for the fonts and a
+  drawn chart; all 40 checks of four pages take about 7 s, 10 s with screenshots. A plain
+  `chromium --headless --window-size=360,...` is not a phone check: it lays the page out 500 px wide and only crops
+  the picture.
 - **Phone screenshots** in the README come from a local build on fresh data: snap Chromium at 390×844, scale 2, only
   the first screen, WebP quality 82 (251 KB instead of 632 KB of PNG).

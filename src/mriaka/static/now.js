@@ -1,7 +1,8 @@
 // The Now page: the sun block. The page is built once an hour, so the sun on the arc and "Sunset in …" are right only
 // at the build time. This script computes them again for the time the page is open (the same rules as
 // build.sun_state and build.moon_state) and every minute after that. By day the arc shows the sun, at night the moon
-// between its own rise and set. The moon's phase is drawn at build time: it changes by less than 1 % an hour.
+// between its own rise and set. The moon's phase is drawn at build time: it changes by less than 1 % an hour. The
+// card's background follows the hour too (the marks of sun.sky_marks, the same rule as build.sky_state).
 // Without JavaScript the page still shows the build-time values.
 (() => {
   const block = document.getElementById("sun");
@@ -20,6 +21,7 @@
   const moonText = document.getElementById("moon-text");
   const moonEvents = JSON.parse(block.dataset.moonEvents).map((e) => ({ time: new Date(e.time), kind: e.kind }));
   const lit = `${block.dataset.moonLit} % lit`;
+  const skyMarks = JSON.parse(block.dataset.sky || "[]").map((m) => ({ ...m, time: new Date(m.time) }));
   const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: block.dataset.tz });
   // The arc: its centre and radii come from the page (build.py ARC_*), so the numbers are in one place.
   const [CX, CY, RX, RY] = block.dataset.arc.split(" ").map(Number);
@@ -57,10 +59,30 @@
     }
   };
 
+  // The background: day or night from the last mark at or before the moment, the strips' positions and the night's
+  // glow between the two marks around it, linearly; before the first mark the first holds, after the last the last.
+  const updateSky = (at) => {
+    if (!skyMarks.length) return;
+    const after = skyMarks.findIndex((m) => m.time > at);
+    let state = skyMarks[after === 0 ? 0 : skyMarks.length - 1];
+    if (after > 0) {
+      const a = skyMarks[after - 1], b = skyMarks[after];
+      const share = (at - a.time) / (b.time - a.time);
+      state = { night: a.night };
+      for (const key of ["day_pos", "night_pos", "glow"]) state[key] = a[key] + (b[key] - a[key]) * share;
+    }
+    block.classList.toggle("sky-night", state.night);
+    block.classList.toggle("sky-day", !state.night);
+    block.style.setProperty("--day-pos", state.day_pos.toFixed(4));
+    block.style.setProperty("--night-pos", state.night_pos.toFixed(4));
+    block.style.setProperty("--glow", state.glow.toFixed(3));
+  };
+
   const update = () => {
     const at = new Date();
     // After the next sunrise the page is a day old: keep the build-time values (a new build comes every hour).
     if (at >= nextSunrise) return;
+    updateSky(at);
     const day = at >= sunrise && at < sunset;
     moon.classList.toggle("hidden", day);
     moonText.classList.toggle("hidden", day);

@@ -21,7 +21,7 @@ LOCATION = {"name": "Kyiv", "timezone": "Europe/Kyiv", "latitude": 50.45, "longi
 @pytest.fixture
 def cfg(tmp_path):
     """A tiny DuckDB file with the relations export.py reads: 20 days of mart_daily, 48 hours of mart_hourly,
-    one row of mart_now and the forecast download times."""
+    one row of mart_now, the normal of 4 and 5 Dec and the forecast download times."""
     database = tmp_path / "mriaka.duckdb"
     with duckdb.connect(database) as con:
         con.execute("set TimeZone = 'UTC'")
@@ -40,6 +40,14 @@ def cfg(tmp_path):
                    case when i < 2 then 1 else 7 end as temperature_sources,
                    case when i < 2 then 'era5' else 'ecmwf_ifs025,gfs_seamless' end as source_names
             from range(20) as t(i)
+        """)
+        # 5 Dec: the real values of the mart (2026-12-05); 4 Dec: the same normal, 1° colder.
+        con.execute("""
+            create table mart_normals as
+            select 12 as month, d as day, -4.84 - (5 - d) as temperature_min_c, 2.58 - (5 - d) as temperature_max_c,
+                   -1.13 - (5 - d) as temperature_mean_c, -7.17 as mean_anomaly_p10_c, -1.29 as mean_anomaly_p30_c,
+                   2.54 as mean_anomaly_p70_c, 4.96 as mean_anomaly_p90_c
+            from (values (4), (5)) as t(d)
         """)
         con.execute("""
             create table stg_open_meteo_forecast as
@@ -124,6 +132,37 @@ def test_now_has_the_wind_of_each_hour_and_of_tomorrow(cfg):
     assert [h["wind_speed_ms"] for h in now["hours"]][:2] == [4.0, 4.1]
     assert "precipitation_mm" not in now["hours"][0]  # the icon says rain or snow; the amount was not clear
     assert (now["tomorrow"]["wind_speed_ms"], now["tomorrow"]["wind_direction_deg"]) == (3.3, 183.0)
+
+
+def test_now_has_the_normal_of_today_and_the_sky_marks(cfg):
+    now = json.loads(export_now(cfg, now=datetime(2026, 12, 4, 9, 40, tzinfo=UTC)).read_text())
+    # The Kyiv date 4 Dec, not 5 Dec: its normal is 1° colder in the fixture.
+    assert now["normal"] == {
+        "temperature_min_c": -5.84,
+        "temperature_max_c": 1.58,
+        "temperature_mean_c": -2.13,
+        "mean_anomaly_p10_c": -7.17,
+        "mean_anomaly_p30_c": -1.29,
+        "mean_anomaly_p70_c": 2.54,
+        "mean_anomaly_p90_c": 4.96,
+    }
+    sky = now["sun"]["sky"]
+    # From the night before 4 Dec to the sunrise of 5 Dec; the card turns to day in the morning blue hour
+    # (06:41 Kyiv = 04:41 UTC) and to night in the evening one (16:54 Kyiv; on 3 Dec 16:55).
+    assert [m["time"][:16] for m in sky if m["night"]] == [
+        "2026-12-03T14:55",
+        "2026-12-03T21:48",
+        "2026-12-04T14:54",
+        "2026-12-04T21:48",
+    ]
+    assert next(m["time"][11:16] for m in sky if not m["night"] and m["day_pos"] == 0.0) == "04:41"
+    assert all(m["time"].endswith("Z") for m in sky)
+
+
+def test_without_a_normal_for_today_now_has_none(cfg):
+    with duckdb.connect(cfg["storage"]["database"]) as con:
+        con.execute("delete from mart_normals")
+    assert json.loads(export_now(cfg, now=datetime(2026, 12, 4, 9, 40, tzinfo=UTC)).read_text())["normal"] is None
 
 
 def hours_of_today(mm: list[float]) -> pl.DataFrame:

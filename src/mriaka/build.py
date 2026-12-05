@@ -98,6 +98,8 @@ def environment() -> Environment:
     env.filters["weather_label"] = lambda code: weather(code).label
     env.filters["weather_icon"] = icon_name
     env.globals["sun_state"] = sun_state
+    env.globals["sky_state"] = sky_state
+    env.globals["anomaly_step"] = anomaly_step
     env.globals["moon_state"] = moon_state
     env.globals["moon_phase_path"] = moon_phase_path
     env.globals["arc_path"] = arc_path
@@ -165,6 +167,29 @@ def temperature_class(value: float) -> str:
     if value >= HEAT_FROM_C:
         return "text-warm"
     return "text-text"
+
+
+# The colour of the weather block of Now: today's mean temperature ((min + max) / 2) against the 1991-2020 normal of the
+# date, in 5 steps cut at the 10/30/70/90 % points of that difference on the same dates of 30 years (mart_normals). A
+# usual day is sand, colder days blue, warmer days gold to coral (the design canvas, round N, scale B; user,
+# 2026-12-05). The classes are in styles/design.css; Tailwind finds the names in this file.
+ANOMALY_STEPS = ("step-much-colder", "step-colder", "step-usual", "step-warmer", "step-much-warmer")
+
+
+def anomaly_step(today: dict[str, Any], normal: dict[str, float] | None) -> dict[str, Any] | None:
+    """The step of today against the normal: its class, its number (0-4, the dots of the pill) and the text
+    "3° colder than usual for 5 Dec" / "As usual for 5 Dec". None without a normal or a temperature for today: the
+    block then keeps its plain colours and shows no pill."""
+    low, high = today.get("temperature_min_c"), today.get("temperature_max_c")
+    if normal is None or low is None or high is None:
+        return None
+    anomaly = (low + high) / 2 - normal["temperature_mean_c"]
+    cuts = [normal[f"mean_anomaly_p{p}_c"] for p in (10, 30, 70, 90)]
+    index = sum(anomaly > cut for cut in cuts)  # a value on a cut belongs to the step below it
+    day = date.fromisoformat(today["date"])
+    degrees = round(anomaly)
+    words = "As usual" if degrees == 0 else f"{abs(degrees)}° {'warmer' if degrees > 0 else 'colder'} than usual"
+    return {"class": ANOMALY_STEPS[index], "index": index, "text": f"{words} for {day.day} {day:%b}"}
 
 
 def hour(iso_utc: str, timezone: str) -> str:
@@ -266,6 +291,24 @@ def sun_state(sun: dict[str, Any], at_iso: str) -> dict[str, Any]:
     return {"fraction": fraction, "x": x, "y": y, "noon": noon, "text": text}
 
 
+def sky_state(marks: list[dict[str, Any]], at_iso: str) -> dict[str, Any] | None:
+    """The background of the sun card at a moment, from the marks of sun.sky_marks: day or night (the flag of the last
+    mark at or before the moment) and the numbers between the two marks around it, linearly (`day_pos`, `night_pos`
+    on the strips, the night's `glow`). Before the first mark the first one holds, after the last one the last.
+    static/now.js has the same rule. None without marks (an old now.json): the card keeps its plain colour."""
+    if not marks:
+        return None
+    at = datetime.fromisoformat(at_iso)
+    times = [datetime.fromisoformat(m["time"]) for m in marks]
+    after = next((i for i, t in enumerate(times) if t > at), len(marks))
+    if after in (0, len(marks)):
+        mark = marks[min(after, len(marks) - 1)]
+        return {key: mark[key] for key in ("night", "day_pos", "night_pos", "glow")}
+    a, b, share = marks[after - 1], marks[after], (at - times[after - 1]) / (times[after] - times[after - 1])
+    numbers = {key: round(a[key] + (b[key] - a[key]) * share, 4) for key in ("day_pos", "night_pos", "glow")}
+    return {"night": a["night"], **numbers}
+
+
 def arc_point(fraction: float) -> tuple[float, float]:
     """The point on the arc after `fraction` of the way from the left end (rise) to the right end (set)."""
     angle = math.pi * fraction
@@ -279,8 +322,8 @@ MOON_R = 7.0
 MOON_SEAS = ((-0.32, -0.28, 0.30), (0.22, -0.12, 0.24), (0.04, 0.36, 0.20), (-0.38, 0.28, 0.14), (0.42, 0.34, 0.09))
 
 
-# The stars over the sun card at night (the design canvas, round L3, variant T3; dark stars on the lavender card: user,
-# 2026-12-05). Positions are shares of the card (%), so they stay in place on any phone width (none on the text); the moon moves over
+# The stars over the sun card at night (the design canvas, round L3, variant T3; user, 2026-12-05): dark on the day
+# strip after sunset, light on the night strip (design.css .sky-day, .sky-night). Positions are shares of the card (%), so they stay in place on any phone width (none on the text); the moon moves over
 # them. Dots: (x %, y %, radius px, opacity). Sparkles (four-point stars): (x %, y %, size px, twinkles).
 NIGHT_STARS = (
     (24.0, 90.0, 0.7, 0.5), (91.5, 46.9, 1.0, 0.65), (19.2, 51.1, 0.7, 0.5), (72.0, 96.0, 0.7, 0.5),
