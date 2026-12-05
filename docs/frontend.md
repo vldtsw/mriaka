@@ -129,7 +129,8 @@ and a Map page.
   "1927: −13.5°". A dot chart of every year's max and min hid the story in noise (on 5 Dec the day's max goes from
   −13.5° to +14.0°). The caption says "Today is warmer than N % of the years since 1881" (`place.warmer_than_pct` in
   `history.json`: the share of years with a strictly colder mean; "every year" at 0 and 100 %); under it, on their
-  own lines, an HTML legend (warm and cold dots, the today line) and "One dot = one year". The dots are a `line`
+  own lines, an HTML legend (warm and cold dots) and "Dot: one year, the mean of the day's min and max". The today
+  line has no legend key: the chart labels it "today" itself (user, 2026-12-05). The dots are a `line`
   series with a 0-width line: the ECharts build has no scatter chart.
 - **Anomaly chart:** the anomaly of the day's mean temperature ((anomaly of min + anomaly of max) / 2), all 365 days
   at once with no zoom (user, 2026-12-05); one bar series with a colour per bar. The window ends on the last observed
