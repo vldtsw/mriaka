@@ -1,6 +1,6 @@
 # Architecture
 
-How the data gets from 11 sources to a static site every hour, at no cost, and why each part is built this way.
+How the data gets from 11 sources to a static site every 20 minutes, at no cost, and why each part is built this way.
 The data model is in [data-model.md](data-model.md); the sources are in [sources.md](sources.md).
 
 ## Overview
@@ -37,7 +37,7 @@ Code: `src/mriaka/ingest/`. Settings: [`config.toml`](../config.toml).
 - **Config** has `[providers.<provider>]` for what the APIs of one provider share (User-Agent, timeout, retries,
   rate limits, attribution) and `[sources.<name>]` for one source (`provider`, `schedule`, `url`, optional
   `enabled = false`). `validate_config` checks it on load, so a broken `config.toml` fails at once with the source's
-  name, not in the middle of an hourly run. A provider of an enabled source without attribution is an error.
+  name, not in the middle of a scheduled run. A provider of an enabled source without attribution is an error.
 - **HTTP** (`http.py`): one `httpx` client per provider; retry on 429, 5xx and network errors; backoff 1, 2, 4 … s
   with "equal jitter", at most 60 s; the server's `Retry-After` wins (longer than 60 s = fail at once); 304 is a
   normal answer, not an error.
@@ -143,8 +143,8 @@ commits to `main` or Release assets (the history grows with every overwrite), Ba
 paid transactions), Tigris (10 000 class A requests a month: too close), MotherDuck Lite (blocks queries after the
 limit).
 
-Sizes after the backfill: `data/raw` 25 MB; the branch 288 files, 23.8 MB. Whether GitHub limits an hourly
-force-push of a branch: not checked.
+Sizes after the backfill: `data/raw` 25 MB; the branch 288 files, 23.8 MB. Whether GitHub limits a force-push of a
+branch every 20 minutes: not checked.
 
 ## GitHub Actions
 
@@ -153,21 +153,16 @@ force-push of a branch: not checked.
   `ingest run` → `push_data_branch.sh` → `dbt source freshness` → `dbt build` → `dbt docs generate` → export →
   build → Tailwind → upload the Pages artifact.
 - `deploy` (`pages: write`, `id-token: write`): `deploy-pages`. Two jobs, so that only the deploy step has the Pages
-  permission (least privilege, as in GitHub's own Pages examples).
-  One job would be ~10 s faster (2026-12-05, a code deploy: 58 s = 38 s build + 10 s deploy + the wait for the second
-  machine), but then the job that downloads the sources and installs the Python packages could also publish the
-  site. Kept two jobs (user, 2026-12-05).
+  permission (least privilege, as in GitHub's own Pages examples). One job would be ~10 s faster (a code deploy:
+  58 s = 38 s build + 10 s deploy + the wait for the second machine), but then the job that downloads the sources
+  and installs the Python packages could also publish the site; two jobs kept (user, 2026-12-05).
 
 **Two kinds of run** (2026-12-04), told apart by their `run-name` in `gh run list`:
 - `pipeline` (`workflow_dispatch`): the Worker at :17, :37 and :57, or "Run workflow". It ingests the due sources, then builds and
   deploys. The input `ingest` (default on; the Worker sends no inputs) can switch the ingest off for a manual run.
 - `deploy code (no ingest)` (`push` to `main`, that is a merged pull request; not for `docs/**` or `README.md`): it
-  builds and deploys the new code from the raw data already in `data`, so a new page goes live at once. Why: before,
-  a manual run to publish code also downloaded the sources whose slot had passed (23:10 instead of 23:17 on
-  2026-12-04), so "updated" on the pages moved with a code change. Now only the data moves it.
-- Both share the `concurrency` group with `queue: max`. Without it, GitHub keeps one pending run per group and
-  cancels an older pending one (GitHub docs: "`single` (default): At most one job or workflow run can be `pending`
-  … `max`: Up to 100"); with three runs an hour plus code deploys, every run now waits its turn.
+  builds and deploys the new code from the raw data already in `data`, so a new page goes live at once, and
+  "updated" on the pages moves only with new data (a code deploy that also ingested moved it, 2026-12-04).
 - **Every data run pushes `data`**, also a run that downloaded only the weather now: a code deploy builds the site
   from `data`, so without the push it would show an older "now" than the page before it. 72 runs, pushes and deploys a
   day are allowed for Pages: "a *soft* limit of 10 builds per hour. This limit does not apply if you build and publish
@@ -181,25 +176,25 @@ Rules:
 - **The token only for the push step:** `persist-credentials: false` in both checkouts; the push step gets the token
   as an HTTP header through `GIT_CONFIG_*` (as checkout itself does). `uv sync` and the other steps never see a
   token with write access.
-- **`concurrency: pipeline`, `cancel-in-progress: false`:** a new run waits; two runs never replace `data` together.
+- **`concurrency: pipeline`, `cancel-in-progress: false`, `queue: max`** for both kinds of run: a new run waits, so
+  two runs never replace `data` together. Without `queue: max`, GitHub keeps one pending run per group and cancels
+  an older pending one (GitHub docs: "`single` (default): At most one job or workflow run can be `pending` … `max`:
+  Up to 100"); with three runs an hour plus code deploys, every run now waits its turn.
 - **The `data` push runs also after a failed ingest** (`!cancelled()` and the ingest step ran), so the successful
   sources and their times in `_runs.json` are kept. **Never** when the ingest did not run (for example the `data`
   checkout failed): then `data/raw` is not the full history, and a push would erase the archive.
 - `UV_LOCKED=1` (`uv.lock` must match `pyproject.toml`), `UV_NO_DEV=1` (no pytest/ruff in the pipeline);
   `ubuntu-24.04`, not `latest`.
-- **Only `main` writes:** the `data` push and the deploy run only on `main`, so a manual run on `dev` is a
-  full test without side effects.
-- **`main` is protected** by the ruleset "protect main" (2026-12-04): no deletion, no force push, every change
-  through a pull request (merge commit only) whose CI job "Lint, tests, dbt on the sample" is green, and no bypass,
-  not even for the admin. So the `contents: write` token of the `build` job can push only `data`.
+- **Only `main` writes:** the `data` push and the deploy run only on `main`, and `main` is protected
+  ([branches](#branches)), so the `contents: write` token of the `build` job can push only `data`.
 - **dbt docs** run with `continue-on-error`: a failure there never stops the weather site.
 - **Updates:** [`dependabot.yml`](../.github/dependabot.yml) opens one grouped pull request a week for the actions
   and one for `uv.lock`; CI checks it like any branch. The uv version, Tailwind and ECharts stay pinned by hand, each
   with a checksum.
 
-**Red or green.** A run is red only when the site could not be updated: every hourly source that ran failed (the exit
-code of `ingest run`), or a later step broke. Checked on a clean copy: Forecast broken (404) → exit 0 and a warning on
-the page; both hourly sources broken → exit 1. A stale source shows on the page as "Open-Meteo Forecast: no new data
+**Red or green.** A run is red only when the site could not be updated: every "now" or hourly source that ran failed
+(the exit code of `ingest run`, `runner.run_sources`), or a later step broke. Checked on a clean copy (2026-12-04):
+Forecast broken (404) → exit 0 and a warning on the page; all of them broken → exit 1. A stale source shows on the page as "Open-Meteo Forecast: no new data
 since 11:19": `dbt source freshness` writes `dbt/target/sources.json`, and `export_common.py` turns it into warnings.
 The freshness limits live next to the source descriptions in dbt (`_sources.yml`), which is the idiomatic dbt tool for
 it.
@@ -214,7 +209,7 @@ it.
 (`branches: ["**", "!data"]`), with `contents: read` and the same pinned actions. Steps: ruff, ruff format, pytest,
 sqlfluff, `dbt build` + `dbt docs generate` on a sample, export with a fixed clock (`--now 2026-12-04T09:17`) and
 build. Why every branch: `dev` is checked before the merge; CI only on `main` would be too late, because the
-hourly run uses `main` at :17.
+scheduled runs use `main`.
 
 **CI runs dbt on a sample, not on the `data` branch:** `tests/fixtures/dbt_raw/` (595 KB of real files from
 2025–2026, made by `scripts/make_dbt_sample.py`). So the result depends only on the commit, and a source outage never
@@ -222,18 +217,20 @@ turns a pull request red. The models do not use `now()`, so the build is determi
 starts in 2000: the contract of `mart_on_this_day` (not null) needs a station record for all 366 days, and 2005+ gives
 rain on 365 days (2010+ only on 240). The normal uses `--vars '{normal_first_year: 2025, normal_last_year: 2025}'`.
 
-### Tests
+## Tests
 
-pytest has about 40 tests (cut from 224 on 2026-12-04, to keep only the important rules): one "real answer → table"
-test per source (fixtures are real API answers, HTTP is mocked with `respx`), plus the rules that are easy to break
-without notice: the UTC check, idempotency, the upsert window (and January with two years), retry and 400, the "due"
-rule, the `data` push, the Kyiv day, the Open-Meteo credit, the size of the ECharts build, and the service-worker run
-minute = the Worker cron. The dbt tests are in [data-model.md](data-model.md#tests).
+pytest keeps only the important rules (cut from 224 to about 40 tests on 2026-12-04; new pages added their own
+since; `uv run pytest --collect-only -q` gives the count): one "real answer → table" test per source (fixtures are
+real API answers, HTTP is mocked with `respx`), plus the rules that are easy to break without notice: the UTC check,
+idempotency, the upsert window (and January with two years), retry and 400, the "due" rule, the `data` push, the
+Kyiv day, the Open-Meteo credit, the size of the ECharts build, the service-worker run minute = the Worker cron, and
+the contrast of the design colours. The dbt tests are in [data-model.md](data-model.md#tests).
 
 ## Branches
 
-- `main` is the live code; the hourly runs always use it. It changes only through a pull request from `dev` (or from
-  Dependabot) with a green CI; the ruleset above enforces it.
+- `main` is the live code; the scheduled runs always use it. It changes only through a pull request from `dev` (or
+  from Dependabot) whose CI job "Lint, tests, dbt on the sample" is green: the ruleset "protect main" (2026-12-04)
+  allows no deletion, no force push, only merge commits, and no bypass, not even for the admin.
 - `dev` is the one work branch for every task. Pull requests are merged with a merge commit, not rebased or squashed:
   then `dev` only fast-forwards to `main` after a merge and is never force-pushed. A manual "Run workflow" on `dev`
   tests the whole pipeline on a clean machine without writing `data` or deploying.
@@ -248,6 +245,3 @@ minute = the Worker cron. The dbt tests are in [data-model.md](data-model.md#tes
 | Quality | `pytest` + `respx`, `ruff`, `sqlfluff`, dbt tests | |
 | Site | Jinja2, Tailwind v4 standalone CLI, ECharts 6 custom build | No npm, no front-end framework: all logic stays in Python. See [frontend.md](frontend.md). |
 | Platform | GitHub Actions, GitHub Pages, a Cloudflare Worker | 0 € a month. |
-
-Later: migrate the storage to DuckLake 1.0 (upsert with `MERGE INTO`, snapshots such as "what the forecast said
-yesterday"; the catalogue must then also persist between runs). DuckLake has no primary keys.

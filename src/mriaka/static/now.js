@@ -1,4 +1,4 @@
-// The Now page: the sun block. The page is built once an hour, so the sun on the arc and "Sunset in …" are right only
+// The Now page: the sun block. The page is built every 20 minutes, so the sun on the arc and "Sunset in …" are right only
 // at the build time. This script computes them again for the time the page is open (the same rules as
 // build.sun_state and build.moon_state) and every minute after that. By day the arc shows the sun, at night the moon
 // between its own rise and set. The moon's phase is drawn at build time: it changes by less than 1 % an hour. The
@@ -80,7 +80,7 @@
 
   const update = () => {
     const at = new Date();
-    // After the next sunrise the page is a day old: keep the build-time values (a new build comes every hour).
+    // After the next sunrise the page is a day old: keep the build-time values (a new build comes every 20 minutes).
     if (at >= nextSunrise) return;
     updateSky(at);
     const day = at >= sunrise && at < sunset;

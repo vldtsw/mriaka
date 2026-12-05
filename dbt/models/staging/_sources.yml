@@ -7,7 +7,8 @@ version: 2
 # Freshness (`dbt source freshness`, a step of pipeline.yml before `dbt build`): `ingested_at` is the time of the
 # download. A source older than `warn_after` gives a warning, never an error: the site is still built from the other
 # sources and shows the warning (export.py reads dbt/target/sources.json). The limit follows the source's schedule:
-# - hourly: 1 hour. Every run downloads it again, so it is older than 1 hour only when this run failed for it.
+# - every run (Open-Meteo current): 45 minutes = two missed runs (a run every 20 minutes).
+# - hourly, and MET Norway (every run, but no request before its `Expires`): 1 hour. Older = the last runs failed for it.
 # - daily: 24 hours. It is downloaded once a day, after 06:00 UTC; older than 24 hours = the daily run failed.
 # - monthly: 33 days. It runs on the 6th of each month; a month has at most 31 days, plus 2 days of margin.
 sources:

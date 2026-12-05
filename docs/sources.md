@@ -208,8 +208,8 @@ merged (not checked).
 - **Licence:** CC BY 4.0: credit the source, link the licence, "indicate if changes were made", and "You must include
   a link next to any location Open-Meteo data are displayed" (/en/licence).
 - **CORS:** with an `Origin` header the answer has `access-control-allow-origin: *`.
-- **Daily budget** (measured `X-RateLimit-Cost`): Forecast 24 × 12.65 ≈ 304 + current 24 × 1.1 ≈ 26 + archive 2.4 +
-  Ensemble 66.9 + EC46 1.0 ≈ **400 of 10 000 calls a day (4 %)**; SEAS5 once a month.
+- **Daily budget** (measured `X-RateLimit-Cost`): Forecast 24 × 12.65 ≈ 304 + current 72 × 1.1 ≈ 79 (every run,
+  every 20 minutes) + archive 2.4 + Ensemble 66.9 + EC46 1.0 ≈ **453 of 10 000 calls a day (4.5 %)**; SEAS5 once a month.
 
 ## Evaluated but not used
 

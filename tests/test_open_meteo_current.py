@@ -1,4 +1,4 @@
-"""open_meteo_current: no models= in the request, the one-row schema of a real response, the hourly run."""
+"""open_meteo_current: no models= in the request, the one-row schema of a real response, every run."""
 
 from __future__ import annotations
 

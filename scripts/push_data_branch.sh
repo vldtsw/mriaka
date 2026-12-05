@@ -2,7 +2,7 @@
 # Replace the `data` branch with ONE new commit that holds the raw files (data/raw at the root of the branch).
 #
 # The commit has no parent, and the push is forced, so the branch never has more than one commit: the history of
-# the raw data does not grow with every hourly run (decision 2026-12-04). The commit is built with git plumbing
+# the raw data does not grow with every run (decision 2026-12-04). The commit is built with git plumbing
 # (a temporary index + write-tree + commit-tree), so the working folder, the index and the current branch are
 # never touched. GitHub Actions checks the branch out into data/raw again at the start of the next run.
 #
