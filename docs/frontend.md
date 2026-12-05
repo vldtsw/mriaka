@@ -360,7 +360,9 @@ and a Map page.
   rebuild. The build has no `title` and no `visualMap`.
 - **Loading:** `static/charts.js` loads ECharts once, when the first chart comes within 200 px of the screen; 7 days
   and Months preload it (`<link rel=preload>`), because their chart is on the first screen.
-- **Start animation 300 ms**, not the default 1000 ms, which ran on every visit. With the preload, the 7 days chart
+- **Start animation 200 ms** (300 ms until 2026-12-05, then a little faster at the user's request; the dot series
+  130 ms), not the default 1000 ms, which ran on every visit. The numbers below were measured with 300 ms. With the
+  preload, the 7 days chart
   was ready in 2.14 s instead of 3.04 s on the first visit and 0.81 s instead of 1.39 s on a repeat visit (CPU ×4,
   RTT 150 ms, 1.6 Mbit/s). Every chart has it since 2026-12-05: before, ResizeObserver's first call, which comes at
   once after `observe()` with the same size, ran `chart.resize()`, and that drew the end state at once, so only the
