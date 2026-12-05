@@ -23,8 +23,9 @@ bars), always on Chromium. The report says, for each page and phone:
   than the footer's own margin (a block that cannot grow any more, user 2026-12-05);
 - off the 16 px line: the content of a card does not start 16 px inside it, where every text of a card starts; a
   chart card instead needs 16 px free on all four sides: from the drawn chart (plot and axis labels) to the left
-  and right edge, above it, and below the centred text under it, and 12 px from the x-axis labels to that text
-  (static/charts.js, design.css .chart-caption);
+  and right edge, above it, and below the baseline of the centred text under it (12 px to its line box; 13 px to
+  the box of the x-axis labels when there is no text), and 12 px
+  from the x-axis labels to that text (static/charts.js, design.css .chart-caption, the `chart` macro);
 - errors: console errors, page errors and failed requests.
 The exit code is 1 when there is an overflow, a text off the line, an error, or a one-screen page that does not fit
 the main phone. Pictures: one sheet per page (Android row, iPhone row),
@@ -145,6 +146,11 @@ async ({ full, width }) => {
   // the y-axis labels must start on the same line.
   const LINE = 16;
   const CAPTION_GAP = 12;
+  // Under the text of a chart card: 12 px to the bottom of its line box = 16 px to its baseline (the 12 px text has
+  // about 4 px of its 16 px line under the baseline; the `chart` macro).
+  const TEXT_BOTTOM = 12;
+  // Under the x-axis labels of a chart card without text: 13 px to their box = 16 px to their baseline.
+  const LABELS_BOTTOM = 13;
   const placed = (e) => { for (let p = e; p; p = p.parentElement) if (/absolute|fixed/.test(getComputedStyle(p).position)) return true; return false; };
   const contentLeft = (card) => {
     let left = Infinity;
@@ -201,7 +207,7 @@ async ({ full, width }) => {
     // A chart card whose chart is not drawn yet (far below the screen, without --full) has nothing to check.
     const gaps = chart ? chartGaps(card, chart) ?? {} : card.querySelector("[data-chart]") ? {} : { left: (contentLeft(card) - edge) / z };
     for (const [side, gap] of Object.entries(gaps)) {
-      const want = side === "caption" ? CAPTION_GAP : LINE;
+      const want = side === "caption" ? CAPTION_GAP : side !== "bottom" ? LINE : "caption" in gaps ? TEXT_BOTTOM : LABELS_BOTTOM;
       if (Number.isFinite(gap) && Math.abs(gap - want) > 0.5) offLine.push(`${label} ${side} ${Math.round(gap)} px`);
     }
   }

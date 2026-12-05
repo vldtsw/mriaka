@@ -71,8 +71,13 @@
    `height`: the classes of the chart's height; `cls`: more classes for the card (7 days: it takes the free height).
    `contain-size`: the block's size comes only from its classes, never from the canvas ECharts draws in it (the canvas
    has whole pixels, so a block of 220.5 px got a 221 px canvas and pushed the 7-days page 1 px past the screen). #}
+{# The bottom: 16 px from the baseline of the last text line, as the top has 16 px to the top of the digits (user,
+   2026-12-05: 16 px to the bottom of the line box left about 20 px under the letters). A 12 px text line is 16 px high
+   and has about 4 px under its baseline, so a card with text under the chart has 12 px of padding at the bottom; a
+   card without it ends with the x-axis labels, whose box has about 3 px under their baseline: 13 px (measured on the
+   pixels, Pixel 7a, 2026-12-05: 16.4 px at the top, 16.4 and 16.0 px at the bottom). #}
 {% macro chart(name, label, summary="", height="h-64", cls="") -%}
-<figure class="card mx-4 mt-3 px-2 py-4 {{ cls }}">
+<figure class="card mx-4 mt-3 px-2 pt-4 {{ 'pb-3' if summary or caller is defined else 'pb-[13px]' }} {{ cls }}">
   <div data-chart="{{ name }}" class="chart {{ height }} w-full contain-size" role="img" aria-label="{{ label }}"></div>
   <script type="application/json" id="chart-{{ name }}">{{ charts[name] | tojson }}</script>
   {# The summary in its own span: a legend after it is then not the first child, so it keeps its 6 px (design.css

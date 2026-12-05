@@ -144,10 +144,11 @@
     color: var(--color-muted);
   }
   /* The text under a chart, centred (user, 2026-12-05). A chart card keeps 16 px free on every side: 8 px of the
-     card (the `chart` macro, px-2 py-4, so the chart is wider) plus 8 px of the chart's own (charts.py GRID_LEFT,
-     GRID_RIGHT) left and right, 16 px of the card above the top y-axis label and below this text. The 8 px here
-     keep a long caption off the edges too. Top to bottom, on every chart (user, 2026-12-05): 16 px, the plot, 8 px
-     (ECharts' axisLabel.margin), the x-axis labels, 12 px (this margin; charts.py grid.bottom is 0), the text, 16 px.
+     card (the `chart` macro, px-2, so the chart is wider) plus 8 px of the chart's own (charts.py GRID_LEFT,
+     GRID_RIGHT) left and right, 16 px of the card above the top y-axis label and below the baseline of this text.
+     The 8 px here keep a long caption off the edges too. Top to bottom, on every chart (user, 2026-12-05): 16 px, the
+     plot, 8 px (ECharts' axisLabel.margin), the x-axis labels, 12 px (this margin; charts.py grid.bottom is 0), the
+     text, 16 px to its baseline (12 px of padding under its line box: the `chart` macro).
      scripts/screens.py checks these gaps on the drawn charts. */
   .chart-caption {
     margin-top: 0.75rem;
