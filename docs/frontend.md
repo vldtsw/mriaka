@@ -3,6 +3,13 @@
 A static, mobile-first, multi-page site in English. All logic and data stay in Python: the browser only draws.
 The pipeline that produces the data is in [architecture.md](architecture.md).
 
+- [Pages](#pages): what each page shows, and the rules of each page.
+- [Design](#design): layout, colours and the design system (`design.css`).
+- [Charts](#charts): ECharts options from Python, the custom ECharts build.
+- [PWA](#pwa): offline use, the service worker, the app icon.
+- [Build](#build): export, Jinja, Tailwind.
+- [Quality checks](#quality-checks): Lighthouse, the phone check.
+
 ## Pages
 
 | Page | Content | Data |
@@ -17,213 +24,224 @@ Sources and How it works are linked from the footer, not from the bottom menu. T
 pages. More History charts are planned (records, past years, wind rose, calendar heatmap, comparison of sources),
 and a Map page.
 
-## Design
+### Now
 
-- **Layout:** one column, a bottom navigation bar, touch targets of at least 44 px, chart tooltips on tap, chart zoom
-  with two fingers (`dataZoom` inside, no slider), except the History charts that show all their data at once.
-- **Palette K7** (chosen 2026-12-05 from 40 palette variants; the earlier charcoal-and-amber palette looked dull):
-  a navy page `#0F1B33` with navy cards `#1C2C50` and a gold accent `#F2B632`, and on Now three light colour blocks:
-  the weather now on a gold-to-coral gradient card (`#F2B632` → `#FF7A59`), the sun on a lavender card (`#CBC8FD`),
-  Tomorrow on a paper card (`#F9F9F7`); the text on them is a dark plum ink `#2A0A1E`.
-- **The weather block takes the colour of today against the normal** (user, 2026-12-05, design canvas round N,
-  "scale B"): today's mean ((min + max) / 2) minus the 1991–2020 normal mean of the date, cut into 5 steps at the
-  10/30/70/90 % points of that difference on the same dates (±7 days) of 30 years (`mart_normals`, see
-  `data-model.md`). Much colder `#B4CCFF → #7E9CF2`, colder `#DCE8FF → #A8C2F5`, usual sand `#F4ECDD → #E2D2BA`,
-  warmer `#F8D766 → #F2B632`, much warmer the K7 gold → coral. A baseline of the date, not of the season: a whole
-  winter of blue cards would say nothing. A pill under the temperatures says it in words ("3° colder than usual for
-  5 Dec", "As usual for 5 Dec" when the rounded difference is 0) with 5 dots, the dot of today's step long. The step
-  sets only the two gradient colours (`.step-*` in `design.css`, `build.anomaly_step`); the text colours stay, and a
-  test checks them and the pill on both ends of every step. Without a normal the block keeps gold → coral, no pill.
-- **The sun card's background follows the hour** (user, 2026-12-05, design canvas rounds P and Q: day P1a, night
-  R5, switch T3). Two gradient strips, each 4 times as wide as the card; the card shows the quarter around "now"
-  (`background-size: 400%`, the position from `--day-pos` / `--night-pos`). The day strip runs dawn (rose
-  `#E7B9D9`) → sunrise (peach) → golden hour end → midday (lavender `#CBC8FD`) → golden hour start → sunset (peach) →
-  dusk (rose); the night strip dusk (indigo `#4E4AA0`) → midnight (darkest `#1E2556`) → dawn (violet `#5A4592`),
-  with a rose glow at the bottom that is strongest at dusk and dawn and gone at midnight. `sun.sky_marks` computes
-  the points (astral: dawn and dusk at −6°, nautical at −12°, the golden hour at +6°) from the night before today to
-  the next sunrise; `build.sky_state` and `now.js` only interpolate between them, every minute.
-  **The switch is one moment** in the middle of the blue hour (on 5 Dec 16:54 and 06:42): the text is ink by day
-  and white at night, and no colour lets both reach 4.5:1, so a slow crossfade left the text below 4.5:1 for about
-  13 minutes a day (measured per minute on the canvas, round Q); one moment leaves 0. The night is a layer over the
-  day (`::before`) that fades in 2 s (a gradient itself cannot fade); "reduce motion" switches at once. A test
-  checks the text on every colour of both strips, also under the glow.
-- **Colour blocks on every page** (user, 2026-12-05: "the Now colours on the other pages too"). The first block of a
-  page is the main one; charts stay on navy cards, because their colours are made for a dark background.
-  7 days: the day list `surface-second`, today marked only by a bold label (it is not the main information; a
-  gradient line was rejected on 2026-12-05), the hours of an opened day as `surface-dark` cells, as on Now; Months: the 45-day summary `surface-main`, Week by week `surface-third`, Next 6 months `surface-second`;
-  History: On this day `surface-second` and the 7/30/365-day tiles `surface-third`, not the gradient, because on gold
-  and coral the cold and warm colours become ink and the record scale needs them. On lavender the scale is a vivid
-  blue → orange, the normal a white band and today a navy frame (2026-12-05: ink band and navy frame merged; a test
-  keeps the two marks at least 1.5:1 apart, as white and gold on navy were); How it works: the intro
-  `surface-main`; Sources: `surface-third`, one card that takes the free height of the screen (each row gets an
-  equal share, its text in the middle, so no row looks stretched; at most 48 rem), with the note at its bottom.
-- **One style for every chart card** (user, 2026-12-05): the section title stays above the card; inside the card
-  come the chart, then everything that explains it: the summary, the legend (HTML, `legend_key` in `_macros.html.j2`
-  + the `legend` class, also on 7 days instead of ECharts' own legend at the top) and the source. All of it is
-  left-aligned, not centred: left-aligned text is easier to read, and it lines up with the numbers of the y axis.
-- **Text under a chart starts at the y-axis labels** (user, 2026-12-05): ECharts places its labels itself
-  (`grid.containLabel`), so `charts.js` measures their left edge after each drawing and sets `--chart-text-left` on
-  the `<figure>`; the `chart-caption` class uses it (default 0.5 rem without JavaScript or without y labels).
+- **One screen** (user, 2026-12-05): the page is as high as 7 days, 791 px at 412 px wide, at night too (the moon
+  adds a line to the sun card). Tighter vertical spacing and a one-line "Tomorrow" took it there from 861 px
+  (snap Chromium, `document.documentElement.scrollHeight`, live data of 5 Dec 01:37). On a taller screen the weather
+  card (`flex-1`, at most 26rem) takes the free height of the [page frame](#design-system), its content in the
+  middle.
+- **The rain line** ("snow from 18:00", "snow now"): when no hour of the rest of today reaches `wet_hour_mm` but
+  together they do, it says "light snow on and off", not "dry" (2026-12-05: the forecast of 5 Dec had 0.86 mm in
+  24 hours, the wettest hour 0.093 mm, while the page showed 0.9 mm today and snow icons). Dry is "dry for the rest of
+  today", not "until midnight": a page built at 00:02 meant the next midnight, 24 hours away. The line leaves out a
+  phrase that only repeats the weather now above it (user, 2026-12-05); a change ("snow from 18:00", another kind)
+  stays.
+- **A wet hour** is ≥ `wet_hour_mm` (0.1 mm) in the model mean, the same rule as in dbt
+  ([data-model.md](data-model.md#the-rules-of-the-mean)); below it the hour cell is empty, so "0.1 mm" (a rounded
+  0.05) never contradicts the word "dry".
+- **Pressure trend** over 3 hours: a change below 1 hPa is "steady" (our rule, `PRESSURE_STEADY_HPA` in `build.py`;
+  not compared with a standard).
+- **Stale data** (user, 2026-12-05): only Now shows it, as a warning icon in the top right corner of the weather
+  block (its middle on the middle of the weather icon, its right edge 24 px from the page edge like the header text
+  on the left); a tap opens the list of stale sources over the page (the HTML `popover`), so no page gets taller.
+  The list sits right after the weather card, not inside it (see "How a colour block works" in [Colours](#colours)).
+- **Sunrise and sunset** are computed with `astral` (Apache-2.0, NOAA equations), not downloaded: it is astronomy, not
+  weather. They match Open-Meteo `daily=sunrise,sunset` to the minute (a test). The build computes the sun's position
+  and "Sunset in …"; `static/now.js` (no library) recomputes them on open and every minute, because the page changes
+  only when a run brings new data: every 20 minutes for the "now" sources, once an hour for the forecast. Without
+  JavaScript the build values show.
+- **The moon at night** (user, 2026-12-05: the real moon, not "the night" drawn as an arc): `astral` gives the
+  moonrises and moonsets and the moon's age; the arc runs from the moon's own rise to its set, the same way as the
+  sun's by day. While the moon is below the horizon it is not drawn, only "Moonrise at 04:00": a moon that waits at
+  the end of the arc looked stuck. Some nights have no moon in the sky; that is true. The phase is drawn: the half
+  disc on the lit side and the terminator as a half ellipse; waxing = lit on the right (the northern hemisphere).
+  `now.json` carries the events of 4 UTC dates, so `now.js` moves the moon in a page opened hours later; the phase is
+  drawn at build time (it changes by less than 1 % an hour). Checked against the US Naval Observatory
+  (`aa.usno.navy.mil/api/rstt/oneday`) on 5, 6, 12 and 20 Dec 2026: rise and set to the minute, the lit share within
+  1–2 % (a test). `astral.moon.phase()` counts a 28-unit cycle (0 new, 14 full), not 29.53 days.
+- **How the sun and the moon look** (user, 2026-12-05, from 20 drawn variants): the sun is realistic (a white-hot
+  centre, a gold body, an orange edge, a soft corona) with 8 short rays that turn once in 24 s; the part of the sky
+  it has passed is filled with warm light. The colour of that sky, the rays, the trail and the sun's edge follows the
+  hour: `sun_state` gives `noon` (0 at sunrise and sunset, 1 at midday), the page puts it on the SVG as `--noon`, and
+  `design.css` (`.sky-arc`) mixes a pink-orange "low" and a gold "noon" colour with `color-mix()`; `now.js` updates
+  only `--noon` and the positions. A phone set to "reduce motion" gets still rays. The moon is cream with its dark
+  side faint, five soft "seas" clipped to the lit part (not a map of the real seas: enough to read as the moon at
+  14 px), and a glow of opacity 0.15 + 0.6 × lit share (a thin crescent glows little, a full moon most). The arc is
+  decoration (`aria-hidden`): the text next to it carries the times, so the light colours on the lavender card need
+  no contrast rule.
+- **Stars at night** (user, 2026-12-05, from 5 drawn variants): 12 small dots and 3 four-point sparkles over the
+  whole sun card from sunset to sunrise: dark violet while the card still shows the day strip, light (`#E9EBFA`)
+  after the switch to the night strip; two sparkles twinkle (still under "reduce motion"). Their positions are shares
+  of the card (%), not pixels, so they stay in place on any phone width, and none sits on the text; the moon's dark
+  side is opaque, so a star never shows through the moon. `now.js` hides them by day.
 - **Tomorrow lines up with the sun card:** its left column is as wide as the sun arc (96 px) with the same gap, so
   the temperatures start under the sun times. "Colder than today" compares the highest temperatures as the page shows
   them (whole degrees), so the text agrees with the numbers.
-- **Design system: the whole look in one file** (2026-12-05, the user wants to keep changing it):
-  `src/mriaka/styles/design.css`, in three levels, like constants, classes and modifiers:
-  1. tokens (`@theme`): every colour, the fonts, the card radius; Tailwind makes `bg-card`, `text-muted`,
-     `rounded-card` from them, and `charts.py` reads the dark colours from the same block (`COLOURS`), so the charts
-     follow a new palette with no code change;
-  2. components: `card`, `section-title`, `note`, `chart-caption`, `rows` (items divided by thin lines); the
-     templates write `class="card"`, and Tailwind classes next to it still win (`card py-1`);
-  3. variants, named by role and not by colour: `surface-main` (gold → coral), `surface-second` (lavender),
-     `surface-third` (paper); `class="card surface-third"`. `surface-dark` brings the page's dark colours back
-     inside a light block (it reads them from `--page-*` copies on `:root`, so no colour is written twice).
-  Graphic tokens `--color-scale-cold/-warm/-normal/-today` colour the record scale of History; each block sets its
-  own, so the scale stays bright and its marks stay apart on any background.
-  To restyle the site, edit only `design.css` and run the tests: `tests/test_design.py` checks every text colour
-  against every background it is used on (WCAG AA 4.5:1; a gradient on both ends), and that every variant sets all
-  text colours again.
-- **How a colour block works:** a `.surface-*` class sets the colour variables (`--color-text`, `--color-sec`,
-  `--color-cold`, ...) again for everything inside the block, so the same Tailwind classes, the weather icons and the
-  temperature colours become the block's dark colours with no change in the templates. A popover must not sit inside
-  a block (it would take the block's colours on the dark card): the stale-data list is right after the weather card.
-- **Contrast:** `tests/test_design.py` checks every text/background pair against WCAG; the lowest is 4.8:1 (muted
-  text on the coral end; WCAG minimum 4.5:1). On the weather card no blue or orange passes 4.5:1, so the temperatures there are ink and
-  the number carries the meaning.
-- **Temperature colour:** below 0 °C (by the shown, rounded value) cold blue, ≥ 25 °C warm orange, else normal text.
-  Colour is never the only signal: the number is next to it.
+
+### 7 days
+
+- **One screen** (user, 2026-12-04): a day is one line (min 44 px), and the page has no footnote; the models' range
+  and the rain votes are text in the opened day (`details` in `daily.json`, made by `export.py`). The chart card
+  takes the free height of the [page frame](#design-system) (user: no empty band under the footer, a bigger chart):
+  the chart at least 12rem, the card at most 22rem; `static/charts.js` redraws it on a resize.
+- **Rain on a day:** "in N of M models" counts the models with ≥ 1 mm; a dry day says "dry" and has no "in 0 of M".
+  The models' range is not shown when there is only one source.
+- **Hour blocks:** 8 blocks of 3 hours (00, 03 … 21 Kyiv) in a `<details>` element, no JavaScript. A block shows the
+  temperature of its first hour, the rain sum, the most severe code, and day or night at its middle. Today starts
+  with the block that contains "now".
+
+### Months
+
+- One chart (the 45 days) and two tables whose header says the reference, so a cell is only "+1.2°" or "+2 mm"
+  (user, 2026-12-04: less text, fewer charts); no SEAS5 bar chart, because it repeated the table.
+- "Near normal" = a rounded difference below 0.5° (our rule, `NEAR_NORMAL_C` in `export_common.py`).
+- Every week says its number of models ("3 models", small and muted: not the main information; user, 2026-12-05).
+- Only future days, weeks and months. The legend is HTML, visible without JavaScript, inside the chart card.
+
+### History
+
+- **Text** (user, 2026-12-04: nothing folded, the range next to each block): no `<details>`; each section header has
+  the range of its data on the right (on this day: the first and last year of the station for the day; the anomaly:
+  "to" the newest observed day; months: their months; not the stripes, whose title says the first year and whose
+  chart shows the rest) and one short line under it that says what the numbers are. No "updated" time in the header
+  (the page changes once a day; only the date). Why the records come from the station alone is in
+  [data-model.md](data-model.md).
+- **Records block** (user, 2026-12-04, from 5 variants): one card with a scale from the record low (left, 0 %) to the
+  record high (right, 100 %), a cold → warm gradient; the day's normal min … max is a band on it and today's forecast
+  (`mart_daily`, the 7 days numbers) a frame. The export computes the positions in % (`scale_part`, a value beyond a
+  record stays at the end), so the template only writes `left`/`width`; without a forecast row for today the frame is
+  left out. The wettest day is the last line of the card.
+- **Today among the years** (user, 2026-12-05, from 4 variants): under the card, a dot plot of the calendar day's mean
+  temperature ((min + max) / 2, `mart_station_daily`) in every past year with both values, in 1 °C columns, warm above
+  the day's normal and cold below; a vertical accent line at today's forecast mean; a tap on a dot shows
+  "1927: −13.5°". A dot chart of every year's max and min hid the story in noise (on 5 Dec the day's max goes from
+  −13.5° to +14.0°). The caption says "Today is warmer than N % of the years since 1881" (`place.warmer_than_pct` in
+  `history.json`: the share of years with a strictly colder mean; "every year" at 0 and 100 %); under it, on their
+  own lines, an HTML legend (warm and cold dots, the today line) and "One dot = one year". The dots are a `line`
+  series with a 0-width line: the ECharts build has no scatter chart.
+- **Anomaly chart:** the anomaly of the day's mean temperature ((anomaly of min + anomaly of max) / 2), all 365 days
+  at once with no zoom (user, 2026-12-05); one bar series with a colour per bar. The window ends on the last observed
+  day, not today, because the archives are late.
+- **The last 12 months:** each bar carries its number (above a warm bar, below a cold one); no table, because it only
+  repeated the chart (user, 2026-12-04).
+- **Warming stripes** (Ed Hawkins' design, showyourstripes.info): one stripe per year, 1881 to the last full year;
+  the 8 classes of ColorBrewer RdBu on a scale of ±2.6 standard deviations of the yearly anomalies (the same as
+  showyourstripes.info; ±3.2 °C now); a year without a value has no stripe. One full-height bar series and an
+  invisible line series with the anomaly, so the tooltip can say "2024: +2.4° from normal". The caption counts "the N
+  warmest years" without cutting through a tie (ЦГО has three years at +0.6°), so N can be below 10.
+
+### Sources and How it works
+
+- The headers have no date: these pages do not change with the data (user, 2026-12-05).
+- The link to the code is only on How it works, not in the footer and not on Sources (user, 2026-12-05).
+- Sources is one card that takes the free height of the screen (each row gets an equal share, its text in the
+  middle, so no row looks stretched; at most 48rem), with the note at its bottom.
+- Attribution is data, not template text: each `[providers.*]` in `config.toml` has `name`, `home`, `licence`,
+  `licence_url`, `credit` and `short`.
+
+## Design
+
+### Layout and text
+
+- **Layout:** one column, a bottom navigation bar, touch targets of at least 44 px, chart tooltips on tap, chart zoom
+  with two fingers (`dataZoom` inside, no slider), except the History charts that show all their data at once.
 - **Links in text are underlined** (WCAG 1.4.1: colour alone must not mark a link); the menu is not.
 - **Number font:** Space Grotesk (OFL), served from the site (Latin subset, 22 KB, `font-display: swap`, preload), not
   from Google Fonts: one origin, nothing sent to a third party. Text uses the phone's system font.
 - **Units:** °C, mm, hPa, wind in m/s. The wind arrow shows where the wind goes (direction "from" + 180°); the text
   says where it comes from (NW, 8 points).
-- **Footer:** exactly 2 lines with the short names of all sources and the links to Sources and How it works. The link
-  to the code is only on How it works (user, 2026-12-05: not in the footer and not on Sources). The headers of
-  Sources and How it works have no date: these pages do not change with the data (user, 2026-12-05). Attribution is
-  data, not template text: each `[providers.*]` in `config.toml` has `name`, `home`, `licence`, `licence_url`,
-  `credit` and `short`.
+- **Footer:** exactly 2 lines with the short names of all sources and the links to Sources and How it works.
 
-## Small rules on the pages
+### Colours
 
-- **Sunrise and sunset** are computed with `astral` (Apache-2.0, NOAA equations), not downloaded: it is astronomy, not
-  weather. They match Open-Meteo `daily=sunrise,sunset` to the minute (a test). The build computes the sun's position
-  and "Sunset in …"; `static/now.js` (no library) recomputes them on open and every minute, because a page is built
-  once an hour. Without JavaScript the build values show.
-- **The moon at night** (2026-12-05, the user's choice: the real moon, not "the night" drawn as an arc): `astral`
-  gives the moonrises and moonsets and the moon's age; the arc runs from the moon's own rise to its set, the same way
-  as the sun's by day; while the moon is below the horizon it is not drawn, only "Moonrise at 04:00" (user,
-  2026-12-05: a moon waiting at the end of the arc looked stuck). Some nights have no moon in the sky; that is true.
-  The phase is drawn: the half disc on the lit side and the
-  terminator as a half ellipse; waxing = lit on the right (the northern hemisphere). `now.json` carries the events of
-  4 UTC dates, so `now.js` moves the moon in a page opened hours later; the phase is drawn at build time (it changes
-  by less than 1 % an hour). Checked against the US Naval Observatory (`aa.usno.navy.mil/api/rstt/oneday`) on 5, 6, 12
-  and 20 Dec 2026: rise and set to the minute, the lit share within 1–2 % (a test). `astral.moon.phase()` counts a
-  28-unit cycle (0 new, 14 full), not 29.53 days.
-- **How the sun and the moon look** (user, 2026-12-05, chosen from 20 drawn variants): the sun is realistic (a
-  white-hot centre, a gold body, an orange edge, a soft corona) with 8 short rays that turn once in 24 s; the part of
-  the sky it has passed is filled with warm light. The colour of that sky, the rays, the trail and the sun's edge
-  follows the hour: `sun_state` gives `noon` (0 at sunrise and sunset, 1 at midday), the page puts it on the SVG as
-  `--noon`, and `design.css` (`.sky-arc`) mixes a pink-orange "low" and a gold "noon" colour with `color-mix()`;
-  `now.js` updates only `--noon` and the positions. A phone set to "reduce motion" gets still rays. The moon is
-  cream with its dark side faint, five soft "seas" clipped to the lit part (not a map of the real seas: enough to
-  read as the moon at 14 px), and a glow of opacity 0.15 + 0.6 × lit share (a thin crescent glows little, a full moon
-  most). The arc is decoration (`aria-hidden`): the text next to it carries the times, so the light colours on the
-  lavender card need no contrast rule.
-- **Stars at night** (user, 2026-12-05, chosen from 5 drawn variants): 12 small dots and 3 four-point sparkles over
-  the whole sun card from sunset to sunrise: dark violet while the card still shows the day strip, light
-  (`#E9EBFA`) after the switch to the night strip; two
-  sparkles twinkle (still under "reduce motion"). Their positions are shares of the card (%), not pixels, so they
-  stay in place on any phone width, and none sits on the text; the moon moves over them, and its dark side is opaque,
-  so a star never shows through the moon. `now.js` hides them by day.
-- **A wet hour** is ≥ 0.1 mm in the model mean (the dbt var `wet_hour_mm`, which `export.py` reads from `dbt_project.yml`); below it
-  the cell is empty, so "0.1 mm" (a rounded 0.05) never contradicts the word "dry".
-- **Icon sizes** (user, 2026-12-05): one scale, `ICON_SIZE` in `templates/_icons.html.j2`, for every page:
-  `hero` 64 px (the icon above the temperature on Now), `card` 32 px (the Tomorrow card), `row` 24 px (Next hours and
-  the 7 days rows) and `detail` 20 px (the line icons of the details grid; with their 2 px stroke they look about as
-  big as the 24 px weather icons). Controls (nav tabs, chevron, alert, close) keep their own sizes.
-- **Stale data** (user, 2026-12-05): only Now shows it, as a warning icon in the top right corner of the weather
-  block (its middle on the middle of the weather icon, its right edge 24 px from the page edge like the header text
-  on the left); a tap opens the list of stale sources over the page (the HTML `popover`), so no page gets taller.
-- **The rain line of Now** ("snow from 18:00", "snow now"): when no hour of the rest of today reaches `wet_hour_mm`
-  but together they do, it says "light snow on and off", not "dry" (2026-12-05: the forecast of 5 Dec had 0.86 mm in
-  24 hours, the wettest hour 0.093 mm, while the page showed 0.9 mm today and snow icons). Dry is "dry for the rest of
-  today", not "until midnight": a page built at 00:02 meant the next midnight, 24 hours away. The line leaves out a
-  phrase that only repeats the weather now above it ("Light snow" now and "light snow on and off" or "snow now",
-  user 2026-12-05); a change ("snow from 18:00", another kind) stays.
-- **Rain on a day:** "in N of M models" counts the models with ≥ 1 mm; a dry day says "dry" and has no "in 0 of M".
-  The models' range is not shown when there is only one source.
-- **7 days on one screen** (user, 2026-12-04): a day is one line (min 44 px), and the page has no footnote; the
-  models' range and the rain votes are text in the opened day (`details` in `daily.json`, made by `export.py`).
-  The chart card takes the free height of the page frame (see «One page frame» below; user: no empty band under the
-  footer, a bigger chart): the chart at least 12rem, the card at most 22rem; `static/charts.js` redraws it on a
-  resize.
-- **Now on one screen** (user, 2026-12-05: Now scrolled a little, 7 days did not): the page is as high as 7 days,
-  791 px at 412 px wide, at night too (the moon adds a line to the sun card). Measured with snap Chromium
-  (`document.documentElement.scrollHeight`, live data of 5 Dec 01:37): 861 px before; tighter vertical spacing (the
-  top of the hero, the gaps between blocks, the detail rows) and "Tomorrow" in one line made it 791 px.
-  On a taller screen the page fills it (user, 2026-12-05: no empty band under the footer): the weather card
-  (`flex-1`, at most 26rem) takes the free height of the page frame with its content in the middle.
-- **One page frame** (2026-12-05): every page has the same frame, `.page-frame` in `styles/design.css` (used by
+- **Palette K7** (2026-12-05, from 40 palette variants; the earlier charcoal-and-amber palette looked dull): a navy
+  page `#0F1B33` with navy cards `#1C2C50` and a gold accent `#F2B632`, and on Now three light colour blocks: the
+  weather now on a gold-to-coral gradient card (`#F2B632` → `#FF7A59`), the sun on a lavender card (`#CBC8FD`),
+  Tomorrow on a paper card (`#F9F9F7`); the text on them is a dark plum ink `#2A0A1E`.
+- **The weather block takes the colour of today against the normal** (user, 2026-12-05): today's mean
+  ((min + max) / 2) minus the 1991–2020 normal mean of the date, cut into 5 steps at the 10/30/70/90 % points of that
+  difference on the same dates (±7 days) of 30 years (`mart_normals`, see [data-model.md](data-model.md)). Much
+  colder `#B4CCFF → #7E9CF2`, colder `#DCE8FF → #A8C2F5`, usual sand `#F4ECDD → #E2D2BA`, warmer
+  `#F8D766 → #F2B632`, much warmer the K7 gold → coral. A baseline of the date, not of the season: a whole winter of
+  blue cards would say nothing. A pill under the temperatures says it in words ("3° colder than usual for 5 Dec",
+  "As usual for 5 Dec" when the rounded difference is 0) with 5 dots, the dot of today's step long. The step sets only
+  the two gradient colours (`.step-*` in `design.css`, `build.anomaly_step`); the text colours stay, and a test checks
+  them and the pill on both ends of every step. Without a normal the block keeps gold → coral, no pill.
+- **The sun card's background follows the hour** (user, 2026-12-05). Two gradient strips, each 4 times as wide as
+  the card; the card shows the quarter around "now" (`background-size: 400%`, the position from `--day-pos` /
+  `--night-pos`). The day strip runs dawn (rose `#E7B9D9`) → sunrise (peach) → golden hour end → midday (lavender
+  `#CBC8FD`) → golden hour start → sunset (peach) → dusk (rose); the night strip dusk (indigo `#4E4AA0`) → midnight
+  (darkest `#1E2556`) → dawn (violet `#5A4592`), with a rose glow at the bottom that is strongest at dusk and dawn and
+  gone at midnight. `sun.sky_marks` computes the points (astral: dawn and dusk at −6°, nautical at −12°, the golden
+  hour at +6°) from the night before today to the next sunrise; `build.sky_state` and `now.js` only interpolate
+  between them, every minute. **The switch is one moment** in the middle of the blue hour (on 5 Dec 16:54 and
+  06:42): the text is ink by day and white at night, and no colour lets both reach 4.5:1, so a slow crossfade left
+  the text below 4.5:1 for about 13 minutes a day (measured per minute); one moment leaves 0. The night is a layer
+  over the day (`::before`) that fades in 2 s (a gradient itself cannot fade); "reduce motion" switches at once. A
+  test checks the text on every colour of both strips, also under the glow.
+- **Colour blocks on every page** (user, 2026-12-05: "the Now colours on the other pages too"). The first block of a
+  page is the main one; charts stay on navy cards, because their colours are made for a dark background.
+  7 days: the day list `surface-second`, today marked only by a bold label (it is not the main information), the
+  hours of an opened day as `surface-dark` cells, as on Now. Months: the 45-day summary `surface-main`, Week by week
+  `surface-third`, Next 6 months `surface-second`. History: On this day `surface-second` and the 7/30/365-day tiles
+  `surface-third`, not the gradient, because on gold and coral the cold and warm colours become ink and the record
+  scale needs them; on lavender the scale is a vivid blue → orange, the normal a white band and today a navy frame
+  (a test keeps the two marks at least 1.5:1 apart). How it works: the intro `surface-main`. Sources:
+  `surface-third`.
+- **How a colour block works:** a `.surface-*` class sets the colour variables (`--color-text`, `--color-sec`,
+  `--color-cold`, ...) again for everything inside the block, so the same Tailwind classes, the weather icons and the
+  temperature colours become the block's dark colours with no change in the templates. A popover must not sit inside
+  a block (it would take the block's colours on the dark card).
+- **Contrast:** `tests/test_design.py` checks every text colour against every background it is used on (WCAG AA
+  4.5:1; a gradient on both ends), and that every variant sets all text colours again. On the weather card no blue
+  or orange passes 4.5:1, so the temperatures there are ink and the number carries the meaning.
+- **Temperature colour:** below 0 °C (by the shown, rounded value) cold blue, ≥ 25 °C warm orange, else normal text.
+  Colour is never the only signal: the number is next to it.
+
+### Design system
+
+- **The whole look in one file** (2026-12-05, the user wants to keep changing it): `src/mriaka/styles/design.css`,
+  in three levels, like constants, classes and modifiers:
+  1. tokens (`@theme`): every colour, the fonts, the card radius; Tailwind makes `bg-card`, `text-muted`,
+     `rounded-card` from them, and `charts.py` reads the dark colours from the same block (`COLOURS`), so the charts
+     follow a new palette with no code change;
+  2. components: `page-frame`, `section`, `card`, `section-title`, `note`, `chart-caption`, `rows` (items divided by
+     thin lines); the templates write `class="card"`, and Tailwind classes next to it still win (`card py-1`);
+  3. variants, named by role and not by colour: `surface-main` (gold → coral), `surface-second` (lavender),
+     `surface-third` (paper); `class="card surface-third"`. `surface-dark` brings the page's dark colours back
+     inside a light block (it reads them from `--page-*` copies on `:root`, so no colour is written twice).
+
+  Graphic tokens `--color-scale-cold/-warm/-normal/-today` colour the record scale of History; each block sets its
+  own, so the scale stays bright and its marks stay apart on any background. To restyle the site, edit only
+  `design.css` and run the tests (see "Contrast" in [Colours](#colours)).
+- **One page frame** (2026-12-05): every page has the same frame, `.page-frame` (used by
   `base.html.j2`): at least `100svh` minus the bottom menu (`--nav-h`, the only place of that height), a flex column
   whose `main` grows. So the footer is at the bottom of the screen on a short page and right after the content on a
-  long one, the same on every page. A page gives the free height to one block with `flex-1` and caps it with `max-h-*`
-  (Now: the weather card, 7 days: the chart card, Sources: the card). `svh` is the height with the browser bars shown,
-  so nothing jumps while the page scrolls. Before, three pages had three ways to fill the screen: Now and Sources
-  each had a copy of the frame classes, 7 days a chart height of `100svh − 38.25rem`, which was 7 px too much (the
-  page was 7 px higher than the screen at 412×839, 412×915 and 390×844), the others nothing. A chart block has
-  `contain-size`: ECharts draws a canvas of whole pixels, and without it a 220.5 px block got a 221 px canvas and
-  pushed the 7-days page 1 px past the screen. Measured (Playwright, phone emulation, snap Chromium,
-  `scrollHeight`): Now, 7 days and Sources are exactly one screen at 412×839, 412×915, 390×844 and 1280×1000, and
-  scroll at 360×740 and 360×640 (no free height); Months, History and How it works kept their heights. The footer
-  has the same gap above and below (`my-3`, user 2026-12-05; 16 px was too much): the menu is exactly `--nav-h` high (`.nav-bar`; it was
-  67 px under a 68 px token), so the gap below ends at its top line. Measured: 12 px above and 12 px below on every
-  page at 412×839 and 360×640.
+  long one. A page gives the free height to one block with `flex-1` and caps it with `max-h-*` (Now: the weather
+  card, 7 days: the chart card, Sources: the card). `svh` is the height with the browser bars shown, so nothing
+  jumps while the page scrolls. A chart block has `contain-size`: ECharts draws a canvas of whole pixels, so a
+  220.5 px block got a 221 px canvas and pushed the 7-days page 1 px past the screen. Measured (Playwright, phone
+  emulation, snap Chromium, `scrollHeight`): Now, 7 days and Sources are exactly one screen at 412×839, 412×915,
+  390×844 and 1280×1000, and scroll at 360×740 and 360×640 (no free height).
+- **The footer has the same gap above and below** (`my-3`, 12 px; user, 2026-12-05): the menu (`.nav-bar`) is exactly
+  `--nav-h` high, so the gap below ends at its top line. Measured: 12 px above and 12 px below on every page at
+  412×839 and 360×640.
 - **One section title, one gap** (2026-12-05): every section title comes from the macro `section_head`
-  (`_macros.html.j2`; before, History had it and the other pages wrote five different paddings). The rule: a section
-  title starts 24 px from the screen edge, on the line of the page title; a card's own title (Months: "Week by week",
-  "Next 6 months") stays inside its card. The sections of a long page (Months, History, How it works) have one gap,
-  `.section` in `design.css` (before: 16, 20 and 24 px); the one-screen pages keep their tighter gaps.
-- **Pressure trend** over 3 hours: a change below 1 hPa is "steady" (our rule; not compared with a standard).
-- **Months:** "near normal" = a rounded difference below 0.5° (our rule); every week says its number of models
-  ("3 models", small and muted: not the main information; user, 2026-12-05); only future days, weeks and months; the legend is HTML, visible without
-  JavaScript, inside the chart card (user, 2026-12-05). Simplified on 2026-12-04 (user: too much text and too many charts): one chart (the 45 days), the
-  weeks and months as tables whose header says the reference, so a cell is only "+1.2°" or "+2 mm"; the SEAS5 bar
-  chart was removed (it repeated the table).
-- **History text** (user, 2026-12-04: nothing folded, the range next to each block): no `<details>`; each section
-  header has the range of its data on the right (on this day: the first and last year of the station for the day;
-  the anomaly: "to" the newest observed day; months: their months; not the stripes, whose title says the first year
-  and whose chart shows the rest, user 2026-12-05) and one short line under it
-  that says what the numbers are (this replaced the closed "About the numbers" and its list of sources). No "updated"
-  time in the header (the page changes once a day; only the date). Why the records come from the station alone is in
-  [data-model.md](data-model.md).
-- **History records block** (user's choice 2026-12-04, from 5 variants): one card with a scale from the record low
-  (left, 0 %) to the record high (right, 100 %), a cold → warm gradient; the day's normal min … max is a white band
-  on it and today's forecast (`mart_daily`, the 7 days numbers) an amber frame. The export computes the positions in %
-  (`scale_part`, a value beyond a record stays at the end), so the template only writes `left`/`width`; without a
-  forecast row for today the frame is left out. The wettest day is the last line of the card.
-- **Today among the years** (user's choice 2026-12-05, from 4 variants; it replaced a dot chart of the day's max and
-  min in every year, which hid the story in noise: on 5 Dec the day's max goes from −13.5° to +14.0°): under the
-  card, a dot plot of the calendar day's mean temperature ((min + max) / 2, `mart_station_daily`) in every past year
-  with both values, in 1 °C columns, warm above the day's normal and cold below; a vertical accent line at today's
-  forecast mean; a tap on a dot shows "1927: −13.5°". The caption says "Today is warmer than N % of the years since
-  1881" (`place.warmer_than_pct` in `history.json`: the share of years with a strictly colder mean; "every year" at 0
-  and 100 %); under it, on their own lines, an HTML legend (warm and cold dots, the today line) and "One dot = one
-  year" (user, 2026-12-05: a graphic legend, not a sentence). The dots are a `line` series with a 0-width line: the
-  ECharts build has no scatter chart.
-- **History chart:** the anomaly of the day's mean temperature ((anomaly of min + anomaly of max) / 2), the whole 365
-  days at once with no zoom (user, 2026-12-05; before, the last 90 opened); one bar series with a colour per bar.
-  The window ends on the last observed day, not today, because the archives are late.
-- **The last 12 months:** each bar carries its number (above a warm bar, below a cold one); this replaced the closed
-  table "Every month", which only repeated the chart (user, 2026-12-04).
-- **Warming stripes** (Ed Hawkins' design, showyourstripes.info): one stripe per year, 1881 to the last full year;
-  the 8 classes of ColorBrewer RdBu on a scale of ±2.6 standard deviations of the yearly anomalies (the same as
-  showyourstripes.info; ±3.2 °C now); a year without a value has no stripe. One full-height bar series and an invisible
-  line series with the anomaly, so the tooltip can say "2024: +2.4° from normal". The caption counts "the N warmest
-  years" without cutting through a tie (ЦГО has three years at +0.6°), so N can be below 10.
-- **Weather codes:** WMO code 97 ("Heavy thunderstorm") is in `weather_codes.py` although Open-Meteo never gives it:
-  the MET Norway mapping uses it. An unknown code never breaks the build: "Unknown weather" + a message on stderr.
-- **7 days hour blocks:** 8 blocks of 3 hours (00, 03 … 21 Kyiv) in a `<details>` element, no JavaScript. A block shows
-  the temperature of its first hour, the rain sum, the most severe code, and day or night at its middle. Today starts
-  with the block that contains "now".
+  (`_macros.html.j2`). A section title starts 24 px from the screen edge, on the line of the page title; a card's own
+  title (Months: "Week by week", "Next 6 months") stays inside its card. The sections of a long page (Months,
+  History, How it works) have one gap, `.section` in `design.css`; the one-screen pages keep their tighter gaps.
+- **Icon sizes** (user, 2026-12-05): one scale, `ICON_SIZE` in `templates/_icons.html.j2`, for every page: `hero`
+  64 px (the icon above the temperature on Now), `card` 32 px (the Tomorrow card), `row` 24 px (Next hours and the
+  7 days rows) and `detail` 20 px (the line icons of the details grid; with their 2 px stroke they look about as big
+  as the 24 px weather icons). Controls (nav tabs, chevron, alert, close) keep their own sizes.
+- **One style for every chart card** (user, 2026-12-05): the section title stays above the card; inside the card
+  come the chart, then everything that explains it: the summary, the legend (HTML, `legend_key` in `_macros.html.j2`
+  + the `legend` class, also on 7 days instead of ECharts' own legend at the top) and the source. All of it is
+  left-aligned, not centred: left-aligned text is easier to read, and it lines up with the numbers of the y axis.
+- **Text under a chart starts at the y-axis labels:** ECharts places its labels itself (`grid.containLabel`), so
+  `charts.js` measures their left edge after each drawing and sets `--chart-text-left` on the `<figure>`; the
+  `chart-caption` class uses it (default 0.5 rem without JavaScript or without y labels).
 
 ## Charts
 
@@ -259,44 +277,41 @@ The site can be installed on a phone and works offline. Checked on Android with 
 
 - **The data is inside the HTML**, so **pages and `data/` are network first** (fresh when online, the cache only
   offline), and **`static/` is cache first**. An offline page still says "updated 11:17"; `pwa.js` adds "Offline".
-- **Cache version = a hash of the code** (`static/`, `templates/`, `styles/`), not the build time: a
-  deploy does not make the phone download ECharts again. Precache: 5 pages, CSS, the font, `charts.js`, `now.js`;
-  ECharts is cached at runtime, once a chart was opened. The precache asks the network with `cache: "reload"`
-  (2026-12-05): a plain `cache.addAll` takes a file from the browser's HTTP cache (`max-age=600`), so an old file could
-  enter the new cache and stay there, cache first, until the next change of the code.
+- **Cache version = a hash of the code** (`code_version` in `build.py`: `static/`, `templates/`, `styles/` and
+  `build.py`), not the build time: a deploy does not make the phone download ECharts again. Precache: the pages in
+  `PAGES` and the files in `PRECACHE_STATIC` (`build.py`), so the whole site opens offline after one visit; ECharts
+  is cached at runtime, once a chart was drawn. The precache asks the network with `cache: "reload"` (2026-12-05): a
+  plain `cache.addAll` takes a file from the browser's HTTP cache (`max-age=600`), so an old file could enter the new
+  cache and stay there, cache first, until the next change of the code.
 - **Network first waits 4 s**, then shows the cache (slow mobile internet); a late answer still updates the cache.
 - **Fast start from the home screen.** A saved page is still current until the first run (:17, :37 or :57 UTC)
-  after its `Last-Modified` (GitHub Pages gives the deploy time; a run takes 60–91 s). Then the service worker shows it at once
-  and updates the cache in the background; otherwise it is network first as before. No safety margin is needed:
-  between the run's start and the end of the deploy the network still serves the old page with the old
+  after its `Last-Modified` (GitHub Pages gives the deploy time; a run takes 60–91 s). Then the service worker shows
+  it at once and updates the cache in the background; otherwise it is network first as before. No safety margin is
+  needed: between the run's start and the end of the deploy the network still serves the old page with the old
   `Last-Modified`. A manual run between two runs shows one visit later. `RUN_MINUTE_UTC = 17` and
-  `RUN_EVERY_MINUTES = 20` in `build.py`; a test compares them with the Worker's cron. Navigation preload is used where available (`self.registration.navigationPreload`); pages are
-  fetched with `{cache: "no-cache", redirect: "manual"}` (a navigation `Request` cannot be passed with options:
-  TypeError); a preload answer whose `Date` is before the last run is fetched again (GitHub Pages sends
-  `max-age=600`). Measured (snap Chromium, CPU ×4, the service worker stopped before each open, like a start from
-  the icon; FCP of Now, median of 5): a current copy: RTT 600 ms 744 → 140 ms, RTT 3000 ms 3124 → 124 ms. On a phone
-  with Firefox Android the start from the icon did not feel faster; the cause is not checked (probably the start of
-  Firefox itself, because the cached page draws in ~0.1 s in Chromium).
+  `RUN_EVERY_MINUTES = 20` in `build.py`; a test compares them with the Worker's cron. Navigation preload is used
+  where available (`self.registration.navigationPreload`); pages are fetched with
+  `{cache: "no-cache", redirect: "manual"}` (a navigation `Request` cannot be passed with options: TypeError); a
+  preload answer whose `Date` is before the last run is fetched again (GitHub Pages sends `max-age=600`). Measured
+  (snap Chromium, CPU ×4, the service worker stopped before each open, like a start from the icon; FCP of Now,
+  median of 5): a current copy: RTT 600 ms 744 → 140 ms, RTT 3000 ms 3124 → 124 ms. On a phone with Firefox Android
+  the start from the icon did not feel faster; the cause is not checked.
 - **`ignoreVary`** in cache lookups: GitHub Pages answers `vary: Accept-Encoding`.
 - **The dbt docs (`/docs/`) are not cached:** it is one big page (2.9 MB, 0.63 MB gzip), too much for a phone cache.
 - Project page `…github.io/mriaka/`: all paths are relative; `sw.js` is at the site root (scope `/mriaka/`); the
-  manifest is in `static/` (`id` / `scope` = `../`, `start_url` = `../index.html`).
+  manifest is in `static/` (`id` / `scope` = `../`).
 - **Icons:** the PNG icons are rendered from `icons/icon-kyiv.svg` by `scripts/render_icons.sh` (Chromium) and
-  committed; CI does not render them. The tab icon is `static/favicon-kyiv.svg` (drawn for 16–32 px); the app icon is
-  only in the manifest. **A new design gets new file names** (2026-12-05): after the first change of the design, a
-  phone still installed the old icon from the same URLs, although the site served the new files (checked by sha256).
-  Which cache kept it on the phone is not checked; a new URL misses all of them.
-- **`start_url` = `../index.html`** (2026-12-05, was `../`): Firefox Android names a home-screen web app shortcut by
-  its `start_url` (`WebAppShortcutManager`: `ShortcutInfoCompat.Builder(context, manifest.startUrl)`). After the
-  redesign, "Add to Home screen" for mriaka gave a shortcut with the plain Firefox icon (Smart Launcher), while two
-  other web apps added the same way showed their own icons (photopea.com with a maskable icon, excalidraw.com
-  without). So the old shortcut id was the suspect; a new `start_url` gives a new id. Confirmed on the phone the
-  same day: the new shortcut shows the icon. (Wikipedia is no comparison: its only icon is 160 px, so Firefox makes a
-  plain bookmark shortcut, not a web app one; that needs an icon of 192 px or more.)
-- **The icon design** (2026-12-05): Kyiv in drizzle: a low cloud over the Dnipro and the Great Lavra Bell Tower on a
-  light blue sky; the favicon is the same scene simplified. The first icon (a cloud and the sun on `#101418`) blended
-  with a dark phone wallpaper (`#202124`): the two greys are almost the same lightness. The user chose this one from
-  25 drawn variants; it keeps everything that matters inside the maskable circle (radius 205 of 512).
+  committed; CI does not render them. The tab icon is `static/favicon-kyiv.svg` (drawn for 16–32 px); the app icon
+  is only in the manifest. **A new design gets new file names** (2026-12-05): a phone kept the old icon from the same
+  URLs although the site served the new files (checked by sha256).
+- **`start_url` = `../index.html`** (2026-12-05): Firefox Android names a home-screen web app shortcut by its
+  `start_url` (`WebAppShortcutManager`), so after the redesign the old shortcut showed the plain Firefox icon; a new
+  `start_url` gives a new shortcut, and on the phone it showed the new icon. Firefox makes a web app shortcut only
+  for an icon of 192 px or more.
+- **The icon design** (user, 2026-12-05, from 25 drawn variants): Kyiv in drizzle: a low cloud over the Dnipro and
+  the Great Lavra Bell Tower on a light blue sky; the favicon is the same scene simplified. The light sky stands out
+  on a dark phone wallpaper (the first icon, on `#101418`, blended with a `#202124` wallpaper). Everything that
+  matters is inside the maskable circle (radius 205 of 512).
 
 ## Build
 
@@ -307,6 +322,8 @@ The site can be installed on a phone and works offline. Checked on Android with 
   warnings, the text rules for degrees and "near normal"); DuckDB read-only → Polars with an explicit schema
   → JSON. The thresholds (`wet_day_mm`, `wet_hour_mm`, the normal period) are read from `dbt_project.yml`, so the
   pages and the SQL use one rule. No row for today = an error.
+- **Weather codes:** WMO code 97 ("Heavy thunderstorm") is in `weather_codes.py` although Open-Meteo never gives it:
+  the MET Norway mapping uses it. An unknown code never breaks the build: "Unknown weather" + a message on stderr.
 - **Tailwind v4 standalone CLI** (no npm, no daisyUI): `scripts/tailwind.sh` downloads the pinned binary into
   `.cache/tools/` and checks its SHA-256 against the release's `sha256sums.txt` (a changed file fails the build).
   The CSS is built in the pipeline on every run, not committed, so it can never drift from the templates. Classes
@@ -314,23 +331,35 @@ The site can be installed on a phone and works offline. Checked on Android with 
 
 ## Quality checks
 
-- **Lighthouse** (mobile, local): 99–100 in Performance, Accessibility and Best practices on every page.
+- **Lighthouse** (mobile, local): 99–100 in Performance, Accessibility and Best practices on every page. How to run
+  it with snap Chromium: [below](#lighthouse-with-snap-chromium).
 - Phone checks (Firefox Android): pinch zoom on the 7 days chart, screen rotation, speed on mobile internet: all fine.
 - **Phone sizes** (2026-12-05): `uv run scripts/screens.py [page ...]` opens every built page on 10 phones and prints
   one line per page and phone: `fits` or how many px the page scrolls, content past the right edge of the screen,
   text cut by `overflow: hidden` or an ellipsis, console errors and failed requests (exit code 1 on an overflow or an
   error, or when Now, 7 days or Sources do not fit the main phone), then saves one screenshot sheet per page;
-  `--url` checks the live site. The phones are Playwright device presets, popular models from
-  2023 on: Pixel 7a (also as an installed app, 412×915), Galaxy S24, Galaxy A55, Pixel 9 Pro XL, Pixel 10,
-  iPhone 17 Pro Max, iPhone 16 Plus, iPhone 17, iPhone 16e (360–480 px wide). A preset's viewport is the part the
-  browser shows: on an iPhone it is 651–763 px high, not the 844–956 px of the screen, because Safari's bars take
-  the rest. **The main phone is the owner's Pixel 7a** (user, 2026-12-05): the design is made for it, so the
-  one-screen pages must fit it (412×839 in Chrome and 412×915 as an app); on the other phones they may scroll, but
-  nothing may pass the right edge. Measured 2026-12-05: 7 days and Sources fit the Pixel 7a; 7 days scrolls on
-  Galaxy S24, Pixel 10 and every iPhone (+27 to +156 px). The script needs no fixed waits: it
-  turns motion off (`prefers-reduced-motion`, so the charts draw without animation) and waits for the fonts and a
-  drawn chart; all 40 checks of four pages take about 7 s, 10 s with screenshots. A plain
-  `chromium --headless --window-size=360,...` is not a phone check: it lays the page out 500 px wide and only crops
-  the picture.
+  `--url` checks the live site.
+  - The phones are Playwright device presets, popular models from 2023 on: Pixel 7a (also as an installed app,
+    412×915), Galaxy S24, Galaxy A55, Pixel 9 Pro XL, Pixel 10, iPhone 17 Pro Max, iPhone 16 Plus, iPhone 17,
+    iPhone 16e (360–480 px wide). A preset's viewport is the part the browser shows: on an iPhone it is 651–763 px
+    high, not the 844–956 px of the screen, because Safari's bars take the rest. Phone emulation is needed: a plain
+    `chromium --headless --window-size=360,...` lays the page out 500 px wide and only crops the picture.
+  - **The main phone is the owner's Pixel 7a** (user, 2026-12-05): the design is made for it, so the one-screen
+    pages must fit it (412×839 in Chrome and 412×915 as an app); on the other phones they may scroll, but nothing
+    may pass the right edge. Measured 2026-12-05: 7 days and Sources fit the Pixel 7a; 7 days scrolls on Galaxy S24,
+    Pixel 10 and every iPhone (+27 to +156 px).
+  - The script needs no fixed waits: it turns motion off (`prefers-reduced-motion`, so the charts draw without
+    animation) and waits for the fonts and a drawn chart; all 40 checks of four pages take about 7 s, 10 s with
+    screenshots.
 - **Phone screenshots** in the README come from a local build on fresh data: snap Chromium at 390×844, scale 2, only
   the first screen, WebP quality 82 (251 KB instead of 632 KB of PNG).
+
+### Lighthouse with snap Chromium
+
+`chrome-launcher` cannot start the snap Chromium by itself ("waiting for dynamic debugging port"). What works: start
+Chromium with `--remote-debugging-port=9333` and a `--user-data-dir` under `~/snap/chromium/common/`, then run
+`npx lighthouse@12 <url> --port=9333`.
+
+To measure on a slow network: the Chromium network emulation does not slow down requests from the service worker,
+and on `127.0.0.1` it does not slow down anything. Serve the site on the machine's network address with gzip, or add
+the delay in the local server.
