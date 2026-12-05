@@ -348,7 +348,9 @@ def moon_glow_opacity(lit_pct: int) -> float:
 def moon_state(moon: dict[str, Any], at_iso: str, timezone: str) -> dict[str, Any]:
     """Where the moon is at a moment (the page shows it at night, when the sun is down): on the arc between its
     rise and its set, the same way as the sun by day; while it is below the horizon the page does not draw it.
-    The text: "Moonset in 3 h 10 min" or "Moonrise at 04:00", and the lit share. static/now.js has the same rule."""
+    The text in two parts, so the page can put the lit share under the day length: the event ("Moonset in 3 h 10 min",
+    "Moonrise at 04:00", or "" when the moon does not rise again) and the lit share ("12 % lit").
+    static/now.js has the same rule."""
     at = datetime.fromisoformat(at_iso)
     events = [(datetime.fromisoformat(e["time"]), e["kind"]) for e in moon["events"]]
     last = next(((t, kind) for t, kind in reversed(events) if t <= at), None)
@@ -357,11 +359,11 @@ def moon_state(moon: dict[str, Any], at_iso: str, timezone: str) -> dict[str, An
     if last and last[1] == "rise" and following and following[0][1] == "set":
         rise, moonset = last[0], following[0][0]
         x, y = arc_point((at - rise) / (moonset - rise))
-        text = f"Moonset in {duration((moonset - at).total_seconds() // 60)} · {lit}"
-        return {"up": True, "x": x, "y": y, "text": text}
+        event = f"Moonset in {duration((moonset - at).total_seconds() // 60)}"
+        return {"up": True, "x": x, "y": y, "event": event, "lit": lit}
     rise = next((t for t, kind in following if kind == "rise"), None)
-    text = f"Moonrise at {local_time(rise.isoformat(), timezone)} · {lit}" if rise else lit
-    return {"up": False, "x": ARC_CENTRE[0] - ARC_RX, "y": ARC_CENTRE[1], "text": text}
+    event = f"Moonrise at {local_time(rise.isoformat(), timezone)}" if rise else ""
+    return {"up": False, "x": ARC_CENTRE[0] - ARC_RX, "y": ARC_CENTRE[1], "event": event, "lit": lit}
 
 
 def moon_phase_path(lit_pct: int, waxing: bool, r: float = MOON_R) -> str:

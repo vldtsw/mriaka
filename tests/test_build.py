@@ -649,10 +649,28 @@ def test_a_moon_event_that_astral_returns_as_none_is_skipped(monkeypatch):
 def test_the_moon_on_the_arc_at_night():
     # Night of 4–5 Dec: below the horizon until 04:00 Kyiv, then on the arc; halfway between rise and set at the top.
     down = moon_state(MOON, "2026-12-04T20:00:00Z", "Europe/Kyiv")
-    assert (down["up"], down["x"], down["text"]) == (False, 6.0, "Moonrise at 04:00 · 12 % lit")
+    assert (down["up"], down["x"], down["event"], down["lit"]) == (False, 6.0, "Moonrise at 04:00", "12 % lit")
     up = moon_state(MOON, "2026-12-05T06:45:30Z", "Europe/Kyiv")
     assert up["up"] and (up["x"], up["y"]) == (48.0, 4.0)
-    assert up["text"] == "Moonset in 4 h 45 min · 12 % lit"
+    assert up["event"] == "Moonset in 4 h 45 min"
+    # After the moon's last event of the data there is no rise to name: only the lit share.
+    assert moon_state(MOON, "2026-12-09T12:00:00Z", "Europe/Kyiv")["event"] == ""
+
+
+def test_the_day_length_and_the_moon_lit_share_start_at_the_same_place(site):
+    # User, 2026-12-05: "day 8 h 13 min" right above "7 % lit": both are in the second column of one grid.
+    html = render(page("index.html"), site, DATA)
+    card = html.split('id="sun"')[1].split("</section>")[0]
+    grid = card[card.index("grid-cols-[auto_auto]") : card.index("</div>", card.index("grid-cols-[auto_auto]"))]
+    # The grid's own cells: the spans right inside it (a nested span holds the " · ").
+    cells = re.findall(r'\n    <span(?: id="([\w-]+)")? class="([^"]*)">(.*)</span>', grid)
+    text = [re.sub(r"<[^>]+>", "", inner).strip() for _, _, inner in cells]
+    assert text[2].startswith("· day ") and text[4].startswith("· ") and text[4].endswith("% lit")
+    assert [cell_id for cell_id, _, _ in cells[1:5]] == ["sun-text", "", "moon-event", "moon-lit"]
+    assert all("moon-line" in cls for _, cls, _ in cells[3:5])
+    # Below 400 px one column, without the " · " (two columns were clipped on a 360 px phone).
+    assert "max-[400px]:grid-cols-1" in grid and grid.count('<span class="max-[400px]:hidden">· </span>') == 1
+    assert 'id="moon-dot" class="max-[400px]:hidden' in grid
     # A half moon: the terminator is a straight line (radius 0); a waning moon is lit on the left (sweep 0).
     assert moon_phase_path(50, False) == "M0 -7A7 7 0 0 0 0 7A0 7 0 0 0 0 -7Z"
 

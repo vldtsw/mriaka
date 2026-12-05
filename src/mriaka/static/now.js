@@ -19,9 +19,16 @@
   const stars = block.querySelector(".night-stars");
   const moon = document.getElementById("moon");
   const moonPath = document.getElementById("moon-path");
-  const moonText = document.getElementById("moon-text");
+  // The moon line has two cells (the event, then the lit share under the day length): build.moon_state's two parts.
+  const moonEvent = document.getElementById("moon-event");
+  const moonDot = document.getElementById("moon-dot");
+  const moonLine = block.querySelectorAll(".moon-line");
+  // The lit share stays as built; only the " · " before it goes when there is no event to follow.
+  const setMoonText = (event) => {
+    moonEvent.textContent = event;
+    moonDot.classList.toggle("invisible", !event);
+  };
   const moonEvents = JSON.parse(block.dataset.moonEvents).map((e) => ({ time: new Date(e.time), kind: e.kind }));
-  const lit = `${block.dataset.moonLit} % lit`;
   const skyMarks = JSON.parse(block.dataset.sky || "[]").map((m) => ({ ...m, time: new Date(m.time) }));
   const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: block.dataset.tz });
   // The arc: its centre and radii come from the page (build.py ARC_*), so the numbers are in one place.
@@ -51,12 +58,12 @@
       moonPath.setAttribute("d", arcTo(x, y));
       moon.setAttribute("transform", `translate(${x} ${y})`);
       moon.classList.remove("hidden");
-      moonText.textContent = `Moonset in ${duration(set - at)} · ${lit}`;
+      setMoonText(`Moonset in ${duration(set - at)}`);
     } else {
       const rise = following.find((e) => e.kind === "rise");
       moonPath.setAttribute("d", "");
       moon.classList.add("hidden");
-      moonText.textContent = rise ? `Moonrise at ${clock.format(rise.time)} · ${lit}` : lit;
+      setMoonText(rise ? `Moonrise at ${clock.format(rise.time)}` : "");
     }
   };
 
@@ -86,7 +93,7 @@
     updateSky(at);
     const day = at >= sunrise && at < sunset;
     moon.classList.toggle("hidden", day);
-    moonText.classList.toggle("hidden", day);
+    moonLine.forEach((cell) => cell.classList.toggle("hidden", day));
     stars.classList.toggle("hidden", day);
     if (day) {
       const fraction = (at - sunrise) / (sunset - sunrise);
