@@ -30,7 +30,12 @@ and a Map page.
   adds a line to the sun card). Tighter vertical spacing and a one-line "Tomorrow" took it there from 861 px
   (snap Chromium, `document.documentElement.scrollHeight`, live data of 5 Dec 01:37). On a taller screen the weather
   card (`flex-1`, at most 26rem) takes the free height of the [page frame](#design-system), its content in the
-  middle.
+  middle. The pill "N° warmer than usual" (2026-12-05) made the page 871 px by day and 889 px at night on the
+  Pixel 7a in Chrome (412×839), so it scrolled. Fixed the same day without dropping the pill: the big temperature
+  has `leading-[0.7]` (its line box was 96 px for a 67 px digit; now 67.2 px), the weather card `pt-2 pb-3` and
+  `mt-2.5`, the pill `mt-2 py-0.5`, the hour cells `py-1`. Measured (Playwright, Pixel 7a preset, the clock fixed
+  at 22:00 for the night): 839 px by day and at night, exactly one screen; by day the weather card takes the free
+  18 px.
 - **The rain line** ("snow from 18:00", "snow now"): when no hour of the rest of today reaches `wet_hour_mm` but
   together they do, it says "light snow on and off", not "dry" (2026-12-05: the forecast of 5 Dec had 0.86 mm in
   24 hours, the wettest hour 0.093 mm, while the page showed 0.9 mm today and snow icons). Dry is "dry for the rest of
