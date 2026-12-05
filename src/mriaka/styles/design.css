@@ -140,9 +140,11 @@
     color: var(--color-muted);
   }
   /* The text under a chart. It starts where the y-axis labels start: static/charts.js measures them and sets
-     --chart-text-left on the <figure>; without JavaScript the padding is the same as the chart's own. */
+     --chart-text-left on the <figure>. The start value is what it measures on every chart (11 px: containLabel puts
+     the widest label at grid.left 8 of charts.py, whatever the labels are), so the text does not move when the chart
+     is drawn. */
   .chart-caption {
-    padding: 0 0.5rem 0.25rem var(--chart-text-left, 0.5rem);
+    padding: 0 0.5rem 0.25rem var(--chart-text-left, 11px);
   }
   /* The legend of a chart: small keys in one wrapping line, inside the chart card under the chart. */
   .legend {

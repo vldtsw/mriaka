@@ -35,7 +35,8 @@ and a Map page.
   has `leading-[0.7]` (its line box was 96 px for a 67 px digit; now 67.2 px), the weather card `pt-2 pb-3` and
   `mt-2.5`, the pill `mt-2 py-0.5`, the hour cells `py-1`. Measured (Playwright, Pixel 7a preset, the clock fixed
   at 22:00 for the night): 839 px by day and at night, exactly one screen; by day the weather card takes the free
-  18 px.
+  18 px. The bigger icons (28 px hours, 40 px Tomorrow, same day) made the night page 842 px; the detail rows have
+  `py-[5px]` (was 6 px), so it is 839 px again, with 3 px free at night and 21 px by day.
 - **The rain line** ("snow from 18:00", "snow now"): when no hour of the rest of today reaches `wet_hour_mm` but
   together they do, it says "light snow on and off", not "dry" (2026-12-05: the forecast of 5 Dec had 0.86 mm in
   24 hours, the wettest hour 0.093 mm, while the page showed 0.9 mm today and snow icons). Dry is "dry for the rest of
@@ -90,6 +91,11 @@ and a Map page.
   and the rain votes are text in the opened day (`details` in `daily.json`, made by `export.py`). The chart card
   takes the free height of the [page frame](#design-system) (user: no empty band under the footer, a bigger chart):
   the chart at least 12rem, the card at most 22rem; `static/charts.js` redraws it on a resize.
+- **Columns of a day line** (user, 2026-12-05): min … max has two fixed columns, each as wide as "−10°" (36 px):
+  the lowest right-aligned before the "…", the highest left-aligned after it, so the "…" and both columns are in the
+  same place on every line. Every column is as wide as its widest text (measured: "Wed 30" 54 px, "12.3 mm" 58,
+  "12 m/s" 42), 336 px with the gaps; below 380 px (296 px for the line) the gaps are 4 px and the chevron is
+  hidden. Before, the line was 20 px wider than a 360 px phone's card, and the chevron reached the card's edge.
 - **Rain on a day:** "in N of M models" counts the models with ≥ 1 mm; a dry day says "dry" and has no "in 0 of M".
   The models' range is not shown when there is only one source.
 - **Hour blocks:** 8 blocks of 3 hours (00, 03 … 21 Kyiv) in a `<details>` element, no JavaScript. A block shows the
@@ -123,7 +129,8 @@ and a Map page.
   "1927: −13.5°". A dot chart of every year's max and min hid the story in noise (on 5 Dec the day's max goes from
   −13.5° to +14.0°). The caption says "Today is warmer than N % of the years since 1881" (`place.warmer_than_pct` in
   `history.json`: the share of years with a strictly colder mean; "every year" at 0 and 100 %); under it, on their
-  own lines, an HTML legend (warm and cold dots, the today line) and "One dot = one year". The dots are a `line`
+  own lines, an HTML legend (warm and cold dots) and "Dot: one year, the mean of the day's min and max". The today
+  line has no legend key: the chart labels it "today" itself (user, 2026-12-05). The dots are a `line`
   series with a 0-width line: the ECharts build has no scatter chart.
 - **Anomaly chart:** the anomaly of the day's mean temperature ((anomaly of min + anomaly of max) / 2), all 365 days
   at once with no zoom (user, 2026-12-05); one bar series with a colour per bar. The window ends on the last observed
@@ -237,16 +244,20 @@ and a Map page.
   title (Months: "Week by week", "Next 6 months") stays inside its card. The sections of a long page (Months,
   History, How it works) have one gap, `.section` in `design.css`; the one-screen pages keep their tighter gaps.
 - **Icon sizes** (user, 2026-12-05): one scale, `ICON_SIZE` in `templates/_icons.html.j2`, for every page: `hero`
-  64 px (the icon above the temperature on Now), `card` 32 px (the Tomorrow card), `row` 24 px (Next hours and the
-  7 days rows) and `detail` 20 px (the line icons of the details grid; with their 2 px stroke they look about as big
-  as the 24 px weather icons). Controls (nav tabs, chevron, alert, close) keep their own sizes.
+  64 px (the icon above the temperature on Now), `card` 40 px (the Tomorrow card), `row` 28 px (Next hours, the
+  7 days rows and hour cells) and `detail` 20 px (the line icons of the details grid; with their 2 px stroke they
+  look about as big as the weather icons). `card` and `row` were 32 and 24 px until the user asked for bigger ones
+  (2026-12-05). Controls (nav tabs, chevron, alert, close) keep their own sizes.
 - **One style for every chart card** (user, 2026-12-05): the section title stays above the card; inside the card
   come the chart, then everything that explains it: the summary, the legend (HTML, `legend_key` in `_macros.html.j2`
   + the `legend` class, also on 7 days instead of ECharts' own legend at the top) and the source. All of it is
   left-aligned, not centred: left-aligned text is easier to read, and it lines up with the numbers of the y axis.
 - **Text under a chart starts at the y-axis labels:** ECharts places its labels itself (`grid.containLabel`), so
   `charts.js` measures their left edge after each drawing and sets `--chart-text-left` on the `<figure>`; the
-  `chart-caption` class uses it (default 0.5 rem without JavaScript or without y labels).
+  `chart-caption` class uses it. Its start value (without JavaScript, before the drawing, without y labels) is
+  11 px, the value measured on every chart (2026-12-05, Playwright, Pixel 7a: 7 days, Months, History, and y ranges
+  10..30, 0..8, −30..−10, 100..1500): `containLabel` puts the widest label at `grid.left` (8 px), whatever the
+  labels are. With the old 0.5 rem start the legend moved 3 px right about 50 ms after the chart appeared.
 
 ## Charts
 
@@ -353,6 +364,10 @@ The site can be installed on a phone and works offline. Checked on Android with 
     pages must fit it (412×839 in Chrome and 412×915 as an app); on the other phones they may scroll, but nothing
     may pass the right edge. Measured 2026-12-05: 7 days and Sources fit the Pixel 7a; 7 days scrolls on Galaxy S24,
     Pixel 10 and every iPhone (+27 to +156 px).
+  - **CI runs it** (2026-12-05) on the sample's pages, only on the main phone, by day and at night: a red CI blocks
+    the merge into `main` ([architecture.md](architecture.md#ci)). `--clock` fixes the page's clock, because
+    `static/now.js` moves Now to the time it is opened, and at night the sun card has one more line (the moon). The
+    sample is one data state; live data can still add a line (a warning, a longer rain text).
   - The script needs no fixed waits: it turns motion off (`prefers-reduced-motion`, so the charts draw without
     animation) and waits for the fonts and a drawn chart; all 40 checks of four pages take about 7 s, 10 s with
     screenshots.

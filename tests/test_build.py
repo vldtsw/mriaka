@@ -383,18 +383,18 @@ def test_the_dot_chart_has_a_legend_on_its_own_lines(site):
     caption = html[html.index('id="chart-history-this-day"') :].split("</figcaption>")[0]
 
     assert "Today is warmer than 36 % of the years since 1881." in caption
-    assert (
-        "warmer than normal</span>" in caption and "colder than normal</span>" in caption and "today</span>" in caption
-    )
-    assert '<span class="mt-1 block">One dot = one year: the mean of the day\'s min and max.</span>' in caption
+    assert "warmer than normal</span>" in caption and "colder than normal</span>" in caption
+    # No key for the today line: the chart labels it itself (user, 2026-12-05).
+    assert "today</span>" not in caption
+    assert '<span class="mt-1 block">Dot: one year, the mean of the day\'s min and max.</span>' in caption
 
 
-def test_without_a_forecast_the_legend_has_no_today(site):
+def test_without_a_forecast_the_caption_has_no_today(site):
     day = HISTORY["on_this_day"] | {"place": {"warmer_than_pct": None, "first_year": 1881, "years": 141}}
     html = render(page("history.html"), site, DATA | {"history": HISTORY | {"on_this_day": day}})
     caption = html[html.index('id="chart-history-this-day"') :].split("</figcaption>")[0]
 
-    assert "Today is" not in caption and "today</span>" not in caption and "colder than normal" in caption
+    assert "Today is" not in caption and "colder than normal" in caption
 
 
 @pytest.mark.parametrize("name", [p.file for p in PAGES])
@@ -435,7 +435,7 @@ def test_tomorrow_says_how_it_differs_from_today_and_the_wind(site):
 
     # The left column is as wide as the sun arc (w-24) with the same gap-4, so the temperatures line up with the
     # sun card's times.
-    assert 'class="flex w-24 shrink-0 items-center gap-2"' in card and "gap-4" in card
+    assert 'class="flex w-24 shrink-0 items-center gap-1"' in card and "gap-4" in card
     assert "−8° … −4°" in card
     assert (
         '<span class="whitespace-nowrap">2° colder than today</span> · <span class="whitespace-nowrap">wind 5 m/s E</span>'

@@ -5,6 +5,7 @@
 """Check the built site (site/) on 10 phones: a text report for every page and phone, and one picture per page.
 
     uv run scripts/screens.py [page ...] [--sizes all|main|android|iphone] [--no-shots] [--full] [--build] [--url URL]
+                              [--clock 2026-12-04T22:00+02:00]
 
 The main phone is the owner's Pixel 7a (in Chrome and as an installed app, rows marked `*`): the design is made for
 it. The one-screen pages (Now, 7 days, Sources) must fit its screen; on the other phones they may scroll, but
@@ -22,6 +23,11 @@ also at half size, in ~/snap/chromium/common/mriaka-shot/out/ (the snap Chromium
 The site is served over HTTP (as on GitHub Pages: the service worker and the requests work as live). Charts are
 drawn without animation (`prefers-reduced-motion`, see static/charts.js), so the script waits for a drawn chart,
 never for a fixed time. Run `--build` (or `python -m mriaka.build` and `scripts/tailwind.sh`) after a template change.
+
+`--clock` fixes the page's clock: static/now.js moves Now to the time the page is opened, and at night the sun card
+has one more line (the moon), so a check without it depends on the hour it runs. CI runs it by day and at night.
+The browser is the snap Chromium when it is there (the laptop), else Playwright's own (`playwright install chromium`,
+GitHub Actions).
 """
 
 from __future__ import annotations
@@ -36,6 +42,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -44,7 +51,9 @@ from playwright.async_api import Browser, Playwright, async_playwright
 ROOT = Path(__file__).resolve().parents[1]
 SITE = Path(os.environ.get("MRIAKA_SITE", ROOT / "site"))
 WORK = Path.home() / "snap/chromium/common/mriaka-shot"
-CHROMIUM = os.environ.get("MRIAKA_CHROMIUM", "/snap/bin/chromium")
+SNAP_CHROMIUM = "/snap/bin/chromium"
+# None: Playwright's own Chromium (in CI, where there is no snap).
+CHROMIUM = os.environ.get("MRIAKA_CHROMIUM") or (SNAP_CHROMIUM if Path(SNAP_CHROMIUM).exists() else None)
 PAGES = ["index", "7-days", "months", "history"]
 PARALLEL = 8
 ONE_SCREEN = {"index", "7-days", "sources"}  # must fit the main phone's screen (docs/frontend.md)
@@ -146,6 +155,8 @@ async def check(browser: Browser, pw: Playwright, base: str, page_name: str, pho
             page.on("console", lambda m: m.type == "error" and result.errors.append(f"console: {m.text[:120]}"))
             page.on("pageerror", lambda e: result.errors.append(f"page error: {str(e)[:120]}"))
             page.on("requestfailed", lambda r: result.errors.append(f"request failed: {r.url.removeprefix(base)}"))
+            if args.clock:
+                await page.clock.set_fixed_time(args.clock)
             await page.goto(f"{base}/{page_name}.html", wait_until="load")
             m = await page.evaluate(MEASURE_JS, {"full": args.full, "width": device["viewport"]["width"]})
             result.extra = m["height"] - m["screen"]
@@ -245,6 +256,9 @@ def main() -> None:
     parser.add_argument("--full", action="store_true", help="shots of the whole page, not only the first screen")
     parser.add_argument("--build", action="store_true", help="build the pages and the CSS first")
     parser.add_argument("--url", help="check this site instead of site/, e.g. the live one")
+    parser.add_argument(
+        "--clock", type=datetime.fromisoformat, help="the page's fixed clock, e.g. 2026-12-04T22:00+02:00 (night)"
+    )
     args = parser.parse_args()
     if args.build:
         subprocess.run(["uv", "run", "--project", str(ROOT), "python", "-m", "mriaka.build"], cwd=ROOT, check=True)

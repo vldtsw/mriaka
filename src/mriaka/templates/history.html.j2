@@ -66,15 +66,14 @@
   {% else %}{% set place_text = "Today is warmer than %d %% of the years since %d." | format(pl.warmer_than_pct, pl.first_year) %}{% endif %}
   {% if pl.years %}
   {# The legend in HTML, each part on its own line (user, 2026-12-05): there before the chart loads, also without
-     JavaScript. #}
+     JavaScript. No key for the today line: the chart labels it "today" itself (user, 2026-12-05). #}
   {% call chart(day.chart, "Dot chart: the mean temperature of %s in each of %d years since %d, from the coldest to the warmest%s" | format(day.title, pl.years, pl.first_year, ", with a line at today's forecast" if pl.warmer_than_pct is not none else ""),
                 place_text, "h-32") %}
     <span class="legend">
       {{ legend_key("warmer than normal", "bg-warm", "dot") }}
       {{ legend_key("colder than normal", "bg-cold", "dot") }}
-      {% if pl.warmer_than_pct is not none %}{{ legend_key("today", "bg-accent", "tick") }}{% endif %}
     </span>
-    <span class="mt-1 block">One dot = one year: the mean of the day's min and max.</span>
+    <span class="mt-1 block">Dot: one year, the mean of the day's min and max.</span>
   {% endcall %}
   {% endif %}
   {% if day.leap_day %}<p class="mt-2 px-6 text-xs text-pretty text-muted">29 February: only {{ day.years }} years.</p>{% endif %}

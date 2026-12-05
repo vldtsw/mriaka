@@ -207,8 +207,11 @@ it.
 
 [`ci.yml`](../.github/workflows/ci.yml) runs on every pull request and on every push to any branch except `data`
 (`branches: ["**", "!data"]`), with `contents: read` and the same pinned actions. Steps: ruff, ruff format, pytest,
-sqlfluff, `dbt build` + `dbt docs generate` on a sample, export with a fixed clock (`--now 2026-12-04T09:17`) and
-build. Why every branch: `dev` is checked before the merge; CI only on `main` would be too late, because the
+sqlfluff, `dbt build` + `dbt docs generate` on a sample, export with a fixed clock (`--now 2026-12-04T09:17`),
+build, Tailwind, and the phone check (`scripts/screens.py --sizes main`, Playwright's own Chromium, the page clock
+fixed by day and at night): the one-screen pages must fit the Pixel 7a, and no page may pass the right edge or log
+an error ([frontend.md](frontend.md#quality-checks)). Added 2026-12-05, after a design change made Now scroll on the
+Pixel 7a and nobody had run the check by hand. Why every branch: `dev` is checked before the merge; CI only on `main` would be too late, because the
 scheduled runs use `main`.
 
 **CI runs dbt on a sample, not on the `data` branch:** `tests/fixtures/dbt_raw/` (595 KB of real files from
