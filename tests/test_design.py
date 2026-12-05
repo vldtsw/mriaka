@@ -100,6 +100,24 @@ def test_the_scale_marks_stand_apart(css: str, tokens: dict[str, str], surface: 
     assert contrast(normal, today) >= SCALE_MARKS_APART, (normal, today)
 
 
+WCAG_GRAPHIC = 3.0  # a graphic object (WCAG 1.4.11)
+
+
+def test_the_temperature_bar_is_seen_on_lavender(css: str, tokens: dict[str, str]) -> None:
+    """The 7 days bar (`--color-bar-*`) lies on the lavender list; a colour that names one of the block's own tokens
+    (`var(--color-cold)`) takes the block's value, not the page's."""
+    declarations = surface_colours(css, "surface-second")
+
+    def own(value: str) -> str:
+        match = re.fullmatch(r"var\(--color-([\w-]+)\)", value.strip())
+        return own(declarations[match.group(1)]) if match and match.group(1) in declarations else value
+
+    bars = {name: resolve(own(value), tokens) for name, value in declarations.items() if name.startswith("bar-")}
+    assert len(bars) == 4, bars
+    low = {name: round(contrast(colour, tokens["second"]), 2) for name, colour in bars.items()}
+    assert min(low.values()) >= WCAG_GRAPHIC, low
+
+
 def test_chart_colours_come_from_the_design(tokens: dict[str, str]) -> None:
     assert COLOURS["card"] == tokens["card"]
     assert COLOURS["line_2"] == tokens["line-2"]

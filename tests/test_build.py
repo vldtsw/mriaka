@@ -24,6 +24,7 @@ from mriaka.build import (
 )
 from mriaka.charts import base_option
 from mriaka.config import load_config
+from mriaka.export import temperature_bar
 from mriaka.export_common import to_utc_text
 from mriaka.sun import moon_events, moon_summary, sky_marks
 
@@ -55,6 +56,7 @@ DAILY = {
     "hour_step": 3,
     "wet_day_mm": 1.0,
     "probability_min_pct": 15,
+    "two_digit_temperatures": False,
     "days": [
         {
             "date": f"2026-12-{4 + i:02d}",
@@ -66,6 +68,8 @@ DAILY = {
             "temperature_max_c_low": -0.8 + i,
             "temperature_max_c_high": 1.6 + i,
             "temperature_sources": 7,
+            # The week −4.6 … 7.4 (the lowest min, the highest max of these 8 days)
+            "temperature_bar": temperature_bar(-4.6 + i, 0.4 + i, -4.6, 7.4),
             "precipitation_mm": 0.0 if i == 2 else 1.0,
             "precipitation_sources": 7,
             "wet_sources": 0 if i == 2 else 3,
@@ -545,6 +549,21 @@ def test_the_chance_of_rain_is_under_the_icon_from_the_threshold_on(site):
     # Out of the flow: the line keeps its height; every icon is moved up the same, also without a label.
     assert days.count("absolute top-full") == len(shown)
     assert days.count("relative flex -translate-y-1.5 justify-center") == len(CHANCES)
+
+
+def test_a_seven_days_line_has_a_temperature_bar_instead_of_dots(site):
+    html = render(page("7-days.html"), site, DATA)
+    days = html.split('aria-labelledby="days-title"')[1].split("</section>")[0]
+
+    assert "…</span>" not in days
+    bars = re.findall(r'style="left: ([\d.]+)%; width: ([\d.]+)%; background: linear-gradient\(([^"]*)\)"', days)
+    assert len(bars) == len(DAILY["days"])
+    assert bars[0][:2] == ("0.0", "41.7")  # today −4.6 … 0.4 on the week −4.6 … 7.4
+    assert "var(--color-bar-cold) -23.0%, var(--color-bar-cold-near) 77.0%" in bars[0][2]
+    # The numbers keep one place on every line: 28 px columns, as no value of the week has two digits.
+    assert days.count("grid-cols-[1.75rem_1fr_1.75rem]") == len(DAILY["days"])
+    wide = render(page("7-days.html"), site, {**DATA, "daily": {**DAILY, "two_digit_temperatures": True}})
+    assert "grid-cols-[2.25rem_1fr_2.25rem]" in wide
 
 
 def test_seven_days_list_is_lavender_with_dark_hour_cells(site):

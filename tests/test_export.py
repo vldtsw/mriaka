@@ -13,6 +13,8 @@ from mriaka.export import (
     export_now,
     kyiv_today,
     next_wet_hour,
+    temperature_bar,
+    two_digit_temperatures,
 )
 
 LOCATION = {"name": "Kyiv", "timezone": "Europe/Kyiv", "latitude": 50.45, "longitude": 30.52}
@@ -184,6 +186,32 @@ def hours_of_today(mm: list[float]) -> pl.DataFrame:
             "weather_code": [71] * len(mm),
         }
     )
+
+
+def test_the_temperature_bar_sits_on_the_week_and_its_colours_on_degrees():
+    # The week −6 … +6: a day −3 … +3 is the middle half; 0 °C is its middle, so the two light stops (±0.75 °C)
+    # are 12.5 % around 50 %, and the full colours (±5.75 °C) lie outside the bar.
+    assert temperature_bar(-3.0, 3.0, -6.0, 6.0) == {"left": 25.0, "width": 50.0, "stops": [-45.8, 37.5, 62.5, 145.8]}
+    # The coldest day of the week starts at 0 %, the warmest ends at 100 %.
+    assert temperature_bar(-6.0, -1.0, -6.0, 6.0)["left"] == 0.0
+    warmest = temperature_bar(1.0, 6.0, -6.0, 6.0)
+    assert warmest["left"] + warmest["width"] == 100.0
+    # One temperature all week: no division by zero, the whole track.
+    assert temperature_bar(2.0, 2.0, 2.0, 2.0) == {"left": 0.0, "width": 100.0, "stops": [0.0, 0.0, 0.0, 0.0]}
+
+
+@pytest.mark.parametrize(
+    ("lows", "highs", "two_digits"),
+    [
+        ([-4.4, -6.3], [0.5, -4.2], False),
+        ([-9.6, -3.0], [1.0, 2.0], True),
+        ([1.0], [9.4], False),
+        ([1.0], [10.4], True),
+    ],
+)
+def test_two_digit_temperatures_follow_the_shown_whole_degrees(lows, highs, two_digits):
+    days = pl.DataFrame({"temperature_min_c": lows, "temperature_max_c": highs})
+    assert two_digit_temperatures(days) is two_digits
 
 
 def test_light_snow_spread_over_the_day_is_not_dry():

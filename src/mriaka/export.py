@@ -123,6 +123,7 @@ def to_json(
     warnings: list[dict[str, str | None]],
 ) -> dict[str, Any]:
     """The 7 days page: one entry per Kyiv day, with its hours in blocks of HOUR_STEP hours (`hour_blocks`)."""
+    week_low, week_high = days["temperature_min_c"].min(), days["temperature_max_c"].max()
     return {
         "location": location["name"],
         "timezone": location["timezone"],
@@ -131,6 +132,7 @@ def to_json(
         "hour_step": HOUR_STEP,
         "wet_day_mm": dbt_var("wet_day_mm"),  # a wet day: this much in one model's day
         "probability_min_pct": PROBABILITY_MIN_PCT,
+        "two_digit_temperatures": two_digit_temperatures(days),
         "days": [
             {
                 "date": row["kyiv_date"].isoformat(),
@@ -143,6 +145,9 @@ def to_json(
                 "temperature_max_c_low": round_or_none(row["temperature_max_c_low"]),
                 "temperature_max_c_high": round_or_none(row["temperature_max_c_high"]),
                 "temperature_sources": row["temperature_sources"],
+                "temperature_bar": temperature_bar(
+                    row["temperature_min_c"], row["temperature_max_c"], week_low, week_high
+                ),
                 "precipitation_mm": round_or_none(row["precipitation_mm"]),
                 "precipitation_sources": row["precipitation_sources"],
                 "wet_sources": row["wet_sources"],
@@ -163,6 +168,38 @@ def to_json(
 
 def whole_percent(value: float | None) -> int | None:
     return None if value is None else round(value)
+
+
+# The four colour stops of a day's temperature bar on the 7 days page, in °C: the full blue at −5.75 °C and below,
+# a lighter blue at −0.75 °C, a lighter brown at +0.75 °C (the two mix over the 1.5 °C around 0 °C), the full brown
+# at +5.75 °C and above. design.css holds the colours (`--color-bar-*` of `surface-second`).
+BAR_STOPS_C = (-5.75, -0.75, 0.75, 5.75)
+
+
+def temperature_bar(low: float, high: float, week_low: float, week_high: float) -> dict[str, Any]:
+    """Where a day's min … max sits on the scale of the week (its lowest min = 0 %, its highest max = 100 %): the left
+    edge and the width in %, and where each stop of BAR_STOPS_C falls in % of the day's own bar (below 0 or above
+    100 when the day does not reach it; CSS continues the gradient), so a colour means the same °C on every line."""
+    span = week_high - week_low
+
+    def on_week(value: float) -> float:
+        return (value - week_low) / span * 100 if span > 0 else 0.0
+
+    left = on_week(low)
+    width = on_week(high) - left if span > 0 else 100.0
+
+    def on_bar(value: float) -> float:
+        if width > 0:
+            return round((on_week(value) - left) / width * 100, 1)
+        return 0.0 if value <= low else 100.0
+
+    return {"left": round(left, 1), "width": round(width, 1), "stops": [on_bar(stop) for stop in BAR_STOPS_C]}
+
+
+def two_digit_temperatures(days: pl.DataFrame) -> bool:
+    """True when a min or max of the week shows two digits ("−12°", "10°"): its column needs 36 px instead of 28."""
+    values = [*days["temperature_min_c"], *days["temperature_max_c"]]
+    return any(len(whole_degrees(v).lstrip("−")) > 1 for v in values)
 
 
 def details_text(row: dict[str, Any]) -> str:

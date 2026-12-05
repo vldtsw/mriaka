@@ -265,6 +265,12 @@
     --color-scale-warm: #f2663a;
     --color-scale-normal: #ffffff;
     --color-scale-today: var(--color-bg);
+    /* The temperature bar of a 7 days line: the frost blue and the warm brown of this block, lighter near 0 °C
+       (the stops in °C: BAR_STOPS_C in export.py). Each is at least 3:1 on lavender (tests/test_design.py). */
+    --color-bar-cold: var(--color-cold);
+    --color-bar-cold-near: #4d47c4;
+    --color-bar-warm-near: #a8501f;
+    --color-bar-warm: var(--color-warm);
     color: var(--color-text);
   }
   .surface-third {

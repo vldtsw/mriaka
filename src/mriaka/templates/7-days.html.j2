@@ -1,6 +1,6 @@
 {% extends "base.html.j2" %}
 {% from "_macros.html.j2" import chart, legend_key, page_header with context %}
-{% from "_icons.html.j2" import icon, ICON_SIZE %}
+{% from "_icons.html.j2" import ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The 7 days page: data from site/data/daily.json, the chart from site/data/charts/7-days.json.
    The whole page fits one phone screen: one line per day. A day opens on tap with <details> (no JavaScript): the
@@ -10,15 +10,14 @@
 {# The chart is on the first screen: start the ECharts download with the HTML, not after the page has loaded. #}
 {% block preload %}<link rel="preload" href="static/vendor/echarts.min.js" as="script">{% endblock %}
 
-{# One line of a day: label, icon, min … max, rain or snow, wind. The chevron only when the day opens.
-   min … max is a grid of its own: two fixed columns, each as wide as "−10°" (36 px in the page font, measured), the
-   lowest temperature right-aligned before the "…" (its last digits line up), the highest left-aligned after it. So
-   the "…" and both columns are in the same place on every line (user, 2026-12-05). Each column of the line is as
-   wide as its widest text (measured: "Wed 30" 56 px in the 16 px label, "12.3 mm" 58, "12 m/s" 42): 336 px with the
-   gaps. A 360 px phone has 296 px, so below 380 px the gaps are 4 px and the chevron is hidden (the line still opens
-   on tap). #}
-{% macro day_row(day, today, opens) -%}
-<span class="grid grid-cols-[3.5rem_1.75rem_1fr_3.75rem_2.75rem_1rem] items-center gap-x-2 max-[380px]:grid-cols-[3.5rem_1.75rem_1fr_3.75rem_2.75rem] max-[380px]:gap-x-1">
+{# One line of a day: label, icon, min — bar — max, rain or snow, wind (design canvas round R2-C5, G5; user,
+   2026-12-05). The line has no chevron: the bar needs its width (a tap still opens the day).
+   min and max are fixed columns, the same on every line: 28 px ("−4°"), or 36 px ("−10°", measured in the page
+   font) when a value of the week has two digits. The lowest is right-aligned before the bar (its last digits line
+   up), the highest left-aligned after it (user, 2026-12-05). Each other column is as wide as its widest text
+   (measured: "Wed 30" 56 px in the 16 px label, "12.3 mm" 58, "12 m/s" 42); below 380 px the gaps are 4 px. #}
+{% macro day_row(day, today) -%}
+<span class="grid grid-cols-[3.5rem_1.75rem_1fr_3.75rem_2.75rem] items-center gap-x-2 max-[380px]:gap-x-1">
   <time datetime="{{ day.date }}" class="whitespace-nowrap text-base {{ 'font-bold' if day.date == today else 'font-medium' }}">{{ day.date | day_label(today, short=True) }}</time>
   {# The chance of rain or snow sits under the icon, out of the flow (absolute): the line keeps its height (the page
      is one screen) and its centre. The icon is 6 px above the centre on every line, also without a chance, so the
@@ -30,9 +29,12 @@
     <span class="num absolute top-full left-1/2 -translate-x-1/2 whitespace-nowrap text-xs leading-none font-medium text-cold"><span class="sr-only">chance of rain or snow </span>{{ chance }}%</span>
     {%- endif %}
   </span>
-  <span class="num grid grid-cols-[2.25rem_auto_2.25rem] items-baseline gap-x-1 whitespace-nowrap text-base font-semibold">
+  <span class="num grid {{ 'grid-cols-[2.25rem_1fr_2.25rem]' if daily.two_digit_temperatures else 'grid-cols-[1.75rem_1fr_1.75rem]' }} items-center gap-x-1 whitespace-nowrap text-base font-semibold">
     <span class="text-right"><span class="sr-only">lowest </span><span class="{{ day.temperature_min_c | temperature_class }}">{{ day.temperature_min_c | signed }}°</span></span>
-    <span class="font-normal text-muted" aria-hidden="true">…</span>
+    {# The bar: the whole track is the week, from its lowest min to its highest max; the coloured part is this day.
+       Its gradient stops are in °C (export.py temperature_bar), so a colour means the same degrees on every line. #}
+    {% set bar = day.temperature_bar %}
+    <span class="relative h-1.5 rounded-full bg-line" aria-hidden="true"><span class="absolute inset-y-0 min-w-1.5 rounded-full" style="left: {{ bar.left }}%; width: {{ bar.width }}%; background: linear-gradient(90deg, var(--color-bar-cold) {{ bar.stops[0] }}%, var(--color-bar-cold-near) {{ bar.stops[1] }}%, var(--color-bar-warm-near) {{ bar.stops[2] }}%, var(--color-bar-warm) {{ bar.stops[3] }}%)"></span></span>
     {# The digits of the highest temperature start at the same place on every line: a value ≥ 0 keeps an invisible
        minus in front (user, 2026-12-05: "0°" started where the minus of "−4°" did). #}
     {% set max_text = day.temperature_max_c | signed %}
@@ -47,7 +49,6 @@
   <span class="text-right text-sm text-muted">dry</span>
   {% endif %}
   <span class="num whitespace-nowrap text-right text-sm text-sec">{% if day.wind_speed_ms is not none %}{{ "%.0f" | format(day.wind_speed_ms) }}<span class="text-xs text-muted"> m/s</span>{% else %}–{% endif %}<span class="sr-only"> wind</span></span>
-  <span class="flex justify-end text-muted max-[380px]:hidden">{% if opens %}{{ icon("chevron", 16, cls="transition-transform group-open:rotate-90", stroke_width=2) }}{% endif %}</span>
 </span>
 {%- endmacro %}
 
@@ -77,7 +78,7 @@
     <li>
     {% if day.hours %}
       <details class="group">
-        <summary class="flex min-h-11 cursor-pointer list-none flex-col justify-center py-1.5 [&::-webkit-details-marker]:hidden">{{ day_row(day, today, true) }}</summary>
+        <summary class="flex min-h-11 cursor-pointer list-none flex-col justify-center py-1.5 [&::-webkit-details-marker]:hidden">{{ day_row(day, today) }}</summary>
         {% if day.details %}<p class="pb-2 text-xs text-muted">{{ day.details }}</p>{% endif %}
         <ol class="grid grid-cols-4 gap-2 pb-3" aria-label="{{ day.date | day_label(today) }}, every {{ daily.hour_step }} hours">
         {% for h in day.hours %}
@@ -91,7 +92,7 @@
         </ol>
       </details>
     {% else %}
-      <div class="flex min-h-11 flex-col justify-center py-1.5">{{ day_row(day, today, false) }}</div>
+      <div class="flex min-h-11 flex-col justify-center py-1.5">{{ day_row(day, today) }}</div>
       {% if day.details %}<p class="pb-2 text-xs text-muted">{{ day.details }}</p>{% endif %}
     {% endif %}
     </li>

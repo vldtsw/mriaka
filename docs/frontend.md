@@ -15,7 +15,7 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 | Page | Content | Data |
 |---|---|---|
 | **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours with the wind in each cell (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length; at night the moon in its phase on the same arc, "Moonset in …" or "Moonrise at …" and the lit %); a "Tomorrow" card (min … max, rain or snow, and "4° colder than today · wind 4 m/s N"); details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
-| **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon with the chance of rain or snow, min … max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
+| **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon with the chance of rain or snow, min, a temperature bar on the week's scale, max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks against the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), the trend of the 15 days around the date since 1881, a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_this_day_by_year`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences on one phone screen (one card, a row per provider); the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
@@ -100,13 +100,24 @@ and a Map page.
   and the rain votes are text in the opened day (`details` in `daily.json`, made by `export.py`). The chart card
   takes the free height of the [page frame](#design-system) (user: no empty band under the footer, a bigger chart):
   the chart at least 12rem, the card at most 22rem; `static/charts.js` redraws it on a resize.
-- **Columns of a day line** (user, 2026-12-05): min … max has two fixed columns, each as wide as "−10°" (36 px):
-  the lowest right-aligned before the "…", the highest left-aligned after it, so the "…" and both columns are in the
-  same place on every line. A highest value ≥ 0 keeps an invisible minus in front, so its first digit lines up with
-  the digits of "−4°", not with the minus (user, 2026-12-05). Every column is as wide as its widest text (measured:
-  "Wed 30" 56 px in the 16 px label, "12.3 mm" 58,
-  "12 m/s" 42), 336 px with the gaps; below 380 px (296 px for the line) the gaps are 4 px and the chevron is
-  hidden. Before, the line was 20 px wider than a 360 px phone's card, and the chevron reached the card's edge.
+- **Columns of a day line** (user, 2026-12-05): min, a temperature bar, max. min and max are fixed columns, the
+  same on every line: 28 px, or 36 px ("−10°", measured) when a value of the week shows two digits
+  (`two_digit_temperatures` in `daily.json`). The lowest is right-aligned before the bar, the highest left-aligned
+  after it. A highest value ≥ 0 keeps an invisible minus in front, so its first digit lines up with the digits of
+  "−4°", not with the minus. Every other column is as wide as its widest text (measured: "Wed 30" 56 px in the
+  16 px label, "12.3 mm" 58, "12 m/s" 42); below 380 px the gaps are 4 px. The line has no chevron: the bar needs
+  the width, and a tap still opens the day.
+- **Temperature bar** (user, 2026-12-05, from 3 rounds of variants on the design canvas: R2 layout, C5 colours,
+  G5 gradient). It replaced the "…" between min and max. The grey track is the week, from its lowest min to its
+  highest max; the coloured part is the day's min … max (`temperature_bar` in `export.py`: left and width in %, as
+  `scale_part` on History). The colour says the degrees: the frost blue of the lavender block below 0 °C and its
+  warm brown above, lighter near 0 °C, the two mixed between −0.75 and +0.75 °C, the full colour from ±5.75 °C on
+  (`BAR_STOPS_C`; the colours `--color-bar-*` in `design.css`, each ≥ 3:1 on lavender, WCAG 1.4.11, in
+  `tests/test_design.py`). The export puts the stops in % of each day's own bar, so the same °C has the same colour
+  on every line. One bright blue for the bar (`#3f6ff0`, the History scale) was rejected: it was a second blue next
+  to the frost numbers, and 2.8:1 on lavender. The bar is `aria-hidden`: the numbers say the same. Measured
+  (`screens.py 7-days`): the page height is the same as with "…" on all 10 phones; the bar is 64 px on the
+  Pixel 7a and 28 px at 360 px, computed from the column widths (48 and 12 px in a week with two-digit values).
 - **Rain on a day:** "in N of M models" counts the models with ≥ 1 mm; a dry day says "dry" and has no "in 0 of M".
   The models' range is not shown when there is only one source.
 - **Chance of rain or snow** (user, 2026-12-05): under the day's icon, 12 px `text-xs text-cold`, "42%", only from
