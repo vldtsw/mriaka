@@ -33,7 +33,8 @@
   {% elif day.precipitation_mm %}
   <span class="num whitespace-nowrap text-right text-sm font-medium text-cold">{{ "%.1f" | format(day.precipitation_mm) }} mm</span>
   {% else %}
-  <span class="text-right text-sm text-muted">dry</span>
+  {# As the amounts: the same size, weight and colour (user, 2026-12-05: a quieter "dry" stood out). #}
+  <span class="text-right text-sm font-medium text-cold">dry</span>
   {% endif %}
   <span class="num whitespace-nowrap text-right text-sm text-sec">{% if day.wind_speed_ms is not none %}{{ "%.0f" | format(day.wind_speed_ms) }}<span class="text-xs text-muted"> m/s</span>{% else %}–{% endif %}<span class="sr-only"> wind</span></span>
 </span>
@@ -49,7 +50,7 @@
    most 22rem (a chart of about 20rem and its legend), so a desktop window gets no huge chart. #}
 {# The legend is HTML under the chart, as on every chart card (user, 2026-12-05), not ECharts' own at the top. #}
 {% call chart("7-days", label="Chart: the lowest and highest temperature of each day with the range of the models, and the rain or snow", height="min-h-48 flex-1", cls="flex flex-1 flex-col max-h-[22rem]") %}
-  <span class="legend mt-0">
+  <span class="legend">
     {{ legend_key("Max °C", "border-warm") }}
     {{ legend_key("Min °C", "border-cold") }}
     {{ legend_key("Precip. mm", "bg-cold/45", "box") }}
