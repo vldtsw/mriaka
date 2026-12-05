@@ -18,21 +18,21 @@
 
 {# flex-1: the block takes the free height of the screen, its content in the middle; at most 26rem, so a tall screen
    does not get a huge empty card. #}
-<section aria-label="The weather now" class="surface-main {{ step.class if step else '' }} mx-4 mt-3 flex max-h-[26rem] flex-1 flex-col justify-center rounded-hero px-6 pt-4 pb-4 text-center">
+<section aria-label="The weather now" class="surface-main {{ step.class if step else '' }} mx-4 mt-2.5 flex max-h-[26rem] flex-1 flex-col justify-center rounded-hero px-6 pt-2 pb-3 text-center">
   <div class="relative flex flex-col items-center">
   {# The stale-data icon: its middle on the middle of the 64 px weather icon (32 px − 22 px), its right edge 8 px
      from the card's edge (the card has px-6). #}
   {% if now.warnings %}{{ warnings_button(cls="absolute top-[10px] -right-4") }}{% endif %}
   {{ weather_icon(c.weather_code | weather_icon(c.is_day), ICON_SIZE.hero, c.weather_code | weather_label) }}
-  <p class="num mt-1 text-8xl font-medium leading-none tracking-tighter">{{ c.temperature_c | signed }}°</p>
-  <p class="mt-1.5 text-[15px] text-sec">{{ c.weather_code | weather_label }}
+  <p class="num mt-1 text-8xl font-medium leading-[0.7] tracking-tighter">{{ c.temperature_c | signed }}°</p>
+  <p class="mt-2 text-[15px] text-sec">{{ c.weather_code | weather_label }}
     {%- if c.apparent_temperature_c is not none %} · feels like {{ c.apparent_temperature_c | signed }}°{% endif %}</p>
   <p class="mt-1 text-[13px] text-muted">Today
     <span class="num font-semibold {{ today.temperature_min_c | temperature_class }}">{{ today.temperature_min_c | signed }}°</span> …
     <span class="num font-semibold {{ today.temperature_max_c | temperature_class }}">{{ today.temperature_max_c | signed }}°</span>
     {%- set wet = today.next_wet_hour | wet_hour_text(tz, c.weather_code) %}{% if wet %} · {{ wet }}{% endif %}</p>
   {# Today against the normal of the date: the words, and the five steps of the block's colour as dots. #}
-  {% if step %}<p class="step-pill mt-2.5 flex items-center gap-2 rounded-full px-3 py-1 text-[13px] font-semibold">{{ step.text }}
+  {% if step %}<p class="step-pill mt-2 flex items-center gap-2 rounded-full px-3 py-0.5 text-[13px] font-semibold">{{ step.text }}
     <span class="flex items-center gap-[3px]" aria-hidden="true">{% for i in range(5) %}<span class="step-dot{{ ' step-dot-on' if i == step.index else '' }}"></span>{% endfor %}</span></p>{% endif %}
   </div>
 </section>
@@ -42,7 +42,7 @@
   {{ section_head("hours-title", "Next hours") }}
   <ol class="grid grid-cols-6 gap-2">
   {% for h in now.hours %}
-    <li class="flex flex-col items-center gap-0.5 rounded-2xl py-1.5 {{ 'bg-day' if h.is_day else 'bg-night' }}">
+    <li class="flex flex-col items-center gap-0.5 rounded-2xl py-1 {{ 'bg-day' if h.is_day else 'bg-night' }}">
       <time datetime="{{ h.time }}" class="text-xs text-muted">{{ h.time | hour(tz) }}</time>
       {{ weather_icon(h.weather_code | weather_icon(h.is_day), ICON_SIZE.row, h.weather_code | weather_label) }}
       <span class="num text-[15px] font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
