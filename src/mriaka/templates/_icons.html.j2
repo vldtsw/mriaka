@@ -14,6 +14,10 @@
   "close": '<path d="M6 6l12 12M18 6L6 18"/>',
 } %}
 
+{# The sizes of the weather icons and the detail icons, the same on every page (user, 2026-12-05). Controls (the nav
+   tabs, the chevron, the alert and close buttons) keep their own sizes. #}
+{% set ICON_SIZE = {"hero": 64, "card": 32, "row": 24, "detail": 20} %}
+
 {% macro icon(name, size=22, label=none, cls="", stroke_width=1.8, style="") -%}
 <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ stroke_width }}" stroke-linecap="round" stroke-linejoin="round"{% if cls %} class="{{ cls }}"{% endif %}{% if style %} style="{{ style }}"{% endif %}{% if label %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true"{% endif %}>{{ ICON_PATHS[name] | safe }}</svg>
 {%- endmacro %}

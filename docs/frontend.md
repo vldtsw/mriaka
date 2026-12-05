@@ -113,6 +113,10 @@ and a Map page.
   so a star never shows through the moon. `now.js` hides them by day.
 - **A wet hour** is ≥ 0.1 mm in the model mean (the dbt var `wet_hour_mm`, which `export.py` reads from `dbt_project.yml`); below it
   the cell is empty, so "0.1 mm" (a rounded 0.05) never contradicts the word "dry".
+- **Icon sizes** (user, 2026-12-05): one scale, `ICON_SIZE` in `templates/_icons.html.j2`, for every page:
+  `hero` 64 px (the icon above the temperature on Now), `card` 32 px (the Tomorrow card), `row` 24 px (Next hours and
+  the 7 days rows) and `detail` 20 px (the line icons of the details grid; with their 2 px stroke they look about as
+  big as the 24 px weather icons). Controls (nav tabs, chevron, alert, close) keep their own sizes.
 - **Stale data** (user, 2026-12-05): only Now shows it, as a warning icon in the top right corner of the weather
   block (its middle on the middle of the weather icon, its right edge 24 px from the page edge like the header text
   on the left); a tap opens the list of stale sources over the page (the HTML `popover`), so no page gets taller.

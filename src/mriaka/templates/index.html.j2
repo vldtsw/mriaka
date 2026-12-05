@@ -1,6 +1,6 @@
 {% extends "base.html.j2" %}
 {% from "_macros.html.j2" import page_header, section_head, warnings_button, warnings_list %}
-{% from "_icons.html.j2" import icon %}
+{% from "_icons.html.j2" import icon, ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The Now page, design K7 (the colour blocks are the .surface-* variants of styles/design.css): data from site/data/now.json. #}
 {# The page frame (design.css .page-frame) is one screen high; the free height goes to the top block (user,
@@ -18,10 +18,10 @@
    does not get a huge empty card. #}
 <section aria-label="The weather now" class="surface-main mx-4 mt-3 flex max-h-[26rem] flex-1 flex-col justify-center rounded-hero px-6 pt-4 pb-4 text-center">
   <div class="relative flex flex-col items-center">
-  {# The stale-data icon: its middle on the middle of the 48 px weather icon (24 px − 22 px), its right edge 8 px
+  {# The stale-data icon: its middle on the middle of the 64 px weather icon (32 px − 22 px), its right edge 8 px
      from the card's edge (the card has px-6). #}
-  {% if now.warnings %}{{ warnings_button(cls="absolute top-[2px] -right-4") }}{% endif %}
-  {{ weather_icon(c.weather_code | weather_icon(c.is_day), 48, c.weather_code | weather_label) }}
+  {% if now.warnings %}{{ warnings_button(cls="absolute top-[10px] -right-4") }}{% endif %}
+  {{ weather_icon(c.weather_code | weather_icon(c.is_day), ICON_SIZE.hero, c.weather_code | weather_label) }}
   <p class="num mt-1 text-8xl font-medium leading-none tracking-tighter">{{ c.temperature_c | signed }}°</p>
   <p class="mt-1.5 text-[15px] text-sec">{{ c.weather_code | weather_label }}
     {%- if c.apparent_temperature_c is not none %} · feels like {{ c.apparent_temperature_c | signed }}°{% endif %}</p>
@@ -39,7 +39,7 @@
   {% for h in now.hours %}
     <li class="flex flex-col items-center gap-0.5 rounded-2xl py-1.5 {{ 'bg-day' if h.is_day else 'bg-night' }}">
       <time datetime="{{ h.time }}" class="text-xs text-muted">{{ h.time | hour(tz) }}</time>
-      {{ weather_icon(h.weather_code | weather_icon(h.is_day), 24, h.weather_code | weather_label) }}
+      {{ weather_icon(h.weather_code | weather_icon(h.is_day), ICON_SIZE.row, h.weather_code | weather_label) }}
       <span class="num text-[15px] font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
       {# The wind in every cell (user, 2026-12-05): an amount of rain in only some cells was not clear and left the
          other cells with an empty line; the icon already says rain or snow. #}
@@ -127,7 +127,7 @@
 {% set more = [t.temperature_max_c | compared_with_today(today.temperature_max_c), wind] | select | list %}
 <section aria-label="Tomorrow" class="card surface-third mx-4 mt-2.5 flex items-center gap-4 py-2.5">
   <span class="flex w-24 shrink-0 items-center gap-2">
-    <span class="opacity-80">{{ weather_icon(t.weather_code | weather_icon, 24) }}</span>
+    <span class="opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.card) }}</span>
     <span class="text-[13px] text-muted">Tomorrow</span>
   </span>
   <span class="flex min-w-0 flex-col gap-0.5">
@@ -147,7 +147,7 @@
     <div class="flex items-center gap-2 border-b border-line py-1.5">
       {# A <div> in a <dl> may hold only <dt> and <dd>, so the icon is inside the <dt>. #}
       <dt class="flex items-center gap-2 whitespace-nowrap text-[13px] text-muted">
-        <span class="{{ cls }}">{{ icon(icon_name, 16, label=icon_label, stroke_width=2, style=style) }}</span>{{ label }}</dt>
+        <span class="{{ cls }}">{{ icon(icon_name, ICON_SIZE.detail, label=icon_label, stroke_width=2, style=style) }}</span>{{ label }}</dt>
       <dd class="num ml-auto whitespace-nowrap text-sm font-medium">{{ value }}</dd>
     </div>
     {% endmacro %}
