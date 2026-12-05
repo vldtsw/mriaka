@@ -357,6 +357,9 @@
     color: var(--color-text);
   }
   .sky-night::before { opacity: 1; }
+  /* The first state of the page is set at once: the fade is only for a change while the page is open (static/now.js
+     removes the class after its first update). */
+  .sky-instant::before, .sky-instant, .sky-instant * { transition: none; }
   @media (prefers-reduced-motion: reduce) {
     .sky-card::before, .sky-card, .sky-card * { transition: none; }
   }
