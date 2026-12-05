@@ -12,18 +12,23 @@
 
 {# One line of a day: label, icon, min … max, rain or snow, wind. The chevron only when the day opens.
    min … max is a grid of its own: two fixed columns, each as wide as "−10°" (36 px in the page font, measured), the
-   lowest temperature right-aligned before the "…", the highest left-aligned after it. So the "…" and both columns are
-   in the same place on every line (user, 2026-12-05). Each column of the line is as wide as its widest text
-   (measured: "Wed 30" 54 px, "12.3 mm" 58, "12 m/s" 42): 336 px with the gaps. A 360 px phone has 296 px, so below
-   380 px the gaps are 4 px and the chevron is hidden (the line still opens on tap). #}
+   lowest temperature right-aligned before the "…" (its last digits line up), the highest left-aligned after it. So
+   the "…" and both columns are in the same place on every line (user, 2026-12-05). Each column of the line is as
+   wide as its widest text (measured: "Wed 30" 56 px in the 16 px label, "12.3 mm" 58, "12 m/s" 42): 336 px with the
+   gaps. A 360 px phone has 296 px, so below 380 px the gaps are 4 px and the chevron is hidden (the line still opens
+   on tap). #}
 {% macro day_row(day, today, opens) -%}
 <span class="grid grid-cols-[3.5rem_1.75rem_1fr_3.75rem_2.75rem_1rem] items-center gap-x-2 max-[380px]:grid-cols-[3.5rem_1.75rem_1fr_3.75rem_2.75rem] max-[380px]:gap-x-1">
-  <time datetime="{{ day.date }}" class="whitespace-nowrap text-[15px] {{ 'font-bold' if day.date == today else 'font-medium' }}">{{ day.date | day_label(today, short=True) }}</time>
+  <time datetime="{{ day.date }}" class="whitespace-nowrap text-base {{ 'font-bold' if day.date == today else 'font-medium' }}">{{ day.date | day_label(today, short=True) }}</time>
   <span class="flex justify-center">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label) }}{% endif %}</span>
   <span class="num grid grid-cols-[2.25rem_auto_2.25rem] items-baseline gap-x-1 whitespace-nowrap text-base font-semibold">
     <span class="text-right"><span class="sr-only">lowest </span><span class="{{ day.temperature_min_c | temperature_class }}">{{ day.temperature_min_c | signed }}°</span></span>
     <span class="font-normal text-muted" aria-hidden="true">…</span>
-    <span><span class="sr-only">highest </span><span class="{{ day.temperature_max_c | temperature_class }}">{{ day.temperature_max_c | signed }}°</span></span>
+    {# The digits of the highest temperature start at the same place on every line: a value ≥ 0 keeps an invisible
+       minus in front (user, 2026-12-05: "0°" started where the minus of "−4°" did). #}
+    {% set max_text = day.temperature_max_c | signed %}
+    <span><span class="sr-only">highest </span><span class="{{ day.temperature_max_c | temperature_class }}">
+      {%- if not max_text.startswith("−") %}<span class="invisible" aria-hidden="true">−</span>{% endif %}{{ max_text }}°</span></span>
   </span>
   {% if day.precipitation_mm is none %}
   <span class="text-right text-sm text-muted">–</span>
@@ -70,8 +75,8 @@
           <li class="surface-dark flex flex-col items-center gap-0.5 rounded-2xl pt-2 pb-1.5 {{ 'bg-day' if h.is_day else 'bg-night' }}">
             <time datetime="{{ h.time }}" class="text-xs text-muted">{{ h.time | local_time(tz) }}</time>
             {{ weather_icon(h.weather_code | weather_icon(h.is_day), ICON_SIZE.row, h.weather_code | weather_label) }}
-            <span class="num text-[15px] font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
-            <span class="num min-h-3.5 text-[11px] text-cold">{% if h.precipitation_mm %}{{ "%.1f" | format(h.precipitation_mm) }}<span class="sr-only"> mm</span>{% endif %}</span>
+            <span class="num text-base font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
+            <span class="num min-h-3.5 text-xs text-cold">{% if h.precipitation_mm %}{{ "%.1f" | format(h.precipitation_mm) }}<span class="sr-only"> mm</span>{% endif %}</span>
           </li>
         {% endfor %}
         </ol>

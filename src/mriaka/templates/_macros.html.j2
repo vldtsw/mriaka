@@ -52,7 +52,7 @@
   <div>
     <h1 class="text-xl font-semibold tracking-tight">{{ title }}</h1>
     {% if show_date %}
-    <p class="text-[13px] text-muted">{{ updated_at | local_day(timezone) }}
+    <p class="text-sm text-muted">{{ updated_at | local_day(timezone) }}
       {%- if show_updated %} · updated {{ updated_at | local_time(timezone) }}{% endif %}</p>
     {% endif %}
   </div>

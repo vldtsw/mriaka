@@ -68,7 +68,7 @@ def months_chart(months: pl.DataFrame) -> dict[str, Any]:
         | ({"label": {"position": "bottom"}} if (v or 0) < 0 else {})
         for v in months["anomaly_temperature_mean_c"]
     ]
-    label = {"show": True, "position": "top", "formatter": "{c}°", "color": COLOURS["sec"], "fontSize": 10}
+    label = {"show": True, "position": "top", "formatter": "{c}°", "color": COLOURS["sec"], "fontSize": 12}
     option = base_option(
         month_axis_labels(months["month_start"]),
         dataZoom=[],  # twelve bars: nothing to zoom

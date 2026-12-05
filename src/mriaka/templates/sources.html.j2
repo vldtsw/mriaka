@@ -13,11 +13,11 @@
   {% for p in site.attribution %}
     <article class="flex flex-1 flex-col justify-center py-2.5">
       <div class="flex items-baseline justify-between gap-3">
-        <h2 class="text-[15px] font-semibold"><a href="{{ p.home }}">{{ p.name }}</a></h2>
+        <h2 class="text-base font-semibold"><a href="{{ p.home }}">{{ p.name }}</a></h2>
         <p class="note shrink-0 text-right">
           {%- if p.licence_url %}<a href="{{ p.licence_url }}">{{ p.licence }}</a>{% else %}{{ p.licence }}{% endif %}</p>
       </div>
-      <p class="mt-0.5 text-[13px] text-pretty text-sec">{{ p.credit }}</p>
+      <p class="mt-0.5 text-sm text-pretty text-sec">{{ p.credit }}</p>
     </article>
   {% endfor %}
   </div>

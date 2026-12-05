@@ -14,18 +14,18 @@
 <li class="card flex gap-3">
   <span aria-hidden="true" class="num flex size-7 shrink-0 items-center justify-center rounded-full border border-line-2 text-sm font-semibold text-accent">{{ number }}</span>
   <div class="min-w-0">
-    <h3 class="text-[15px] font-semibold">{{ title }}</h3>
+    <h3 class="text-base font-semibold">{{ title }}</h3>
     <p class="mt-1 text-sm text-pretty text-sec">{{ caller() }}</p>
     <p class="mt-2 flex flex-wrap gap-1.5">
     {% for name in tools %}
-      <span class="rounded-md border border-line px-1.5 py-0.5 text-[11px] text-muted">{{ name }}</span>
+      <span class="rounded-md border border-line px-1.5 py-0.5 text-xs text-muted">{{ name }}</span>
     {% endfor %}
     </p>
   </div>
 </li>
 {%- endmacro %}
 
-<p class="card surface-main mx-4 mt-3 text-[15px] text-pretty text-sec">This site has no server. Every 20 minutes, a GitHub Actions run
+<p class="card surface-main mx-4 mt-3 text-base text-pretty text-sec">This site has no server. Every 20 minutes, a GitHub Actions run
   downloads new weather data, builds every table again from zero and publishes static pages. It costs nothing to run.</p>
 
 <section aria-labelledby="pipeline-title" class="section mx-4">

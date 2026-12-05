@@ -37,6 +37,13 @@ and a Map page.
   at 22:00 for the night): 839 px by day and at night, exactly one screen; by day the weather card takes the free
   18 px. The bigger icons (28 px hours, 40 px Tomorrow, same day) made the night page 842 px; the detail rows have
   `py-[5px]` (was 6 px), so it is 839 px again, with 3 px free at night and 21 px by day.
+  The type scale and the 96 px hero icon (user, same day) made it 859 px by day and 877 px at night (+20/+38). Taken
+  back: the icon has `-mt-1.5 -mb-1` (the empty edge inside the icons, measured with `getBBox` on all 11: at least
+  1.65 of 24 units on top and 1.25 at the bottom with the stroke, so 6.6 and 5 px at 96 px); the weather card
+  `pt-1 pb-2`, the weather line and the pill `mt-1.5`, Next hours `mt-2.5`, the sun and Tomorrow cards `py-2`, the
+  details `mt-1` and rows `py-1`. Measured: the page fits 412×839 by day and at night. A 112 px icon would have been
+  +36/+54 px. The temperature's box holds only its digits (the minus and "°" are absolute spans outside it), so the
+  icon is centred on the digits.
 - **The rain line** ("snow from 18:00", "snow now"): when no hour of the rest of today reaches `wet_hour_mm` but
   together they do, it says "light snow on and off", not "dry" (2026-12-05: the forecast of 5 Dec had 0.86 mm in
   24 hours, the wettest hour 0.093 mm, while the page showed 0.9 mm today and snow icons). Dry is "dry for the rest of
@@ -93,7 +100,9 @@ and a Map page.
   the chart at least 12rem, the card at most 22rem; `static/charts.js` redraws it on a resize.
 - **Columns of a day line** (user, 2026-12-05): min … max has two fixed columns, each as wide as "−10°" (36 px):
   the lowest right-aligned before the "…", the highest left-aligned after it, so the "…" and both columns are in the
-  same place on every line. Every column is as wide as its widest text (measured: "Wed 30" 54 px, "12.3 mm" 58,
+  same place on every line. A highest value ≥ 0 keeps an invisible minus in front, so its first digit lines up with
+  the digits of "−4°", not with the minus (user, 2026-12-05). Every column is as wide as its widest text (measured:
+  "Wed 30" 56 px in the 16 px label, "12.3 mm" 58,
   "12 m/s" 42), 336 px with the gaps; below 380 px (296 px for the line) the gaps are 4 px and the chevron is
   hidden. Before, the line was 20 px wider than a 360 px phone's card, and the chevron reached the card's edge.
 - **Rain on a day:** "in N of M models" counts the models with ≥ 1 mm; a dry day says "dry" and has no "in 0 of M".
@@ -243,8 +252,14 @@ and a Map page.
   (`_macros.html.j2`). A section title starts 24 px from the screen edge, on the line of the page title; a card's own
   title (Months: "Week by week", "Next 6 months") stays inside its card. The sections of a long page (Months,
   History, How it works) have one gap, `.section` in `design.css`; the one-screen pages keep their tighter gaps.
+- **Type scale** (user, 2026-12-05): five text sizes on every page, one per role: 12 px `text-xs` (times, units,
+  captions, small second lines), 14 px `text-sm` (body text, labels, section titles, `.section-title`), 16 px
+  `text-base` (the main numbers of rows and cards, the 7 days day label), 20 px `text-xl` (page titles, the History
+  numbers) and 96 px `text-8xl` (the temperature now). The charts follow it: labels 12 px, tooltip 14 px. Before,
+  the site had 9 sizes (11, 12, 13, 14, 15, 16, 18, 20, 96) and the charts 10 and 11 too; sizes 1 px apart (11/12/13,
+  14/15) looked like a mistake, not a choice. Use no `text-[Npx]` outside the scale.
 - **Icon sizes** (user, 2026-12-05): one scale, `ICON_SIZE` in `templates/_icons.html.j2`, for every page: `hero`
-  64 px (the icon above the temperature on Now), `card` 40 px (the Tomorrow card), `row` 28 px (Next hours, the
+  96 px (the icon above the temperature on Now; 64 px until the user asked for 1.5–2×, 2026-12-05), `card` 40 px (the Tomorrow card), `row` 28 px (Next hours, the
   7 days rows and hour cells) and `detail` 20 px (the line icons of the details grid; with their 2 px stroke they
   look about as big as the weather icons). `card` and `row` were 32 and 24 px until the user asked for bigger ones
   (2026-12-05). Controls (nav tabs, chevron, alert, close) keep their own sizes.

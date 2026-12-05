@@ -71,7 +71,7 @@ def base_option(categories: list[str], **extra: Any) -> dict[str, Any]:
             "confine": True,
             "backgroundColor": COLOURS["card"],
             "borderColor": COLOURS["line_2"],
-            "textStyle": {"color": COLOURS["text"], "fontSize": 13},
+            "textStyle": {"color": COLOURS["text"], "fontSize": 14},
         },
         # Pinch to zoom, drag to move (type "inside": no slider takes screen space on a phone).
         "dataZoom": [{"type": "inside", "zoomOnMouseWheel": False, "moveOnMouseMove": True}],

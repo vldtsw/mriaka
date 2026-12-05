@@ -175,7 +175,7 @@ def outlook_chart(days: pl.DataFrame) -> dict[str, Any]:
         band["markArea"] = {
             "silent": True,
             "itemStyle": {"color": "rgba(255,255,255,0.03)"},
-            "label": {"color": COLOURS["muted"], "position": "insideTop", "fontSize": 11},
+            "label": {"color": COLOURS["muted"], "position": "insideTop", "fontSize": 12},
             "data": [[{"name": "1 model", "xAxis": one_model[0]}, {"xAxis": one_model[-1]}]],
         }
 
