@@ -1,5 +1,6 @@
 """The design system (src/mriaka/styles/design.css): every text colour must be readable on every background it is
-used on, so a new palette that breaks it fails here and not on a phone."""
+used on, so a new palette that breaks it fails here and not on a phone; and the templates use only the scales of
+spacing, text and corners."""
 
 import itertools
 import re
@@ -179,3 +180,77 @@ def test_the_sun_card_text_is_readable_on_its_whole_strip(
     }
     assert min(low.values()) >= WCAG_AA, {k: v for k, v in low.items() if v < WCAG_AA}
     assert len(stops) >= 5 and (sky == "sky-day") != bool(glow)  # the glow is on the night strip only
+
+
+# The scales of the design system (the comments of @theme in design.css): every margin, padding and gap, every text
+# size, weight and corner in the templates comes from them, so a page cannot drift by a pixel here and there again
+# (before this test: 9 spacing steps, 7 corners, 4 weights and a `text-[11px]` that the docs had already forbidden).
+TEMPLATES = DESIGN_CSS.parent.parent / "templates"
+BUILD_PY = DESIGN_CSS.parent.parent / "build.py"
+SPACING = re.compile(r"-?(?:[mp][trblxy]?|gap(?:-[xy])?|space-[xy])-(.+)")
+SPACING_STEPS = {"0", "0.5", "1", "2", "3", "4", "6", "auto", "gutter", "title", "stack", "section"}
+TEXT_SIZES = {"xs", "sm", "base", "xl", "8xl"}
+WEIGHTS = {"normal", "semibold"}
+CORNERS = {"full", "card", "hero", "chip", "mark", "none"}
+# Geometry, not spacing: each value is measured, and a step of the scale would put the thing off by that much.
+SPACING_EXCEPTIONS = {
+    "pr-[0.05em]": "gives back the letter spacing after the last sign of the big temperature (Now)",
+    "-ml-[0.07em]": "takes back the empty edge of the minus of Space Grotesk, so the temperature is centred (Now)",
+    "pb-[env(safe-area-inset-bottom)]": "the phone's safe area under the bottom menu",
+    "pb-[13px]": "16 px from the baseline of the x-axis labels to the bottom of a chart card (the `chart` macro)",
+}
+
+
+def template_classes() -> set[str]:
+    """Every word that can be a class in the templates (Jinja comments left out) and in the strings of build.py,
+    without its variant prefix (`max-[400px]:gap-x-1` -> `gap-x-1`)."""
+    texts = [re.sub(r"\{#.*?#\}", "", path.read_text(), flags=re.DOTALL) for path in TEMPLATES.glob("*.j2")]
+    texts += re.findall(r'"([^"\n]*)"', BUILD_PY.read_text())
+    return {word.rsplit(":", 1)[-1] for text in texts for word in re.findall(r"[^\s\"'{}]+", text)}
+
+
+def off_scale(classes: set[str]) -> list[str]:
+    """The classes whose spacing, text size, weight or corner is not on the scales of design.css."""
+    off = []
+    for c in sorted(classes):
+        if spacing := SPACING.fullmatch(c):
+            ok = spacing.group(1) in SPACING_STEPS or c in SPACING_EXCEPTIONS
+        elif size := re.fullmatch(r"text-(\[.*\]|xs|sm|base|lg|\d?xl)", c):
+            ok = size.group(1) in TEXT_SIZES
+        elif weight := re.fullmatch(r"font-(thin|extralight|light|normal|medium|semibold|bold|extrabold|black)", c):
+            ok = weight.group(1) in WEIGHTS
+        elif corner := re.fullmatch(r"rounded(?:-[trblse]{1,2})?(?:-(.+))?", c):
+            ok = corner.group(1) in CORNERS
+        else:
+            continue
+        if not ok:
+            off.append(c)
+    return off
+
+
+def test_the_templates_keep_the_scales() -> None:
+    classes = template_classes()
+    assert not off_scale(classes), "off the scales of design.css @theme"
+    assert set(SPACING_EXCEPTIONS) <= classes, "an exception that no template uses any more: remove it"
+    # The check itself: what the templates had before the scales (2026-12-05) is refused.
+    before = {"mt-2.5", "pb-3.5", "gap-[3px]", "-mr-2.5", "text-[11px]", "font-medium", "font-bold"}
+    before |= {"rounded-2xl", "rounded-md", "rounded-[3.5px]", "rounded"}
+    assert off_scale(before) == sorted(before)
+    assert not off_scale({"mx-gutter", "mt-stack", "px-title", "-mt-1", "gap-x-1", "text-xs", "rounded-chip"})
+
+
+def test_the_spacing_roles_do_not_clash_with_tailwind_classes(css: str) -> None:
+    """Tailwind makes `inline-<role>` (a width), `size-<role>`, ... from every --spacing-<role>: a role named after a
+    keyword of a static class changes that class (a role "block" made `inline-block` 8 px wide, 2026-12-05)."""
+    roles = set(re.findall(r"--spacing-([\w-]+):", css))
+    keywords = {"block", "flex", "grid", "table", "contents", "hidden", "inline", "flow-root", "list-item", "auto"}
+    keywords |= {"full", "screen", "none", "px", "min", "max", "fit", "dvh", "svh", "lvh"}
+    assert roles == SPACING_STEPS - {"0", "0.5", "1", "2", "3", "4", "6", "auto"}
+    assert not roles & keywords
+
+
+def test_the_number_font_is_only_for_numbers() -> None:
+    """A column of values holds words too ("as usual", "no data"): they stay in the text font."""
+    from mriaka.build import value_font
+
+    assert [value_font(t) for t in ("+1.3°", "−2 mm", "as usual", "no data")] == ["num", "num", "", ""]
