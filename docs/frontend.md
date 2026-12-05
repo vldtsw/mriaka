@@ -364,6 +364,10 @@ The site can be installed on a phone and works offline. Checked on Android with 
     pages must fit it (412×839 in Chrome and 412×915 as an app); on the other phones they may scroll, but nothing
     may pass the right edge. Measured 2026-12-05: 7 days and Sources fit the Pixel 7a; 7 days scrolls on Galaxy S24,
     Pixel 10 and every iPhone (+27 to +156 px).
+  - **CI runs it** (2026-12-05) on the sample's pages, only on the main phone, by day and at night: a red CI blocks
+    the merge into `main` ([architecture.md](architecture.md#ci)). `--clock` fixes the page's clock, because
+    `static/now.js` moves Now to the time it is opened, and at night the sun card has one more line (the moon). The
+    sample is one data state; live data can still add a line (a warning, a longer rain text).
   - The script needs no fixed waits: it turns motion off (`prefers-reduced-motion`, so the charts draw without
     animation) and waits for the fonts and a drawn chart; all 40 checks of four pages take about 7 s, 10 s with
     screenshots.
