@@ -46,6 +46,9 @@ and a Map page.
   4.2 px of empty edge at 80 px), and still fits by day and at night. The icon is centred on the whole temperature,
   the minus and "°" included (user, 2026-12-05). Two earlier versions: on the digits only, it looked shifted left on
   "0°"; on the digits and "°" with the minus hung outside the box, it looked shifted right on "−1°".
+  The [scales](#scales) (2026-12-05) set the blocks 8 px apart (`page-block`; the details too, they had 4 px), the
+  weather line and the pill `mt-2`, and 12 px under the hour icons for the 12 px chance (it was 11 px in 8 px).
+  Measured (`scripts/screens.py`, at 16:55, 22:00 and 06:50): the page fits 412×839 and 412×915.
 - **The rain line** ("snow from 18:00", "snow now"): when no hour of the rest of today reaches `wet_hour_mm` but
   together they do, it says "light snow on and off", not "dry" (2026-12-05: the forecast of 5 Dec had 0.86 mm in
   24 hours, the wettest hour 0.093 mm, while the page showed 0.9 mm today and snow icons). Dry is "no rain or snow
@@ -294,11 +297,15 @@ and a Map page.
 
 - **The whole look in one file** (2026-12-05, the user wants to keep changing it): `src/mriaka/styles/design.css`,
   in three levels, like constants, classes and modifiers:
-  1. tokens (`@theme`): every colour, the fonts, the card radius; Tailwind makes `bg-card`, `text-muted`,
-     `rounded-card` from them, and `charts.py` reads the dark colours from the same block (`COLOURS`), so the charts
-     follow a new palette with no code change;
-  2. components: `page-frame`, `section`, `card`, `section-title`, `note`, `chart-caption`, `rows` (items divided by
-     thin lines); the templates write `class="card"`, and Tailwind classes next to it still win (`card py-1`);
+  1. tokens (`@theme`): every colour, the fonts, the spacing roles, the corners and the rules of the text (the
+     table in [Scales](#scales)); Tailwind makes `bg-card`, `text-muted`, `mx-gutter`, `rounded-chip` from them, and
+     `charts.py` reads the dark colours from the same block (`COLOURS`), so the charts follow a new palette with no
+     code change;
+  2. components: `page-frame`, `page-block`, `section`, `card`, `section-title`, `note`, `chart-caption`, `legend`,
+     `rows` (items divided by thin lines), `data-table`, `hour-cell`, and the utilities `num` and `text-body`; the
+     templates write `class="card"`, and Tailwind classes next to it still win (`card py-1`). The shapes that need
+     markup too are macros in `_macros.html.j2`: `page_header`, `section_head`, `chart`, `legend_key`, `hour_cell`,
+     `chance`, `table_head`, `temperature_range`;
   3. variants, named by role and not by colour: `surface-main` (gold → coral), `surface-second` (lavender),
      `surface-third` (paper); `class="card surface-third"`. `surface-dark` brings the page's dark colours back
      inside a light block (it reads them from `--page-*` copies on `:root`, so no colour is written twice).
@@ -318,16 +325,50 @@ and a Map page.
 - **The footer has the same gap above and below** (`my-3`, 12 px; user, 2026-12-05): the menu (`.nav-bar`) is exactly
   `--nav-h` high, so the gap below ends at its top line. Measured: 12 px above and 12 px below on every page at
   412×839 and 360×640.
-- **One section title, one gap** (2026-12-05): every section title comes from the macro `section_head`
-  (`_macros.html.j2`). A section title starts 24 px from the screen edge, on the line of the page title; a card's own
-  title (Months: "Week by week", "Next 6 months") stays inside its card. The sections of a long page (Months,
-  History, How it works) have one gap, `.section` in `design.css`; the one-screen pages keep their tighter gaps.
-- **Type scale** (user, 2026-12-05): five text sizes on every page, one per role: 12 px `text-xs` (times, units,
-  captions, small second lines), 14 px `text-sm` (body text, labels, section titles, `.section-title`), 16 px
-  `text-base` (the main numbers of rows and cards, the 7 days day label), 20 px `text-xl` (page titles, the History
-  numbers) and 96 px `text-8xl` (the temperature now). The charts follow it: labels 12 px, tooltip 14 px. Before,
-  the site had 9 sizes (11, 12, 13, 14, 15, 16, 18, 20, 96) and the charts 10 and 11 too; sizes 1 px apart (11/12/13,
-  14/15) looked like a mistake, not a choice. Use no `text-[Npx]` outside the scale.
+- **One section title** (2026-12-05): every section title comes from the macro `section_head`
+  (`_macros.html.j2`). A section title starts 24 px from the screen edge (`title`), on the line of the page title; a
+  card's own title (Months: "Week by week", "Next 6 months") stays inside its card (`in_card`).
+
+#### Scales
+
+The templates use only these values (user, 2026-12-05: "the spacing and the fonts are not standard enough").
+`tests/test_design.py` refuses any other spacing step, text size, weight or corner in the templates and in
+`build.py`, with a short list of measured exceptions (the trim of the big temperature, the safe area, the 13 px
+under a chart's axis labels). Before: 9 spacing steps (2, 4, 6, 8, 10, 12, 14, 16, 20 px), 7 corners, 4 weights and
+a `text-[11px]` that the docs had already forbidden, so a rule without a test had drifted.
+
+| Scale | Values | Where |
+|---|---|---|
+| Spacing steps | 2, 4, 8, 12, 16, 24 px (`0.5`, `1`, `2`, `3`, `4`, `6`) | inside cards and rows |
+| `gutter` 16 px | the screen edge to a block | `.page-block`, `.section`, the footer: the only places of the page margin |
+| `title` 24 px | the screen edge to a title's text | `page_header`, `section_head` (gutter + 8 px) |
+| `stack` 8 px | between the blocks of a page, between the parts of a section, a title to its content | `.page-block`, `.section > * + *`; the hour cells have the same `gap-2` |
+| `section` 24 px | between the sections of a long page | `.section` |
+| Corners | `card` 16 px, `hero` 28 px, `chip` 6 px, `mark` 3 px, `full` | cards and hour cells; the weather block; tool tags, the today frame; legend keys, the normal band; pills, dots, bars |
+| Text sizes | 12 `text-xs`, 14 `text-sm`, 16 `text-base`, 20 `text-xl`, 96 `text-8xl` px | the charts too: labels 12 px, tooltip 14 px |
+
+So a page has one small gap (8 px) and one big one (24 px). The gap between blocks was 10 px on Now and 12 px
+elsewhere: 12 px everywhere made Now 16 px taller than the Pixel 7a screen (`scripts/screens.py`, 2026-12-05),
+because its blocks had no free height left; 8 px fits, and it is the gap of the hour cells too. A spacing role must
+not be named after a keyword of a static Tailwind class: Tailwind makes `inline-<role>` (a width) from every
+`--spacing-<role>`, so a role named `block` made `inline-block` 8 px wide and squeezed the legend keys (seen on the
+shots; a test checks the names).
+
+**The font and the weight come from the role of the text**, not from the place (user, 2026-12-05: the "Next 6
+months" card had two fonts and three weights with no rule: the range in the header in the number font, the same
+dates in the rows in the text font, "as usual" in the number font):
+
+| Role | Font | Weight | Example |
+|---|---|---|---|
+| title | system | 600 | "Next 6 months" |
+| label: a row label, a column head, a date, a year, a range of dates | system | 400 | "Dec 2026", "Month", "1881 – 2025" |
+| value made of digits: a measure, a time as data | `num` (Space Grotesk) | 500 | "+1.3°", "+2 mm", "07:41" |
+| the main number of a card or a cell | `num font-semibold` | 600 | the hour temperatures, the History records |
+| words in a column of values | system | 400 | "as usual", "dry" |
+
+Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` alone is 500 and no template needs
+`font-medium`. A cell that holds a number or a word takes its font from `value_font` (`build.py`). Today's label on
+7 days is 600, the other days 400.
 - **Icon sizes** (user, 2026-12-05): one scale, `ICON_SIZE` in `templates/_icons.html.j2`, for every page: `hero`
   80 px (the icon above the temperature on Now; 64 px, then 96 px for a day, 2026-12-05: 96 was too big), `card` 40 px (the Tomorrow card), `row` 28 px (Next hours, the
   7 days rows and hour cells) and `detail` 20 px (the line icons of the details grid; with their 2 px stroke they
@@ -339,7 +380,7 @@ and a Map page.
   centred (user, 2026-12-05, later the same day; it was left-aligned on the 16 px line before).
 - **One vertical rhythm in every chart card** (user, 2026-12-05): 16 px, the plot, 8 px (ECharts' `axisLabel.margin`),
   the x-axis labels, 12 px (`.chart-caption` margin; `grid.bottom` is 0 in `charts.py`), the text under the chart,
-  16 px to its baseline; a legend right under the chart has no margin of its own, after a summary 6 px. The bottom
+  16 px to its baseline; a legend right under the chart has no margin of its own, after a summary 8 px. The bottom
   counts to the baseline, as the top counts to the top of the digits (user, 2026-12-05: 16 px to the bottom of the
   line box left 20.6 px under the letters, measured on the pixels): the card has 12 px of padding under text (a 12 px
   line has ~4 px under its baseline) and 13 px under the x-axis labels when there is no text (their box has ~3 px).
