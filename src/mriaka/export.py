@@ -123,7 +123,9 @@ def to_json(
     warnings: list[dict[str, str | None]],
 ) -> dict[str, Any]:
     """The 7 days page: one entry per Kyiv day, with its hours in blocks of HOUR_STEP hours (`hour_blocks`)."""
-    week_low, week_high = days["temperature_min_c"].min(), days["temperature_max_c"].max()
+    # .item() of a one-value frame: Series.min() is typed as any scalar (a date too), which mypy cannot pass as float.
+    week_low = float(days.select(pl.col("temperature_min_c").min()).item())
+    week_high = float(days.select(pl.col("temperature_max_c").max()).item())
     return {
         "location": location["name"],
         "timezone": location["timezone"],
