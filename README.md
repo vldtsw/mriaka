@@ -168,7 +168,7 @@ scripts/
   push_data_branch.sh                # replace the `data` branch with one commit of data/raw
   tailwind.sh                        # the pinned Tailwind CLI -> site/static/app.css
   build_echarts.sh, echarts_entry.js # the custom ECharts build (static/vendor/)
-  render_icons.sh                    # the PWA icons from static/icons/icon-kyiv.svg
+  render_icons.sh                    # the PWA icons from static/icons/icon-lavra.svg
   make_dbt_sample.py                 # the raw-data sample for CI
   screens.py                         # check the built pages on 10 phones (Playwright, Chromium)
 src/mriaka/

@@ -405,8 +405,8 @@ The site can be installed on a phone and works offline. Checked on Android with 
 - **The dbt docs (`/docs/`) are not cached:** it is one big page (2.9 MB, 0.63 MB gzip), too much for a phone cache.
 - Project page `…github.io/mriaka/`: all paths are relative; `sw.js` is at the site root (scope `/mriaka/`); the
   manifest is in `static/` (`id` / `scope` = `../`).
-- **Icons:** the PNG icons are rendered from `icons/icon-kyiv.svg` by `scripts/render_icons.sh` (Chromium) and
-  committed; CI does not render them. The tab icon is `static/favicon-kyiv.svg` (drawn for 16–32 px); the app icon
+- **Icons:** the PNG icons are rendered from `icons/icon-lavra.svg` by `scripts/render_icons.sh` (Chromium) and
+  committed; CI does not render them. The tab icon is `static/favicon-lavra.svg` (drawn for 16–32 px); the app icon
   is only in the manifest. **A new design gets new file names** (2026-12-05): a phone kept the old icon from the same
   URLs although the site served the new files (checked by sha256).
 - **`start_url` = `../index.html`** (2026-12-05): Firefox Android names a home-screen web app shortcut by its
@@ -417,6 +417,11 @@ The site can be installed on a phone and works offline. Checked on Android with 
   the Great Lavra Bell Tower on a light blue sky; the favicon is the same scene simplified. The light sky stands out
   on a dark phone wallpaper (the first icon, on `#101418`, blended with a `#202124` wallpaper). Everything that
   matters is inside the maskable circle (radius 205 of 512).
+- **The bell tower stands on the ground** (2026-12-05, from 15 more variants): in the first version its base ended at
+  y=308 while the hill under its left edge was at about y=322, so on the phone the tower floated over the bank. Now
+  the tower is drawn before the right bank and its lowest tier goes down into the hill: the bank covers its foot
+  whatever the slope. The tower also moved a little right (x=408), and the cloud a little left and smaller; the cross
+  is near the edge of the maskable circle, so the tower cannot move further right without getting smaller.
 
 ## Build
 
