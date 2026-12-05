@@ -26,6 +26,7 @@ from mriaka.export_common import (
     day_label,
     dbt_var,
     kyiv_today,
+    number,
     read_rows,
     read_updated_at,
     read_warnings,
@@ -140,7 +141,7 @@ def period_anomalies(days: pl.DataFrame, newest: date) -> list[dict[str, Any]]:
     periods = []
     for n in PERIODS:
         window = days.filter(pl.col("kyiv_date") > newest - timedelta(days=n))["anomaly_c"].drop_nulls()
-        value = window.mean() if window.len() else None
+        value = number(window.mean()) if window.len() else None
         periods.append(
             {
                 "days": n,
@@ -159,7 +160,8 @@ def anomaly_option(days: pl.DataFrame, first: date, last: date) -> dict[str, Any
     instead of a visualMap: it needs only the bar chart in the ECharts build.
     """
     by_day = dict(zip(days["kyiv_date"], days["anomaly_c"], strict=True))
-    categories, data = [], []
+    categories: list[str] = []
+    data: list[dict[str, Any] | float | None] = []
     for offset in range((last - first).days + 1):
         day = first + timedelta(days=offset)
         value = by_day.get(day)
@@ -246,7 +248,7 @@ def today_place_option(
     tallest = max(heights.values(), default=1)
     values = [mean for _, mean in means] + ([] if today_mean is None else [today_mean])
     low, high = (math.floor(min(values)), math.ceil(max(values))) if values else (-1, 1)
-    line = {"data": []}
+    line: dict[str, Any] = {"data": []}
     if today_mean is not None:
         line = {
             "silent": True,

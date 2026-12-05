@@ -52,6 +52,9 @@ jobs:
       - name: Check the Python format (ruff)
         run: uv run ruff format --check
 
+      - name: Type-check the Python code (mypy)
+        run: uv run mypy
+
       - name: Run the Python tests (pytest, HTTP mocked)
         run: uv run pytest
 

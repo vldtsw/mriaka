@@ -44,26 +44,26 @@ ELEMENTS = {
 }
 
 CSV_SCHEMA = {
-    "station_id": pl.String,
-    "date": pl.String,
-    "element": pl.String,
-    "raw_value": pl.Int32,
-    "m_flag": pl.String,
-    "q_flag": pl.String,
-    "s_flag": pl.String,
-    "obs_time": pl.String,
+    "station_id": pl.String(),
+    "date": pl.String(),
+    "element": pl.String(),
+    "raw_value": pl.Int32(),
+    "m_flag": pl.String(),
+    "q_flag": pl.String(),
+    "s_flag": pl.String(),
+    "obs_time": pl.String(),
 }
 SCHEMA = {
-    "date": pl.Date,
-    "element": pl.String,
-    "value": pl.Float64,
-    "unit": pl.String,
-    "m_flag": pl.String,  # measurement flag, e.g. "T" = trace of precipitation
-    "q_flag": pl.String,  # quality flag: null = passed every NOAA check
-    "s_flag": pl.String,  # source flag
-    "obs_time": pl.String,  # HHMM, mostly empty
-    "source": pl.String,
-    "station_id": pl.String,
+    "date": pl.Date(),
+    "element": pl.String(),
+    "value": pl.Float64(),
+    "unit": pl.String(),
+    "m_flag": pl.String(),  # measurement flag, e.g. "T" = trace of precipitation
+    "q_flag": pl.String(),  # quality flag: null = passed every NOAA check
+    "s_flag": pl.String(),  # source flag
+    "obs_time": pl.String(),  # HHMM, mostly empty
+    "source": pl.String(),
+    "station_id": pl.String(),
     "ingested_at": pl.Datetime("us", "UTC"),
 }
 
@@ -88,8 +88,8 @@ def to_frame(content: bytes, cfg: dict[str, Any], ingested_at: datetime | None =
     if other:
         print(f"{NAME}: WARNING elements not stored: {other}", flush=True)
 
-    factor = pl.col("element").replace_strict({e: f for e, (f, _) in ELEMENTS.items()}, return_dtype=pl.Float64)
-    unit = pl.col("element").replace_strict({e: u for e, (_, u) in ELEMENTS.items()}, return_dtype=pl.String)
+    factor = pl.col("element").replace_strict({e: f for e, (f, _) in ELEMENTS.items()}, return_dtype=pl.Float64())
+    unit = pl.col("element").replace_strict({e: u for e, (_, u) in ELEMENTS.items()}, return_dtype=pl.String())
     df = (
         raw.filter(pl.col("element").is_in(list(ELEMENTS)))
         .select(
@@ -127,7 +127,7 @@ def run(cfg: dict[str, Any]) -> Path:
     path = write_partition(df, cfg["storage"]["raw_root"], NAME)
     last = df.group_by("element").agg(pl.col("date").max()).sort("element")
     print(
-        f"{NAME}: rows={df.height} dates={df['date'].min()}..{df['date'].max()} bytes={len(resp.content)} "
+        f"{NAME}: rows={df.height} dates={df['date'].min()!s}..{df['date'].max()!s} bytes={len(resp.content)} "
         f"last-modified={resp.headers.get('Last-Modified')} file={path}",
         flush=True,
     )

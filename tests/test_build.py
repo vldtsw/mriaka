@@ -25,7 +25,7 @@ from mriaka.build import (
 from mriaka.charts import base_option
 from mriaka.config import load_config
 from mriaka.export_common import to_utc_text
-from mriaka.sun import moon_summary, sky_marks
+from mriaka.sun import moon_events, moon_summary, sky_marks
 
 CONFIG = Path(__file__).resolve().parents[1] / "config.toml"
 
@@ -545,6 +545,14 @@ def test_the_moon_matches_the_naval_observatory():
     times = [(t.strftime("%d %H:%M"), kind) for t, kind in moon["events"]]
     assert ("05 02:00", "rise") in times and ("05 11:31", "set") in times
     assert 8 <= moon["lit_pct"] <= 12 and not moon["waxing"]
+
+
+def test_a_moon_event_that_astral_returns_as_none_is_skipped(monkeypatch):
+    # astral's moonrise returns None when its second try lands on the next date; sorted() must not see it.
+    monkeypatch.setattr("mriaka.sun.moon.moonrise", lambda *args, **kwargs: None)
+    events = moon_events(date(2026, 12, 5), 3, 50.45, 30.52)
+    assert events and {kind for _, kind in events} == {"set"}
+    assert events == sorted(events)
 
 
 def test_the_moon_on_the_arc_at_night():

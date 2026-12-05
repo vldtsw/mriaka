@@ -13,7 +13,7 @@ import duckdb
 import polars as pl
 
 from mriaka.charts import COLOURS, base_option
-from mriaka.export_common import degrees, difference_class, near_normal, read_rows
+from mriaka.export_common import degrees, difference_class, near_normal, number, read_rows, row_at
 
 MONTHS_CHART = "history-months"
 STRIPES_CHART = "history-stripes"
@@ -85,8 +85,8 @@ def months_summary(months: pl.DataFrame) -> str:
     warmer = sum(1 for a in anomalies if a > 0 and not near_normal(a))
     colder = sum(1 for a in anomalies if a < 0 and not near_normal(a))
     near = months.height - warmer - colder
-    warmest = months.row(int(anomalies.arg_max()), named=True)
-    coldest = months.row(int(anomalies.arg_min()), named=True)
+    warmest = row_at(months, anomalies.arg_max())
+    coldest = row_at(months, anomalies.arg_min())
     return (
         f"{warmer} warmer than normal, {colder} colder"
         + (f", {near} near normal" if near else "")
@@ -131,7 +131,7 @@ def stripes_chart(years: pl.DataFrame) -> dict[str, Any]:
     because every bar has the same height."""
     anomalies = dict(zip(years["year"], years["anomaly_temperature_mean_c"], strict=True))
     first, last = min(anomalies), max(anomalies)
-    scale = STRIPE_SPREAD * float(years["anomaly_temperature_mean_c"].std())
+    scale = STRIPE_SPREAD * number(years["anomaly_temperature_mean_c"].std())
     labels = [str(y) for y in range(first, last + 1)]
     stripes, values = [], []
     for year in range(first, last + 1):
@@ -184,17 +184,17 @@ def stripes_json(years: pl.DataFrame) -> dict[str, Any]:
     if years.is_empty():
         return {"chart": STRIPES_CHART, "years": 0, "summary": ""}
     anomalies = years["anomaly_temperature_mean_c"]
-    warmest = years.row(int(anomalies.arg_max()), named=True)
-    coldest = years.row(int(anomalies.arg_min()), named=True)
+    warmest = row_at(years, anomalies.arg_max())
+    coldest = row_at(years, anomalies.arg_min())
     top = warmest_years(years, WARMEST_YEARS)
     return {
         "chart": STRIPES_CHART,
-        "first_year": int(years["year"].min()),
-        "last_year": int(years["year"].max()),
+        "first_year": int(number(years["year"].min())),
+        "last_year": int(number(years["year"].max())),
         "years": years.height,
         "summary": (
             f"Warmest: {warmest['year']} ({degrees(warmest['anomaly_temperature_mean_c'], 1, plus=True)}); coldest: "
             f"{coldest['year']} ({degrees(coldest['anomaly_temperature_mean_c'], 1, plus=True)}). "
-            f"The {top.height} warmest years are all since {top['year'].min()}."
+            f"The {top.height} warmest years are all since {top['year'].min()!s}."
         ),
     }

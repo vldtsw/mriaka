@@ -27,7 +27,7 @@ MODEL = "best_match"
 def schema(variables: list[str]) -> dict[str, pl.DataType]:
     """time (start of the 15-minute step, UTC), its length, one column per variable, the lineage columns."""
     base = om.schema(variables)
-    return {"time": base.pop("time"), "interval_s": pl.Int32, **base}
+    return {"time": base.pop("time"), "interval_s": pl.Int32(), **base}
 
 
 def fetch(client: httpx.Client, cfg: dict[str, Any]) -> httpx.Response:
@@ -53,7 +53,7 @@ def to_frame(payload: dict[str, Any], cfg: dict[str, Any], ingested_at: datetime
 
     df = pl.DataFrame({k: [v] for k, v in current.items()}).select(
         pl.col("time").str.to_datetime("%Y-%m-%dT%H:%M", time_zone="UTC"),
-        pl.col("interval").cast(pl.Int32).alias("interval_s"),
+        pl.col("interval").cast(pl.Int32()).alias("interval_s"),
         *[pl.col(v).cast(om.column_type(v)) for v in variables],
         **om.lineage(NAME, MODEL, payload, ingested_at or datetime.now(UTC)),
     )

@@ -95,7 +95,7 @@ def run(cfg: dict[str, Any]) -> Path:
 
     per_model = df.group_by("model", maintain_order=True).agg(rows=pl.len(), last_hour=pl.col("time").max())
     print(
-        f"{NAME}: rows={df.height} hours={df['time'].min()}..{df['time'].max()} "
+        f"{NAME}: rows={df.height} hours={df['time'].min()!s}..{df['time'].max()!s} "
         f"cost={resp.headers.get('X-RateLimit-Cost')} file={path}",
         flush=True,
     )

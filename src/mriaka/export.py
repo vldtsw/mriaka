@@ -21,12 +21,14 @@ import polars as pl
 
 from mriaka.charts import COLOURS, base_option, write_chart
 from mriaka.export_common import (
+    Export,
     dbt_var,
     kyiv_today,
     read_rows,
     read_updated_at,
     read_warnings,
     round_or_none,
+    row_at,
     run_cli,
     to_utc_text,
     whole_degrees,
@@ -364,7 +366,7 @@ def next_wet_hour(hours: pl.DataFrame, today: date) -> dict[str, Any] | None:
     if wet.is_empty():
         if rest.is_empty() or (rest["precipitation_mm"].sum() or 0) < dbt_var("wet_hour_mm"):
             return None
-        wettest = rest.row(int(rest["precipitation_mm"].arg_max()), named=True)
+        wettest = row_at(rest, rest["precipitation_mm"].arg_max())
         return {"time": None, "now": False, "on_and_off": True, "weather_code": wettest["weather_code"]}
     first = wet.row(0, named=True)
     return {
@@ -485,7 +487,7 @@ def export_now(cfg: dict[str, Any], now: datetime) -> Path:
 
 
 def main(argv: list[str] | None = None) -> None:
-    exports = [export_daily, export_now, export_months, export_history]
+    exports: list[Export] = [export_daily, export_now, export_months, export_history]
     run_cli("mriaka.export", __doc__.split("\n")[0], exports, argv)
 
 

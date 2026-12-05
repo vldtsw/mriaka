@@ -206,8 +206,8 @@ it.
 ### CI
 
 [`ci.yml`](../.github/workflows/ci.yml) runs on every pull request and on every push to any branch except `data`
-(`branches: ["**", "!data"]`), with `contents: read` and the same pinned actions. Steps: ruff, ruff format, pytest,
-sqlfluff, `dbt build` + `dbt docs generate` on a sample, export with a fixed clock (`--now 2026-12-04T09:17`),
+(`branches: ["**", "!data"]`), with `contents: read` and the same pinned actions. Steps: ruff, ruff format, mypy,
+pytest, sqlfluff, `dbt build` + `dbt docs generate` on a sample, export with a fixed clock (`--now 2026-12-04T09:17`),
 build, Tailwind, and the phone check (`scripts/screens.py --sizes main`, Playwright's own Chromium, the page clock
 fixed by day and at night): the one-screen pages must fit the Pixel 7a, and no page may pass the right edge or log
 an error ([frontend.md](frontend.md#quality-checks)). Added 2026-12-05, after a design change made Now scroll on the
@@ -245,6 +245,6 @@ the contrast of the design colours. The dbt tests are in [data-model.md](data-mo
 |---|---|---|
 | Ingest | Python 3.12, `uv`, `httpx`, Polars (explicit schemas), Parquet | Retry/backoff and conditional requests are simple in `httpx`; explicit schemas catch API changes. DuckDB `.pl()` needs `pyarrow`, which the project does not have, so code uses `fetchall()` + a Polars schema. |
 | Transform | DuckDB + dbt-core + dbt-duckdb | Tests, contracts, freshness and docs in one tool; DuckDB reads Parquet in place. |
-| Quality | `pytest` + `respx`, `ruff`, `sqlfluff`, dbt tests | |
+| Quality | `pytest` + `respx`, `ruff`, `mypy`, `sqlfluff`, dbt tests | mypy (default mode, `src` and `tests`) checks the type hints; Polars dtypes are written as instances (`pl.Float64()`), which its type stubs expect in a schema. |
 | Site | Jinja2, Tailwind v4 standalone CLI, ECharts 6 custom build | No npm, no front-end framework: all logic stays in Python. See [frontend.md](frontend.md). |
 | Platform | GitHub Actions, GitHub Pages, a Cloudflare Worker | 0 € a month. |

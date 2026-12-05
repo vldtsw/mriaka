@@ -9,8 +9,8 @@ A fast, mobile-first weather site for **Kyiv** that combines 11 free weather sou
 forecast, with a long climate archive (back to 1881). There is no server: a scheduled data pipeline
 (Python + DuckDB + dbt) precomputes everything, and GitHub Pages serves static files at no cost.
 
-**Stack:** Python 3.12, `uv`, `httpx`, Polars, Parquet, DuckDB, dbt-core + dbt-duckdb, `pytest`, `ruff`, `sqlfluff`;
-Jinja2, Tailwind CSS v4, Apache ECharts 6; GitHub Actions, GitHub Pages, a Cloudflare Worker. Why each:
+**Stack:** Python 3.12, `uv`, `httpx`, Polars, Parquet, DuckDB, dbt-core + dbt-duckdb, `pytest`, `ruff`, `mypy`,
+`sqlfluff`; Jinja2, Tailwind CSS v4, Apache ECharts 6; GitHub Actions, GitHub Pages, a Cloudflare Worker. Why each:
 [architecture](docs/architecture.md#stack).
 
 - **Live site:** https://vldtsw.github.io/mriaka/ (the weather now every 20 minutes, the forecast every hour)
@@ -120,6 +120,7 @@ Run every command from the project root (the code reads `config.toml`).
 uv sync                                    # install the environment
 uv run pytest                              # tests (HTTP is mocked with respx; fixtures are real API answers)
 uv run ruff check && uv run ruff format --check   # lint and format the Python code
+uv run mypy                                 # type-check the Python code (src, tests)
 uv run sqlfluff lint dbt/models dbt/tests  # lint the SQL
 
 # The scheduled run (GitHub Actions, every 20 minutes): every source that is due now.
@@ -161,7 +162,7 @@ source needs an API key.
 ```
 config.toml                          # city, storage, one section per provider and per source
 .github/workflows/pipeline.yml       # the run every 20 min: ingest -> data branch -> dbt -> site -> GitHub Pages
-.github/workflows/ci.yml             # every PR and push: ruff, pytest, sqlfluff, dbt on the sample
+.github/workflows/ci.yml             # every PR and push: ruff, mypy, pytest, sqlfluff, dbt on the sample
 trigger/worker.js                    # Cloudflare Worker: starts the run via the GitHub API
 scripts/
   push_data_branch.sh                # replace the `data` branch with one commit of data/raw

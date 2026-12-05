@@ -37,7 +37,9 @@ def resolve(value: str, tokens: dict[str, str]) -> str:
     """`#abcdef`, `var(--color-x)` or `var(--page-x)` (the page value of a colour, see :root) to a hex colour."""
     value = value.strip()
     if value.startswith("var("):
-        return tokens[re.fullmatch(r"var\(--(?:color|page)-([\w-]+)\)", value).group(1)]
+        match = re.fullmatch(r"var\(--(?:color|page)-([\w-]+)\)", value)
+        assert match, value
+        return tokens[match.group(1)]
     return value
 
 
@@ -69,7 +71,9 @@ def test_surface_text_is_readable(css: str, tokens: dict[str, str], surface: str
     declarations = surface_colours(css, surface)
     missing = [t for t in TEXT_TOKENS if t not in declarations]
     assert not missing, f".{surface} does not set {missing}"
-    background = re.search(r"background:\s*([^;]+);", block(css, surface)).group(1)
+    match = re.search(r"background:\s*([^;]+);", block(css, surface))
+    assert match, f".{surface} has no background"
+    background = match.group(1)
     backgrounds = [tokens[name] for name in re.findall(r"var\(--color-([\w-]+)\)", background)]
     assert backgrounds, background
     low = {(t, bg): round(contrast(resolve(declarations[t], tokens), bg), 2) for t in TEXT_TOKENS for bg in backgrounds}
@@ -137,7 +141,9 @@ def test_the_sun_card_text_is_readable_on_its_whole_strip(
 ) -> None:
     """The text of the sun card on every colour of its strip: ink on the day strip, white on the night strip, also
     under the night's rose glow at its strongest (sun.NIGHT_GLOW)."""
-    declarations = re.search(rf"{layer}\s*\{{([^}}]*)\}}", css).group(1)
+    match = re.search(rf"{layer}\s*\{{([^}}]*)\}}", css)
+    assert match, f"no {layer} rule"
+    declarations = match.group(1)
     stops = re.findall(r"#[0-9a-f]{6}", declarations)
     backgrounds = strip_colours(stops)
     glow = re.search(r"rgb\((\d+) (\d+) (\d+) / var\(--glow\)\)", declarations)
