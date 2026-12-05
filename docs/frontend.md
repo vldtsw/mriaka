@@ -14,9 +14,9 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 
 | Page | Content | Data |
 |---|---|---|
-| **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours with the wind in each cell (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length; at night the moon in its phase on the same arc, "Moonset in …" or "Moonrise at …" and the lit %); a "Tomorrow" card (min … max, rain or snow, and "4° colder than today · wind 4 m/s N"); details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
+| **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours with the wind in each cell and the chance of rain or snow from 15 % (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length; at night the moon in its phase on the same arc, "Moonset in …" or "Moonrise at …" and the lit %); a "Tomorrow" card (min … max, rain or snow, and "4° colder than today · wind 4 m/s N"); details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
 | **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon with the chance of rain or snow, min, a temperature bar on the week's scale, max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
-| **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks against the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
+| **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks as a low … high bar, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), the trend of the 15 days around the date since 1881, a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_this_day_by_year`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences on one phone screen (one card, a row per provider); the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
 
@@ -110,7 +110,7 @@ and a Map page.
   the width, and a tap still opens the day.
 - **Temperature bar** (user, 2026-12-05, from 3 rounds of variants on the design canvas: R2 layout, C5 colours,
   G5 gradient). It replaced the "…" between min and max. The grey track is the week, from its lowest min to its
-  highest max; the coloured part is the day's min … max (`temperature_bar` in `export.py`: left and width in %, as
+  highest max; the coloured part is the day's min … max (`temperature_bar` in `export_common.py`: left and width in %, as
   `scale_part` on History). The colour says the degrees: the frost blue of the lavender block below 0 °C and its
   warm brown above, lighter near 0 °C, the two mixed between −0.75 and +0.75 °C, the full colour from ±5.75 °C on
   (`BAR_STOPS_C`; the colours `--color-bar-*` in `design.css`, each ≥ 3:1 on lavender, WCAG 1.4.11, in
@@ -119,6 +119,11 @@ and a Map page.
   to the frost numbers, and 2.8:1 on lavender. The bar is `aria-hidden`: the numbers say the same. Measured
   (`screens.py 7-days`): the page height is the same as with "…" on all 10 phones; the bar is 64 px on the
   Pixel 7a and 28 px at 360 px, computed from the column widths (48 and 12 px in a week with two-digit values).
+  Months' "Week by week" has the same bar since 2026-12-05, instead of the difference from the normal ("+1.2°"): the
+  week's mean daily low and high (`mart_extended_weekly`) on the scale of the weeks shown, in a column that takes the
+  table's free width. One macro draws both (`temperature_range` in `_macros.html.j2`; `temperature_bar` and
+  `two_digit_temperatures` in `export_common.py`); the paper block has the same four bar colours, ≥ 3:1 on it too.
+  "Next 6 months" keeps "+1.3° warmer": SEAS5 gives only anomalies, no monthly low and high.
 - **Rain on a day:** "in N of M models" counts the models with ≥ 1 mm; a dry day says "dry" and has no "in 0 of M".
   The models' range is not shown when there is only one source.
 - **Chance of rain or snow** (user, 2026-12-05): under the day's icon, 12 px `text-xs text-cold`, "42%", only from
@@ -127,6 +132,10 @@ and a Map page.
   centre on every line (`-translate-y-1.5`, also without a label), so the icons stay in one column and the label
   ends ~2 px above the next line. Measured: `screens.py 7-days` gives the same page height as before on all 10
   phones (fits the Pixel 7a).
+  Now's Next hours show it too (2026-12-05): the hour's chance (`mart_hourly.precipitation_probability_pct`, the
+  mean of the models that have it, by the same hour as the rain), 11 px under the icon, from the same 15 %. The
+  label touched the temperature when it overlapped the icon's box, so every cell has 8 px under the icon for it
+  (`mb-2`, also without a label: the cells stay equal); the Pixel 7a and the laptop still fit.
 - **Hour blocks:** 8 blocks of 3 hours (00, 03 … 21 Kyiv) in a `<details>` element, no JavaScript. A block shows the
   temperature of its first hour, the rain sum, the most severe code, and day or night at its middle. Today starts
   with the block that contains "now".
