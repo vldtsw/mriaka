@@ -222,6 +222,20 @@ rain on 365 days (2010+ only on 240). The normal uses `--vars '{normal_first_yea
 A new raw column needs only that source's file again: on 2026-12-05 the forecast file was replaced by a fresh one
 (with `precipitation_probability`); the other files stay the snapshot of 2026-12-04.
 
+**The sample cannot see the live data, so a pre-commit hook checks the schema against it** (2026-12-05). The pull
+request that started reading `precipitation_probability` was green in CI (its sample had the column) and the merge's
+code deploy failed in `dbt build`: the stored forecast in the `data` branch was older than the new ingest and had no
+such column; the site kept its last version until the next forecast ingest. `scripts/pre-commit` therefore creates
+the staging views (`dbt run --select staging`) on a copy of the `data` branch whenever a commit changes
+`dbt/models/staging/`, `dbt/macros/`, `config.toml` or `src/mriaka/ingest/` (about 7 s; the copy is cached in
+`.git/mriaka-data/` per commit of `data`; its own database, so the local one is not touched; skipped with a warning
+when offline). The user chose the hook over a CI step, to see the error at the commit. Measured on that day: it fails
+with the same `Binder Error` as the deploy.
+
+**A new raw column takes two steps:** (1) a commit that only stores it (the ingest and `config.toml`; staging does
+not read it yet), merged; (2) after a run on `main` has stored the source again in `data` (the forecast every hour at
+:17), a commit that reads it in staging. The hook refuses step 2 until the column is in `data`.
+
 ## Tests
 
 pytest keeps only the important rules (cut from 224 to about 40 tests on 2026-12-04; new pages added their own
