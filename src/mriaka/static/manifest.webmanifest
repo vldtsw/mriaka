@@ -7,8 +7,8 @@
   "start_url": "../index.html",
   "scope": "../",
   "display": "standalone",
-  "background_color": "#101418",
-  "theme_color": "#101418",
+  "background_color": "#0f1b33",
+  "theme_color": "#0f1b33",
   "icons": [
     {"src": "icons/icon-kyiv.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
     {"src": "icons/icon-kyiv-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},

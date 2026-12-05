@@ -25,16 +25,16 @@ from mriaka.ingest.storage import atomic_write
 # The site colours (styles/app.css @theme). Series colours: warm = maximum / above normal, cold = minimum / below
 # normal and precipitation, muted = the normal, accent = a highlight (today, the sun).
 COLOURS = {
-    "bg": "#101418",
-    "card": "#181e24",
-    "line": "#26303a",
-    "line_2": "#36424f",
-    "text": "#eef2f5",
-    "sec": "#c8d0d8",
-    "muted": "#9aa6b2",
-    "accent": "#ffb547",
-    "cold": "#8fc3f7",
-    "warm": "#ff9f43",
+    "bg": "#0f1b33",
+    "card": "#1c2c50",
+    "line": "#353f54",
+    "line_2": "#525b6c",
+    "text": "#ffffff",
+    "sec": "#cfd1d6",
+    "muted": "#9da2ab",
+    "accent": "#f2b632",
+    "cold": "#bfd8ff",
+    "warm": "#ffa37a",
 }
 
 FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"

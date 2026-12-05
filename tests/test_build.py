@@ -380,9 +380,12 @@ def test_stale_data_is_an_icon_in_the_weather_block_of_now_only(site):
     html = render(page("index.html"), site, data)
     block = html.split('aria-label="The weather now"')[1].split("</section>")[0]
 
-    # In the corner of the weather block (no block that makes the page taller), and the list opens over the page.
-    assert 'popovertarget="stale-data"' in block and 'id="stale-data" popover' in block
-    assert "MET Norway: no new data since" in block
+    # The icon is in the corner of the weather card (no block that makes the page taller). The list opens over the
+    # page; it is outside the card, so it keeps the dark page colours and not the card's (app.css .surface-hero).
+    after = html.split('aria-label="The weather now"')[1].split("</section>", 1)[1]
+    assert 'popovertarget="stale-data"' in block and 'id="stale-data" popover' not in block
+    assert after.lstrip().startswith('<div id="stale-data" popover')
+    assert "MET Norway: no new data since" in after
     assert "stale-data" not in render(page("index.html"), site, DATA)  # no warning: no icon
     # Only Now shows it (user, 2026-12-05): the other pages stay as they are.
     for other in ("7-days.html", "months.html", "history.html"):

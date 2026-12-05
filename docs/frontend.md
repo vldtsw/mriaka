@@ -21,10 +21,19 @@ and a Map page.
 
 - **Layout:** one column, a bottom navigation bar, touch targets of at least 44 px, chart tooltips on tap, chart zoom
   with two fingers (`dataZoom` inside, no slider), except the History charts that show all their data at once.
-- **Dark theme only.** The chosen design is dark, and the text contrast was checked for one palette: a script checked
-  every text/background pair against WCAG, each ≥ 6:1. Colours (Tailwind `@theme` tokens in
-  `src/mriaka/styles/app.css`): background `#101418`, cards `#181E24`, amber accent `#FFB547`, cold `#8FC3F7`, warm
-  `#FF9F43`.
+- **Palette K7** (chosen 2026-12-05 from 40 palette variants; the earlier charcoal-and-amber palette looked dull):
+  a navy page `#0F1B33` with navy cards `#1C2C50` and a gold accent `#F2B632`, and on Now three light colour blocks:
+  the weather now on a gold-to-coral gradient card (`#F2B632` → `#FF7A59`), the sun on a lavender card (`#CBC8FD`),
+  Tomorrow on a paper card (`#F9F9F7`); the text on them is a dark plum ink `#2A0A1E`. The other pages use the navy
+  tokens. Colours are Tailwind `@theme` tokens in `src/mriaka/styles/app.css`; `COLOURS` in `charts.py` repeats the
+  dark ones for the charts.
+- **How a colour block works:** a `.surface-*` class sets the colour variables (`--color-text`, `--color-sec`,
+  `--color-cold`, ...) again for everything inside the block, so the same Tailwind classes, the weather icons and the
+  temperature colours become the block's dark colours with no change in the templates. A popover must not sit inside
+  a block (it would take the block's colours on the dark card): the stale-data list is right after the weather card.
+- **Contrast:** a script checked every text/background pair against WCAG; the lowest is 4.8:1 (WCAG minimum 4.5:1),
+  the gradient on both ends. On the weather card no blue or orange passes 4.5:1, so the temperatures there are ink and
+  the number carries the meaning.
 - **Temperature colour:** below 0 °C (by the shown, rounded value) cold blue, ≥ 25 °C warm orange, else normal text.
   Colour is never the only signal: the number is next to it.
 - **Links in text are underlined** (WCAG 1.4.1: colour alone must not mark a link); the menu is not.

@@ -1,8 +1,8 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, warnings %}
+{% from "_macros.html.j2" import page_header, warnings_button, warnings_list %}
 {% from "_icons.html.j2" import icon %}
 {% from "_weather_icons.html.j2" import weather_icon %}
-{# The Now page, design E3: data from site/data/now.json. #}
+{# The Now page, design K7 (colour blocks: app.css .surface-*): data from site/data/now.json. #}
 {% block main %}
 {% set tz = now.timezone %}
 {% set c = now.now %}
@@ -12,10 +12,9 @@
 {% set moon = moon_state(now.moon, c.time, tz) %}
 {{ page_header(now.location, now.updated_at, tz) }}
 
-<section aria-label="The weather now" class="relative flex flex-col items-center px-6 pt-3 pb-1 text-center">
-  {# The stale-data icon: its middle on the middle of the 48 px weather icon (pt-3 + 24 px − 22 px), its glyph's
-     right edge 24 px from the page edge, like the header text on the left. #}
-  {% if now.warnings %}{{ warnings(now.warnings, tz, today.date, cls="absolute top-[14px] right-[13px]") }}{% endif %}
+<section aria-label="The weather now" class="surface-hero relative mx-4 mt-3 flex flex-col items-center rounded-[28px] px-6 pt-4 pb-4 text-center">
+  {# The stale-data icon: its middle on the middle of the 48 px weather icon (pt-4 + 24 px − 22 px). #}
+  {% if now.warnings %}{{ warnings_button(cls="absolute top-[18px] right-2") }}{% endif %}
   {{ weather_icon(c.weather_code | weather_icon(c.is_day), 48, c.weather_code | weather_label) }}
   <p class="num mt-1 text-8xl font-medium leading-none tracking-tighter">{{ c.temperature_c | signed }}°</p>
   <p class="mt-1.5 text-[15px] text-sec">{{ c.weather_code | weather_label }}
@@ -25,6 +24,7 @@
     <span class="num font-semibold {{ today.temperature_max_c | temperature_class }}">{{ today.temperature_max_c | signed }}°</span>
     {%- set wet = today.next_wet_hour | wet_hour_text(tz, c.weather_code) %}{% if wet %} · {{ wet }}{% endif %}</p>
 </section>
+{% if now.warnings %}{{ warnings_list(now.warnings, tz, today.date) }}{% endif %}
 
 <section aria-labelledby="hours-title" class="mx-4 mt-3">
   <h2 id="hours-title" class="px-1 pb-1.5 text-[13px] font-semibold">Next hours</h2>
@@ -44,7 +44,7 @@
    By day the arc shows the sun; at night the moon, in its phase, between its own rise and set. #}
 <section aria-label="Sunrise and sunset" id="sun" data-sunrise="{{ now.sun.sunrise }}" data-sunset="{{ now.sun.sunset }}" data-next-sunrise="{{ now.sun.next_sunrise }}"
          data-moon-events='{{ now.moon.events | tojson }}' data-moon-lit="{{ now.moon.lit_pct }}" data-tz="{{ tz }}"
-         class="mx-4 mt-2.5 flex items-center gap-4 rounded-2xl bg-card px-4 py-2.5">
+         class="surface-lavender mx-4 mt-2.5 flex items-center gap-4 rounded-2xl px-4 py-2.5">
   <svg width="96" height="40" viewBox="0 0 96 40" aria-hidden="true" overflow="visible" class="shrink-0">
     <line x1="2" x2="94" y1="36" y2="36" class="stroke-line-2" stroke-width="1"/>
     <path d="M6 36 A 42 32 0 0 1 90 36" fill="none" class="stroke-line-2" stroke-width="2" stroke-dasharray="2 4"/>
@@ -65,7 +65,7 @@
 
 {% set t = now.tomorrow %}
 {# One line (two only when the weather text is long): the page fits one phone screen, as 7 days does. #}
-<section aria-label="Tomorrow" class="mx-4 mt-2.5 flex min-h-11 items-center gap-3 rounded-2xl bg-card px-4 py-2">
+<section aria-label="Tomorrow" class="surface-paper mx-4 mt-2.5 flex min-h-11 items-center gap-3 rounded-2xl px-4 py-2">
   <span class="opacity-80">{{ weather_icon(t.weather_code | weather_icon, 28) }}</span>
   <span class="min-w-0 text-sm text-sec"><span class="text-muted">Tomorrow</span>
     <span class="num font-semibold">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
