@@ -2,18 +2,23 @@
 {% from "_macros.html.j2" import page_header %}
 {% block title %}{{ site.location }}: licences and sources{% endblock %}
 {% block description %}Where the weather data on this site comes from, and its licences.{% endblock %}
+{# The whole page fits one phone screen, as Now does (user, 2026-12-05): one card with a row per provider, not a card
+   each; the footer sits at the bottom of the screen. #}
+{% block frame_class %}flex min-h-[calc(100svh-4.25rem-env(safe-area-inset-bottom))] flex-col{% endblock %}
+{% block main_class %}flex-1{% endblock %}
 {% block main %}
 {{ page_header("Licences and sources", daily.updated_at, daily.timezone, show_date=false) }}
-<section aria-label="Data sources" class="mx-4 mt-4 flex flex-col gap-3">
+<section aria-label="Data sources" class="card surface-third rows mx-4 mt-3 py-1">
 {% for p in site.attribution %}
-  <article class="rounded-2xl bg-card px-4 py-3">
-    <h2 class="text-[15px] font-semibold"><a href="{{ p.home }}">{{ p.name }}</a></h2>
-    <p class="mt-1 text-sm text-sec">{{ p.credit }}</p>
-    <p class="mt-1 text-xs text-muted">Licence:
-      {% if p.licence_url %}<a href="{{ p.licence_url }}">{{ p.licence }}</a>{% else %}{{ p.licence }}{% endif %}</p>
+  <article class="py-2.5">
+    <div class="flex items-baseline justify-between gap-3">
+      <h2 class="text-[15px] font-semibold"><a href="{{ p.home }}">{{ p.name }}</a></h2>
+      <p class="note shrink-0 text-right">
+        {%- if p.licence_url %}<a href="{{ p.licence_url }}">{{ p.licence }}</a>{% else %}{{ p.licence }}{% endif %}</p>
+    </div>
+    <p class="mt-0.5 text-[13px] text-pretty text-sec">{{ p.credit }}</p>
   </article>
 {% endfor %}
-  <p class="px-2 text-xs text-muted">The site shows the mean of these sources; it does not change their data in
-    any other way.</p>
 </section>
+<p class="note mx-4 mt-2 px-2">The site shows the mean of these sources; it does not change their data in any other way.</p>
 {% endblock %}

@@ -43,7 +43,7 @@ home = "https://open-meteo.com/"
 licence = "CC BY 4.0"
 licence_url = "https://creativecommons.org/licenses/by/4.0/"
 credit = "Weather data by Open-Meteo.com: forecasts of 7 models, the current weather, ERA5 reanalysis, ensembles and seasonal forecasts."
-user_agent = "mriaka/0.5 (+https://github.com/vldtsw/mriaka)"
+user_agent = "mriaka/0.6 (+https://github.com/vldtsw/mriaka)"
 timeout_s = 60
 max_retries = 5
 
@@ -59,7 +59,7 @@ home = "https://power.larc.nasa.gov/"
 licence = "CC BY 4.0"
 licence_url = "https://creativecommons.org/licenses/by/4.0/"
 credit = "Daily data from the NASA Langley Research Center POWER Project, 1981 to today."
-user_agent = "mriaka/0.5 (+https://github.com/vldtsw/mriaka)"
+user_agent = "mriaka/0.6 (+https://github.com/vldtsw/mriaka)"
 timeout_s = 60
 max_retries = 5
 
@@ -71,7 +71,7 @@ home = "https://www.ncei.noaa.gov/"
 licence = "Public domain"
 licence_url = ""
 credit = "Kyiv station 33345 (since 1881): NOAA NCEI Global Historical Climatology Network, hourly (GHCNh) and daily (GHCN-Daily)."
-user_agent = "mriaka/0.5 (+https://github.com/vldtsw/mriaka)"
+user_agent = "mriaka/0.6 (+https://github.com/vldtsw/mriaka)"
 timeout_s = 120   # whole-station files; size not checked
 max_retries = 5
 
@@ -79,7 +79,7 @@ max_retries = 5
 # After the MVP (SYNOP copyright not clear, needs a decoder); no source module uses it yet.
 # Raw SYNOP for 33345, only the last ~5 days that GHCNh does not have yet.
 # Terms (docs/sources.md): a link to Ogimet is required; do not download much. Numeric limit: не перевірено.
-user_agent = "mriaka/0.5 (+https://github.com/vldtsw/mriaka)"
+user_agent = "mriaka/0.6 (+https://github.com/vldtsw/mriaka)"
 timeout_s = 60
 max_retries = 3   # few retries: a small site that asks for light use
 
@@ -91,7 +91,7 @@ home = "https://cgo-sreznevskyi.kyiv.ua/"
 licence = "Use with a link to the source"
 licence_url = ""
 credit = "Monthly temperature since 1881 and the official 1991-2020 normals: the Central Geophysical Observatory named after Borys Sreznevskyi (Kyiv)."
-user_agent = "mriaka/0.5 (+https://github.com/vldtsw/mriaka)"
+user_agent = "mriaka/0.6 (+https://github.com/vldtsw/mriaka)"
 timeout_s = 60
 max_retries = 3
 
@@ -109,7 +109,7 @@ home = "https://api.met.no/"
 licence = "CC BY 4.0"
 licence_url = "https://creativecommons.org/licenses/by/4.0/"
 credit = "Hourly forecast from the Norwegian Meteorological Institute (MET Norway)."
-user_agent = "mriaka/0.5 (+https://github.com/vldtsw/mriaka)"
+user_agent = "mriaka/0.6 (+https://github.com/vldtsw/mriaka)"
 timeout_s = 30
 max_retries = 3
 

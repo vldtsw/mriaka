@@ -1,0 +1,145 @@
+/* The design system of the site: the whole look in this one file, in three levels.
+
+   1. Tokens (@theme): every colour, the fonts, the card radius. Tailwind makes classes from them (bg-card,
+      text-muted, rounded-card, ...), and charts.py reads the dark colours from here for the charts.
+   2. Components (@layer components): the shapes that repeat on the pages: `card`, `section-title`, `note`,
+      `chart-caption`, `rows`. A template writes `class="card"`, not a long list of classes, and a change here
+      changes every page. Tailwind classes next to them still win (`card py-1` = a card with less padding).
+   3. Variants: the colour blocks `surface-main`, `surface-second`, `surface-third`, named by their role, not by
+      their colour. A variant sets the colour tokens again for everything inside the block, so the same classes, the
+      weather icons and the temperature colours become the block's own colours. Use: `class="card surface-main"`.
+
+   To restyle the site, edit only this file, then run the tests: tests/test_design.py checks that every text colour
+   has a contrast of at least 4.5:1 (WCAG AA) on every background it is used on (on the gradient: on both ends).
+   Palette K7 (user, 2026-12-05): a navy page, a gold-to-coral main block, a lavender second block, a paper third. */
+
+@theme {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-num: "Space Grotesk", system-ui, sans-serif;
+
+  --radius-card: 1rem;       /* cards, chart cards, colour blocks */
+  --radius-hero: 28px;       /* the big weather block of Now */
+
+  /* The dark surfaces: the page, cards, hour cells, the menu. */
+  --color-bg: #0f1b33;       /* page (navy) */
+  --color-card: #1c2c50;     /* cards, charts */
+  --color-day: #1c2c50;      /* hour cells in daylight */
+  --color-night: #16223e;    /* hour cells after sunset */
+  --color-nav: #0a1326;      /* bottom menu */
+  --color-line: #353f54;     /* borders */
+  --color-line-2: #525b6c;   /* dashed lines */
+  --color-text: #ffffff;     /* main text */
+  --color-sec: #cfd1d6;      /* secondary text */
+  --color-muted: #9da2ab;    /* labels */
+  --color-accent: #f2b632;   /* links, the active menu item, the sun: gold */
+  --color-cold: #bfd8ff;     /* temperatures below 0 °C, rain and snow */
+  --color-warm: #ffa37a;     /* temperatures of 25 °C and more */
+  --color-warn: #f5c46b;     /* the "data is not fresh" note */
+
+  /* The backgrounds of the colour blocks (level 3) and the ink on them. */
+  --color-main-from: #f2b632;   /* the main block: a gradient from gold ... */
+  --color-main-to: #ff7a59;     /* ... to coral */
+  --color-second: #cbc8fd;      /* lavender */
+  --color-third: #f9f9f7;       /* paper */
+  --color-ink: #2a0a1e;         /* text on the light blocks */
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-bg);
+    color: var(--color-text);
+    -webkit-text-size-adjust: 100%;
+  }
+  /* A link in text must not look like text (WCAG 1.4.1: colour alone is not enough), so it is underlined. */
+  a {
+    color: var(--color-sec);
+    text-decoration-line: underline;
+    text-decoration-color: var(--color-line-2);
+    text-underline-offset: 3px;
+  }
+  a:hover {
+    color: var(--color-text);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Level 2: the components. */
+  .card {
+    border-radius: var(--radius-card);
+    background: var(--color-card);
+    padding: 0.75rem 1rem;
+  }
+  /* The title of a section or a card ("Next hours", "Week by week"). */
+  .section-title {
+    font-size: 13px;
+    line-height: 1.5;
+    font-weight: 600;
+  }
+  /* Small quiet text: a caption, a source, what a number means. */
+  .note {
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    color: var(--color-muted);
+  }
+  /* The text under a chart. It starts where the y-axis labels start: static/charts.js measures them and sets
+     --chart-text-left on the <figure>; without JavaScript the padding is the same as the chart's own. */
+  .chart-caption {
+    padding: 0 0.5rem 0.25rem var(--chart-text-left, 0.5rem);
+  }
+  /* A list whose items are divided by thin lines (a table body, a list of days). */
+  .rows > * + * {
+    border-top: 1px solid var(--color-line);
+  }
+
+  /* Level 3: the colour blocks. Each text colour is checked on the block's background(s) by tests/test_design.py.
+     The lines are the block's text colour, faint (lines carry no text, so they have no contrast rule). */
+  .surface-main {
+    background: linear-gradient(160deg, var(--color-main-from) 0%, var(--color-main-to) 100%);
+    --color-text: var(--color-ink);
+    --color-sec: var(--color-ink);
+    --color-muted: #59232b;
+    --color-cold: var(--color-ink);  /* no blue or orange passes 4.5:1 on gold and coral: the number says it */
+    --color-warm: var(--color-ink);
+    --color-accent: var(--color-bg);
+    --color-warn: var(--color-ink);
+    --color-line: color-mix(in srgb, var(--color-ink) 18%, transparent);
+    --color-line-2: #aa4d41;
+    color: var(--color-text);
+  }
+  .surface-second {
+    background: var(--color-second);
+    --color-text: var(--color-ink);
+    --color-sec: #4a304b;
+    --color-muted: #614b6a;
+    --color-cold: #2e2696;
+    --color-warm: #8a2a00;
+    --color-accent: var(--color-bg);  /* the sun on the arc */
+    --color-warn: #6b3d00;
+    --color-line: color-mix(in srgb, var(--color-ink) 15%, transparent);
+    --color-line-2: #8b7ca4;
+    color: var(--color-text);
+  }
+  .surface-third {
+    background: var(--color-third);
+    --color-text: var(--color-ink);
+    --color-sec: #533a49;
+    --color-muted: #7b6773;
+    --color-cold: #2e2696;
+    --color-warm: #8a2a00;
+    --color-accent: #b3361a;
+    --color-warn: #7a4a00;
+    --color-line: color-mix(in srgb, var(--color-ink) 12%, transparent);
+    --color-line-2: #a699a0;
+    color: var(--color-text);
+  }
+}
+
+@utility num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}

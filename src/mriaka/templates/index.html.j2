@@ -2,7 +2,7 @@
 {% from "_macros.html.j2" import page_header, warnings_button, warnings_list %}
 {% from "_icons.html.j2" import icon %}
 {% from "_weather_icons.html.j2" import weather_icon %}
-{# The Now page, design K7 (colour blocks: app.css .surface-*): data from site/data/now.json. #}
+{# The Now page, design K7 (the colour blocks are the .surface-* variants of styles/design.css): data from site/data/now.json. #}
 {# The page is at least one screen high (the bottom menu not counted), so the footer is at the bottom of the screen;
    the free height goes to the top block (user, 2026-12-05: no empty band under the footer). `svh`: the height with
    the browser bars shown, as on 7 days. A small screen gets no free height and the page is as before. #}
@@ -19,7 +19,7 @@
 
 {# flex-1: the block takes the free height of the screen, its content in the middle; at most 26rem, so a tall screen
    does not get a huge empty card. #}
-<section aria-label="The weather now" class="surface-hero mx-4 mt-3 flex max-h-[26rem] flex-1 flex-col justify-center rounded-[28px] px-6 pt-4 pb-4 text-center">
+<section aria-label="The weather now" class="surface-main mx-4 mt-3 flex max-h-[26rem] flex-1 flex-col justify-center rounded-hero px-6 pt-4 pb-4 text-center">
   <div class="relative flex flex-col items-center">
   {# The stale-data icon: its middle on the middle of the 48 px weather icon (24 px − 22 px), its right edge 8 px
      from the card's edge (the card has px-6). #}
@@ -37,14 +37,16 @@
 {% if now.warnings %}{{ warnings_list(now.warnings, tz, today.date) }}{% endif %}
 
 <section aria-labelledby="hours-title" class="mx-4 mt-3">
-  <h2 id="hours-title" class="px-1 pb-1.5 text-[13px] font-semibold">Next hours</h2>
+  <h2 id="hours-title" class="section-title px-1 pb-1.5">Next hours</h2>
   <ol class="grid grid-cols-6 gap-2">
   {% for h in now.hours %}
     <li class="flex flex-col items-center gap-0.5 rounded-2xl py-1.5 {{ 'bg-day' if h.is_day else 'bg-night' }}">
       <time datetime="{{ h.time }}" class="text-xs text-muted">{{ h.time | hour(tz) }}</time>
       {{ weather_icon(h.weather_code | weather_icon(h.is_day), 24, h.weather_code | weather_label) }}
       <span class="num text-[15px] font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
-      <span class="num min-h-3.5 text-[11px] text-cold">{% if h.precipitation_mm %}{{ "%.1f" | format(h.precipitation_mm) }}<span class="sr-only"> mm</span>{% endif %}</span>
+      {# The wind in every cell (user, 2026-12-05): an amount of rain in only some cells was not clear and left the
+         other cells with an empty line; the icon already says rain or snow. #}
+      <span class="num whitespace-nowrap text-[11px] text-muted">{% if h.wind_speed_ms is not none %}{{ "%.0f" | format(h.wind_speed_ms) }} m/s<span class="sr-only"> wind</span>{% else %}–{% endif %}</span>
     </li>
   {% endfor %}
   </ol>
@@ -54,7 +56,7 @@
    By day the arc shows the sun; at night the moon, in its phase, between its own rise and set. #}
 <section aria-label="Sunrise and sunset" id="sun" data-sunrise="{{ now.sun.sunrise }}" data-sunset="{{ now.sun.sunset }}" data-next-sunrise="{{ now.sun.next_sunrise }}"
          data-moon-events='{{ now.moon.events | tojson }}' data-moon-lit="{{ now.moon.lit_pct }}" data-tz="{{ tz }}"
-         class="surface-lavender mx-4 mt-2.5 flex items-center gap-4 rounded-2xl px-4 py-2.5">
+         class="card surface-second mx-4 mt-2.5 flex items-center gap-4 py-2.5">
   <svg width="96" height="40" viewBox="0 0 96 40" aria-hidden="true" overflow="visible" class="shrink-0">
     <line x1="2" x2="94" y1="36" y2="36" class="stroke-line-2" stroke-width="1"/>
     <path d="M6 36 A 42 32 0 0 1 90 36" fill="none" class="stroke-line-2" stroke-width="2" stroke-dasharray="2 4"/>
@@ -74,12 +76,23 @@
 </section>
 
 {% set t = now.tomorrow %}
-{# One line (two only when the weather text is long): the page fits one phone screen, as 7 days does. #}
-<section aria-label="Tomorrow" class="surface-paper mx-4 mt-2.5 flex min-h-11 items-center gap-3 rounded-2xl px-4 py-2">
-  <span class="opacity-80">{{ weather_icon(t.weather_code | weather_icon, 28) }}</span>
-  <span class="min-w-0 text-sm text-sec"><span class="text-muted">Tomorrow</span>
-    <span class="num font-semibold">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
-    · <span class="whitespace-nowrap">{{ t.weather_code | precipitation_text(t.precipitation_mm) }}</span></span>
+{# Two columns, as the sun card above: the left one is as wide as the arc (w-24) with the same gap, so "−7°" starts
+   right under "07:41" and the second line under "Sunset in" (user, 2026-12-05). #}
+{% set wind = none if t.wind_speed_ms is none else "wind %.0f m/s" | format(t.wind_speed_ms) ~ ((" " ~ (t.wind_direction_deg | compass)) if t.wind_direction_deg is not none else "") %}
+{% set more = [t.temperature_max_c | compared_with_today(today.temperature_max_c), wind] | select | list %}
+<section aria-label="Tomorrow" class="card surface-third mx-4 mt-2.5 flex items-center gap-4 py-2.5">
+  <span class="flex w-24 shrink-0 items-center gap-2">
+    <span class="opacity-80">{{ weather_icon(t.weather_code | weather_icon, 24) }}</span>
+    <span class="text-[13px] text-muted">Tomorrow</span>
+  </span>
+  <span class="flex min-w-0 flex-col gap-0.5">
+    <span class="text-sm text-sec"><span class="num text-[15px] font-semibold text-text">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
+      · <span class="whitespace-nowrap">{{ t.weather_code | precipitation_text(t.precipitation_mm) }}</span></span>
+    {# Each part stays whole on a narrow screen: the line breaks only at " · ". #}
+    {% if more %}<span class="text-xs text-muted">
+      {%- for part in more %}<span class="whitespace-nowrap">{{ part }}</span>{% if not loop.last %} · {% endif %}{% endfor -%}
+    </span>{% endif %}
+  </span>
 </section>
 
 {% set trend = c.pressure_change_3h_hpa | pressure_trend %}

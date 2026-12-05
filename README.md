@@ -242,7 +242,8 @@ src/mriaka/
   build.py                           # site/data/*.json -> site/*.html (Jinja2), the service worker
   templates/                         # one template per page + the shared frame, footer and macros
   static/                            # fonts, icons, scripts (charts, Now, PWA), the ECharts build
-  styles/app.css                     # Tailwind input: the colours of the design
+  styles/design.css                  # the design system: colours, cards, colour blocks (one file)
+  styles/app.css                     # Tailwind input: imports design.css, the font
 dbt/
   models/staging/                    # one view per raw source: clear names with units
   models/normalized/                 # common units, Kyiv time and day, daily values per model and per station

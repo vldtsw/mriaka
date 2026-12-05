@@ -34,7 +34,7 @@ def cfg(tmp_path):
                    0.06 * i as precipitation_mm,
                    case when i < 2 then 1 else 7 end as precipitation_sources,
                    case when i < 2 then 0 else 2 end as wet_sources,
-                   3.34 as wind_speed_ms,
+                   3.34 as wind_speed_ms, 182.6 as wind_direction_deg,
                    73 as weather_code,
                    case when i < 2 then 1 else 7 end as sources,
                    case when i < 2 then 1 else 7 end as temperature_sources,
@@ -53,6 +53,7 @@ def cfg(tmp_path):
                    timestamp '2026-12-04 02:00' + to_hours(cast(i as integer)) as time_kyiv,
                    -2.04 - i / 10 as temperature_c,
                    case i when 16 then 0.5 when 11 then 0.05 else 0.0 end as precipitation_mm,
+                   2.96 + i / 10 as wind_speed_ms,
                    case i when 16 then 71 else 3 end as weather_code
             from range(48) as t(i)
         """)
@@ -117,6 +118,14 @@ def test_now_updated_is_the_newest_download_on_the_page(cfg, current_ingested_at
     assert json.loads(path.read_text())["updated_at"] == updated_at
 
 
+def test_now_has_the_wind_of_each_hour_and_of_tomorrow(cfg):
+    now = json.loads(export_now(cfg, now=datetime(2026, 12, 4, 9, 40, tzinfo=UTC)).read_text())
+    # The next hours start at 10:00 UTC (i = 10): 2.96 + 1.0 m/s.
+    assert [h["wind_speed_ms"] for h in now["hours"]][:2] == [4.0, 4.1]
+    assert "precipitation_mm" not in now["hours"][0]  # the icon says rain or snow; the amount was not clear
+    assert (now["tomorrow"]["wind_speed_ms"], now["tomorrow"]["wind_direction_deg"]) == (3.3, 183.0)
+
+
 def hours_of_today(mm: list[float]) -> pl.DataFrame:
     """Hours from 00:00 Kyiv on 5 Dec 2026, one per value of `mm`, light snow (code 71)."""
     start = datetime(2026, 12, 4, 22, tzinfo=UTC)
@@ -126,6 +135,7 @@ def hours_of_today(mm: list[float]) -> pl.DataFrame:
             "time_utc": times,
             "time_kyiv": [t.astimezone(ZoneInfo("Europe/Kyiv")).replace(tzinfo=None) for t in times],
             "precipitation_mm": mm,
+            "wind_speed_ms": [3.0] * len(mm),
             "weather_code": [71] * len(mm),
         }
     )

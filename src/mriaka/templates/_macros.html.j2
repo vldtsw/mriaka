@@ -52,10 +52,10 @@
    `label` describes the chart for screen readers (role="img"); `summary` is the same fact as text, shown also
    without JavaScript (a chart is never the only place where a number is). #}
 {% macro chart(name, label, summary="", height="h-64") -%}
-<figure class="mx-4 mt-3 rounded-2xl bg-card px-2 pt-2 pb-1">
+<figure class="card mx-4 mt-3 px-2 pt-2 pb-1">
   <div data-chart="{{ name }}" class="chart {{ height }} w-full" role="img" aria-label="{{ label }}"></div>
   <script type="application/json" id="chart-{{ name }}">{{ charts[name] | tojson }}</script>
-  {% if summary or caller is defined %}<figcaption class="px-2 pb-1 text-xs text-muted">{{ summary }}
+  {% if summary or caller is defined %}<figcaption class="chart-caption note">{{ summary }}
     {%- if caller is defined %}{{ caller() }}{% endif %}</figcaption>{% endif %}
 </figure>
 {%- endmacro %}
