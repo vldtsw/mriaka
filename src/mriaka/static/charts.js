@@ -6,7 +6,8 @@
 // The chart options are ready-made JSON (mriaka/charts.py) inside the page, next to each block
 // (<script type="application/json" id="chart-<name>">): no request for them, so on a repeat visit a chart waits only
 // for ECharts, which the service worker has in its cache. This script does not change the options, except for the
-// animation and the minus sign (see below). Without JavaScript the page still shows each chart's text summary.
+// animation, the minus sign and the equal sides (see below). Without JavaScript the page still shows each chart's
+// text summary.
 (() => {
   const blocks = document.querySelectorAll("[data-chart]");
   if (!blocks.length) return;
@@ -43,6 +44,10 @@
     entries.forEach((entry) => {
       const chart = charts.get(entry.target);
       if (!chart) return;
+      // observe() itself makes one call at once, with the size the chart already has. A resize() then would draw
+      // the end state at once and cut the start animation (recorded 2026-12-05), so only a real change redraws.
+      const { width, height } = entry.contentRect;
+      if (Math.abs(width - chart.getWidth()) < 1 && Math.abs(height - chart.getHeight()) < 1) return;
       chart.resize();
       fitSides(chart); // a new width can change the labels, and so the room ECharts keeps for them
     }),
@@ -134,8 +139,22 @@
       if (option.tooltip && !option.tooltip.formatter) option.tooltip.valueFormatter = text;
       const chart = echarts.init(block, null, { renderer: "canvas" });
       charts.set(block, chart);
-      chart.setOption(option);
+      // fitSides moves the grid with setOption, and ECharts animates that move: during the start animation the plot
+      // slid sideways for 300 ms and was measured while it moved, so the sides came out uneven (8 and 11 px,
+      // recorded 2026-12-05). So the sides are fitted on a drawing without animation; then the chart is cleared and
+      // drawn once more, with the fitted grid, and only this drawing has the start animation.
+      chart.setOption({ ...option, animation: false });
       fitSides(chart);
+      const fitted = chart.getOption();
+      option.grid = { ...option.grid, left: fitted.grid[0].left, right: fitted.grid[0].right };
+      const xAxis = [].concat(option.xAxis ?? [])[0];
+      const interval = fitted.xAxis?.[0]?.axisLabel?.interval;
+      if (xAxis && typeof interval === "number") xAxis.axisLabel = { ...xAxis.axisLabel, interval };
+      // No animation for a later change either: after a resize fitSides measures at once, and an animated grid
+      // would still be moving (the right side came out 25-67 px instead of 8 at a new width, 2026-12-05).
+      option.animationDurationUpdate = 0;
+      chart.clear();
+      chart.setOption(option);
       resizer.observe(block);
     } catch (error) {
       showError(block, error);
