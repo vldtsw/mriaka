@@ -194,6 +194,19 @@ HISTORY = {
         "chart_days": 365,
         "periods": [{"days": 30, "anomaly_c": 0.5, "text": "+0.5°", "warmer": True}],
     },
+    "day_trend": {
+        "chart": "history-day-trend",
+        "days": 15,
+        "window": "27 Nov – 11 Dec",
+        "first_year": 1881,
+        "last_year": 2025,
+        "years": 141,
+        "per_decade_c": 0.13,
+        "low_c": -0.03,
+        "high_c": 0.29,
+        "clear": False,
+        "summary": "Since 1881: +0.1° every 10 years, but the years differ so much that this can be chance.",
+    },
     "stripes": {
         "chart": "history-stripes",
         "first_year": 1881,
@@ -271,7 +284,15 @@ MONTHS = {
 # One option per chart of the pages above.
 CHARTS = {
     name: base_option(["Fri 4", "Sat 5"])
-    for name in ("7-days", "months-outlook", "history-anomaly", "history-this-day", "history-months", "history-stripes")
+    for name in (
+        "7-days",
+        "months-outlook",
+        "history-anomaly",
+        "history-this-day",
+        "history-day-trend",
+        "history-months",
+        "history-stripes",
+    )
 }
 
 DATA = {"daily": DAILY, "now": NOW, "history": HISTORY, "months": MONTHS, "charts": CHARTS}
@@ -346,7 +367,8 @@ def test_history_says_the_range_of_each_section_and_folds_nothing(site):
     assert "1881 – 2023" in html  # on this day: the years of the records
     assert "to 1 Dec 2026" in html  # warmer or colder: the newest observed day
     assert "Nov 2026 – Nov 2026" in html  # the months
-    assert "1881 – 2025" not in html  # the stripes: the title says the first year, the chart the rest (user)
+    # The stripes: the title says the first year, the chart the rest (user).
+    assert "1881 – 2025" not in html[html.index('id="stripes-title"') :]
     assert 'id="chart-history-this-day"' in html
     assert "Today is warmer than 36 % of the years since 1881." in html
     assert "Pinch" not in html  # the anomaly chart has no zoom
@@ -387,6 +409,26 @@ def test_the_dot_chart_has_a_legend_on_its_own_lines(site):
     # No key for the today line: the chart labels it itself (user, 2026-12-05).
     assert "today</span>" not in caption
     assert '<span class="mt-1 block">Dot: one year, the mean of the day\'s min and max.</span>' in caption
+
+
+def test_the_trend_of_the_days_around_this_day(site):
+    html = render(page("history.html"), site, DATA)
+    section = html[html.index('id="trend-title"') :].split("</section>")[0]
+
+    assert "15 days around 4 December" in section and "1881 – 2025" in section
+    assert "Station, 141 years · the mean of 27 Nov – 11 Dec in each year" in section
+    assert "the years differ so much that this can be chance" in section
+    assert 'id="chart-history-day-trend"' in section
+    assert "one year</span>" in section and "trend</span>" in section
+    # Before "Warmer or colder than normal": it belongs to this calendar day.
+    assert html.index('id="trend-title"') < html.index('id="anomaly-title"')
+
+
+def test_without_a_trend_there_is_no_trend_section(site):
+    history = HISTORY | {"day_trend": HISTORY["day_trend"] | {"per_decade_c": None, "years": 0}}
+    html = render(page("history.html"), site, DATA | {"history": history})
+
+    assert 'id="trend-title"' not in html
 
 
 def test_without_a_forecast_the_caption_has_no_today(site):

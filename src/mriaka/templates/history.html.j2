@@ -79,6 +79,24 @@
   {% if day.leap_day %}<p class="mt-2 px-6 text-xs text-pretty text-muted">29 February: only {{ day.years }} years.</p>{% endif %}
 </section>
 
+{# The trend of the days around this calendar day since 1881: the station alone, one dot per year (the mean of the
+   15 days), and the least-squares line. The sentence says when the trend is smaller than the spread of the years. #}
+{% set tr = history.day_trend %}
+{% if tr and tr.per_decade_c is not none %}
+<section aria-labelledby="trend-title" class="section">
+  {{ section_head("trend-title", "%d days around %s" | format(tr.days, day.title), tr.first_year ~ " – " ~ tr.last_year,
+                  "Station, %d years · the mean of %s in each year" | format(tr.years, tr.window), cls="px-6 pb-2") }}
+  <p class="px-6 text-sm text-pretty text-sec">{{ tr.summary }}</p>
+  {% call chart(tr.chart, "Dot chart: the mean temperature of %s in each year from %d to %d, with its trend line: %s" | format(tr.window, tr.first_year, tr.last_year, tr.summary),
+                "", "h-48") %}
+    <span class="legend">
+      {{ legend_key("one year", "bg-sec", "dot") }}
+      {{ legend_key("trend", "border-warm", "line") }}
+    </span>
+  {% endcall %}
+</section>
+{% endif %}
+
 <section aria-labelledby="anomaly-title" class="section">
   {{ section_head("anomaly-title", "Warmer or colder than normal", "to " ~ a.newest_title,
                   "Each day minus its %s normal. The archives come a few days late." | format(normal_years), cls="px-6 pb-2") }}

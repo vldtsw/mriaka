@@ -17,7 +17,7 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 | **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours with the wind in each cell (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length; at night the moon in its phase on the same arc, "Moonset in …" or "Moonrise at …" and the lit %); a "Tomorrow" card (min … max, rain or snow, and "4° colder than today · wind 4 m/s N"); details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, dew point) | `mart_now`, `mart_hourly`, `mart_daily` |
 | **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon, min … max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks against the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
-| **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
+| **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), the trend of the 15 days around the date since 1881, a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_this_day_by_year`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences on one phone screen (one card, a row per provider); the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
 
 Sources and How it works are linked from the footer, not from the bottom menu. The bottom menu has the four main
@@ -143,6 +143,14 @@ and a Map page.
   own lines, an HTML legend (warm and cold dots) and "Dot: one year, the mean of the day's min and max". The today
   line has no legend key: the chart labels it "today" itself (user, 2026-12-05). The dots are a `line`
   series with a 0-width line: the ECharts build has no scatter chart.
+- **15 days around this day** (2026-12-05): its own section after "On this day", with the years on the right and
+  one sentence: "Warmer by 0.1° every 10 years since 1881", or "…, but the years differ so much that this can be
+  chance" when the 95 % range of the trend reaches zero (the data and its decisions:
+  [data-model.md](data-model.md)). An `h-48` chart: one neutral dot (`sec`) per year, a warm trend line, all years
+  at once with no zoom; the years start at a round year (1880) and every 20th is labelled. The dots need
+  `showAllSymbol: true`: on a category axis ECharts hides symbols that would touch, and on a phone it drew only
+  every 20th year. A year without a value is a gap; the trend line runs through it. HTML legend: "one year",
+  "trend". Without a trend (fewer than 3 years) the section is left out.
 - **Anomaly chart:** the anomaly of the day's mean temperature ((anomaly of min + anomaly of max) / 2), all 365 days
   at once with no zoom (user, 2026-12-05); one bar series with a colour per bar. The window ends on the last observed
   day, not today, because the archives are late.

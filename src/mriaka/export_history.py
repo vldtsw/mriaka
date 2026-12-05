@@ -1,18 +1,21 @@
-"""Export the History page: this calendar day in history (its records, and where today stands among all the years), how far
-each past day was from the normal, and the official monthly series of the station (export_cgo.py).
+"""Export the History page: this calendar day in history (its records, where today stands among all the years, and
+the trend of the 15 days around it since 1881), how far each past day was from the normal, and the official monthly
+series of the station (export_cgo.py).
 
     uv run python -m mriaka.export_history [--now 2026-12-04T12:20]
 
 Reads data/mriaka.duckdb (read only) after `dbt build`: mart_on_this_day (the records of station 33345 and the
 normal of each calendar day), mart_station_daily (the station's days, for "today among the years"),
-mart_history_daily (every observed day with its anomaly), mart_cgo_monthly and mart_cgo_yearly. Writes
-site/data/history.json and the charts site/data/charts/history-anomaly.json, history-this-day.json,
-history-months.json and history-stripes.json.
+mart_this_day_by_year (the station's mean of the days around each calendar day, per year), mart_history_daily
+(every observed day with its anomaly), mart_cgo_monthly and mart_cgo_yearly. Writes site/data/history.json and the
+charts site/data/charts/history-anomaly.json, history-this-day.json, history-months.json, history-stripes.json and
+history-day-trend.json.
 """
 
 from __future__ import annotations
 
 import math
+import statistics
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -38,6 +41,9 @@ from mriaka.export_common import (
 
 ANOMALY_CHART = "history-anomaly"
 THIS_DAY_CHART = "history-this-day"
+DAY_TREND_CHART = "history-day-trend"
+TREND_LABEL_YEARS = 20  # the trend chart labels every 20th year: 1880, 1900, ...
+Z_95 = 1.96  # the 95 % range of the trend: ± 1.96 standard errors (the normal approximation; ~140 years per day)
 CHART_DAYS = 365  # the chart shows one year of days, all of it at once (no zoom)
 COLUMN_C = 1.0  # "today among the years": the width of one column of dots, in °C
 PERIODS = (7, 30, 365)  # the "warmer / colder than normal" tiles, in days
@@ -65,6 +71,8 @@ HISTORY_SCHEMA = {
 
 DAY_BY_YEAR_SCHEMA = {"year": pl.Int64, "temperature_min_c": pl.Float64, "temperature_max_c": pl.Float64}
 
+THIS_DAY_BY_YEAR_SCHEMA = {"year": pl.Int64, "temperature_mean_c": pl.Float64}
+
 
 def read_on_this_day(con: duckdb.DuckDBPyConnection, day: date) -> dict[str, Any]:
     """The records and the normal of the calendar day of `day`. 29 February has its own row (mart: 366 days)."""
@@ -85,6 +93,18 @@ def read_day_by_year(con: duckdb.DuckDBPyConnection, day: date) -> pl.DataFrame:
         order by year
     """
     return read_rows(con, sql, DAY_BY_YEAR_SCHEMA, [day.month, day.day])
+
+
+def read_this_day_by_year(con: duckdb.DuckDBPyConnection, day: date) -> list[tuple[int, float]]:
+    """(year, the station's mean temperature of the days around the calendar day of `day`), oldest first. Only the
+    years before this one: this year's window reaches days that have not come yet."""
+    sql = f"""
+        select {", ".join(THIS_DAY_BY_YEAR_SCHEMA)} from mart_this_day_by_year
+        where month = ? and day = ? and year < ?
+        order by year
+    """
+    rows = read_rows(con, sql, THIS_DAY_BY_YEAR_SCHEMA, [day.month, day.day, day.year])
+    return [(year, mean) for year, mean in rows.iter_rows()]
 
 
 def read_history(con: duckdb.DuckDBPyConnection, first: date, last: date) -> pl.DataFrame:
@@ -296,6 +316,116 @@ def today_place_option(
     return option
 
 
+def trend(points: list[tuple[int, float]]) -> dict[str, float] | None:
+    """The least-squares line through (year, value), in °C per year, with the half-width of its 95 % range (Z_95
+    standard errors of the slope). None with fewer than 3 years: no standard error then."""
+    if len(points) < 3:
+        return None
+    years = [float(year) for year, _ in points]
+    values = [value for _, value in points]
+    slope, intercept = statistics.linear_regression(years, values)
+    residuals = sum((value - (intercept + slope * year)) ** 2 for year, value in zip(years, values, strict=True))
+    mean_year = statistics.fmean(years)
+    spread = sum((year - mean_year) ** 2 for year in years)
+    error = math.sqrt(residuals / (len(points) - 2) / spread)
+    return {"slope": slope, "intercept": intercept, "margin": Z_95 * error}
+
+
+def trend_summary(fit: dict[str, float], first_year: int) -> tuple[str, bool]:
+    """One sentence on the trend, and whether it is clear: its 95 % range does not reach zero. A trend smaller than
+    the noise of the years is said to be possibly chance, not hidden: the day varies by several degrees from year
+    to year, and the trend is often a tenth of a degree per decade."""
+    per_decade = round(10 * fit["slope"], 1)
+    low, high = 10 * (fit["slope"] - fit["margin"]), 10 * (fit["slope"] + fit["margin"])
+    clear = (low > 0 or high < 0) and per_decade != 0
+    if not clear:
+        text = (
+            f"Since {first_year}: {signed_text(per_decade)} every 10 years, but the years differ so much "
+            "that this can be chance."
+        )
+        return text, False
+    word = "Warmer" if per_decade > 0 else "Colder"
+    return f"{word} by {abs(per_decade):.1f}° every 10 years since {first_year}.", True
+
+
+def day_trend_option(points: list[tuple[int, float]], fit: dict[str, float] | None) -> dict[str, Any]:
+    """One dot per year at the station's mean of the 15 days around this calendar day, and the trend line. A year
+    without a value is a gap. The years run from a round TREND_LABEL_YEARS year (1880) so the labels are round.
+
+    Dots as in today_place_option: a line series with an invisible line (no scatter in the ECharts build). Each
+    dot's name is its tooltip ("1927: −3.4°")."""
+    by_year = dict(points)
+    first, last = (points[0][0], points[-1][0]) if points else (0, -1)
+    start = first - first % TREND_LABEL_YEARS
+    years = range(start, last + 1)
+    dots = [
+        None
+        if (mean := by_year.get(year)) is None
+        else {"value": round(mean, 1), "name": f"{year}: {signed_text(mean)}"}
+        for year in years
+    ]
+    line = [None if fit is None or year < first else round(fit["intercept"] + fit["slope"] * year, 2) for year in years]
+    option = base_option(
+        [str(year) for year in years],
+        yAxis={
+            "type": "value",
+            "scale": True,
+            "splitLine": {"lineStyle": {"color": COLOURS["line"]}},
+            "axisLabel": {"color": COLOURS["muted"], "formatter": "{value}°"},
+        },
+        series=[
+            {
+                "type": "line",
+                "name": "Years",
+                "data": dots,
+                "lineStyle": {"width": 0},
+                "symbol": "circle",
+                "symbolSize": 4,
+                # Every year: on a category axis ECharts hides symbols that would touch ("auto"), and with ~145
+                # years on a phone it drew only every 20th dot.
+                "showAllSymbol": True,
+                "itemStyle": {"color": COLOURS["sec"]},
+                "emphasis": {"disabled": True},
+            },
+            {
+                "type": "line",
+                "name": "Trend",
+                "data": line,
+                "symbol": "none",
+                "silent": True,
+                "lineStyle": {"color": COLOURS["warm"], "width": 2},
+            },
+        ],
+        dataZoom=[],  # all the years at once, as every History chart
+    )
+    option["xAxis"] |= {
+        "axisTick": {"show": False},
+        "axisLabel": {"color": COLOURS["muted"], "interval": TREND_LABEL_YEARS - 1},
+    }
+    option["tooltip"] |= {"trigger": "item", "formatter": "{b}"}
+    return option
+
+
+def day_trend_json(today: date, points: list[tuple[int, float]], fit: dict[str, float] | None) -> dict[str, Any]:
+    """The text around the trend chart: the window of days, the years and the trend in °C per 10 years."""
+    window = int(dbt_var("normal_window_days"))
+    first_day, last_day = today - timedelta(days=window), today + timedelta(days=window)
+    summary, clear = trend_summary(fit, points[0][0]) if fit else ("", False)
+    return {
+        "chart": DAY_TREND_CHART,
+        "days": 2 * window + 1,
+        "window": f"{first_day.day} {first_day:%b} – {last_day.day} {last_day:%b}",
+        "first_year": points[0][0] if points else None,
+        "last_year": points[-1][0] if points else None,
+        "years": len(points),
+        "per_decade_c": None if fit is None else round(10 * fit["slope"], 2),
+        "low_c": None if fit is None else round(10 * (fit["slope"] - fit["margin"]), 2),
+        "high_c": None if fit is None else round(10 * (fit["slope"] + fit["margin"]), 2),
+        "clear": clear,
+        "summary": summary,
+    }
+
+
 def day_title(day: date) -> str:
     """'4 December'."""
     return f"{day.day} {day:%B}"
@@ -376,6 +506,7 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
         span = max(*PERIODS, CHART_DAYS)
         days = read_history(con, newest - timedelta(days=span - 1), newest)
         means = year_means(read_day_by_year(con, today), today)
+        around = read_this_day_by_year(con, today)
         updated_at = read_updated_at(con)
         months = export_cgo.read_last_months(con)
         years = export_cgo.read_years(con)
@@ -385,6 +516,8 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
     payload["stripes"] = export_cgo.stripes_json(years)
     today_mean = mean_or_none(on_this_day["today_min_c"], on_this_day["today_max_c"])
     payload["on_this_day"]["place"] = place_json(means, today_mean)
+    fit = trend(around)
+    payload["day_trend"] = day_trend_json(today, around, fit)
     site_root = cfg["storage"]["site_root"]
     first = newest - timedelta(days=CHART_DAYS - 1)
     chart = write_chart(
@@ -397,6 +530,7 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
         written.append(write_chart(site_root, export_cgo.MONTHS_CHART, export_cgo.months_chart(months)))
     if not years.is_empty():
         written.append(write_chart(site_root, export_cgo.STRIPES_CHART, export_cgo.stripes_chart(years)))
+    written.append(write_chart(site_root, DAY_TREND_CHART, day_trend_option(around, fit)))
     return written
 
 
