@@ -27,11 +27,14 @@ and a Map page.
   Tomorrow on a paper card (`#F9F9F7`); the text on them is a dark plum ink `#2A0A1E`.
 - **Colour blocks on every page** (user, 2026-12-05: "the Now colours on the other pages too"). The first block of a
   page is the main one; charts stay on navy cards, because their colours are made for a dark background.
-  7 days: the line of today `surface-main` (only the line: the hours that open under it are dark cells, unreadable on
-  gold); Months: the 45-day summary `surface-main`, Week by week `surface-third`, Next 6 months `surface-second`;
+  7 days: the day list `surface-second`, today marked only by a bold label (it is not the main information; a
+  gradient line was rejected on 2026-12-05), the hours of an opened day as `surface-dark` cells, as on Now; Months: the 45-day summary `surface-main`, Week by week `surface-third`, Next 6 months `surface-second`;
   History: On this day `surface-second` and the 7/30/365-day tiles `surface-third`, not the gradient, because on gold
-  and coral the cold and warm colours become ink and the record scale needs them; How it works: the intro
-  `surface-main`; Sources: `surface-third`.
+  and coral the cold and warm colours become ink and the record scale needs them. On lavender the scale is a vivid
+  blue → orange, the normal a white band and today a navy frame (2026-12-05: ink band and navy frame merged; a test
+  keeps the two marks at least 1.5:1 apart, as white and gold on navy were); How it works: the intro
+  `surface-main`; Sources: `surface-third`, one card that takes the free height of the screen (rows spread evenly,
+  at most 48 rem), with the note at its bottom.
 - **Text under a chart starts at the y-axis labels** (user, 2026-12-05): ECharts places its labels itself
   (`grid.containLabel`), so `charts.js` measures their left edge after each drawing and sets `--chart-text-left` on
   the `<figure>`; the `chart-caption` class uses it (default 0.5 rem without JavaScript or without y labels).
@@ -46,7 +49,10 @@ and a Map page.
   2. components: `card`, `section-title`, `note`, `chart-caption`, `rows` (items divided by thin lines); the
      templates write `class="card"`, and Tailwind classes next to it still win (`card py-1`);
   3. variants, named by role and not by colour: `surface-main` (gold → coral), `surface-second` (lavender),
-     `surface-third` (paper); `class="card surface-third"`.
+     `surface-third` (paper); `class="card surface-third"`. `surface-dark` brings the page's dark colours back
+     inside a light block (it reads them from `--page-*` copies on `:root`, so no colour is written twice).
+  Graphic tokens `--color-scale-cold/-warm/-normal/-today` colour the record scale of History; each block sets its
+  own, so the scale stays bright and its marks stay apart on any background.
   To restyle the site, edit only `design.css` and run the tests: `tests/test_design.py` checks every text colour
   against every background it is used on (WCAG AA 4.5:1; a gradient on both ends), and that every variant sets all
   text colours again.

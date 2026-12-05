@@ -13,7 +13,7 @@
 {# One line of a day: label, icon, min … max, rain or snow, wind. The chevron only when the day opens. #}
 {% macro day_row(day, today, opens) -%}
 <span class="grid grid-cols-[3.5rem_1.75rem_1fr_3.75rem_2.75rem_1rem] items-center gap-x-2">
-  <time datetime="{{ day.date }}" class="whitespace-nowrap text-[15px] font-medium">{{ day.date | day_label(today, short=True) }}</time>
+  <time datetime="{{ day.date }}" class="whitespace-nowrap text-[15px] {{ 'font-bold' if day.date == today else 'font-medium' }}">{{ day.date | day_label(today, short=True) }}</time>
   <span class="flex justify-center">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, 24, day.weather_code | weather_label) }}{% endif %}</span>
   <span class="num whitespace-nowrap text-base font-semibold">
     <span class="sr-only">lowest </span><span class="{{ day.temperature_min_c | temperature_class }}">{{ day.temperature_min_c | signed }}°</span>
@@ -41,21 +41,20 @@
    while the page scrolls): the page then ends at the bottom menu on any phone, without an empty band. #}
 {{ chart("7-days", label="Chart: the lowest and highest temperature of each day with the range of the models, and the rain or snow", height="h-[clamp(12rem,calc(100svh-37.5rem),20rem)]") }}
 
-<section aria-labelledby="days-title" class="card mx-4 mt-3 py-1">
+{# The list on a lavender block (user, 2026-12-05); today is marked only by a bolder label: it is not the main
+   information of the page. The hour cells of an opened day stay dark (surface-dark), as on Now. #}
+<section aria-labelledby="days-title" class="card surface-second mx-4 mt-3 py-1">
   <h2 id="days-title" class="sr-only">Day by day</h2>
   <ul class="rows">
   {% for day in daily.days %}
-    {# The line of today is the main block of the list (colour blocks: user, 2026-12-05). Only the line: the hours
-       that open under it keep the dark cells, which are not readable on gold and coral. #}
-    {% set line_cls = "surface-main -mx-2.5 my-1 rounded-xl px-2.5" if loop.first else "" %}
     <li>
     {% if day.hours %}
       <details class="group">
-        <summary class="{{ line_cls }} flex min-h-11 cursor-pointer list-none flex-col justify-center py-1.5 [&::-webkit-details-marker]:hidden">{{ day_row(day, today, true) }}</summary>
+        <summary class="flex min-h-11 cursor-pointer list-none flex-col justify-center py-1.5 [&::-webkit-details-marker]:hidden">{{ day_row(day, today, true) }}</summary>
         {% if day.details %}<p class="pb-2 text-xs text-muted">{{ day.details }}</p>{% endif %}
         <ol class="grid grid-cols-4 gap-2 pb-3" aria-label="{{ day.date | day_label(today) }}, every {{ daily.hour_step }} hours">
         {% for h in day.hours %}
-          <li class="flex flex-col items-center gap-0.5 rounded-2xl pt-2 pb-1.5 {{ 'bg-day' if h.is_day else 'bg-night' }}">
+          <li class="surface-dark flex flex-col items-center gap-0.5 rounded-2xl pt-2 pb-1.5 {{ 'bg-day' if h.is_day else 'bg-night' }}">
             <time datetime="{{ h.time }}" class="text-xs text-muted">{{ h.time | local_time(tz) }}</time>
             {{ weather_icon(h.weather_code | weather_icon(h.is_day), 24, h.weather_code | weather_label) }}
             <span class="num text-[15px] font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
@@ -65,7 +64,7 @@
         </ol>
       </details>
     {% else %}
-      <div class="{{ line_cls }} flex min-h-11 flex-col justify-center py-1.5">{{ day_row(day, today, false) }}</div>
+      <div class="flex min-h-11 flex-col justify-center py-1.5">{{ day_row(day, today, false) }}</div>
       {% if day.details %}<p class="pb-2 text-xs text-muted">{{ day.details }}</p>{% endif %}
     {% endif %}
     </li>

@@ -436,8 +436,28 @@ def test_months_has_the_legend_in_the_chart_card_and_models_on_every_week(site):
 def test_sources_is_one_card_and_fills_the_screen(site):
     html = render(page("sources.html"), site, DATA)
 
-    assert html.count('class="card ') == 1 and html.count("<article") == len(site["attribution"])
-    assert '<main class="flex-1">' in html
+    card = html.split('aria-label="Data sources"')[1].split("</section>")[0]
+
+    assert html.count('class="card ') == 1 and card.count("<article") == len(site["attribution"])
+    assert '<main class="flex flex-1 flex-col">' in html and "flex-1" in card.split(">")[0]  # it takes the free height
+    assert "The site shows the mean of these sources" in card
+
+
+def test_seven_days_list_is_lavender_with_dark_hour_cells(site):
+    html = render(page("7-days.html"), site, DATA)
+    days = html.split('aria-labelledby="days-title"')[1].split("</section>")[0]
+
+    # Today is not the main information of the page (user, 2026-12-05): only a bolder label, no colour block.
+    assert 'class="card surface-second' in html and "surface-main" not in html
+    assert days.count("font-bold") == 1
+    assert 'class="surface-dark flex flex-col items-center' in days
+
+
+def test_the_record_scale_of_history_uses_the_scale_colours(site):
+    html = render(page("history.html"), site, DATA)
+
+    for cls in ("from-scale-cold", "to-scale-warm", "bg-scale-normal", "border-scale-today"):
+        assert cls in html
 
 
 def test_stale_data_is_an_icon_in_the_weather_block_of_now_only(site):
