@@ -160,6 +160,10 @@
     row-gap: 0.25rem;
     margin-top: 0.375rem;
   }
+  /* The sun card at night: the moon's line above the sun's when its event comes first (build.moon_first). */
+  .moon-first .moon-line {
+    order: -1;
+  }
   /* A list whose items are divided by thin lines (a table body, a list of days). */
   .rows > * + * {
     border-top: 1px solid var(--color-line);

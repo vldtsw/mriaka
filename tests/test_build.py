@@ -14,6 +14,7 @@ from mriaka.build import (
     arc_path,
     build_site,
     compared_with_today,
+    moon_first,
     moon_glow_opacity,
     moon_phase_path,
     moon_state,
@@ -513,9 +514,12 @@ def test_tomorrow_says_how_it_differs_from_today_and_the_wind(site):
     html = render(page("index.html"), site, DATA)
     card = html.split('aria-label="Tomorrow"')[1].split("</section>")[0]
 
-    # The left column is as wide as the sun arc (w-24) with the same gap-4, so the temperatures line up with the
-    # sun card's times.
-    assert 'class="flex w-24 shrink-0 items-center gap-1"' in card and "gap-4" in card
+    # The icon and "Tomorrow" take as much width as the sun arc (40 + 56 px = w-24) and the text the same 16 px gap
+    # (ml-4), so the temperatures line up with the sun card's times. "Tomorrow" sits on the baseline of the first
+    # line, the icon in the middle of both lines (user, 2026-12-05).
+    assert "grid-cols-[2.5rem_3.5rem_minmax(0,1fr)] items-baseline" in card
+    assert 'class="row-span-2 self-center' in card and card.count('class="ml-4 ') == 1
+    assert 'class="col-start-3 ml-4 text-xs text-muted"' in card
     assert "−8° … −4°" in card
     assert (
         '<span class="whitespace-nowrap">2° colder than today</span> · <span class="whitespace-nowrap">wind 5 m/s E</span>'
@@ -681,6 +685,27 @@ def test_the_moon_on_the_arc_at_night():
     assert up["event"] == "Moonset in 4 h 45 min"
     # After the moon's last event of the data there is no rise to name: only the lit share.
     assert moon_state(MOON, "2026-12-09T12:00:00Z", "Europe/Kyiv")["event"] == ""
+
+
+def test_the_moon_line_is_on_top_when_its_event_comes_first():
+    # User, 2026-12-05: "Moonrise at 05:15" before "Sunrise in 12 h 25 min", by the time of the event.
+    evening = "2026-12-04T20:00:00+00:00"  # the moon rises at 04:00 Kyiv, the sun at 07:41
+    sun, moon = sun_state(SUN, evening), moon_state(MOON, evening, "Europe/Kyiv")
+    assert moon["event"] == "Moonrise at 04:00" and moon_first(sun, moon)
+    # A moon that sets (11:31 UTC) after the next sunrise (05:41 UTC): the sun's line first.
+    moon_up = moon_state(MOON, "2026-12-05T03:00:00+00:00", "Europe/Kyiv")
+    assert moon_up["event"].startswith("Moonset in") and not moon_first(
+        sun_state(SUN, "2026-12-05T03:00:00+00:00"), moon_up
+    )
+    # No rise to name: the sun's line stays first.
+    assert not moon_first(sun, moon_state(MOON, "2026-12-09T12:00:00+00:00", "Europe/Kyiv"))
+
+
+def test_the_sun_card_puts_the_earlier_line_first(site):
+    html = render(page("index.html"), site, DATA)
+    card = html.split('id="sun"')[1].split("</section>")[0]
+    # The times stay on top whatever the order of the two lines below them.
+    assert '<span class="num order-first col-span-full' in card and "sky-lines" in card
 
 
 def test_the_day_length_and_the_moon_lit_share_start_at_the_same_place(site):

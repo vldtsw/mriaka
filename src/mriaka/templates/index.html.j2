@@ -145,9 +145,11 @@
   {# Two columns under the times: the event (sunrise or sunset, the moon's rise or set) and, after it, the day length
      and the moon's lit share, which start at the same place (user, 2026-12-05). The moon line is shown only at night:
      static/now.js switches its two cells (.moon-line). Below 400 px the two columns do not fit beside the arc (the
-     line was clipped on a 360 px phone): one column, each part on its own line, without the " · ". #}
-  <div class="relative grid grid-cols-[auto_auto] justify-start gap-x-1 gap-y-0.5 whitespace-nowrap text-xs max-[400px]:grid-cols-1">
-    <span class="num col-span-full text-base font-semibold">{{ now.sun.sunrise | local_time(tz) }} – {{ now.sun.sunset | local_time(tz) }}</span>
+     line was clipped on a 360 px phone): one column, each part on its own line, without the " · ".
+     At night the line whose event comes first is on top (`moon-first`, design.css; user, 2026-12-05): the times stay
+     first (`order-first`), and static/now.js keeps the class right as the night goes on. #}
+  <div class="sky-lines relative grid grid-cols-[auto_auto] justify-start gap-x-1 gap-y-0.5 whitespace-nowrap text-xs max-[400px]:grid-cols-1{{ ' moon-first' if night and moon_first(sun, moon) }}">
+    <span class="num order-first col-span-full text-base font-semibold">{{ now.sun.sunrise | local_time(tz) }} – {{ now.sun.sunset | local_time(tz) }}</span>
     <span id="sun-text" class="text-muted">{{ sun.text }}</span>
     <span class="text-muted"><span class="max-[400px]:hidden">· </span>day {{ now.sun.day_length_min | duration }}</span>
     <span id="moon-event" class="moon-line text-muted{{ ' hidden' if not night }}">{{ moon.event }}</span>
@@ -157,26 +159,22 @@
 <script src="static/now.js"></script>
 
 {% set t = now.tomorrow %}
-{# Two columns, as the sun card above: the left one is as wide as the arc (w-24) with the same gap, so "−7°" starts
-   right under "07:41" and the second line under "Sunset in" (user, 2026-12-05). #}
+{# Two columns, as the sun card above: the left one is as wide as the arc (w-24 = the 40 px icon + 56 px) with the
+   same 16 px gap, so "−7°" starts right under "07:41" and the second line under "Sunset in" (user, 2026-12-05).
+   "Tomorrow" is on the baseline of the first line, the icon in the middle of both (user, 2026-12-05: centred between
+   the two lines, "Tomorrow" was on the line of neither). #}
 {% set wind = none if t.wind_speed_ms is none else "wind %.0f m/s" | format(t.wind_speed_ms) ~ ((" " ~ (t.wind_direction_deg | compass)) if t.wind_direction_deg is not none else "") %}
 {% set more = [t.temperature_max_c | compared_with_today(today.temperature_max_c), wind] | select | list %}
-<section aria-label="Tomorrow" class="card surface-third mx-4 mt-2.5 flex items-center gap-4 py-2">
-  {# The 40 px icon and "Tomorrow" in 12 px with a 4 px gap: 102 px, about as much past the 96 px column as the
-     32 px icon with 13 px text and an 8 px gap was (6 px, into the 16 px gap). #}
-  <span class="flex w-24 shrink-0 items-center gap-1">
-    <span class="opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.card) }}</span>
-    <span class="text-xs text-muted">Tomorrow</span>
-  </span>
-  <span class="flex min-w-0 flex-col gap-0.5">
-    <span class="text-sm text-sec"><span class="num text-base font-semibold text-text">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
-      {# "dry" or the amount as small as "Tomorrow" (user, 2026-12-05). #}
-      <span class="whitespace-nowrap text-xs text-muted">· {{ t.weather_code | precipitation_text(t.precipitation_mm) }}</span></span>
-    {# Each part stays whole on a narrow screen: the line breaks only at " · ". #}
-    {% if more %}<span class="text-xs text-muted">
-      {%- for part in more %}<span class="whitespace-nowrap">{{ part }}</span>{% if not loop.last %} · {% endif %}{% endfor -%}
-    </span>{% endif %}
-  </span>
+<section aria-label="Tomorrow" class="card surface-third mx-4 mt-2.5 grid grid-cols-[2.5rem_3.5rem_minmax(0,1fr)] items-baseline gap-y-0.5 py-2">
+  <span class="row-span-2 self-center opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.card) }}</span>
+  <span class="pl-1 text-xs whitespace-nowrap text-muted">Tomorrow</span>
+  <span class="ml-4 text-sm text-sec"><span class="num text-base font-semibold text-text">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
+    {# "dry" or the amount as small as "Tomorrow" (user, 2026-12-05). #}
+    <span class="whitespace-nowrap text-xs text-muted">· {{ t.weather_code | precipitation_text(t.precipitation_mm) }}</span></span>
+  {# Each part stays whole on a narrow screen: the line breaks only at " · ". #}
+  {% if more %}<span class="col-start-3 ml-4 text-xs text-muted">
+    {%- for part in more %}<span class="whitespace-nowrap">{{ part }}</span>{% if not loop.last %} · {% endif %}{% endfor -%}
+  </span>{% endif %}
 </section>
 
 {% set trend = c.pressure_change_3h_hpa | pressure_trend %}

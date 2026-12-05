@@ -23,6 +23,8 @@
   const moonEvent = document.getElementById("moon-event");
   const moonDot = document.getElementById("moon-dot");
   const moonLine = block.querySelectorAll(".moon-line");
+  // At night the line whose event comes first is on top (build.moon_first; design.css .moon-first).
+  const lines = block.querySelector(".sky-lines");
   // The lit share stays as built; only the " · " before it goes when there is no event to follow.
   const setMoonText = (event) => {
     moonEvent.textContent = event;
@@ -49,6 +51,7 @@
   };
 
   // The moon at night: on the arc between its rise and its set; below the horizon it is not drawn, only the text.
+  // Returns the time of the event in the text (the set, or the next rise; undefined without one).
   const updateMoon = (at) => {
     const last = moonEvents.filter((e) => e.time <= at).pop();
     const following = moonEvents.filter((e) => e.time > at);
@@ -59,11 +62,13 @@
       moon.setAttribute("transform", `translate(${x} ${y})`);
       moon.classList.remove("hidden");
       setMoonText(`Moonset in ${duration(set - at)}`);
+      return set;
     } else {
       const rise = following.find((e) => e.kind === "rise");
       moonPath.setAttribute("d", "");
       moon.classList.add("hidden");
       setMoonText(rise ? `Moonrise at ${clock.format(rise.time)}` : "");
+      return rise?.time;
     }
   };
 
@@ -110,8 +115,10 @@
       path.setAttribute("d", "");
       sky.setAttribute("d", "");
       sun.classList.add("hidden");
-      text.textContent = `Sunrise in ${duration((at < sunrise ? sunrise : nextSunrise) - at)}`;
-      updateMoon(at);
+      const next = at < sunrise ? sunrise : nextSunrise;
+      text.textContent = `Sunrise in ${duration(next - at)}`;
+      const moonTime = updateMoon(at);
+      lines.classList.toggle("moon-first", moonTime !== undefined && moonTime < next);
     }
   };
 
