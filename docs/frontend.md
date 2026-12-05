@@ -90,6 +90,11 @@ and a Map page.
   and the rain votes are text in the opened day (`details` in `daily.json`, made by `export.py`). The chart card
   takes the free height of the [page frame](#design-system) (user: no empty band under the footer, a bigger chart):
   the chart at least 12rem, the card at most 22rem; `static/charts.js` redraws it on a resize.
+- **Columns of a day line** (user, 2026-12-05): min … max has two fixed columns, each as wide as "−10°" (36 px):
+  the lowest right-aligned before the "…", the highest left-aligned after it, so the "…" and both columns are in the
+  same place on every line. Every column is as wide as its widest text (measured: "Wed 30" 54 px, "12.3 mm" 58,
+  "12 m/s" 42), 336 px with the gaps; below 380 px (296 px for the line) the gaps are 4 px and the chevron is
+  hidden. Before, the line was 20 px wider than a 360 px phone's card, and the chevron reached the card's edge.
 - **Rain on a day:** "in N of M models" counts the models with ≥ 1 mm; a dry day says "dry" and has no "in 0 of M".
   The models' range is not shown when there is only one source.
 - **Hour blocks:** 8 blocks of 3 hours (00, 03 … 21 Kyiv) in a `<details>` element, no JavaScript. A block shows the

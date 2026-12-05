@@ -10,15 +10,20 @@
 {# The chart is on the first screen: start the ECharts download with the HTML, not after the page has loaded. #}
 {% block preload %}<link rel="preload" href="static/vendor/echarts.min.js" as="script">{% endblock %}
 
-{# One line of a day: label, icon, min … max, rain or snow, wind. The chevron only when the day opens. #}
+{# One line of a day: label, icon, min … max, rain or snow, wind. The chevron only when the day opens.
+   min … max is a grid of its own: two fixed columns, each as wide as "−10°" (36 px in the page font, measured), the
+   lowest temperature right-aligned before the "…", the highest left-aligned after it. So the "…" and both columns are
+   in the same place on every line (user, 2026-12-05). Each column of the line is as wide as its widest text
+   (measured: "Wed 30" 54 px, "12.3 mm" 58, "12 m/s" 42): 336 px with the gaps. A 360 px phone has 296 px, so below
+   380 px the gaps are 4 px and the chevron is hidden (the line still opens on tap). #}
 {% macro day_row(day, today, opens) -%}
-<span class="grid grid-cols-[3.5rem_1.75rem_1fr_3.75rem_2.75rem_1rem] items-center gap-x-2">
+<span class="grid grid-cols-[3.5rem_1.75rem_1fr_3.75rem_2.75rem_1rem] items-center gap-x-2 max-[380px]:grid-cols-[3.5rem_1.75rem_1fr_3.75rem_2.75rem] max-[380px]:gap-x-1">
   <time datetime="{{ day.date }}" class="whitespace-nowrap text-[15px] {{ 'font-bold' if day.date == today else 'font-medium' }}">{{ day.date | day_label(today, short=True) }}</time>
   <span class="flex justify-center">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label) }}{% endif %}</span>
-  <span class="num whitespace-nowrap text-base font-semibold">
-    <span class="sr-only">lowest </span><span class="{{ day.temperature_min_c | temperature_class }}">{{ day.temperature_min_c | signed }}°</span>
+  <span class="num grid grid-cols-[2.25rem_auto_2.25rem] items-baseline gap-x-1 whitespace-nowrap text-base font-semibold">
+    <span class="text-right"><span class="sr-only">lowest </span><span class="{{ day.temperature_min_c | temperature_class }}">{{ day.temperature_min_c | signed }}°</span></span>
     <span class="font-normal text-muted" aria-hidden="true">…</span>
-    <span class="sr-only">highest </span><span class="{{ day.temperature_max_c | temperature_class }}">{{ day.temperature_max_c | signed }}°</span>
+    <span><span class="sr-only">highest </span><span class="{{ day.temperature_max_c | temperature_class }}">{{ day.temperature_max_c | signed }}°</span></span>
   </span>
   {% if day.precipitation_mm is none %}
   <span class="text-right text-sm text-muted">–</span>
@@ -28,7 +33,7 @@
   <span class="text-right text-sm text-muted">dry</span>
   {% endif %}
   <span class="num whitespace-nowrap text-right text-sm text-sec">{% if day.wind_speed_ms is not none %}{{ "%.0f" | format(day.wind_speed_ms) }}<span class="text-xs text-muted"> m/s</span>{% else %}–{% endif %}<span class="sr-only"> wind</span></span>
-  <span class="flex justify-end text-muted">{% if opens %}{{ icon("chevron", 16, cls="transition-transform group-open:rotate-90", stroke_width=2) }}{% endif %}</span>
+  <span class="flex justify-end text-muted max-[380px]:hidden">{% if opens %}{{ icon("chevron", 16, cls="transition-transform group-open:rotate-90", stroke_width=2) }}{% endif %}</span>
 </span>
 {%- endmacro %}
 
