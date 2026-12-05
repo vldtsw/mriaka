@@ -390,7 +390,7 @@ def test_every_page_has_the_same_frame(site, name):
     assert '<div class="page-frame mx-auto max-w-md">' in html and "<main>" in html
     assert "100svh" not in html and "4.25rem" not in html  # the frame and the menu height live only in design.css
     # The same gap above and below the footer (user, 2026-12-05); the menu is exactly --nav-h high (.nav-bar).
-    assert '<footer class="mx-4 my-4 ' in html and '<nav aria-label="Main" class="nav-bar ' in html
+    assert '<footer class="mx-4 my-3 ' in html and '<nav aria-label="Main" class="nav-bar ' in html
 
 
 def test_one_block_of_a_page_takes_the_free_height(site):

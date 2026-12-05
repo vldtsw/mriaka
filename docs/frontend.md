@@ -151,8 +151,8 @@ and a Map page.
   pushed the 7-days page 1 px past the screen. Measured (Playwright, phone emulation, snap Chromium,
   `scrollHeight`): Now, 7 days and Sources are exactly one screen at 412×839, 412×915, 390×844 and 1280×1000, and
   scroll at 360×740 and 360×640 (no free height); Months, History and How it works kept their heights. The footer
-  has the same gap above and below (`my-4`, user 2026-12-05): the menu is exactly `--nav-h` high (`.nav-bar`; it was
-  67 px under a 68 px token), so the gap below ends at its top line. Measured: 16 px above and 16 px below on every
+  has the same gap above and below (`my-3`, user 2026-12-05; 16 px was too much): the menu is exactly `--nav-h` high (`.nav-bar`; it was
+  67 px under a 68 px token), so the gap below ends at its top line. Measured: 12 px above and 12 px below on every
   page at 412×839 and 360×640.
 - **One section title, one gap** (2026-12-05): every section title comes from the macro `section_head`
   (`_macros.html.j2`; before, History had it and the other pages wrote five different paddings). The rule: a section
