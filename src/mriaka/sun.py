@@ -136,16 +136,19 @@ def moon_events(start: date, days: int, latitude: float, longitude: float) -> li
     """The moonrises and moonsets on `days` UTC dates from `start`, in time order: [(time UTC, "rise" | "set")].
 
     The moon rises about 50 minutes later every day, so about once a month a date has no moonrise (or no moonset):
-    astral raises ValueError for it, and that date simply adds one event less."""
+    astral raises ValueError for it, and that date simply adds one event less. astral can also return None (when its
+    second try finds the event on the next date): that date adds one event less too, else sorted() would fail."""
     observer = Observer(latitude=latitude, longitude=longitude)
-    events = []
+    events: list[tuple[datetime, str]] = []
     for offset in range(days):
         day = start + timedelta(days=offset)
         for kind, event in (("rise", moon.moonrise), ("set", moon.moonset)):
             try:
-                events.append((event(observer, day, tzinfo=UTC), kind))
+                moment = event(observer, day, tzinfo=UTC)
             except ValueError:
                 continue
+            if moment is not None:
+                events.append((moment, kind))
     return sorted(events)
 
 

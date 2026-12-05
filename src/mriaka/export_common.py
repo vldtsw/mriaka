@@ -146,6 +146,22 @@ def degrees(value: float, digits: int = 0, plus: bool = False) -> str:
     return text.replace("-", "−") + "°"
 
 
+def row_at(df: pl.DataFrame, index: int | None) -> dict[str, Any]:
+    """The row at a `Series.arg_max()` / `arg_min()` result, by column name. Polars gives None only for an empty or
+    all-null column, which the callers rule out before."""
+    if index is None:
+        raise ValueError("no row: the column is empty or all null")
+    return df.row(index, named=True)
+
+
+def number(value: object) -> float:
+    """A Polars aggregate (`min`, `max`, `mean`, `std`) of a numeric column as a float. Polars types the result as any
+    Python value (a date, a string ...); the columns here are numeric by their explicit schema (read_rows)."""
+    if not isinstance(value, int | float):
+        raise TypeError(f"expected a number, got {value!r}")
+    return float(value)
+
+
 def near_normal(anomaly_c: float) -> bool:
     """The shown (rounded) value decides, so "0.5° warmer" is never called "near normal"."""
     return abs(round(anomaly_c, 1)) < NEAR_NORMAL_C

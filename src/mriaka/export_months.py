@@ -27,6 +27,7 @@ from mriaka.export_common import (
     half_up,
     kyiv_today,
     near_normal,
+    number,
     read_rows,
     read_warnings,
     round_or_none,
@@ -138,11 +139,12 @@ def outlook_summary(days: pl.DataFrame) -> str:
     highs, lows = days["temperature_max_c"], days["temperature_min_c"]
     anomaly = ((days["anomaly_temperature_min_c"] + days["anomaly_temperature_max_c"]) / 2).mean()
     text = (
-        f"Highs {degrees(highs.min())} to {degrees(highs.max())}, lows {degrees(lows.min())} to {degrees(lows.max())}."
+        f"Highs {degrees(number(highs.min()))} to {degrees(number(highs.max()))}, "
+        f"lows {degrees(number(lows.min()))} to {degrees(number(lows.max()))}."
     )
     if anomaly is None:
         return text
-    return f"{text} On average {difference_text(anomaly, 'the 1991–2020 normal')}."
+    return f"{text} On average {difference_text(number(anomaly), 'the 1991–2020 normal')}."
 
 
 # --- Charts: ECharts options (charts.py) ------------------------------------------------------------------------

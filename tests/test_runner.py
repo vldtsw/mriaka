@@ -60,7 +60,7 @@ def fake_source(monkeypatch, calls, name: str, error: Exception | None = None) -
         if error:
             raise error
 
-    module.run = run
+    monkeypatch.setattr(module, "run", run, raising=False)
     monkeypatch.setitem(sys.modules, module.__name__, module)
 
 

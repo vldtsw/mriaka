@@ -134,7 +134,7 @@ def refresh(cfg: dict[str, Any], today: date | None = None) -> list[Path]:
 
     years = ", ".join(p.parent.name for p in paths)
     print(
-        f"{NAME}: refresh {first_day}..{last_day} rows={df.height} last_hour={df['time'].max()} "
+        f"{NAME}: refresh {first_day}..{last_day} rows={df.height} last_hour={df['time'].max()!s} "
         f"cost={resp.headers.get('X-RateLimit-Cost')} files={years}",
         flush=True,
     )

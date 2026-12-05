@@ -21,19 +21,19 @@ from mriaka.ingest.storage import write_partition
 SECONDS_PER_CALL = 60 / 600 * 1.2
 
 LINEAGE_SCHEMA = {
-    "source": pl.String,
-    "model": pl.String,
-    "grid_latitude": pl.Float64,  # the API snaps Kyiv to a grid point, e.g. (50.5, 30.5)
-    "grid_longitude": pl.Float64,
+    "source": pl.String(),
+    "model": pl.String(),
+    "grid_latitude": pl.Float64(),  # the API snaps Kyiv to a grid point, e.g. (50.5, 30.5)
+    "grid_longitude": pl.Float64(),
     "ingested_at": pl.Datetime("us", "UTC"),
 }
 
 # Codes and flags are integers; every measurement is a float, also when the JSON has an int (humidity 94).
-INTEGER_COLUMNS = {"weather_code": pl.Int16, "is_day": pl.Int8}
+INTEGER_COLUMNS = {"weather_code": pl.Int16(), "is_day": pl.Int8()}
 
 
 def column_type(variable: str) -> pl.DataType:
-    return INTEGER_COLUMNS.get(variable, pl.Float64)
+    return INTEGER_COLUMNS.get(variable, pl.Float64())
 
 
 def schema(variables: list[str]) -> dict[str, pl.DataType]:
@@ -63,8 +63,8 @@ def lineage(name: str, model: str | pl.Expr, payload: dict[str, Any], ingested_a
     return {
         "source": pl.lit(name),
         "model": model if isinstance(model, pl.Expr) else pl.lit(model),
-        "grid_latitude": pl.lit(payload["latitude"], pl.Float64),
-        "grid_longitude": pl.lit(payload["longitude"], pl.Float64),
+        "grid_latitude": pl.lit(payload["latitude"], pl.Float64()),
+        "grid_longitude": pl.lit(payload["longitude"], pl.Float64()),
         "ingested_at": pl.lit(ingested_at, pl.Datetime("us", "UTC")),
     }
 
@@ -77,13 +77,13 @@ def lineage(name: str, model: str | pl.Expr, payload: dict[str, Any], ingested_a
 # shift is acceptable for a 45-day outlook (decision 2026-12-04).
 
 MEMBER_STATS_SCHEMA = {
-    "time": pl.Date,
-    "model": pl.String,
-    "variable": pl.String,
-    "mean": pl.Float64,
-    "min": pl.Float64,
-    "max": pl.Float64,
-    "members": pl.Int16,  # members with a value on that day (control run included)
+    "time": pl.Date(),
+    "model": pl.String(),
+    "variable": pl.String(),
+    "mean": pl.Float64(),
+    "min": pl.Float64(),
+    "max": pl.Float64(),
+    "members": pl.Int16(),  # members with a value on that day (control run included)
     **{k: v for k, v in LINEAGE_SCHEMA.items() if k != "model"},
 }
 
@@ -108,7 +108,7 @@ def member_stats(
     daily = payload["daily"]
     columns = [c for c in daily if c != "time"]
     # Cast every value column: a column with only nulls (a model past its horizon) would get the type Null.
-    wide = pl.DataFrame(daily).with_columns(pl.col("time").str.to_date("%Y-%m-%d"), pl.col(columns).cast(pl.Float64))
+    wide = pl.DataFrame(daily).with_columns(pl.col("time").str.to_date("%Y-%m-%d"), pl.col(columns).cast(pl.Float64()))
 
     frames, used = [], set()
     for model in models:
@@ -125,7 +125,7 @@ def member_stats(
                     mean=pl.mean_horizontal(cols),  # the horizontal functions skip nulls
                     min=pl.min_horizontal(cols),
                     max=pl.max_horizontal(cols),
-                    members=pl.sum_horizontal(pl.col(cols).is_not_null()).cast(pl.Int16),
+                    members=pl.sum_horizontal(pl.col(cols).is_not_null()).cast(pl.Int16()),
                 )
             )
     unexpected = set(columns) - used

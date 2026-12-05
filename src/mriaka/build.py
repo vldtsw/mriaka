@@ -14,6 +14,7 @@ import hashlib
 import json
 import math
 import shutil
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
@@ -197,7 +198,7 @@ def hour(iso_utc: str, timezone: str) -> str:
     return datetime.fromisoformat(iso_utc).astimezone(ZoneInfo(timezone)).strftime("%H")
 
 
-def duration(minutes: int) -> str:
+def duration(minutes: float) -> str:
     """495 -> '8 h 15 min'; 45 -> '45 min'."""
     h, m = divmod(int(minutes), 60)
     return f"{h} h {m} min" if h else f"{m} min"
@@ -470,16 +471,19 @@ def read_data(site_root: Path) -> dict[str, Any]:
     return read(site_root / "data") | {"charts": read(site_root / "data" / "charts")}
 
 
+def text_writer(text: str) -> Callable[[Path], object]:
+    """For atomic_write: write `text` as UTF-8 to its temporary file."""
+    return lambda tmp: tmp.write_text(text, "utf-8")
+
+
 def build_site(cfg: dict[str, Any]) -> list[Path]:
     site_root = Path(cfg["storage"]["site_root"])
     data = read_data(site_root)
     site = site_context(cfg)
     written = []
     for page in PAGES:
-        html = render(page, site, data)
-        written.append(atomic_write(site_root / page.file, lambda tmp, html=html: tmp.write_text(html, "utf-8")))
-    worker = render_service_worker(code_version())
-    written.append(atomic_write(site_root / SERVICE_WORKER, lambda tmp: tmp.write_text(worker, "utf-8")))
+        written.append(atomic_write(site_root / page.file, text_writer(render(page, site, data))))
+    written.append(atomic_write(site_root / SERVICE_WORKER, text_writer(render_service_worker(code_version()))))
     copy_static(site_root)
     return written
 

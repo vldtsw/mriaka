@@ -45,18 +45,18 @@ PAUSE_S = 1.0
 
 UTC_TIME = pl.Datetime("us", "UTC")
 LINEAGE_SCHEMA = {
-    "source": pl.String,
-    "latitude": pl.Float64,  # the point in the request (geometry.coordinates of the answer)
-    "longitude": pl.Float64,
-    "time_standard": pl.String,  # "LST": the day is a local-solar-time day
-    "request_sources": pl.String,  # header.sources of the whole request, e.g. "MERRA2,GEOSIT,FLASHFLUX,POWER"
-    "api_version": pl.String,  # header.api.version, for the citation
+    "source": pl.String(),
+    "latitude": pl.Float64(),  # the point in the request (geometry.coordinates of the answer)
+    "longitude": pl.Float64(),
+    "time_standard": pl.String(),  # "LST": the day is a local-solar-time day
+    "request_sources": pl.String(),  # header.sources of the whole request, e.g. "MERRA2,GEOSIT,FLASHFLUX,POWER"
+    "api_version": pl.String(),  # header.api.version, for the citation
     "ingested_at": UTC_TIME,
 }
 
 
 def schema(parameters: list[str]) -> dict[str, pl.DataType]:
-    return {"date": pl.Date, **dict.fromkeys(parameters, pl.Float64), **LINEAGE_SCHEMA}
+    return {"date": pl.Date(), **dict.fromkeys(parameters, pl.Float64()), **LINEAGE_SCHEMA}
 
 
 def fetch(client: httpx.Client, cfg: dict[str, Any], start: date, end: date) -> httpx.Response:
@@ -99,14 +99,14 @@ def to_frame(payload: dict[str, Any], cfg: dict[str, Any], ingested_at: datetime
                 "date": days,
                 **{p: [values[p][d] if p in values else None for d in days] for p in parameters},
             },
-            schema={"date": pl.String, **dict.fromkeys(parameters, pl.Float64)},
+            schema={"date": pl.String(), **dict.fromkeys(parameters, pl.Float64())},
         )
         .with_columns(pl.col("date").str.to_date("%Y%m%d"), pl.col(parameters).replace(fill, None))
         .filter(~pl.all_horizontal(pl.col(parameters).is_null()))
         .with_columns(
             source=pl.lit(NAME),
-            latitude=pl.lit(lat, pl.Float64),
-            longitude=pl.lit(lon, pl.Float64),
+            latitude=pl.lit(lat, pl.Float64()),
+            longitude=pl.lit(lon, pl.Float64()),
             time_standard=pl.lit(header["time_standard"]),
             request_sources=pl.lit(",".join(header["sources"])),
             api_version=pl.lit(header["api"]["version"]),
@@ -139,8 +139,8 @@ def download_years(cfg: dict[str, Any], years: list[int], today: date, pause_s: 
                 raise ValueError(f"{NAME}: the answer for {year} has days of other years")
             paths.append(write_partition(df, cfg["storage"]["raw_root"], NAME, year))
             print(
-                f"{NAME}: {i}/{len(years)} year={year} rows={df.height} last_day={df['date'].max()} "
-                f"sources={df['request_sources'][0]} elapsed={time.monotonic() - started:.0f}s",
+                f"{NAME}: {i}/{len(years)} year={year} rows={df.height} last_day={df['date'].max()!s} "
+                f"sources={df['request_sources'][0]!s} elapsed={time.monotonic() - started:.0f}s",
                 flush=True,
             )
             if i < len(years):

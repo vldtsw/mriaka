@@ -25,7 +25,7 @@ NAME = "open_meteo_seasonal_seas5"
 
 def schema(variables: list[str]) -> dict[str, pl.DataType]:
     """time = the first day of the month; one column per variable; the lineage columns."""
-    return {"time": pl.Date, **dict.fromkeys(variables, pl.Float64), **om.LINEAGE_SCHEMA}
+    return {"time": pl.Date(), **dict.fromkeys(variables, pl.Float64()), **om.LINEAGE_SCHEMA}
 
 
 def fetch(client: httpx.Client, cfg: dict[str, Any]) -> httpx.Response:
@@ -45,7 +45,7 @@ def to_frame(payload: dict[str, Any], cfg: dict[str, Any], ingested_at: datetime
 
     df = (
         pl.DataFrame(monthly)
-        .select(pl.col("time").str.to_date("%Y-%m-%d"), *[pl.col(v).cast(pl.Float64) for v in variables])
+        .select(pl.col("time").str.to_date("%Y-%m-%d"), *[pl.col(v).cast(pl.Float64()) for v in variables])
         .filter(~pl.all_horizontal(pl.col(variables).is_null()))
         .with_columns(**om.lineage(NAME, model, payload, ingested_at or datetime.now(UTC)))
     )
@@ -64,7 +64,7 @@ def run(cfg: dict[str, Any]) -> Path:
     df = to_frame(resp.json(), cfg)
     path = write_partition(df, cfg["storage"]["raw_root"], NAME)
     print(
-        f"{NAME}: months={df['time'].min()}..{df['time'].max()} rows={df.height} "
+        f"{NAME}: months={df['time'].min()!s}..{df['time'].max()!s} rows={df.height} "
         f"cost={resp.headers.get('X-RateLimit-Cost')} file={path}",
         flush=True,
     )

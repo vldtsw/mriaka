@@ -43,14 +43,14 @@ TEMPERATURE, PRECIPITATION = "temperature_mean", "precipitation_sum"
 UNITS = {TEMPERATURE: "°C", PRECIPITATION: "mm"}
 
 SCHEMA = {
-    "year": pl.Int16,  # null for a normal
-    "month": pl.Int8,  # 1..12; null = the whole year (the year mean or the year sum)
-    "variable": pl.String,
-    "unit": pl.String,
-    "kind": pl.String,  # observed | normal_1991_2020
-    "value": pl.Float64,
-    "source": pl.String,
-    "station_id": pl.String,  # WMO id, from the page: «31. Київ 33345»
+    "year": pl.Int16(),  # null for a normal
+    "month": pl.Int8(),  # 1..12; null = the whole year (the year mean or the year sum)
+    "variable": pl.String(),
+    "unit": pl.String(),
+    "kind": pl.String(),  # observed | normal_1991_2020
+    "value": pl.Float64(),
+    "source": pl.String(),
+    "station_id": pl.String(),  # WMO id, from the page: «31. Київ 33345»
     "ingested_at": pl.Datetime("us", "UTC"),
 }
 STATION_ID = "33345"
@@ -178,7 +178,7 @@ def to_frame(html: str, cfg: dict[str, Any], ingested_at: datetime | None = None
     df = (
         pl.DataFrame(rows, schema={k: SCHEMA[k] for k in ("year", "month", "variable", "kind", "value")}, orient="row")
         .with_columns(
-            unit=pl.col("variable").replace_strict(UNITS, return_dtype=pl.String),
+            unit=pl.col("variable").replace_strict(UNITS, return_dtype=pl.String()),
             source=pl.lit(NAME),
             station_id=pl.lit(STATION_ID),
             ingested_at=pl.lit(ingested_at or datetime.now(UTC), pl.Datetime("us", "UTC")),

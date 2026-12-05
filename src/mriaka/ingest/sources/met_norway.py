@@ -49,10 +49,10 @@ COORDINATE_DECIMALS = 4
 UTC_TIME = pl.Datetime("us", "UTC")
 SCHEMA = {
     "time": UTC_TIME,
-    **{v: pl.String if v.startswith("symbol_code") else pl.Float64 for v in VALUES},
-    "source": pl.String,
-    "latitude": pl.Float64,  # the point in the request (no grid snapping: MET interpolates to the point)
-    "longitude": pl.Float64,
+    **{v: pl.String() if v.startswith("symbol_code") else pl.Float64() for v in VALUES},
+    "source": pl.String(),
+    "latitude": pl.Float64(),  # the point in the request (no grid snapping: MET interpolates to the point)
+    "longitude": pl.Float64(),
     "api_updated_at": UTC_TIME,  # meta.updated_at: when MET made this forecast
     "last_modified": UTC_TIME,  # the Last-Modified header: sent back as If-Modified-Since
     "expires": UTC_TIME,  # the Expires header: no new request before it
@@ -126,8 +126,8 @@ def to_frame(payload: dict[str, Any], cfg: dict[str, Any], resp: httpx.Response,
         .filter(~pl.all_horizontal(pl.col(VALUES).is_null()))
         .with_columns(
             source=pl.lit(NAME),
-            latitude=pl.lit(lat, pl.Float64),
-            longitude=pl.lit(lon, pl.Float64),
+            latitude=pl.lit(lat, pl.Float64()),
+            longitude=pl.lit(lon, pl.Float64()),
             api_updated_at=pl.lit(datetime.fromisoformat(meta["updated_at"]), UTC_TIME),
             last_modified=pl.lit(http_time(resp, "Last-Modified"), UTC_TIME),
             expires=pl.lit(http_time(resp, "Expires"), UTC_TIME),
@@ -167,7 +167,7 @@ def run(cfg: dict[str, Any], now: datetime | None = None) -> Path | None:
     row = df.row(0, named=True)
     print(
         f"{NAME}: {status}, updated_at={row['api_updated_at']} rows={df.height} "
-        f"hours={df['time'].min()}..{df['time'].max()} expires={row['expires']} file={path}",
+        f"hours={df['time'].min()!s}..{df['time'].max()!s} expires={row['expires']} file={path}",
         flush=True,
     )
     return path

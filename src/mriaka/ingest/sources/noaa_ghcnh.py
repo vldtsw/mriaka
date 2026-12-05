@@ -64,14 +64,14 @@ TEXT_NUMBERS = ["wind_direction", "relative_humidity", "visibility"]
 UTC_TIME = pl.Datetime("us", "UTC")
 SCHEMA = {
     "time": UTC_TIME,
-    **dict.fromkeys(VARIABLES, pl.Float64),
-    **{f"{v}_quality_code": pl.String for v in VARIABLES},
-    "report_type": pl.String,  # temperature_Report_Type: FM12 = SYNOP, FM15 = METAR, ...
-    "source": pl.String,
-    "station_id": pl.String,
-    "latitude": pl.Float64,
-    "longitude": pl.Float64,
-    "elevation": pl.Float64,
+    **dict.fromkeys(VARIABLES, pl.Float64()),
+    **{f"{v}_quality_code": pl.String() for v in VARIABLES},
+    "report_type": pl.String(),  # temperature_Report_Type: FM12 = SYNOP, FM15 = METAR, ...
+    "source": pl.String(),
+    "station_id": pl.String(),
+    "latitude": pl.Float64(),
+    "longitude": pl.Float64(),
+    "elevation": pl.Float64(),
     "ingested_at": UTC_TIME,
 }
 
@@ -109,14 +109,14 @@ def to_frame(content: bytes, cfg: dict[str, Any], ingested_at: datetime | None =
         raise ValueError(f"{NAME}: the file is for {raw['STATION'].unique().to_list()}, not {station}")
 
     for column in TEXT_NUMBERS:
-        bad = raw.filter(pl.col(column).is_not_null() & pl.col(column).cast(pl.Float64, strict=False).is_null())
+        bad = raw.filter(pl.col(column).is_not_null() & pl.col(column).cast(pl.Float64(), strict=False).is_null())
         if bad.height:
             raise ValueError(f"{NAME}: {column} has values that are not numbers: {bad[column].unique().to_list()[:5]}")
 
     df = (
         raw.select(
             pl.col("DATE").str.to_datetime("%Y-%m-%dT%H:%M:%S", time_zone="UTC").alias("time"),
-            *[pl.col(v).cast(pl.Float64) for v in VARIABLES],
+            *[pl.col(v).cast(pl.Float64()) for v in VARIABLES],
             *[pl.col(f"{v}_Quality_Code").alias(f"{v}_quality_code") for v in VARIABLES],
             pl.col("temperature_Report_Type").alias("report_type"),
             source=pl.lit(NAME),
@@ -161,7 +161,7 @@ def download_years(cfg: dict[str, Any], years: list[int], pause_s: float = PAUSE
             paths.append(write_partition(df, cfg["storage"]["raw_root"], NAME, year))
             print(
                 f"{NAME}: {i}/{len(years)} year={year} rows={df.height} "
-                f"temperatures={df['temperature'].drop_nulls().len()} last={df['time'].max()} "
+                f"temperatures={df['temperature'].drop_nulls().len()} last={df['time'].max()!s} "
                 f"bytes={len(resp.content)} elapsed={time.monotonic() - started:.0f}s",
                 flush=True,
             )
