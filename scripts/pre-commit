@@ -1,32 +1,82 @@
 #!/usr/bin/env bash
-# Git pre-commit hook: the phone check of CI (scripts/screens.py on the main phone, by day and at night), before the
-# commit is made, not after the push. It runs only when the commit changes the front end; about 3 s.
+# Git pre-commit hook: two checks of CI's kind, before the commit is made, not after the push.
 #
 # Install once per clone, from the repository root:  ln -sf ../../scripts/pre-commit .git/hooks/pre-commit
 #
-# It builds the pages from the working tree and the local site/data (fresh or not, it is one real data state), so a
-# change that is not staged is checked too. Skip it only for a commit that does not touch the pages: git commit
-# --no-verify.
+# 1. The schema check (a commit that changes how the raw data is read or written): the staging views of dbt are
+#    created on the raw data of the `data` branch, the real data of the live site, not the sample of the tests. A
+#    staging model that reads a column the stored files do not have yet fails here (2026-12-05: a deploy failed on
+#    `precipitation_probability`, which the sample had and the `data` branch did not). A new raw column takes two
+#    commits: first the ingest stores it; after a run on main has written it to `data`, staging may read it
+#    (docs/architecture.md). Offline, the check is skipped with a warning.
+# 2. The phone check (a commit that changes the front end): scripts/screens.py on the main phone, by day and at
+#    night, about 3 s. It builds the pages from the working tree and the local site/data (fresh or not, it is one real
+#    data state).
+#
+# Both check the working tree, so a change that is not staged is checked too. Skip the hook only for a commit that
+# touches neither: git commit --no-verify.
 set -euo pipefail
 
+changed="$(git diff --cached --name-only)"
+schema='^(dbt/(models/staging|macros)/|config\.toml$|src/mriaka/ingest/)'
 front_end='^(src/mriaka/(templates|styles|static)/|src/mriaka/(build|charts|sun)\.py$|scripts/(screens\.py|tailwind\.sh)$)'
-if ! git diff --cached --name-only | grep -qE "$front_end"; then
-    exit 0
-fi
 
 # A GUI git client (PyCharm) may not have ~/.local/bin in PATH.
 uv="$(command -v uv || echo "$HOME/.local/bin/uv")"
-if [ ! -d site/data ]; then
-    echo "pre-commit: no site/data: run 'uv run python -m mriaka.export' once; phone check skipped" >&2
-    exit 0
-fi
+repo="$(git rev-parse --show-toplevel)"
 
-echo "pre-commit: the phone check (Pixel 7a, day and night)" >&2
-# One run: the script builds the pages and the CSS while the browser starts, and checks Now at both clocks.
-day="$(TZ=Europe/Kyiv date +%F)"
-if ! out="$("$uv" run scripts/screens.py --build --sizes main --no-shots --clock "${day}T12:00+02:00" \
-        --clock "${day}T22:00+02:00" index 7-days sources months history how-it-works 2>&1)"; then
-    echo "$out" >&2
-    echo "pre-commit: the phone check failed: the commit is not made" >&2
-    exit 1
+schema_check() {
+    if ! timeout 60 git fetch -q origin data 2>/dev/null; then
+        echo "pre-commit: cannot fetch the data branch (offline?): schema check skipped" >&2
+        return 0
+    fi
+    # One copy of the raw files per commit of `data` (~23 MiB), kept in .git/ (never committed); an older copy is
+    # removed when `data` moves on.
+    local sha cache work
+    sha="$(git rev-parse origin/data)"
+    cache="$(git rev-parse --absolute-git-dir)/mriaka-data"
+    work="$cache/$sha"
+    if [ ! -f "$work/.complete" ]; then
+        rm -rf "$cache"
+        mkdir -p "$work/data/raw"
+        git archive origin/data | tar -x -C "$work/data/raw"
+        touch "$work/.complete"
+    fi
+    echo "pre-commit: the schema check (staging views on the data branch ${sha:0:7})" >&2
+    # dbt reads data/raw relative to the folder it runs in, so it runs in the copy, with its own database and target
+    # folder: the local data/mriaka.duckdb and dbt/target are not touched.
+    local out
+    if ! out="$(cd "$work" && MRIAKA_DUCKDB="$work/check.duckdb" DBT_PROJECT_DIR="$repo/dbt" \
+            DBT_PROFILES_DIR="$repo/dbt" "$uv" run --quiet --project "$repo" dbt run --select staging \
+            --target-path "$work/target" --log-path "$work/logs" 2>&1)"; then
+        echo "$out" | grep -E "Error|error|not found|LINE" >&2 || echo "$out" >&2
+        echo "pre-commit: a staging model does not fit the raw data of the live site: the commit is not made." >&2
+        echo "  A new raw column: commit the ingest of it first; read it in staging after a run on main has" >&2
+        echo "  stored it in the data branch (docs/architecture.md)." >&2
+        exit 1
+    fi
+}
+
+phone_check() {
+    if [ ! -d site/data ]; then
+        echo "pre-commit: no site/data: run 'uv run python -m mriaka.export' once; phone check skipped" >&2
+        return 0
+    fi
+    echo "pre-commit: the phone check (Pixel 7a, day and night)" >&2
+    # One run: the script builds the pages and the CSS while the browser starts, and checks Now at both clocks.
+    local day out
+    day="$(TZ=Europe/Kyiv date +%F)"
+    if ! out="$("$uv" run scripts/screens.py --build --sizes main --no-shots --clock "${day}T12:00+02:00" \
+            --clock "${day}T22:00+02:00" index 7-days sources months history how-it-works 2>&1)"; then
+        echo "$out" >&2
+        echo "pre-commit: the phone check failed: the commit is not made" >&2
+        exit 1
+    fi
+}
+
+if grep -qE "$schema" <<<"$changed"; then
+    schema_check
+fi
+if grep -qE "$front_end" <<<"$changed"; then
+    phone_check
 fi
