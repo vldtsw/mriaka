@@ -36,7 +36,8 @@
     {%- if temp_text.startswith("−") %}<span class="-ml-[0.07em]">−</span>{% endif %}{{ temp_text.lstrip("−") }}°</p>
   <p class="mt-1.5 text-base text-sec">{{ c.weather_code | weather_label }}
     {%- if c.apparent_temperature_c is not none %} · feels like {{ c.apparent_temperature_c | signed }}°{% endif %}</p>
-  <p class="mt-1 text-sm text-muted">Today
+  {# No visible "Today": the place under the temperature says it (user, 2026-12-05); a screen reader still hears it. #}
+  <p class="mt-1 text-sm text-muted"><span class="sr-only">Today </span>
     <span class="num font-semibold {{ today.temperature_min_c | temperature_class }}">{{ today.temperature_min_c | signed }}°</span> …
     <span class="num font-semibold {{ today.temperature_max_c | temperature_class }}">{{ today.temperature_max_c | signed }}°</span>
     {%- set wet = today.next_wet_hour | wet_hour_text(tz, c.weather_code) %}{% if wet %} · {{ wet }}{% endif %}</p>

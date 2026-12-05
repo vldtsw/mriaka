@@ -48,8 +48,9 @@ and a Map page.
   "0°"; on the digits and "°" with the minus hung outside the box, it looked shifted right on "−1°".
 - **The rain line** ("snow from 18:00", "snow now"): when no hour of the rest of today reaches `wet_hour_mm` but
   together they do, it says "light snow on and off", not "dry" (2026-12-05: the forecast of 5 Dec had 0.86 mm in
-  24 hours, the wettest hour 0.093 mm, while the page showed 0.9 mm today and snow icons). Dry is "dry for the rest of
-  today", not "until midnight": a page built at 00:02 meant the next midnight, 24 hours away. The line leaves out a
+  24 hours, the wettest hour 0.093 mm, while the page showed 0.9 mm today and snow icons). Dry is "no rain or snow
+  ahead" (the line has no "today": its place under the temperature says it, user 2026-12-05), not "until midnight": a
+  page built at 00:02 meant the next midnight, 24 hours away. The line leaves out a
   phrase that only repeats the weather now above it (user, 2026-12-05); a change ("snow from 18:00", another kind)
   stays.
 - **A wet hour** is ≥ `wet_hour_mm` (0.1 mm) in the model mean, the same rule as in dbt

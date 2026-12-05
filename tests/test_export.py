@@ -222,7 +222,7 @@ def test_light_snow_spread_over_the_day_is_not_dry():
     assert wet_hour_text(thin, "Europe/Kyiv") == "light snow on and off"
     # Below 0.1 mm together: dry. Hours of tomorrow do not count.
     assert next_wet_hour(hours_of_today([0.01] * 5 + [0.0] * 19 + [0.5]), today) is None
-    assert wet_hour_text(None, "Europe/Kyiv") == "dry for the rest of today"
+    assert wet_hour_text(None, "Europe/Kyiv") == "no rain or snow ahead"
     # A wet hour: "snow from 02:00".
     wet = next_wet_hour(hours_of_today([0.0, 0.0, 0.2]), today)
     assert wet_hour_text(wet, "Europe/Kyiv") == "snow from 02:00"
@@ -237,4 +237,4 @@ def test_the_rain_line_does_not_repeat_the_weather_now():
     assert wet_hour_text(later, "Europe/Kyiv", 71) == "snow from 18:00"  # a change: it stays
     assert wet_hour_text(thin, "Europe/Kyiv", 61) == "light snow on and off"  # rain now, snow later: another kind
     assert wet_hour_text(thin, "Europe/Kyiv", 3) == "light snow on and off"  # dry now
-    assert wet_hour_text(None, "Europe/Kyiv", 71) == "dry for the rest of today"
+    assert wet_hour_text(None, "Europe/Kyiv", 71) == "no rain or snow ahead"
