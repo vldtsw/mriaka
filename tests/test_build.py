@@ -10,10 +10,12 @@ from mriaka.build import (
     PAGES,
     build_site,
     compared_with_today,
+    moon_glow_opacity,
     moon_phase_path,
     moon_state,
     render,
     site_context,
+    sun_state,
 )
 from mriaka.charts import base_option
 from mriaka.config import load_config
@@ -453,6 +455,22 @@ def test_seven_days_list_is_lavender_with_dark_hour_cells(site):
     assert 'class="surface-dark flex flex-col items-center' in days
 
 
+@pytest.mark.parametrize(
+    ("name", "chart", "text"),
+    [
+        ("7-days.html", "7-days", "Precip. mm"),  # the legend: HTML under the chart, not ECharts' own at the top
+        ("months.html", "months-outlook", "All model runs"),
+        ("history.html", "history-months", "Central Geophysical Observatory"),  # the source of the data
+    ],
+)
+def test_what_explains_a_chart_is_inside_its_card(site, name, chart, text):
+    # One style for every chart card (user, 2026-12-05): the chart, then its summary, legend and source in the
+    # figcaption, which starts where the y-axis labels start (chart-caption).
+    html = render(page(name), site, DATA)
+    figure = html.split(f'data-chart="{chart}"')[1].split("</figure>")[0]
+    assert '<figcaption class="chart-caption note">' in figure and text in figure
+
+
 def test_the_record_scale_of_history_uses_the_scale_colours(site):
     html = render(page("history.html"), site, DATA)
 
@@ -495,3 +513,29 @@ def test_the_moon_on_the_arc_at_night():
     assert up["text"] == "Moonset in 4 h 45 min · 12 % lit"
     # A half moon: the terminator is a straight line (radius 0); a waning moon is lit on the left (sweep 0).
     assert moon_phase_path(50, False) == "M0 -7A7 7 0 0 0 0 7A0 7 0 0 0 0 -7Z"
+
+
+def test_the_sky_under_the_sun_follows_the_hour():
+    # `noon` mixes the colour of the sky (design.css .sky-arc): 0 = pink-orange at sunrise and sunset, 1 = gold.
+    rise, sset = (datetime.fromisoformat(SUN[k]) for k in ("sunrise", "sunset"))
+    midday = (rise + (sset - rise) / 2).isoformat()
+    assert sun_state(SUN, midday)["noon"] == 1.0
+    assert sun_state(SUN, (rise + timedelta(minutes=1)).isoformat())["noon"] < 0.01
+    assert sun_state(SUN, "2026-12-04T20:00:00+00:00")["noon"] is None  # night
+
+
+def test_a_fuller_moon_glows_more():
+    assert (moon_glow_opacity(0), moon_glow_opacity(50), moon_glow_opacity(100)) == (0.15, 0.45, 0.75)
+
+
+def test_the_sun_card_draws_the_sun_and_the_moon(site):
+    html = render(page("index.html"), site, DATA)
+    card = html.split('id="sun"', 1)[1].split("</section>")[0]
+
+    # By day (09:15 UTC): the sun with its rays and the sky under the arc; --noon is set for the colours.
+    assert re.search(r'style="--noon: 0\.\d+"', card)
+    assert 'id="sun-sky" d="M6 36 A' in card and 'class="sun-rays"' in card
+    assert re.search(r'<g id="sun" transform="translate\([\d.]+ [\d.]+\)" class="">', card)
+    # The moon is drawn (hidden by day) in its phase, with the seas clipped to the lit part and a glow for 12 % lit.
+    assert 'clip-path="url(#moon-lit-part)"' in card and card.count('class="moon-sea"') == 5
+    assert 'class="moon-glow" stop-opacity="0.22"' in card

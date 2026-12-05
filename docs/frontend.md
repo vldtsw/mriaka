@@ -33,8 +33,12 @@ and a Map page.
   and coral the cold and warm colours become ink and the record scale needs them. On lavender the scale is a vivid
   blue → orange, the normal a white band and today a navy frame (2026-12-05: ink band and navy frame merged; a test
   keeps the two marks at least 1.5:1 apart, as white and gold on navy were); How it works: the intro
-  `surface-main`; Sources: `surface-third`, one card that takes the free height of the screen (rows spread evenly,
-  at most 48 rem), with the note at its bottom.
+  `surface-main`; Sources: `surface-third`, one card that takes the free height of the screen (each row gets an
+  equal share, its text in the middle, so no row looks stretched; at most 48 rem), with the note at its bottom.
+- **One style for every chart card** (user, 2026-12-05): the section title stays above the card; inside the card
+  come the chart, then everything that explains it: the summary, the legend (HTML, `legend_key` in `_macros.html.j2`
+  + the `legend` class, also on 7 days instead of ECharts' own legend at the top) and the source. All of it is
+  left-aligned, not centred: left-aligned text is easier to read, and it lines up with the numbers of the y axis.
 - **Text under a chart starts at the y-axis labels** (user, 2026-12-05): ECharts places its labels itself
   (`grid.containLabel`), so `charts.js` measures their left edge after each drawing and sets `--chart-text-left` on
   the `<figure>`; the `chart-caption` class uses it (default 0.5 rem without JavaScript or without y labels).
@@ -92,6 +96,16 @@ and a Map page.
   by less than 1 % an hour). Checked against the US Naval Observatory (`aa.usno.navy.mil/api/rstt/oneday`) on 5, 6, 12
   and 20 Dec 2026: rise and set to the minute, the lit share within 1–2 % (a test). `astral.moon.phase()` counts a
   28-unit cycle (0 new, 14 full), not 29.53 days.
+- **How the sun and the moon look** (user, 2026-12-05, chosen from 20 drawn variants): the sun is realistic (a
+  white-hot centre, a gold body, an orange edge, a soft corona) with 8 short rays that turn once in 24 s; the part of
+  the sky it has passed is filled with warm light. The colour of that sky, the rays, the trail and the sun's edge
+  follows the hour: `sun_state` gives `noon` (0 at sunrise and sunset, 1 at midday), the page puts it on the SVG as
+  `--noon`, and `design.css` (`.sky-arc`) mixes a pink-orange "low" and a gold "noon" colour with `color-mix()`;
+  `now.js` updates only `--noon` and the positions. A phone set to "reduce motion" gets still rays. The moon is
+  cream with its dark side faint, five soft "seas" clipped to the lit part (not a map of the real seas: enough to
+  read as the moon at 14 px), and a glow of opacity 0.15 + 0.6 × lit share (a thin crescent glows little, a full moon
+  most). The arc is decoration (`aria-hidden`): the text next to it carries the times, so the light colours on the
+  lavender card need no contrast rule.
 - **A wet hour** is ≥ 0.1 mm in the model mean (the dbt var `wet_hour_mm`, which `export.py` reads from `dbt_project.yml`); below it
   the cell is empty, so "0.1 mm" (a rounded 0.05) never contradicts the word "dry".
 - **Stale data** (user, 2026-12-05): only Now shows it, as a warning icon in the top right corner of the weather

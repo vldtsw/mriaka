@@ -52,20 +52,57 @@
   </ol>
 </section>
 
-{# The dot and the text are right at build time; static/now.js moves them to the time the page is opened.
+{# The sun, the moon and the text are right at build time; static/now.js moves them to the time the page is opened.
    By day the arc shows the sun; at night the moon, in its phase, between its own rise and set. #}
 <section aria-label="Sunrise and sunset" id="sun" data-sunrise="{{ now.sun.sunrise }}" data-sunset="{{ now.sun.sunset }}" data-next-sunrise="{{ now.sun.next_sunrise }}"
          data-moon-events='{{ now.moon.events | tojson }}' data-moon-lit="{{ now.moon.lit_pct }}" data-tz="{{ tz }}"
          class="card surface-second mx-4 mt-2.5 flex items-center gap-4 py-2.5">
-  <svg width="96" height="40" viewBox="0 0 96 40" aria-hidden="true" overflow="visible" class="shrink-0">
+  {# The sun (S9) and the moon (M8): their colours are in design.css (.sky-arc); --noon (0 at sunrise and sunset,
+     1 at midday) mixes the colour of the sky under the arc. #}
+  {% set phase = moon_phase_path(now.moon.lit_pct, now.moon.waxing) %}
+  <svg width="96" height="40" viewBox="0 0 96 40" aria-hidden="true" overflow="visible" class="sky-arc shrink-0"
+       style="--noon: {{ sun.noon if sun.noon is not none else 0 }}">
+    <defs>
+      <linearGradient id="sun-sky-fill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" class="sun-sky-top" stop-opacity=".85"/>
+        <stop offset="1" class="sun-sky-bottom" stop-opacity=".3"/>
+      </linearGradient>
+      <radialGradient id="sun-disc" cx=".42" cy=".4">
+        <stop offset="0" class="sun-core"/>
+        <stop offset=".4" class="sun-body"/>
+        <stop offset=".82" class="sun-limb"/>
+        <stop offset="1" class="sun-edge"/>
+      </radialGradient>
+      <radialGradient id="sun-corona">
+        <stop offset=".45" class="sun-corona" stop-opacity=".8"/>
+        <stop offset="1" class="sun-corona" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="moon-glow">
+        <stop offset=".4" class="moon-glow" stop-opacity="{{ moon_glow_opacity(now.moon.lit_pct) }}"/>
+        <stop offset="1" class="moon-glow" stop-opacity="0"/>
+      </radialGradient>
+      <clipPath id="moon-lit-part"><path d="{{ phase }}"/></clipPath>
+    </defs>
+    <path id="sun-sky" d="{% if sun.x is not none %}M6 36 A 42 32 0 0 1 {{ sun.x }} {{ sun.y }} L {{ sun.x }} 36 Z{% endif %}" fill="url(#sun-sky-fill)"/>
     <line x1="2" x2="94" y1="36" y2="36" class="stroke-line-2" stroke-width="1"/>
     <path d="M6 36 A 42 32 0 0 1 90 36" fill="none" class="stroke-line-2" stroke-width="2" stroke-dasharray="2 4"/>
-    <path id="sun-path" d="{% if sun.x is not none %}M6 36 A 42 32 0 0 1 {{ sun.x }} {{ sun.y }}{% endif %}" fill="none" class="stroke-accent" stroke-width="2.5" stroke-linecap="round"/>
-    <circle id="sun-dot" cx="{{ sun.x if sun.x is not none else 48 }}" cy="{{ sun.y if sun.y is not none else 36 }}" r="4.5" class="fill-accent{{ ' hidden' if sun.x is none }}"/>
+    <path id="sun-path" d="{% if sun.x is not none %}M6 36 A 42 32 0 0 1 {{ sun.x }} {{ sun.y }}{% endif %}" fill="none" class="sun-trail" stroke-width="2.2" stroke-linecap="round"/>
+    <g id="sun" transform="translate({{ sun.x if sun.x is not none else 48 }} {{ sun.y if sun.y is not none else 36 }})" class="{{ 'hidden' if sun.x is none }}">
+      <circle r="8.3" fill="url(#sun-corona)"/>
+      <path class="sun-rays" d="M7.2 0H10M-7.2 0H-10M0 7.2V10M0 -7.2V-10M5.09 5.09L7.07 7.07M-5.09 -5.09L-7.07 -7.07M5.09 -5.09L7.07 -7.07M-5.09 5.09L-7.07 7.07" fill="none" stroke-width="1.7" stroke-linecap="round"/>
+      <circle r="5.2" fill="url(#sun-disc)"/>
+    </g>
     <path id="moon-path" d="{% if night and moon.up %}M6 36 A 42 32 0 0 1 {{ moon.x }} {{ moon.y }}{% endif %}" fill="none" class="stroke-sec" stroke-width="2" stroke-linecap="round" opacity=".6"/>
     <g id="moon" transform="translate({{ moon.x }} {{ moon.y }})" class="{{ 'hidden' if not (night and moon.up) }}">
-      <circle r="7" class="fill-line-2"/>
-      <path d="{{ moon_phase_path(now.moon.lit_pct, now.moon.waxing) }}" class="fill-text"/>
+      <circle r="16" fill="url(#moon-glow)"/>
+      <circle r="7" class="moon-dark"/>
+      <path d="{{ phase }}" class="moon-lit"/>
+      <g clip-path="url(#moon-lit-part)">
+      {% for x, y, r in moon_seas %}
+        <circle cx="{{ x }}" cy="{{ y }}" r="{{ r }}" class="moon-sea"/>
+      {% endfor %}
+      </g>
+      <path d="{{ phase }}" class="moon-rim" stroke-width=".35"/>
     </g>
   </svg>
   <div class="flex flex-col gap-0.5">

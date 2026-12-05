@@ -1,4 +1,4 @@
-// The Now page: the sun block. The page is built once an hour, so the dot on the arc and "Sunset in …" are right only
+// The Now page: the sun block. The page is built once an hour, so the sun on the arc and "Sunset in …" are right only
 // at the build time. This script computes them again for the time the page is open (the same rules as
 // build.sun_state and build.moon_state) and every minute after that. By day the arc shows the sun, at night the moon
 // between its own rise and set. The moon's phase is drawn at build time: it changes by less than 1 % an hour.
@@ -9,8 +9,10 @@
   const sunrise = new Date(block.dataset.sunrise);
   const sunset = new Date(block.dataset.sunset);
   const nextSunrise = new Date(block.dataset.nextSunrise);
+  const arc = block.querySelector("svg");
   const path = document.getElementById("sun-path");
-  const dot = document.getElementById("sun-dot");
+  const sky = document.getElementById("sun-sky");
+  const sun = document.getElementById("sun");
   const text = document.getElementById("sun-text");
   const moon = document.getElementById("moon");
   const moonPath = document.getElementById("moon-path");
@@ -60,16 +62,20 @@
     moon.classList.toggle("hidden", day);
     moonText.classList.toggle("hidden", day);
     if (day) {
-      const [x, y] = point((at - sunrise) / (sunset - sunrise));
+      const fraction = (at - sunrise) / (sunset - sunrise);
+      const [x, y] = point(fraction);
       path.setAttribute("d", `M6 36 A 42 32 0 0 1 ${x} ${y}`);
-      dot.setAttribute("cx", x);
-      dot.setAttribute("cy", y);
-      dot.classList.remove("hidden");
+      sky.setAttribute("d", `M6 36 A 42 32 0 0 1 ${x} ${y} L ${x} 36 Z`);
+      sun.setAttribute("transform", `translate(${x} ${y})`);
+      sun.classList.remove("hidden");
+      // How close the sun is to midday (build.sun_state's `noon`): the sky is pink-orange low and gold high.
+      arc.style.setProperty("--noon", (1 - Math.abs(fraction - 0.5) * 2).toFixed(3));
       moonPath.setAttribute("d", "");
       text.textContent = `Sunset in ${duration(sunset - at)}`;
     } else {
       path.setAttribute("d", "");
-      dot.classList.add("hidden");
+      sky.setAttribute("d", "");
+      sun.classList.add("hidden");
       text.textContent = `Sunrise in ${duration((at < sunrise ? sunrise : nextSunrise) - at)}`;
       updateMoon(at);
     }

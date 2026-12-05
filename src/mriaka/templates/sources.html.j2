@@ -3,16 +3,17 @@
 {% block title %}{{ site.location }}: licences and sources{% endblock %}
 {% block description %}Where the weather data on this site comes from, and its licences.{% endblock %}
 {# The page fills one phone screen, as Now does (user, 2026-12-05): one card with a row per provider, and the card
-   takes the free height (the rows spread evenly), so there is no empty band above the footer. At most 48rem, so a
+   takes the free height, shared equally by the rows (each row grows the same, its text in the middle), so there is
+   no empty band above the footer and no row looks stretched. At most 48rem, so a
    desktop window does not get a huge card. #}
 {% block frame_class %}flex min-h-[calc(100svh-4.25rem-env(safe-area-inset-bottom))] flex-col{% endblock %}
 {% block main_class %}flex flex-1 flex-col{% endblock %}
 {% block main %}
 {{ page_header("Licences and sources", daily.updated_at, daily.timezone, show_date=false) }}
 <section aria-label="Data sources" class="card surface-third mx-4 mt-3 flex max-h-[48rem] flex-1 flex-col py-1">
-  <div class="rows flex flex-1 flex-col justify-evenly">
+  <div class="rows flex flex-1 flex-col">
   {% for p in site.attribution %}
-    <article class="py-2.5">
+    <article class="flex flex-1 flex-col justify-center py-2.5">
       <div class="flex items-baseline justify-between gap-3">
         <h2 class="text-[15px] font-semibold"><a href="{{ p.home }}">{{ p.name }}</a></h2>
         <p class="note shrink-0 text-right">

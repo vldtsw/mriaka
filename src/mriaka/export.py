@@ -252,14 +252,6 @@ def daily_chart(days: pl.DataFrame) -> dict[str, Any]:
     muted = {"color": COLOURS["muted"]}
     return base_option(
         categories,
-        grid={"left": 8, "right": 8, "top": 36, "bottom": 8, "containLabel": True},
-        legend={
-            "data": ["Max °C", "Min °C", "Precip. mm"],
-            "top": 0,
-            "itemWidth": 14,
-            "itemHeight": 8,
-            "textStyle": muted,
-        },
         yAxis=[
             {
                 "type": "value",

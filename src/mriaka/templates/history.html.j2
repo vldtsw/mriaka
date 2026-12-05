@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, chart with context %}
+{% from "_macros.html.j2" import page_header, chart, legend_key with context %}
 {# The History page: data from site/data/history.json and the charts site/data/charts/history-*.json. Nothing is
    folded away: each section says its range of years in its header and what its numbers mean in one line under it. #}
 {% block title %}{{ site.location }}: history{% endblock %}
@@ -80,10 +80,10 @@
      JavaScript. #}
   {% call chart(day.chart, "Dot chart: the mean temperature of %s in each of %d years since %d, from the coldest to the warmest%s" | format(day.title, pl.years, pl.first_year, ", with a line at today's forecast" if pl.warmer_than_pct is not none else ""),
                 place_text, "h-32") %}
-    <span class="mt-1 flex flex-wrap gap-x-3.5 gap-y-1">
-      <span class="inline-flex items-center gap-1.5 whitespace-nowrap"><span class="size-2 rounded-full bg-warm" aria-hidden="true"></span>warmer than normal</span>
-      <span class="inline-flex items-center gap-1.5 whitespace-nowrap"><span class="size-2 rounded-full bg-cold" aria-hidden="true"></span>colder than normal</span>
-      {% if pl.warmer_than_pct is not none %}<span class="inline-flex items-center gap-1.5 whitespace-nowrap"><span class="h-3 w-0.5 bg-accent" aria-hidden="true"></span>today</span>{% endif %}
+    <span class="legend">
+      {{ legend_key("warmer than normal", "bg-warm", "dot") }}
+      {{ legend_key("colder than normal", "bg-cold", "dot") }}
+      {% if pl.warmer_than_pct is not none %}{{ legend_key("today", "bg-accent", "tick") }}{% endif %}
     </span>
     <span class="mt-1 block">One dot = one year: the mean of the day's min and max.</span>
   {% endcall %}
@@ -111,9 +111,10 @@
 <section aria-labelledby="months-title" class="mt-6">
   {{ section_head("months-title", "The last %d months" | format(c.months | length), c.months[0].label ~ " – " ~ c.months[-1].label) }}
   <p class="px-5 text-sm text-pretty text-sec">{{ c.summary }}</p>
-  {{ chart(c.chart, "How far the mean temperature of each of the last " ~ (c.months | length) ~ " months was from the normal",
-           "", "h-48") }}
-  <p class="mt-1.5 px-5 text-xs text-pretty text-muted">Monthly means of the station by the <a href="{{ c.home }}">Central Geophysical Observatory</a>, against the official {{ normal_years }} normal.</p>
+  {% call chart(c.chart, "How far the mean temperature of each of the last " ~ (c.months | length) ~ " months was from the normal",
+                "Monthly means of the station by the ", "h-48") -%}
+    <a href="{{ c.home }}">Central Geophysical Observatory</a>, against the official {{ normal_years }} normal.
+  {%- endcall %}
 </section>
 {% endif %}
 

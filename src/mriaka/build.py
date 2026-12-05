@@ -99,6 +99,10 @@ def environment() -> Environment:
     env.globals["sun_state"] = sun_state
     env.globals["moon_state"] = moon_state
     env.globals["moon_phase_path"] = moon_phase_path
+    env.globals["moon_glow_opacity"] = moon_glow_opacity
+    env.globals["moon_seas"] = [
+        (round(x * MOON_R, 2), round(y * MOON_R, 2), round(r * MOON_R, 2)) for x, y, r in MOON_SEAS
+    ]
     # `tojson` writes a chart option into its page (the `chart` macro): compact, and "−" as one character, not \u2212.
     env.policies["json.dumps_kwargs"] = {"sort_keys": False, "separators": (",", ":"), "ensure_ascii": False}
     return env
@@ -233,7 +237,8 @@ ARC_CENTRE, ARC_RX, ARC_RY = (48.0, 36.0), 42.0, 32.0
 
 def sun_state(sun: dict[str, Any], at_iso: str) -> dict[str, Any]:
     """Where the sun is at a moment: the share of the daylight that has passed (None at night), the point of the
-    dot on the arc, and the text "Sunset in 1 h 35 min" / "Sunrise in 9 h 20 min".
+    sun on the arc, how close it is to midday (`noon`: 0 at sunrise and sunset, 1 at midday; it sets the colour of
+    the sky under the arc, pink-orange low and gold high), and the text "Sunset in 1 h 35 min" / "Sunrise in 9 h 20 min".
     The page shows it for the build time; static/now.js computes it again when the page is opened."""
     at = datetime.fromisoformat(at_iso)
     sunrise, sunset = datetime.fromisoformat(sun["sunrise"]), datetime.fromisoformat(sun["sunset"])
@@ -246,7 +251,8 @@ def sun_state(sun: dict[str, Any], at_iso: str) -> dict[str, Any]:
         next_sunrise = datetime.fromisoformat(sun["next_sunrise"])
         fraction, text = None, f"Sunrise in {duration((next_sunrise - at).total_seconds() // 60)}"
     x, y = arc_point(fraction) if fraction is not None else (None, None)
-    return {"fraction": fraction, "x": x, "y": y, "text": text}
+    noon = round(1 - abs(fraction - 0.5) * 2, 3) if fraction is not None else None
+    return {"fraction": fraction, "x": x, "y": y, "noon": noon, "text": text}
 
 
 def arc_point(fraction: float) -> tuple[float, float]:
@@ -257,6 +263,14 @@ def arc_point(fraction: float) -> tuple[float, float]:
 
 # The moon on the arc at night: a disc of this radius, its lit part drawn by moon_phase_path().
 MOON_R = 7.0
+# The dark "seas" (maria) on the lit part of the moon: (x, y, radius) as shares of MOON_R. Not a map of the real
+# seas: five soft spots, enough to read as the moon at 14 px (the design canvas, round L2, variant M8).
+MOON_SEAS = ((-0.32, -0.28, 0.30), (0.22, -0.12, 0.24), (0.04, 0.36, 0.20), (-0.38, 0.28, 0.14), (0.42, 0.34, 0.09))
+
+
+def moon_glow_opacity(lit_pct: int) -> float:
+    """How strong the glow around the moon is: faint for a thin crescent, strongest for a full moon."""
+    return round(0.15 + 0.6 * lit_pct / 100, 2)
 
 
 def moon_state(moon: dict[str, Any], at_iso: str, timezone: str) -> dict[str, Any]:
