@@ -103,6 +103,38 @@ def whole_degrees(value: float) -> str:
     return "0" if text == "-0" else text.replace("-", "−")
 
 
+# The four colour stops of a temperature bar (7 days, Months "Week by week"), in °C: the full blue at −5.75 °C and
+# below, a lighter blue at −0.75 °C, a lighter brown at +0.75 °C (the two mix over the 1.5 °C around 0 °C), the full
+# brown at +5.75 °C and above. design.css holds the colours (`--color-bar-*` of the block the bars are on).
+BAR_STOPS_C = (-5.75, -0.75, 0.75, 5.75)
+
+
+def temperature_bar(low: float, high: float, scale_low: float, scale_high: float) -> dict[str, Any]:
+    """Where one line's min … max sits on the scale of its list (the lowest min = 0 %, the highest max = 100 %): the
+    left edge and the width in %, and where each stop of BAR_STOPS_C falls in % of the line's own bar (below 0 or above
+    100 when the line does not reach it; CSS continues the gradient), so a colour means the same °C on every line."""
+    span = scale_high - scale_low
+
+    def on_scale(value: float) -> float:
+        return (value - scale_low) / span * 100 if span > 0 else 0.0
+
+    left = on_scale(low)
+    width = on_scale(high) - left if span > 0 else 100.0
+
+    def on_bar(value: float) -> float:
+        if width > 0:
+            return round((on_scale(value) - left) / width * 100, 1)
+        return 0.0 if value <= low else 100.0
+
+    return {"left": round(left, 1), "width": round(width, 1), "stops": [on_bar(stop) for stop in BAR_STOPS_C]}
+
+
+def two_digit_temperatures(rows: pl.DataFrame) -> bool:
+    """True when a min or max of the list shows two digits ("−12°", "10°"): its column needs 36 px instead of 28."""
+    values = [*rows["temperature_min_c"], *rows["temperature_max_c"]]
+    return any(len(whole_degrees(v).lstrip("−")) > 1 for v in values)
+
+
 def day_label(day: date) -> str:
     """'4 Dec': a category label of a chart's x axis."""
     return f"{day.day} {day:%b}"

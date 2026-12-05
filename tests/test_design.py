@@ -103,10 +103,13 @@ def test_the_scale_marks_stand_apart(css: str, tokens: dict[str, str], surface: 
 WCAG_GRAPHIC = 3.0  # a graphic object (WCAG 1.4.11)
 
 
-def test_the_temperature_bar_is_seen_on_lavender(css: str, tokens: dict[str, str]) -> None:
-    """The 7 days bar (`--color-bar-*`) lies on the lavender list; a colour that names one of the block's own tokens
-    (`var(--color-cold)`) takes the block's value, not the page's."""
-    declarations = surface_colours(css, "surface-second")
+@pytest.mark.parametrize(("surface", "background"), [("surface-second", "second"), ("surface-third", "third")])
+def test_the_temperature_bar_is_seen_on_its_block(
+    css: str, tokens: dict[str, str], surface: str, background: str
+) -> None:
+    """The temperature bar (`--color-bar-*`) lies on the lavender 7 days list and on the paper Months weeks; a colour
+    that names one of the block's own tokens (`var(--color-cold)`) takes the block's value, not the page's."""
+    declarations = surface_colours(css, surface)
 
     def own(value: str) -> str:
         match = re.fullmatch(r"var\(--color-([\w-]+)\)", value.strip())
@@ -114,7 +117,7 @@ def test_the_temperature_bar_is_seen_on_lavender(css: str, tokens: dict[str, str
 
     bars = {name: resolve(own(value), tokens) for name, value in declarations.items() if name.startswith("bar-")}
     assert len(bars) == 4, bars
-    low = {name: round(contrast(colour, tokens["second"]), 2) for name, colour in bars.items()}
+    low = {name: round(contrast(colour, tokens[background]), 2) for name, colour in bars.items()}
     assert min(low.values()) >= WCAG_GRAPHIC, low
 
 

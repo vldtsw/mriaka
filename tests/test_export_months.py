@@ -38,11 +38,11 @@ def cfg(tmp_path):
         con.execute("""
             create table mart_extended_weekly as
             select * from (values
-                (1, date '2026-12-03', date '2026-12-09', 3, -1.2, -0.6, 8.34, 10.5),
-                (2, date '2026-12-10', date '2026-12-16', 3, 0.2, 0.1, 12.5, 10.4),
-                (3, date '2026-12-17', date '2026-12-23', 1, 1.0, 0.6, 4.0, 9.6)
-            ) as t(week, week_start, week_end, sources_min, anomaly_temperature_min_c, anomaly_temperature_max_c,
-                   precipitation_mm, normal_precipitation_mm)
+                (1, date '2026-12-03', date '2026-12-09', 3, -6.04, -0.96, -1.2, -0.6, 8.34, 10.5),
+                (2, date '2026-12-10', date '2026-12-16', 3, -4.0, 1.0, 0.2, 0.1, 12.5, 10.4),
+                (3, date '2026-12-17', date '2026-12-23', 1, -11.0, -2.0, 1.0, 0.6, 4.0, 9.6)
+            ) as t(week, week_start, week_end, sources_min, temperature_min_c, temperature_max_c,
+                   anomaly_temperature_min_c, anomaly_temperature_max_c, precipitation_mm, normal_precipitation_mm)
         """)
         con.execute("""
             create table mart_seasonal as
@@ -81,3 +81,12 @@ def test_export_writes_the_page_and_its_charts(cfg):
     assert [p.name for p in paths] == ["months.json", "months-outlook.json"]
     assert data["updated_at"] == "2026-12-04T12:03:11Z"  # the newest ensemble download, not the hourly forecast
     assert data["today"] == "2026-12-04"
+
+
+def test_a_week_has_its_mean_low_and_high_on_the_scale_of_all_weeks(cfg):
+    _, data = export(cfg)
+    first = data["weeks"][0]
+    # The scale of the bars: the lowest weekly low (−11.0, week 3) to the highest weekly high (1.0, week 2).
+    assert (first["temperature_min_c"], first["temperature_max_c"]) == (-6.0, -1.0)
+    assert (first["temperature_bar"]["left"], first["temperature_bar"]["width"]) == (41.3, 42.3)
+    assert data["weeks_two_digit_temperatures"] is True  # "−11°" needs the wider columns

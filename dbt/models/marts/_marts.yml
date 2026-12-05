@@ -391,8 +391,8 @@ models:
 
   - name: mart_extended_weekly
     description: >
-      "Months", weekly anomalies: full 7-day weeks from the first day of the outlook. Temperatures: mean daily
-      anomaly; rain: the week's sum against the sum of the normals.
+      "Months", week by week: full 7-day weeks from the first day of the outlook. Temperatures: the mean daily low and
+      high, and the mean daily anomaly; rain: the week's sum against the sum of the normals.
     config:
       contract: {enforced: true}
     columns:
@@ -409,6 +409,14 @@ models:
       - name: sources_min
         data_type: bigint
         description: The fewest models on a day of the week.
+        constraints: [{type: not_null}]
+      - name: temperature_min_c
+        data_type: double
+        description: The mean of the week's daily lows (the left end of the week's bar on the page).
+        constraints: [{type: not_null}]
+      - name: temperature_max_c
+        data_type: double
+        description: The mean of the week's daily highs (the right end of the bar).
         constraints: [{type: not_null}]
       - name: anomaly_temperature_min_c
         data_type: double

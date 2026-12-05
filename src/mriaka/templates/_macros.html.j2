@@ -81,6 +81,25 @@
 {%- endmacro %}
 
 
+{# min — bar — max of one line (7 days: a day; Months: a week), design canvas round R2-C5, G5 (user, 2026-12-05).
+   min and max are fixed columns, the same on every line of a list: 28 px ("−4°"), or 36 px ("−10°", measured in the
+   page font) when a value of the list has two digits (`two_digit`). The lowest is right-aligned before the bar (its
+   last digits line up), the highest left-aligned after it. The bar: the whole track is the list, from its lowest min
+   to its highest max; the coloured part is this line. Its gradient stops are in °C (export_common.temperature_bar),
+   so a colour means the same degrees on every line; the colours are the block's `--color-bar-*` (design.css). #}
+{% macro temperature_range(low, high, bar, two_digit, size="text-base") -%}
+<span class="num grid {{ 'grid-cols-[2.25rem_1fr_2.25rem]' if two_digit else 'grid-cols-[1.75rem_1fr_1.75rem]' }} items-center gap-x-1 whitespace-nowrap {{ size }} font-semibold">
+  <span class="text-right"><span class="sr-only">lowest </span><span class="{{ low | temperature_class }}">{{ low | signed }}°</span></span>
+  <span class="relative h-1.5 rounded-full bg-line" aria-hidden="true"><span class="absolute inset-y-0 min-w-1.5 rounded-full" style="left: {{ bar.left }}%; width: {{ bar.width }}%; background: linear-gradient(90deg, var(--color-bar-cold) {{ bar.stops[0] }}%, var(--color-bar-cold-near) {{ bar.stops[1] }}%, var(--color-bar-warm-near) {{ bar.stops[2] }}%, var(--color-bar-warm) {{ bar.stops[3] }}%)"></span></span>
+  {# The digits of the highest temperature start at the same place on every line: a value ≥ 0 keeps an invisible
+     minus in front (user, 2026-12-05: "0°" started where the minus of "−4°" did). #}
+  {% set max_text = high | signed %}
+  <span><span class="sr-only">highest </span><span class="{{ high | temperature_class }}">
+    {%- if not max_text.startswith("−") %}<span class="invisible" aria-hidden="true">−</span>{% endif %}{{ max_text }}°</span></span>
+</span>
+{%- endmacro %}
+
+
 {# One key of a chart legend, in HTML (there before the chart loads, also without JavaScript). `kind`: line, dashed,
    box (an area or bars), dot, tick (a thin vertical line); `swatch` is the colour class (border-* for line and
    dashed, bg-* for the others). #}

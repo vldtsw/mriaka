@@ -32,7 +32,9 @@ from mriaka.export_common import (
     read_warnings,
     round_or_none,
     run_cli,
+    temperature_bar,
     to_utc_text,
+    two_digit_temperatures,
     write_json,
 )
 
@@ -61,6 +63,8 @@ WEEKLY_SCHEMA = {
     "week_start": pl.Date,
     "week_end": pl.Date,
     "sources_min": pl.Int64,
+    "temperature_min_c": pl.Float64,
+    "temperature_max_c": pl.Float64,
     "anomaly_temperature_min_c": pl.Float64,
     "anomaly_temperature_max_c": pl.Float64,
     "precipitation_mm": pl.Float64,
@@ -250,6 +254,10 @@ def outlook_json(days: pl.DataFrame) -> dict[str, Any]:
 
 def weeks_json(weeks: pl.DataFrame) -> list[dict[str, Any]]:
     rows = []
+    # The bars' scale: from the lowest weekly low to the highest weekly high of the weeks shown, as 7 days does it.
+    # .item() of a one-value frame (null when there are no weeks): Series.min() is typed as any scalar.
+    scale_low = float(weeks.select(pl.col("temperature_min_c").min()).item() or 0.0)
+    scale_high = float(weeks.select(pl.col("temperature_max_c").max()).item() or 0.0)
     for w in weeks.iter_rows(named=True):
         anomaly = (w["anomaly_temperature_min_c"] + w["anomaly_temperature_max_c"]) / 2
         rows.append(
@@ -257,6 +265,11 @@ def weeks_json(weeks: pl.DataFrame) -> list[dict[str, Any]]:
                 "start": w["week_start"].isoformat(),
                 "end": w["week_end"].isoformat(),
                 "label": week_label(w["week_start"], w["week_end"]),
+                "temperature_min_c": round(w["temperature_min_c"], 1),
+                "temperature_max_c": round(w["temperature_max_c"], 1),
+                "temperature_bar": temperature_bar(
+                    w["temperature_min_c"], w["temperature_max_c"], scale_low, scale_high
+                ),
                 "temperature_anomaly_c": round(anomaly, 1),
                 "temperature_text": short_difference_text(anomaly),
                 "temperature_class": difference_class(anomaly),
@@ -322,6 +335,8 @@ def export_months(cfg: dict[str, Any], now: datetime) -> list[Path]:
         "warnings": page_warnings(cfg),
         "outlook": outlook_json(days),
         "weeks": weeks_json(marts["weeks"]),
+        # The width of the min and max columns of the week bars, as on 7 days.
+        "weeks_two_digit_temperatures": two_digit_temperatures(marts["weeks"]),
         "seasonal": seasonal_json(marts["seasonal"], issued),
     }
     site_root = cfg["storage"]["site_root"]

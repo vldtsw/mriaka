@@ -265,6 +265,9 @@ MONTHS = {
             "start": "2026-12-04",
             "end": "2026-12-10",
             "label": "4–10 Dec",
+            "temperature_min_c": -6.4,
+            "temperature_max_c": -0.6,
+            "temperature_bar": temperature_bar(-6.4, -0.6, -6.4, -0.6),
             "temperature_anomaly_c": -1.2,
             "temperature_text": "−1.2°",
             "temperature_class": "text-cold",
@@ -276,6 +279,7 @@ MONTHS = {
             "models_text": "1 model",
         }
     ],
+    "weeks_two_digit_temperatures": False,
     "seasonal": {
         "issued": "2026-12-01T00:00:00Z",
         "months": [
@@ -539,6 +543,17 @@ def test_months_has_the_legend_in_the_chart_card_and_models_on_every_week(site):
 
     assert "All model runs" in figure  # the legend is inside the chart card (user, 2026-12-05)
     assert '<span class="note block font-normal">1 model</span>' in weeks
+    # No line of which model ends when under the chart (user, 2026-12-05): only the legend.
+    assert "until" not in figure and "alone" not in figure
+
+
+def test_a_week_has_a_temperature_bar_instead_of_the_difference_from_normal(site):
+    # User, 2026-12-05: the week's mean low and high on a bar, the same macro as a 7 days line.
+    weeks = render(page("months.html"), site, DATA).split('id="weeks-title"')[1].split("</section>")[0]
+
+    assert "Low … high" in weeks and "vs normal" not in weeks and "−1.2°" not in weeks
+    assert '<span class="sr-only">lowest </span><span class="text-cold">−6°</span>' in weeks
+    assert "var(--color-bar-cold)" in weeks and "grid-cols-[1.75rem_1fr_1.75rem]" in weeks
 
 
 def test_every_section_title_comes_from_one_macro():

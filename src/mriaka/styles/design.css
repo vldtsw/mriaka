@@ -292,6 +292,12 @@
     --color-scale-warm: #e8582a;
     --color-scale-normal: #ffffff;
     --color-scale-today: var(--color-bg);
+    /* The temperature bar of a Months week: the same four colours as on the lavender 7 days list, each at least
+       3:1 on paper too (tests/test_design.py). */
+    --color-bar-cold: var(--color-cold);
+    --color-bar-cold-near: #4d47c4;
+    --color-bar-warm-near: #a8501f;
+    --color-bar-warm: var(--color-warm);
     color: var(--color-text);
   }
   .surface-dark {

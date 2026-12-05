@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, section_head, chart, legend_key with context %}
+{% from "_macros.html.j2" import page_header, section_head, chart, legend_key, temperature_range with context %}
 {# The Months page: data from site/data/months.json and data/charts/months-*.json (export_months.py).
    The texts ("1.2° warmer than normal") come ready from the export; the template only places them. #}
 {% block title %}{{ site.location }}: Months{% endblock %}
@@ -30,11 +30,11 @@
 </section>
 
 {# A small table: the header says what each number is compared with, so a cell is only "+1.2°" or "8 mm". #}
-{% macro table_head(first, second, third) -%}
+{% macro table_head(first, second, third, second_align="text-right") -%}
 <thead>
   <tr class="text-left text-xs text-muted">
     <th scope="col" class="pb-1 font-normal">{{ first }}</th>
-    <th scope="col" class="pb-1 text-right font-normal">{{ second }}</th>
+    <th scope="col" class="pb-1 {{ second_align }} font-normal">{{ second }}</th>
     <th scope="col" class="pb-1 text-right font-normal">{{ third }}</th>
   </tr>
 </thead>
@@ -44,7 +44,7 @@
 <section aria-labelledby="weeks-title" class="section card surface-third mx-4">
   {{ section_head("weeks-title", "Week by week", cls="pb-1") }}
   <table class="w-full border-collapse text-sm">
-    {{ table_head("Week", "vs normal", "Rain, mm (normal)") }}
+    {{ table_head("Week", "Low … high", "Rain, mm (normal)", "text-center") }}
     <tbody>
     {% for w in m.weeks %}
       <tr class="border-t border-line">
@@ -53,7 +53,9 @@
           {# The models on every row, quiet: it is not the main information (user, 2026-12-05). #}
           <span class="note block font-normal">{{ w.models_text }}</span>
         </th>
-        <td class="num whitespace-nowrap text-right {{ w.temperature_class }}">{{ w.temperature_text }}</td>
+        {# The week's mean low and high on a bar, as a day on 7 days (user, 2026-12-05: instead of "+1.2°" against
+           the normal). The cell takes the free width of the table. #}
+        <td class="w-full px-2">{{ temperature_range(w.temperature_min_c, w.temperature_max_c, w.temperature_bar, m.weeks_two_digit_temperatures, "text-sm") }}</td>
         <td class="num whitespace-nowrap text-right text-sec">{{ w.precipitation_text }} <span class="text-muted">({{ w.normal_precipitation_text }})</span></td>
       </tr>
     {% endfor %}

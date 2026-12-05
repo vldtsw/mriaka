@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import chart, legend_key, page_header with context %}
+{% from "_macros.html.j2" import chart, legend_key, page_header, temperature_range with context %}
 {% from "_icons.html.j2" import ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The 7 days page: data from site/data/daily.json, the chart from site/data/charts/7-days.json.
@@ -11,11 +11,9 @@
 {% block preload %}<link rel="preload" href="static/vendor/echarts.min.js" as="script">{% endblock %}
 
 {# One line of a day: label, icon, min — bar — max, rain or snow, wind (design canvas round R2-C5, G5; user,
-   2026-12-05). The line has no chevron: the bar needs its width (a tap still opens the day).
-   min and max are fixed columns, the same on every line: 28 px ("−4°"), or 36 px ("−10°", measured in the page
-   font) when a value of the week has two digits. The lowest is right-aligned before the bar (its last digits line
-   up), the highest left-aligned after it (user, 2026-12-05). Each other column is as wide as its widest text
-   (measured: "Wed 30" 56 px in the 16 px label, "12.3 mm" 58, "12 m/s" 42); below 380 px the gaps are 4 px. #}
+   2026-12-05). The line has no chevron: the bar needs its width (a tap still opens the day). min — bar — max is the
+   macro temperature_range (_macros.html.j2). Each other column is as wide as its widest text (measured: "Wed 30"
+   56 px in the 16 px label, "12.3 mm" 58, "12 m/s" 42); below 380 px the gaps are 4 px. #}
 {% macro day_row(day, today) -%}
 <span class="grid grid-cols-[3.5rem_1.75rem_1fr_3.75rem_2.75rem] items-center gap-x-2 max-[380px]:gap-x-1">
   <time datetime="{{ day.date }}" class="whitespace-nowrap text-base {{ 'font-bold' if day.date == today else 'font-medium' }}">{{ day.date | day_label(today, short=True) }}</time>
@@ -29,18 +27,7 @@
     <span class="num absolute top-full left-1/2 -translate-x-1/2 whitespace-nowrap text-xs leading-none font-medium text-cold"><span class="sr-only">chance of rain or snow </span>{{ chance }}%</span>
     {%- endif %}
   </span>
-  <span class="num grid {{ 'grid-cols-[2.25rem_1fr_2.25rem]' if daily.two_digit_temperatures else 'grid-cols-[1.75rem_1fr_1.75rem]' }} items-center gap-x-1 whitespace-nowrap text-base font-semibold">
-    <span class="text-right"><span class="sr-only">lowest </span><span class="{{ day.temperature_min_c | temperature_class }}">{{ day.temperature_min_c | signed }}°</span></span>
-    {# The bar: the whole track is the week, from its lowest min to its highest max; the coloured part is this day.
-       Its gradient stops are in °C (export.py temperature_bar), so a colour means the same degrees on every line. #}
-    {% set bar = day.temperature_bar %}
-    <span class="relative h-1.5 rounded-full bg-line" aria-hidden="true"><span class="absolute inset-y-0 min-w-1.5 rounded-full" style="left: {{ bar.left }}%; width: {{ bar.width }}%; background: linear-gradient(90deg, var(--color-bar-cold) {{ bar.stops[0] }}%, var(--color-bar-cold-near) {{ bar.stops[1] }}%, var(--color-bar-warm-near) {{ bar.stops[2] }}%, var(--color-bar-warm) {{ bar.stops[3] }}%)"></span></span>
-    {# The digits of the highest temperature start at the same place on every line: a value ≥ 0 keeps an invisible
-       minus in front (user, 2026-12-05: "0°" started where the minus of "−4°" did). #}
-    {% set max_text = day.temperature_max_c | signed %}
-    <span><span class="sr-only">highest </span><span class="{{ day.temperature_max_c | temperature_class }}">
-      {%- if not max_text.startswith("−") %}<span class="invisible" aria-hidden="true">−</span>{% endif %}{{ max_text }}°</span></span>
-  </span>
+  {{ temperature_range(day.temperature_min_c, day.temperature_max_c, day.temperature_bar, daily.two_digit_temperatures, "text-base") }}
   {% if day.precipitation_mm is none %}
   <span class="text-right text-sm text-muted">–</span>
   {% elif day.precipitation_mm %}
