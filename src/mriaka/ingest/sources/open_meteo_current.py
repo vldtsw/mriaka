@@ -63,7 +63,7 @@ def to_frame(payload: dict[str, Any], cfg: dict[str, Any], ingested_at: datetime
 
 
 def run(cfg: dict[str, Any]) -> Path:
-    """The hourly run: download the current values and overwrite the one-row file (idempotent)."""
+    """Every run: download the current values and overwrite the one-row file (idempotent)."""
     src = cfg["sources"][NAME]
     with make_client(cfg["providers"][src["provider"]]) as client:
         resp = fetch(client, cfg)

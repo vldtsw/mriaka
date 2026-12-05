@@ -9,6 +9,10 @@ A fast, mobile-first weather site for **Kyiv** that combines 11 free weather sou
 forecast, with a long climate archive (back to 1881). There is no server: a scheduled data pipeline
 (Python + DuckDB + dbt) precomputes everything, and GitHub Pages serves static files at no cost.
 
+**Stack:** Python 3.12, `uv`, `httpx`, Polars, Parquet, DuckDB, dbt-core + dbt-duckdb, `pytest`, `ruff`, `sqlfluff`;
+Jinja2, Tailwind CSS v4, Apache ECharts 6; GitHub Actions, GitHub Pages, a Cloudflare Worker. Why each:
+[architecture](docs/architecture.md#stack).
+
 - **Live site:** https://vldtsw.github.io/mriaka/ (the weather now every 20 minutes, the forecast every hour)
 - **How it works:** https://vldtsw.github.io/mriaka/how-it-works.html (the pipeline on one page)
 - **dbt docs:** https://vldtsw.github.io/mriaka/docs/ (every model, column and test, and the lineage graph)
@@ -35,9 +39,8 @@ forecast, with a long climate archive (back to 1881). There is no server: a sche
 | **Sources** | Every source, its credit and its licence |
 | **How it works** | The pipeline, the sources and how often each is downloaded, the rules of the mean |
 
-The site works as an app on a phone (PWA): it can be added to the home screen, and offline it shows the pages
-from the last visit. A saved page that no run can have replaced yet opens at once, without a wait for the
-network (the service worker compares its `Last-Modified` with the run schedule).
+The site works as an app on a phone (PWA): it can be added to the home screen, opens at once from the cache when
+no run can have changed the page yet, and works offline ([front end](docs/frontend.md#pwa)).
 
 ## Architecture
 
@@ -65,108 +68,49 @@ flowchart LR
     Sources --> ING --> RAW --> DBT --> BUILD --> PAGES
 ```
 
-One workflow runs every 20 minutes, at :17, :37 and :57 (:17 is away from the busy :00). A Cloudflare Worker with a Cron Trigger
-([`trigger/worker.js`](trigger/worker.js)) starts it through the GitHub API (`workflow_dispatch`), because GitHub's
-own `schedule` trigger can start hours late or not at all
-([community discussion](https://github.com/orgs/community/discussions/206019)), so the workflow does not use it.
-A merge into `main` also starts it, but then it only builds and deploys the new code from the stored raw data: data
-is downloaded only by the runs of the Worker. Each of these runs:
+A Cloudflare Worker starts [`pipeline.yml`](.github/workflows/pipeline.yml) every 20 minutes, at :17, :37 and :57,
+because GitHub's own `schedule` trigger never fired for this repository
+([why](docs/architecture.md#why-a-cloudflare-worker-starts-the-run)). Each run downloads only the sources that are
+due (the weather now on every run, forecasts hourly, archives daily, climate tables monthly), keeps the raw files on
+the `data` branch, builds every dbt model from zero with its tests, and deploys the pages. A failed test stops the
+run, so bad data never reaches the site. Step by step: [architecture](docs/architecture.md#overview).
 
-1. It checks out the `data` branch, which holds the raw Parquet files from earlier runs.
-2. It downloads only the sources that are due: the weather now on every run (every 20 minutes), forecasts
-   every hour, archives once a day, and climate tables once a month.
-3. It replaces the `data` branch with one new commit, so the git history does not grow.
-4. `dbt source freshness` marks every source whose newest data is older than its schedule allows.
-5. dbt builds every table from zero from the raw files and runs the tests. A failed test stops the run, so bad
-   data never gets to the site.
-6. `dbt docs generate --static` writes the dbt docs as one page (`/docs/`).
-7. Export and build scripts write small JSON files and render the HTML pages; a second job deploys them to
-   GitHub Pages.
+### Key decisions
 
-The workflow is [`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml). The run is red only when the
-site could not be updated: every "now" and hourly source that ran failed, or a later step broke.
+Each one with its reason and evidence in the docs:
 
-### CI
-
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to a branch except `data`:
-`ruff`, `pytest`, `sqlfluff`, and the whole dbt project (build, tests, docs) on a small sample of real raw data
-(`tests/fixtures/dbt_raw/`, 2025–2026, 0.6 MB). The sample, not the live `data` branch: the result depends only on
-the commit, so a source outage never turns a pull request red. Then it exports and builds the pages with a fixed
-clock.
-
-### Branches
-
-- `main` — the live code. The runs always use it. It changes only through a pull request with a green CI
-  (a ruleset, no bypass), so a merge into `main` is the one way to change the live pipeline.
-- `dev` — the one work branch, for every task. A pull request `dev` → `main` is merged with a merge commit, so `dev`
-  never needs a force push. A manual run on `dev` ("Run workflow") tests the whole pipeline on a clean machine, but it
-  does not replace the `data` branch and does not deploy the site.
-- `data` — the raw data, written only by runs on `main` (one commit, replaced on every run).
-
-### Design decisions
-
-Each decision has its reason and evidence in [`docs/`](#docs).
-
-- **No server.** One city means that all data and analytics can be computed in advance; the site is static
-  files only.
-- **Raw data per source.** Each source is stored separately (`source=<name>/…`), and the consensus is computed
-  on top. A new source is one new module; the shared code does not change.
-- **Idempotent ingest.** A second run with the same range adds no rows; every write is atomic. Late data and
-  corrections come in through three refresh patterns: an upsert window, whole years again, or the whole series
-  ([architecture](docs/architecture.md#idempotency-three-refresh-patterns)).
-- **Missed runs catch up.** A source runs when its last success is older than its last planned time, so the next
-  run does the work of a missed one.
-- **dbt builds from zero** in about 3 seconds (107 nodes); incremental models only if a build takes over 5 minutes.
-- **One failed source does not stop the site.** The others update it, and `dbt source freshness` puts a warning on
-  Now ("Open-Meteo Forecast: no new data since 11:19").
-- **Python computes, the browser draws.** The chart settings are built in Python and embedded in the page; a custom
-  ECharts build loads only when a chart comes near the screen ([front end](docs/frontend.md#charts)).
+- **No server.** One city means that everything can be computed in advance; the site is static files only.
+- **Raw data per source, unchanged**, the consensus on top: a new source is one new module, a new rule needs no new
+  download ([storage](docs/architecture.md#storage-raw-parquet-one-file-per-year)).
+- **Idempotent ingest** with three refresh patterns for late data and corrections: an upsert window, whole years
+  again, or the whole series ([idempotency](docs/architecture.md#idempotency-three-refresh-patterns)).
+- **Missed runs catch up:** a source is due when its last success is older than its last planned slot
+  ([schedule](docs/architecture.md#schedule-and-catch-up)).
+- **One failed source does not stop the site:** the others update it, and `dbt source freshness` puts a warning on
+  the page ([red or green](docs/architecture.md#github-actions)).
+- **dbt builds from zero** in a few seconds; CI runs it on a small sample of real raw data, so a source outage never
+  turns a pull request red ([CI](docs/architecture.md#ci)).
+- **Python computes, the browser draws:** chart settings are built in Python; a custom ECharts build loads only when
+  a chart comes near the screen ([charts](docs/frontend.md#charts)).
 
 ## How the average is calculated
 
-- **Equal weights.** Every independent source has the same weight. The page shows the min–max range next
-  to the average.
-- **One model = one vote.** Models that are really the same model count once: the whole ERA5 family is one
-  vote, and station 33345 is one vote, even though it appears in three datasets.
-- **Values that cannot be averaged directly:**
-  - weather icon: the most common weather code across the models;
-  - wind direction: the circular mean (the mean of 350° and 10° is 0°, not 180°);
-  - rain: the mean in mm, plus "rain in N of M models".
-- **Days are Kyiv days** (00:00–24:00 `Europe/Kyiv`); raw data is stored in UTC. A Kyiv day has 23, 24 or
-  25 hours (daylight saving time), and dbt unit tests cover both changes.
-- **Daily values per model first, then the average.** Each model's min, max and rain come from its own
-  hours; a model counts for a day only when it has every hour of that day. So a model that ends earlier
-  (its forecast horizon) never pulls the average of a day it only half covers.
-- **Rain belongs to the hour before its time stamp.** The hourly rain value at 00:00 is the rain from 23:00
-  to 24:00, so it counts for the day before.
-- **History** uses the sources that existed on each day: the station from 1881, plus ERA5 from 1940, plus
-  NASA POWER from 1981 (rain and wind only). Charts show the number of sources.
-- **NASA POWER votes for rain and wind, not for temperature.** In 1991–2020 its January nights are about 4 °C
-  colder than the Kyiv station's (mean minimum −9.3 vs −5.4 °C), while July is close. Such a seasonal error does
-  not cancel in a mean: with NASA, the January normal was −4.3 °C against the official −3.2 °C. Without it, every
-  month of the normal is within 0.5 °C of the official one (a dbt test checks 0.75 °C).
-- **Normal** = the 1991–2020 mean (the WMO standard period) over a ±7-day window; **anomaly** = actual − normal
-  for the same day of the year.
+Every independent source has the same weight, and the page shows the min–max range next to the mean. Models that
+are really one model count once (the ERA5 family; station 33345, which is in three datasets). Days are Kyiv days
+(23, 24 or 25 hours), computed per model first and then averaged. Wind direction uses the circular mean, the icon
+the most common weather code, rain the mean plus "rain in N of M models". NASA POWER votes only for rain and wind:
+its January nights are ~4 °C too cold for Kyiv. All rules with evidence: [data model](docs/data-model.md#the-rules-of-the-mean).
 
 ## Docs
 
 | Document | What is in it |
 |---|---|
-| [Architecture](docs/architecture.md) | The pipeline, storage on the `data` branch, idempotent refresh patterns, scheduling and catch-up, GitHub Actions security, CI |
-| [Data model](docs/data-model.md) | The dbt layers, time zones and Kyiv days, the rules of the mean, the station and NASA POWER decisions with evidence, normals, data quality, tests |
+| [Architecture](docs/architecture.md) | The pipeline, ingest and storage on the `data` branch, idempotent refresh patterns, scheduling and catch-up, the Cloudflare Worker, GitHub Actions security, CI, tests, branches, the stack |
+| [Data model](docs/data-model.md) | The dbt layers, time zones and Kyiv days, the rules of the mean, the station and NASA POWER decisions with evidence, normals, data quality, tests, SQL style |
 | [Data sources](docs/sources.md) | Every evaluated source with evidence: limits, licences, costs, quirks, known gaps; sources not used and why |
-| [Front end](docs/frontend.md) | Pages, design, charts, the PWA and its fast start, measurements |
+| [Front end](docs/frontend.md) | Pages and their rules, the design system, charts, the PWA and its fast start, the phone check, measurements |
 | [Operations](docs/operations.md) | Health checks, the Cloudflare Worker token, regular tasks, risks |
-
-## Tech stack
-
-- **Data:** Python 3.12, `uv`, `httpx` (retry and backoff), Polars (explicit schemas), Parquet, DuckDB,
-  dbt-core + dbt-duckdb (data tests, unit tests, contracts, source freshness, docs), `pytest` + `respx`
-  (mocked HTTP), `ruff`, `sqlfluff`.
-- **Site:** Jinja2 (static multi-page site), Tailwind CSS v4 (standalone CLI, no npm), Apache ECharts 6 (custom
-  build), a service worker for the PWA.
-- **Platform:** GitHub Actions (the pipeline and CI), GitHub Pages (hosting), a Cloudflare Worker (the start
-  every 20 minutes).
+| [dbt docs](https://vldtsw.github.io/mriaka/docs/) | Every model, column and test, and the lineage graph ([front page](dbt/models/overview.md)) |
 
 ## Run locally
 
@@ -178,7 +122,7 @@ uv run pytest                              # tests (HTTP is mocked with respx; f
 uv run ruff check && uv run ruff format --check   # lint and format the Python code
 uv run sqlfluff lint dbt/models dbt/tests  # lint the SQL
 
-# The hourly run (GitHub Actions runs it every hour): every source that is due now.
+# The scheduled run (GitHub Actions, every 20 minutes): every source that is due now.
 uv run python -m mriaka.ingest run --dry-run   # only show which sources are due, and why
 uv run python -m mriaka.ingest run             # download them into data/raw/
 uv run python -m mriaka.ingest run --only open_meteo_forecast   # one source, due or not
@@ -216,14 +160,14 @@ source needs an API key.
 
 ```
 config.toml                          # city, storage, one section per provider and per source
-.github/workflows/pipeline.yml       # the hourly run: ingest -> data branch -> dbt -> site -> GitHub Pages
+.github/workflows/pipeline.yml       # the run every 20 min: ingest -> data branch -> dbt -> site -> GitHub Pages
 .github/workflows/ci.yml             # every PR and push: ruff, pytest, sqlfluff, dbt on the sample
-trigger/worker.js                    # Cloudflare Worker: starts the hourly run via the GitHub API
+trigger/worker.js                    # Cloudflare Worker: starts the run via the GitHub API
 scripts/
   push_data_branch.sh                # replace the `data` branch with one commit of data/raw
   tailwind.sh                        # the pinned Tailwind CLI -> site/static/app.css
   build_echarts.sh, echarts_entry.js # the custom ECharts build (static/vendor/)
-  render_icons.sh                    # the PWA icons from icon.svg
+  render_icons.sh                    # the PWA icons from static/icons/icon-kyiv.svg
   make_dbt_sample.py                 # the raw-data sample for CI
   screens.py                         # check the built pages on 10 phones (Playwright, Chromium)
 src/mriaka/

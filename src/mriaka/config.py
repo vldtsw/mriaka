@@ -20,7 +20,7 @@ def load_config(path: Path = CONFIG_PATH) -> dict[str, Any]:
 
 
 def validate_config(cfg: dict[str, Any]) -> None:
-    """Fail at load time on a broken [sources.*] section, not in the middle of an hourly run.
+    """Fail at load time on a broken [sources.*] section, not in the middle of a scheduled run.
 
     For every source in cfg["sources"], raise ValueError (with the source name in the message) if:
     - "provider" is missing, or is not a key of cfg["providers"];

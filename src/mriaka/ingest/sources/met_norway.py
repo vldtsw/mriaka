@@ -142,7 +142,7 @@ def to_frame(payload: dict[str, Any], cfg: dict[str, Any], resp: httpx.Response,
 
 
 def run(cfg: dict[str, Any], now: datetime | None = None) -> Path | None:
-    """The hourly run: ask only after Expires, with If-Modified-Since; overwrite the one file (idempotent).
+    """Every run: ask only after Expires, with If-Modified-Since; overwrite the one file (idempotent).
 
     Returns the written path, or None when the stored forecast has not expired yet (nothing is asked; a success).
     """

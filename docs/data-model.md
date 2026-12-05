@@ -18,7 +18,7 @@ session is `TimeZone: UTC`, because the default zone differs between a laptop an
 | `marts` | table, enforced contract | `mart_now`, `mart_hourly`, `mart_daily`, `mart_history_daily`, `mart_normals`, `mart_station_daily`, `mart_on_this_day`, `mart_cgo_monthly`, `mart_cgo_yearly`, `mart_extended`, `mart_extended_weekly`, `mart_seasonal` | What the pages read. |
 
 **Why from zero:** each Actions run starts on a clean machine; at this size a full build is simpler and safer than
-a stored database with incremental `merge`. Measured: 107 nodes in 3.38 s inside dbt (`run_results.json`,
+a stored database with incremental `merge`. Measured: 107 nodes at the time in 3.38 s inside dbt (`run_results.json`,
 2026-12-04; 5.2 s with start-up, 609 MB). Rule: switch to incremental models only if a measured build takes more
 than 5 minutes.
 
@@ -190,10 +190,13 @@ the temperature has 2 votes, not 3.
 - **Data tests** (`not_null`, `unique`, `accepted_values`) and **enforced contracts** on every mart.
 - **Singular tests** (`dbt/tests/`): no missing day since 1940 (the first ERA5 day; earlier days have real gaps), sane
   values, 366 normals, the official normal, known MET symbols, one row of current weather.
-- **Unit tests** (6) for the rules that are easy to break without notice: both DST changes, the complete 23-hour day,
-  the station rule GHCN-Daily → GHCNh, the consensus rules, the 29 February normal. Unit tests of `mart_normals`
+- **Unit tests** (9) for the rules that are easy to break without notice: both DST changes, the complete 23-hour day,
+  the station rule GHCN-Daily → GHCNh, the consensus rules, the 29 February normal, "now" as the mean of current and
+  every model at the time of now, the spread of the daily mean over New Year, the ЦГО year means against the
+  official normal. Unit tests of `mart_normals`
   set their own period (`overrides: vars`), so they do not depend on the vars of the run.
-- **Source freshness** (`dbt source freshness` on `ingested_at`, `warn_after` only): hourly sources 1 hour, daily 24
+- **Source freshness** (`dbt source freshness` on `ingested_at`, `warn_after` only): Open-Meteo current 45 minutes
+  (it runs every 20 minutes, so two missed runs), MET Norway and the hourly forecast 1 hour, daily 24
   hours, monthly 33 days (run on the 6th; a month ≤ 31 days + 2). A stale source is a warning on the page, never a
   failed run.
 

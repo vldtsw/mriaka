@@ -4,7 +4,11 @@
 # ///
 """Check the built site (site/) on 10 phones: a text report for every page and phone, and one picture per page.
 
-    uv run scripts/screens.py [page ...] [--sizes all|main|android|iphone] [--no-shots] [--full] [--build]
+    uv run scripts/screens.py [page ...] [--sizes all|main|android|iphone] [--no-shots] [--full] [--build] [--url URL]
+
+The main phone is the owner's Pixel 7a (in Chrome and as an installed app, rows marked `*`): the design is made for
+it. The one-screen pages (Now, 7 days, Sources) must fit its screen; on the other phones they may scroll, but
+nothing may pass the right edge.
 
 The phones are Playwright device presets (user agent, touch, the viewport the browser really shows, without its
 bars), always on Chromium. The report says, for each page and phone:
@@ -12,7 +16,7 @@ bars), always on Chromium. The report says, for each page and phone:
 - overflow: content that passes the right edge of the screen (a sideways scroll, a cut card), with the elements;
 - clipped: text cut by `overflow: hidden` or an ellipsis;
 - errors: console errors, page errors and failed requests.
-The exit code is 1 when there is an overflow or an error. Pictures: one sheet per page (Android row, iPhone row),
+The exit code is 1 when there is an overflow, an error, or a one-screen page that does not fit the main phone. Pictures: one sheet per page (Android row, iPhone row),
 also at half size, in ~/snap/chromium/common/mriaka-shot/out/ (the snap Chromium can write only under ~/snap).
 
 The site is served over HTTP (as on GitHub Pages: the service worker and the requests work as live). Charts are
@@ -43,8 +47,10 @@ WORK = Path.home() / "snap/chromium/common/mriaka-shot"
 CHROMIUM = os.environ.get("MRIAKA_CHROMIUM", "/snap/bin/chromium")
 PAGES = ["index", "7-days", "months", "history"]
 PARALLEL = 8
+ONE_SCREEN = {"index", "7-days", "sources"}  # must fit the main phone's screen (docs/frontend.md)
+MAIN = {"Pixel 7a", "Pixel 7a app"}  # the owner's phone: the design is made for it
 
-# (row, label, Playwright preset, viewport height override). The first phone is the main one: the owner's Pixel 7a.
+# (row, label, Playwright preset, viewport height override). The main phone comes first.
 PHONES = [
     ("android", "Pixel 7a", "Pixel 7a", None),
     ("android", "Pixel 7a app", "Pixel 7a", 915),  # installed as an app: no address bar, the whole screen
@@ -187,23 +193,27 @@ def report(results: list[Result]) -> bool:
     phone_w = max(len(f"{r.phone} {r.size}") for r in results)
     for r in results:
         height = "fits" if r.extra <= 0 else f"+{r.extra} px"
-        problems = [f"OVERFLOW {', '.join(r.overflow[:3])}"] if r.overflow else []
+        too_high = r.phone in MAIN and r.page in ONE_SCREEN and r.extra > 0
+        problems = ["TOO HIGH for the main phone"] if too_high else []
+        problems += [f"OVERFLOW {', '.join(r.overflow[:3])}"] if r.overflow else []
         problems += [f"clipped {', '.join(r.clipped[:3])}"] if r.clipped else []
         problems += [f"ERRORS {'; '.join(r.errors[:3])}"] if r.errors else []
-        ok &= not (r.overflow or r.errors)
-        print(f"{r.page:<{page_w}}  {f'{r.phone} {r.size}':<{phone_w}}  {height:>8}  {' | '.join(problems)}".rstrip())
+        ok &= not (too_high or r.overflow or r.errors)
+        mark = "*" if r.phone in MAIN else " "
+        phone = f"{r.phone} {r.size}"
+        print(f"{r.page:<{page_w}} {mark} {phone:<{phone_w}}  {height:>8}  {' | '.join(problems)}".rstrip())
     return ok
 
 
 async def run(args) -> int:
     if args.sizes == "main":
-        phones = PHONES[:1]
+        phones = [p for p in PHONES if p[1] in MAIN]
     else:
         phones = [p for p in PHONES if args.sizes in ("all", p[0])]
     (WORK / "out").mkdir(parents=True, exist_ok=True)
     (WORK / "tmp").mkdir(parents=True, exist_ok=True)
     os.environ["TMPDIR"] = str(WORK / "tmp")  # the browser profile: the snap Chromium cannot write to /tmp
-    server, base = serve(SITE)
+    server, base = (None, args.url.rstrip("/")) if args.url else serve(SITE)
     started = time.monotonic()
     try:
         async with async_playwright() as pw:
@@ -215,7 +225,8 @@ async def run(args) -> int:
             finally:
                 await browser.close()
     finally:
-        server.shutdown()
+        if server:
+            server.shutdown()
     ok = report(results)
     if not args.no_shots:
         for name in args.pages:
@@ -233,6 +244,7 @@ def main() -> None:
     parser.add_argument("--no-shots", action="store_true", help="only the text report (fastest)")
     parser.add_argument("--full", action="store_true", help="shots of the whole page, not only the first screen")
     parser.add_argument("--build", action="store_true", help="build the pages and the CSS first")
+    parser.add_argument("--url", help="check this site instead of site/, e.g. the live one")
     args = parser.parse_args()
     if args.build:
         subprocess.run(["uv", "run", "--project", str(ROOT), "python", "-m", "mriaka.build"], cwd=ROOT, check=True)

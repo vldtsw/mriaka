@@ -40,22 +40,13 @@ that `schedule` fires again; then it could come back to `pipeline.yml` as a fall
 - **A new chart type:** add the part to `scripts/echarts_entry.js`, run `scripts/build_echarts.sh`, commit
   `static/vendor/echarts.min.js`.
 - **New app icons:** draw a new SVG under a new name, rename the files in `scripts/render_icons.sh`, the manifest,
-  `base.html.j2` and `PRECACHE_STATIC` (`build.py`), run the script, commit the PNG files (`docs/frontend.md`, Icons).
+  `base.html.j2` and `PRECACHE_STATIC` (`build.py`), run the script, commit the PNG files
+  ([frontend.md](frontend.md#pwa), Icons).
 - **A full re-download of an archive:** first make `data/raw` a copy of the current `data` branch (the push replaces
   the whole branch, so a partial `data/raw` would erase the other sources). Then run
   `uv run python -m mriaka.ingest backfill <name>` locally, check the data, and push with
   `scripts/push_data_branch.sh`, between two runs (a run that starts later replaces the branch again from
   its own checkout). Runs come every 20 minutes, so push right after a run has ended.
-
-## Lighthouse with snap Chromium
-
-`chrome-launcher` cannot start the snap Chromium by itself ("waiting for dynamic debugging port"). What works: start
-Chromium with `--remote-debugging-port=9333` and a `--user-data-dir` under `~/snap/chromium/common/`, then run
-`npx lighthouse@12 <url> --port=9333`.
-
-To measure on a slow network: the Chromium network emulation does not slow down requests from the service worker,
-and on `127.0.0.1` it does not slow down anything. Serve the site on the machine's network address with gzip, or add
-the delay in the local server.
 
 ## Risks
 

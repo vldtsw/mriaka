@@ -25,14 +25,15 @@
 </li>
 {%- endmacro %}
 
-<p class="card surface-main mx-4 mt-3 text-[15px] text-pretty text-sec">This site has no server. Every hour, a GitHub Actions run
+<p class="card surface-main mx-4 mt-3 text-[15px] text-pretty text-sec">This site has no server. Every 20 minutes, a GitHub Actions run
   downloads new weather data, builds every table again from zero and publishes static pages. It costs nothing to run.</p>
 
 <section aria-labelledby="pipeline-title" class="section mx-4">
-  {{ section_head("pipeline-title", "The pipeline, every hour") }}
+  {{ section_head("pipeline-title", "The pipeline, every 20 minutes") }}
   <ol class="flex flex-col gap-2">
   {% call step(1, "Download", ["Python", "httpx", "Polars"]) %}
-    The sources that are due: some every hour, some once a day or once a month. Every answer becomes a table
+    The sources that are due: the weather now on every run, the forecast every hour, the archives once a day or
+    once a month. Every answer becomes a table
     with an explicit schema.
   {% endcall %}
   {% call step(2, "Store the raw data", ["Parquet", "git"]) %}
@@ -99,10 +100,10 @@
   {{ section_head("checks-title", "Checks and code") }}
   <div class="card text-sm text-pretty text-sec">
     <p>Every commit runs the Python tests, the linters and the whole dbt project on a sample of real data. Every
-      hourly run tests the tables again on all the data before it publishes them.</p>
+      run tests the tables again on all the data before it publishes them.</p>
     <ul class="mt-2 flex flex-col gap-1">
       <li><a href="docs/">dbt docs: every model, column and test, and the lineage graph</a></li>
-      <li><a href="{{ repo }}/blob/main/.github/workflows/pipeline.yml">The hourly pipeline (GitHub Actions)</a></li>
+      <li><a href="{{ repo }}/blob/main/.github/workflows/pipeline.yml">The pipeline (GitHub Actions)</a></li>
       <li><a href="{{ repo }}/blob/main/.github/workflows/ci.yml">The checks on every commit</a></li>
       <li><a href="{{ repo }}">The code on GitHub</a> (all rights reserved)</li>
     </ul>

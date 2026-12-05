@@ -1,7 +1,7 @@
 {% docs __overview__ %}
 # mriaka: the dbt project
 
-The weather of Kyiv from 11 open sources, as one equal mean with its spread. Every hour a GitHub Actions run
+The weather of Kyiv from 11 open sources, as one equal mean with its spread. Every 20 minutes a GitHub Actions run
 downloads the sources that are due, stores them as raw Parquet files, and builds **every table here from zero**
 with dbt and DuckDB (a few seconds). The site ([vldtsw.github.io/mriaka](https://vldtsw.github.io/mriaka/)) is
 made from the marts.
