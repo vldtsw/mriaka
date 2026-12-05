@@ -261,6 +261,13 @@ the contrast of the design colours. The dbt tests are in [data-model.md](data-mo
 - `dev` is the one work branch for every task, never force-pushed; `main` and `dev` have the same history. A manual
   "Run workflow" on `dev` tests the whole pipeline on a clean machine without writing `data` or deploying.
 - `data` holds the raw data and is written only by runs on `main`.
+- **Version** (2026-12-05): written only in `pyproject.toml` (and `uv.lock`, which `uv version --bump minor|patch`
+  changes with it); the HTTP User-Agent reads its major.minor from the installed package, and `dbt_project.yml` has
+  no `version` (optional in dbt 1.12). It is raised once per release to `main`, in its own commit "Version 0.x.y"
+  on `dev` before the push: minor for a new page, source or visible feature, else patch; a push of only docs
+  raises nothing. Before, every commit raised it in five files, and two sessions on `dev` at the same time
+  conflicted in all five (2026-12-05: in four minutes, two commits raised it, to 0.12.0 and 0.12.1, and two fixes
+  did not).
 
 ## Stack
 

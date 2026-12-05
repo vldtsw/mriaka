@@ -29,7 +29,8 @@ monthly_day = 6
 #   Every source has provider, schedule and url; enabled = false turns a source off (default: true).
 #   The values below were checked with one curl request each on 2026-12-04, unless marked "не перевірено".
 # All 6 providers are keyless (docs/sources.md). Every provider must be attributed in the site footer.
-# One User-Agent for all: app name + version + the GitHub repo link as contact (MET Norway asks for contact info, see below).
+# One User-Agent for all, built in code (src/mriaka/ingest/http.py): app name + major.minor of the package version
+# (pyproject.toml) + the GitHub repo link as contact (MET Norway asks for contact info, see below).
 
 [providers.open_meteo]
 # Archive, Forecast, Ensemble and Seasonal APIs share these limits.
@@ -43,7 +44,6 @@ home = "https://open-meteo.com/"
 licence = "CC BY 4.0"
 licence_url = "https://creativecommons.org/licenses/by/4.0/"
 credit = "Weather data by Open-Meteo.com: forecasts of 7 models, the current weather, ERA5 reanalysis, ensembles and seasonal forecasts."
-user_agent = "mriaka/0.12 (+https://github.com/vldtsw/mriaka)"
 timeout_s = 60
 max_retries = 5
 
@@ -59,7 +59,6 @@ home = "https://power.larc.nasa.gov/"
 licence = "CC BY 4.0"
 licence_url = "https://creativecommons.org/licenses/by/4.0/"
 credit = "Daily data from the NASA Langley Research Center POWER Project, 1981 to today."
-user_agent = "mriaka/0.12 (+https://github.com/vldtsw/mriaka)"
 timeout_s = 60
 max_retries = 5
 
@@ -71,7 +70,6 @@ home = "https://www.ncei.noaa.gov/"
 licence = "Public domain"
 licence_url = ""
 credit = "Kyiv station 33345 (since 1881): NOAA NCEI Global Historical Climatology Network, hourly (GHCNh) and daily (GHCN-Daily)."
-user_agent = "mriaka/0.12 (+https://github.com/vldtsw/mriaka)"
 timeout_s = 120   # whole-station files; size not checked
 max_retries = 5
 
@@ -79,7 +77,6 @@ max_retries = 5
 # After the MVP (SYNOP copyright not clear, needs a decoder); no source module uses it yet.
 # Raw SYNOP for 33345, only the last ~5 days that GHCNh does not have yet.
 # Terms (docs/sources.md): a link to Ogimet is required; do not download much. Numeric limit: не перевірено.
-user_agent = "mriaka/0.12 (+https://github.com/vldtsw/mriaka)"
 timeout_s = 60
 max_retries = 3   # few retries: a small site that asks for light use
 
@@ -91,7 +88,6 @@ home = "https://cgo-sreznevskyi.kyiv.ua/"
 licence = "Use with a link to the source"
 licence_url = ""
 credit = "Monthly temperature since 1881 and the official 1991-2020 normals: the Central Geophysical Observatory named after Borys Sreznevskyi (Kyiv)."
-user_agent = "mriaka/0.12 (+https://github.com/vldtsw/mriaka)"
 timeout_s = 60
 max_retries = 3
 
@@ -109,7 +105,6 @@ home = "https://api.met.no/"
 licence = "CC BY 4.0"
 licence_url = "https://creativecommons.org/licenses/by/4.0/"
 credit = "Hourly forecast from the Norwegian Meteorological Institute (MET Norway)."
-user_agent = "mriaka/0.12 (+https://github.com/vldtsw/mriaka)"
 timeout_s = 30
 max_retries = 3
 

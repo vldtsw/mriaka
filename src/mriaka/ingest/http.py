@@ -8,6 +8,7 @@ import time
 from collections.abc import Callable
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from importlib.metadata import version
 from typing import Any
 
 import httpx
@@ -17,6 +18,10 @@ log = logging.getLogger(__name__)
 BASE_DELAY_S = 1.0  # first backoff wait; then 2, 4, 8, ... seconds
 MAX_DELAY_S = 60.0  # longest single wait (decision 2026-12-04)
 
+# One User-Agent for every provider: the app name, its major.minor version and the repo link as the contact (MET
+# Norway's terms ask for one). The version comes from the installed package, so it is written only in pyproject.toml.
+USER_AGENT = f"mriaka/{'.'.join(version('mriaka').split('.')[:2])} (+https://github.com/vldtsw/mriaka)"
+
 
 def make_client(provider: dict[str, Any]) -> httpx.Client:
     """Create the HTTP client for one provider, from its config.toml [providers.<provider>] section.
@@ -24,7 +29,7 @@ def make_client(provider: dict[str, Any]) -> httpx.Client:
     Use it as a context manager: `with make_client(cfg["providers"]["open_meteo"]) as client:`.
     """
     return httpx.Client(
-        headers={"User-Agent": provider["user_agent"]},
+        headers={"User-Agent": USER_AGENT},
         timeout=provider["timeout_s"],
         follow_redirects=True,
     )

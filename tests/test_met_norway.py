@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime
+from importlib.metadata import version
 from pathlib import Path
 
 import httpx
@@ -41,7 +42,9 @@ def test_first_run_has_no_if_modified_since_and_a_rerun_adds_no_rows(cfg):
     request = route.calls.last.request
     assert "If-Modified-Since" not in request.headers
     assert "gzip" in request.headers["Accept-Encoding"]  # the terms require gzip support
-    assert request.headers["User-Agent"].startswith("mriaka/")  # app name + contact link (terms)
+    # The app name, its major.minor from the package (pyproject.toml) and the repo link as the contact (terms).
+    major_minor = ".".join(version("mriaka").split(".")[:2])
+    assert request.headers["User-Agent"] == f"mriaka/{major_minor} (+https://github.com/vldtsw/mriaka)"
     assert dict(request.url.params) == {"lat": "50.45", "lon": "30.52"}
 
     src.run(cfg, NOW.replace(hour=13))  # expired again: a new request, the same 11 rows
