@@ -299,7 +299,13 @@ and a Map page.
   Pixel 7a: 7 days 19, Months 24, the History trend 18; `alignMaxLabel`, `outerBoundsMode` and `hideOverlap` did not
   change it). `fitSides` measures the drawn edges and moves `grid.left`/`right` by the difference (up to 3 passes;
   it first fixes the automatic label interval, else a narrower plot showed another last date and the passes never
-  settled). `scripts/screens.py` checks the four gaps of every drawn chart on 10 phones.
+  settled). `scripts/screens.py` checks the four gaps of every drawn chart on 10 phones. That check runs with
+  `prefers-reduced-motion` (no animation), and it did not see that with the animation on the sides were uneven:
+  `fitSides` measured while ECharts animated the grid change, 8 / 11 px on 7 days and 8 / 4.3 px on the History
+  trend; after a width change the right gap was 25–67 px (recorded 2026-12-05, Playwright, Pixel 7a). So
+  `charts.js` fits the sides on a drawing without animation, then clears the chart and draws it once with the
+  fitted grid, and a later change has no animation (`animationDurationUpdate: 0`): 8 / 8 px on every chart, also
+  after a width change from 412 to 360 or 839 px.
 - **One line for every card** (user, 2026-12-05): the content of every other card starts 16 px inside it (`.card`:
   1rem), so text in cards one under another is on one line. A chart card has 8 px (the `chart` macro, `px-2`, so
   the chart is wider); the y-axis labels start on the same line: `GRID_LEFT = 5`
@@ -331,7 +337,12 @@ and a Map page.
   and Months preload it (`<link rel=preload>`), because their chart is on the first screen.
 - **Start animation 300 ms**, not the default 1000 ms, which ran on every visit. With the preload, the 7 days chart
   was ready in 2.14 s instead of 3.04 s on the first visit and 0.81 s instead of 1.39 s on a repeat visit (CPU ×4,
-  RTT 150 ms, 1.6 Mbit/s).
+  RTT 150 ms, 1.6 Mbit/s). Every chart has it since 2026-12-05: before, ResizeObserver's first call, which comes at
+  once after `observe()` with the same size, ran `chart.resize()`, and that drew the end state at once, so only the
+  History dots (which ECharts animates one by one) still moved. Now `charts.js` resizes only when the size really
+  changed. Recorded on a Pixel 7a (local build, no CPU throttling): lines and bars are done 290–340 ms after the
+  canvas appears; the dots pop in after the line reaches them, so the dot series have 200 ms (`DOTS_ANIMATION_MS`
+  in `export_history.py`) and end at 290–360 ms; the 7 days points end at ~525 ms.
 - **The 7 days spread band** = two stacked lines with `stackStrategy: "all"` (otherwise the band breaks below 0 °C).
   The rain axis max = 2 × max(2, ceil(largest mm)), so 0.3 mm never looks like a downpour.
 - **A real minus sign:** ECharts writes negative numbers with a hyphen, and a string template cannot change that.
