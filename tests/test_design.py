@@ -32,11 +32,16 @@ def block(css: str, selector: str) -> str:
 
 
 def resolve(value: str, tokens: dict[str, str]) -> str:
-    """`#abcdef` or `var(--color-x)` to a hex colour."""
+    """`#abcdef`, `var(--color-x)` or `var(--page-x)` (the page value of a colour, see :root) to a hex colour."""
     value = value.strip()
     if value.startswith("var("):
-        return tokens[re.fullmatch(r"var\(--color-([\w-]+)\)", value).group(1)]
+        return tokens[re.fullmatch(r"var\(--(?:color|page)-([\w-]+)\)", value).group(1)]
     return value
+
+
+def surface_colours(css: str, surface: str) -> dict[str, str]:
+    """The colours a block sets, by name: {"text": "var(--color-ink)", "muted": "#59232b", ...}."""
+    return dict(re.findall(r"--color-([\w-]+):\s*([^;]+);", block(css, surface)))
 
 
 @pytest.fixture(scope="module")
@@ -59,7 +64,7 @@ def test_page_text_is_readable(tokens: dict[str, str], background: str) -> None:
 def test_surface_text_is_readable(css: str, tokens: dict[str, str], surface: str) -> None:
     """Every text token is set again in the block (else the light page colour would sit on a light block) and passes
     on each colour of its background: both ends of a gradient."""
-    declarations = dict(re.findall(r"--color-([\w-]+):\s*([^;]+);", block(css, surface)))
+    declarations = surface_colours(css, surface)
     missing = [t for t in TEXT_TOKENS if t not in declarations]
     assert not missing, f".{surface} does not set {missing}"
     background = re.search(r"background:\s*([^;]+);", block(css, surface)).group(1)
@@ -67,6 +72,26 @@ def test_surface_text_is_readable(css: str, tokens: dict[str, str], surface: str
     assert backgrounds, background
     low = {(t, bg): round(contrast(resolve(declarations[t], tokens), bg), 2) for t in TEXT_TOKENS for bg in backgrounds}
     assert min(low.values()) >= WCAG_AA, {k: v for k, v in low.items() if v < WCAG_AA}
+
+
+@pytest.mark.parametrize("background", ["day", "night", "card"])
+def test_dark_cells_in_a_light_block_are_readable(css: str, tokens: dict[str, str], background: str) -> None:
+    """`surface-dark` (the hour cells in the lavender list of 7 days) brings back every page text colour."""
+    declarations = surface_colours(css, "surface-dark")
+    low = {t: round(contrast(resolve(declarations[t], tokens), tokens[background]), 2) for t in TEXT_TOKENS}
+    assert min(low.values()) >= WCAG_AA, low
+
+
+# The normal band and today's frame on the record scale of History must look different. Ink on navy (1.06:1) merged
+# (user, 2026-12-05); white and gold on navy (1.82:1) were easy to tell apart.
+SCALE_MARKS_APART = 1.5
+
+
+@pytest.mark.parametrize("surface", SURFACES)
+def test_the_scale_marks_stand_apart(css: str, tokens: dict[str, str], surface: str) -> None:
+    declarations = surface_colours(css, surface)
+    normal, today = (resolve(declarations[f"scale-{k}"], tokens) for k in ("normal", "today"))
+    assert contrast(normal, today) >= SCALE_MARKS_APART, (normal, today)
 
 
 def test_chart_colours_come_from_the_design(tokens: dict[str, str]) -> None:

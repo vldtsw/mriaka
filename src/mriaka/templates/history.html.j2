@@ -27,10 +27,9 @@
   {{ section_head("day-title", "On this day · " ~ day.title, day.first_year ~ " – " ~ day.last_year,
                   "Station records, %d years · normal %s" | format(day.years, normal_years)) }}
   {# One block: a scale from the record low (left) to the record high (right); the normal of the day is a white
-     band on it and today's forecast an amber frame. The positions in % come from the export. #}
+     band on it and today's forecast a frame. The positions in % come from the export. The colours are the scale
+     tokens of design.css, so they are bright and apart on any block. #}
   {% set sc = day.scale %}
-  {# Lavender, not the main gradient: on gold and coral the cold and warm colours become ink (design.css), and this
-     scale needs them (2026-12-05). #}
   <div class="card surface-second mx-4 pt-3.5 pb-3">
     <dl class="flex items-start justify-between gap-3">
       <div class="flex flex-col gap-0.5">
@@ -47,18 +46,18 @@
     {% set normal_text = (day.normal_min_c | signed) ~ "° … " ~ (day.normal_max_c | signed) ~ "°" %}
     {% if day.today_min_c is not none %}{% set today_text = (day.today_min_c | signed) ~ "° … " ~ (day.today_max_c | signed) ~ "°" %}{% endif %}
     {% if sc.normal %}
-    <div role="img" class="relative mt-3 mb-2.5 h-2 rounded-full bg-linear-to-r from-cold via-line-2 via-55% to-warm"
+    <div role="img" class="relative mt-3 mb-2.5 h-2 rounded-full bg-linear-to-r from-scale-cold via-line-2 via-55% to-scale-warm"
          aria-label="Scale from the record low {{ day.record_low.value_c | signed }}° to the record high {{ day.record_high.value_c | signed }}°: the normal is {{ normal_text }}{% if sc.today %}, today's forecast {{ today_text }}{% endif %}">
-      <div class="absolute -top-[3px] h-3.5 rounded-sm bg-text" style="left: {{ sc.normal.left }}%; width: {{ sc.normal.width }}%"></div>
+      <div class="absolute -top-[3px] h-3.5 rounded-sm bg-scale-normal ring-1 ring-line" style="left: {{ sc.normal.left }}%; width: {{ sc.normal.width }}%"></div>
       {% if sc.today %}
-      <div class="absolute -top-[5px] h-[18px] min-w-2 rounded-md border-2 border-accent" style="left: {{ sc.today.left }}%; width: {{ sc.today.width }}%"></div>
+      <div class="absolute -top-[5px] h-[18px] min-w-2 rounded-md border-[2.5px] border-scale-today" style="left: {{ sc.today.left }}%; width: {{ sc.today.width }}%"></div>
       {% endif %}
     </div>
     {% endif %}
     <p class="flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-muted">
-      <span class="inline-flex items-center gap-1.5"><span class="h-2 w-3.5 rounded-xs bg-text" aria-hidden="true"></span><span class="whitespace-nowrap">normal <span class="num">{{ normal_text }}</span></span></span>
+      <span class="inline-flex items-center gap-1.5"><span class="h-2 w-3.5 rounded-xs bg-scale-normal ring-1 ring-line" aria-hidden="true"></span><span class="whitespace-nowrap">normal <span class="num">{{ normal_text }}</span></span></span>
       {% if sc.today %}
-      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-3.5 rounded-xs border-2 border-accent" aria-hidden="true"></span><span class="whitespace-nowrap">today <span class="num">{{ today_text }}</span></span></span>
+      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-3.5 rounded-xs border-2 border-scale-today" aria-hidden="true"></span><span class="whitespace-nowrap">today <span class="num">{{ today_text }}</span></span></span>
       {% endif %}
     </p>
     {% if day.wettest %}

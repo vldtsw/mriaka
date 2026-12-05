@@ -8,6 +8,8 @@
    3. Variants: the colour blocks `surface-main`, `surface-second`, `surface-third`, named by their role, not by
       their colour. A variant sets the colour tokens again for everything inside the block, so the same classes, the
       weather icons and the temperature colours become the block's own colours. Use: `class="card surface-main"`.
+      `surface-dark` puts the page's dark colours back inside a light block (the dark hour cells in the lavender
+      list of 7 days).
 
    To restyle the site, edit only this file, then run the tests: tests/test_design.py checks that every text colour
    has a contrast of at least 4.5:1 (WCAG AA) on every background it is used on (on the gradient: on both ends).
@@ -42,9 +44,29 @@
   --color-second: #cbc8fd;      /* lavender */
   --color-third: #f9f9f7;       /* paper */
   --color-ink: #2a0a1e;         /* text on the light blocks */
+
+  /* Graphics, not text: the record scale of History (cold end, warm end, the normal band, today's frame). These are
+     the page values; each light block sets its own, so the scale stays bright and the band and the frame apart. */
+  --color-scale-cold: var(--color-cold);
+  --color-scale-warm: var(--color-warm);
+  --color-scale-normal: var(--color-text);
+  --color-scale-today: var(--color-accent);
 }
 
 @layer base {
+  /* The page colours under a second name: a custom property takes its value where it is declared (here, on the
+     page), so `surface-dark` can bring them back inside a light block without writing a colour twice. */
+  :root {
+    --page-text: var(--color-text);
+    --page-sec: var(--color-sec);
+    --page-muted: var(--color-muted);
+    --page-accent: var(--color-accent);
+    --page-cold: var(--color-cold);
+    --page-warm: var(--color-warm);
+    --page-warn: var(--color-warn);
+    --page-line: var(--color-line);
+    --page-line-2: var(--color-line-2);
+  }
   html {
     color-scheme: dark;
     background: var(--color-bg);
@@ -109,6 +131,10 @@
     --color-warn: var(--color-ink);
     --color-line: color-mix(in srgb, var(--color-ink) 18%, transparent);
     --color-line-2: #aa4d41;
+    --color-scale-cold: #2f5fe0;
+    --color-scale-warm: #8a2a00;
+    --color-scale-normal: #ffffff;
+    --color-scale-today: var(--color-ink);
     color: var(--color-text);
   }
   .surface-second {
@@ -122,6 +148,10 @@
     --color-warn: #6b3d00;
     --color-line: color-mix(in srgb, var(--color-ink) 15%, transparent);
     --color-line-2: #8b7ca4;
+    --color-scale-cold: #3f6ff0;      /* bright like the chart colours, still visible on lavender */
+    --color-scale-warm: #f2663a;
+    --color-scale-normal: #ffffff;
+    --color-scale-today: var(--color-bg);
     color: var(--color-text);
   }
   .surface-third {
@@ -135,6 +165,23 @@
     --color-warn: #7a4a00;
     --color-line: color-mix(in srgb, var(--color-ink) 12%, transparent);
     --color-line-2: #a699a0;
+    --color-scale-cold: #3f6ff0;
+    --color-scale-warm: #e8582a;
+    --color-scale-normal: #ffffff;
+    --color-scale-today: var(--color-bg);
+    color: var(--color-text);
+  }
+  .surface-dark {
+    background: var(--color-day);
+    --color-text: var(--page-text);
+    --color-sec: var(--page-sec);
+    --color-muted: var(--page-muted);
+    --color-accent: var(--page-accent);
+    --color-cold: var(--page-cold);
+    --color-warm: var(--page-warm);
+    --color-warn: var(--page-warn);
+    --color-line: var(--page-line);
+    --color-line-2: var(--page-line-2);
     color: var(--color-text);
   }
 }
