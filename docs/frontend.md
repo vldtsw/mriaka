@@ -134,8 +134,9 @@ and a Map page.
   table's free width. One macro draws both (`temperature_range` in `_macros.html.j2`; `temperature_bar` and
   `two_digit_temperatures` in `export_common.py`); the paper block has the same four bar colours, ≥ 3:1 on it too.
   "Next 6 months" keeps "+1.3° warmer": SEAS5 gives only anomalies, no monthly low and high; its column is centred.
-  Both tables say "Precip." ("Precip. (normal)" in Week by week, one line; the cells say "8 mm (11)"), as 7 days
-  and Now (user, 2026-12-05).
+  Both tables say "Precip." ("Precip. (norm)" in Week by week, `whitespace-nowrap`: "(normal)" wrapped to a second
+  line on the Pixel 7a; the note under the table says "Norm: …"; the cells say "8 mm (11)"), as 7 days and Now
+  (user, 2026-12-05).
 - **Rain on a day:** "in N of M models" counts the models with ≥ 1 mm; a dry day says "dry" and has no "in 0 of M".
   In the list "dry" has the size, weight and colour of the amounts (user, 2026-12-05: a quieter "dry" stood out).
   The models' range is not shown when there is only one source.

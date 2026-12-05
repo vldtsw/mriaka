@@ -33,8 +33,9 @@
 <section aria-labelledby="weeks-title" class="section card surface-third">
   {{ section_head("weeks-title", "Week by week", in_card=true) }}
   <table class="data-table">
-    {# "Precip.", as in Next 6 months and on the other pages, in one line; the cells say "mm" (user, 2026-12-05). #}
-    {{ table_head(["Week", ("Low … high", "text-center"), ("Precip. (normal)", "text-right")]) }}
+    {# "Precip.", as in Next 6 months and on the other pages; "(norm)", not "(normal)", so the head stays on one line
+       (user, 2026-12-05); the cells say "mm". #}
+    {{ table_head(["Week", ("Low … high", "text-center"), ("Precip. (norm)", "whitespace-nowrap text-right")]) }}
     <tbody>
     {% for w in m.weeks %}
       <tr>
@@ -52,7 +53,7 @@
     {% endfor %}
     </tbody>
   </table>
-  <p class="note mt-1">Normal: the 1991–2020 average for the same days.</p>
+  <p class="note mt-1">Norm: the 1991–2020 average for the same days.</p>
 </section>
 {% endif %}
 
