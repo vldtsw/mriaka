@@ -53,6 +53,7 @@
    By day the arc shows the sun; at night the moon, in its phase, between its own rise and set. #}
 <section aria-label="Sunrise and sunset" id="sun" data-sunrise="{{ now.sun.sunrise }}" data-sunset="{{ now.sun.sunset }}" data-next-sunrise="{{ now.sun.next_sunrise }}"
          data-moon-events='{{ now.moon.events | tojson }}' data-moon-lit="{{ now.moon.lit_pct }}" data-tz="{{ tz }}"
+         data-arc="{{ '%g %g %g %g' | format(arc.cx, arc.cy, arc.rx, arc.ry) }}"
          class="card surface-second relative mx-4 mt-2.5 flex items-center gap-4 overflow-hidden py-2.5">
   {# Stars over the whole card at night (T3), under the arc and the text; static/now.js hides them by day. #}
   <svg class="night-stars absolute inset-0 h-full w-full{{ ' hidden' if not night }}" aria-hidden="true">
@@ -89,16 +90,16 @@
       </radialGradient>
       <clipPath id="moon-lit-part"><path d="{{ phase }}"/></clipPath>
     </defs>
-    <path id="sun-sky" d="{% if sun.x is not none %}M6 36 A 42 32 0 0 1 {{ sun.x }} {{ sun.y }} L {{ sun.x }} 36 Z{% endif %}" fill="url(#sun-sky-fill)"/>
-    <line x1="2" x2="94" y1="36" y2="36" class="stroke-line-2" stroke-width="1"/>
-    <path d="M6 36 A 42 32 0 0 1 90 36" fill="none" class="stroke-line-2" stroke-width="2" stroke-dasharray="2 4"/>
-    <path id="sun-path" d="{% if sun.x is not none %}M6 36 A 42 32 0 0 1 {{ sun.x }} {{ sun.y }}{% endif %}" fill="none" class="sun-trail" stroke-width="2.2" stroke-linecap="round"/>
+    <path id="sun-sky" d="{% if sun.x is not none %}{{ arc_path(sun.x, sun.y) }} L {{ sun.x }} {{ arc.cy }} Z{% endif %}" fill="url(#sun-sky-fill)"/>
+    <line x1="2" x2="94" y1="{{ arc.cy }}" y2="{{ arc.cy }}" class="stroke-line-2" stroke-width="1"/>
+    <path d="{{ arc_path(arc.cx + arc.rx, arc.cy) }}" fill="none" class="stroke-line-2" stroke-width="2" stroke-dasharray="2 4"/>
+    <path id="sun-path" d="{% if sun.x is not none %}{{ arc_path(sun.x, sun.y) }}{% endif %}" fill="none" class="sun-trail" stroke-width="2.2" stroke-linecap="round"/>
     <g id="sun-mark" transform="translate({{ sun.x if sun.x is not none else 48 }} {{ sun.y if sun.y is not none else 36 }})" class="{{ 'hidden' if sun.x is none }}">
       <circle r="8.3" fill="url(#sun-corona)"/>
       <path class="sun-rays" d="M7.2 0H10M-7.2 0H-10M0 7.2V10M0 -7.2V-10M5.09 5.09L7.07 7.07M-5.09 -5.09L-7.07 -7.07M5.09 -5.09L7.07 -7.07M-5.09 5.09L-7.07 7.07" fill="none" stroke-width="1.7" stroke-linecap="round"/>
       <circle r="5.2" fill="url(#sun-disc)"/>
     </g>
-    <path id="moon-path" d="{% if night and moon.up %}M6 36 A 42 32 0 0 1 {{ moon.x }} {{ moon.y }}{% endif %}" fill="none" class="stroke-sec" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+    <path id="moon-path" d="{% if night and moon.up %}{{ arc_path(moon.x, moon.y) }}{% endif %}" fill="none" class="stroke-sec" stroke-width="2" stroke-linecap="round" opacity=".6"/>
     <g id="moon" transform="translate({{ moon.x }} {{ moon.y }})" class="{{ 'hidden' if not (night and moon.up) }}">
       <circle r="16" fill="url(#moon-glow)"/>
       <circle r="7" class="moon-base"/>

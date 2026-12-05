@@ -100,6 +100,8 @@ def environment() -> Environment:
     env.globals["sun_state"] = sun_state
     env.globals["moon_state"] = moon_state
     env.globals["moon_phase_path"] = moon_phase_path
+    env.globals["arc_path"] = arc_path
+    env.globals["arc"] = {"cx": ARC_CENTRE[0], "cy": ARC_CENTRE[1], "rx": ARC_RX, "ry": ARC_RY}
     env.globals["moon_glow_opacity"] = moon_glow_opacity
     env.globals["night_stars"] = NIGHT_STARS
     env.globals["night_sparkles"] = [(x, y, sparkle_path(size), twinkles) for x, y, size, twinkles in NIGHT_SPARKLES]
@@ -234,8 +236,14 @@ def wet_hour_text(next_wet_hour: dict[str, Any] | None, timezone: str, now_code:
     return f"{kind} from {local_time(next_wet_hour['time'], timezone)}"
 
 
-# The small sun arc on the Now page (templates/index.html.j2): an ellipse from (6, 36) over the top to (90, 36).
+# The small sun arc on the Now page (templates/index.html.j2): an ellipse from (6, 36) over the top to (90, 36). The only
+# place of these numbers: the page draws the arc with arc_path() and writes them in `data-arc` for static/now.js.
 ARC_CENTRE, ARC_RX, ARC_RY = (48.0, 36.0), 42.0, 32.0
+
+
+def arc_path(x: float, y: float) -> str:
+    """The SVG path along the arc from its left end (rise) to (x, y). static/now.js builds the same string."""
+    return f"M{ARC_CENTRE[0] - ARC_RX:g} {ARC_CENTRE[1]:g} A {ARC_RX:g} {ARC_RY:g} 0 0 1 {x:g} {y:g}"
 
 
 def sun_state(sun: dict[str, Any], at_iso: str) -> dict[str, Any]:

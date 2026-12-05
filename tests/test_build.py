@@ -8,7 +8,9 @@ from jinja2 import UndefinedError
 
 from mriaka.build import (
     PAGES,
+    STATIC,
     TEMPLATES,
+    arc_path,
     build_site,
     compared_with_today,
     moon_glow_opacity,
@@ -564,6 +566,15 @@ def test_the_sun_card_draws_the_sun_and_the_moon(site):
     # The moon is drawn (hidden by day) in its phase, with the seas clipped to the lit part and a glow for 12 % lit.
     assert 'clip-path="url(#moon-lit-part)"' in card and card.count('class="moon-sea"') == 5
     assert 'class="moon-glow" stop-opacity="0.22"' in card
+
+
+def test_the_sun_arc_numbers_are_only_in_build_py(site):
+    # The arc's centre and radii were in build.py, in static/now.js and in the template; now.js now reads `data-arc`.
+    html = render(page("index.html"), site, DATA)
+    assert 'data-arc="48 36 42 32"' in html
+    assert arc_path(90, 36) == "M6 36 A 42 32 0 0 1 90 36"  # now.js arcTo() builds the same string
+    for text in ((STATIC / "now.js").read_text(), (TEMPLATES / "index.html.j2").read_text()):
+        assert "M6 36" not in text and "42 32" not in text
 
 
 def test_every_id_on_the_now_page_is_unique(site):
