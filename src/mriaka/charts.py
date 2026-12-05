@@ -37,17 +37,19 @@ def theme_colours(css: str) -> dict[str, str]:
     return dict(re.findall(r"--color-([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;", theme.group(1)))
 
 
-def theme_font(css: str, name: str) -> str:
-    """`--font-<name>: ...;` of design.css: the chart text uses the same font as the page."""
-    found = re.search(rf"--font-{name}:\s*([^;]+);", css)
+def design_value(css: str, name: str) -> str:
+    """`--<name>: ...;` of design.css, e.g. "font-sans": the charts use the page's font and spacing."""
+    found = re.search(rf"--{name}:\s*([^;]+);", css)
     if found is None:
-        raise ValueError(f"design.css has no --font-{name}")
+        raise ValueError(f"design.css has no --{name}")
     return found.group(1).strip()
 
 
 _DESIGN = DESIGN_CSS.read_text()
 COLOURS = {name.replace("-", "_"): hex_colour for name, hex_colour in theme_colours(_DESIGN).items()}
-FONT = theme_font(_DESIGN, "sans")
+FONT = design_value(_DESIGN, "font-sans")
+# grid.left and grid.right of every chart; the text under a chart starts from it too (design.css .chart-caption).
+CHART_INSET = int(design_value(_DESIGN, "chart-inset").removesuffix("px"))
 
 
 def base_option(categories: list[str], **extra: Any) -> dict[str, Any]:
@@ -59,7 +61,7 @@ def base_option(categories: list[str], **extra: Any) -> dict[str, Any]:
         "animationDuration": 300,
         "backgroundColor": "transparent",
         "textStyle": {"fontFamily": FONT, "color": COLOURS["sec"], "fontSize": 12},
-        "grid": {"left": 8, "right": 8, "top": 24, "bottom": 8, "containLabel": True},
+        "grid": {"left": CHART_INSET, "right": CHART_INSET, "top": 24, "bottom": 8, "containLabel": True},
         "tooltip": {
             "trigger": "axis",
             "confine": True,

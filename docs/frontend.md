@@ -252,12 +252,14 @@ and a Map page.
   come the chart, then everything that explains it: the summary, the legend (HTML, `legend_key` in `_macros.html.j2`
   + the `legend` class, also on 7 days instead of ECharts' own legend at the top) and the source. All of it is
   left-aligned, not centred: left-aligned text is easier to read, and it lines up with the numbers of the y axis.
-- **Text under a chart starts at the y-axis labels:** ECharts places its labels itself (`grid.containLabel`), so
-  `charts.js` measures their left edge after each drawing and sets `--chart-text-left` on the `<figure>`; the
-  `chart-caption` class uses it. Its start value (without JavaScript, before the drawing, without y labels) is
-  11 px, the value measured on every chart (2026-12-05, Playwright, Pixel 7a: 7 days, Months, History, and y ranges
-  10..30, 0..8, −30..−10, 100..1500): `containLabel` puts the widest label at `grid.left` (8 px), whatever the
-  labels are. With the old 0.5 rem start the legend moved 3 px right about 50 ms after the chart appeared.
+- **Text under a chart starts at the y-axis labels**, on every chart card: one value, `--chart-inset` (8 px) in
+  `design.css`. `charts.py` reads it for `grid.left` / `grid.right` (as it reads the colours and the font), and
+  `.chart-caption` starts at `calc(var(--chart-inset) + 3px)`; a test keeps them together. `containLabel` puts the
+  widest label at `grid.left` whatever the labels are, and its text starts 3 px further (measured 2026-12-05,
+  Playwright, Pixel 7a: y ranges 10..30, 0..8, −30..−10, 100..1500 all gave 11 px; `grid.left` 0, 8, 20 gave 3,
+  11, 23 px; the cause of the 3 px is not checked). Until 2026-12-05 `charts.js` measured the labels after each
+  drawing and moved the text from its 8 px start to 11 px, so the legend jumped about 50 ms after the chart
+  appeared; the measuring code is gone.
 
 ## Charts
 
@@ -368,6 +370,11 @@ The site can be installed on a phone and works offline. Checked on Android with 
     the merge into `main` ([architecture.md](architecture.md#ci)). `--clock` fixes the page's clock, because
     `static/now.js` moves Now to the time it is opened, and at night the sun card has one more line (the moon). The
     sample is one data state; live data can still add a line (a warning, a longer rain text).
+  - **And before each commit** (user, 2026-12-05: not only after the push): the git hook `scripts/pre-commit`
+    (install once: `ln -sf ../../scripts/pre-commit .git/hooks/pre-commit`) runs the same check, by day and at
+    night, when the commit changes the front end (templates, styles, static files, `build.py`, `charts.py`,
+    `sun.py`, `screens.py`, `tailwind.sh`). It builds from the working tree and the local `site/data`; about 11 s.
+    A failed check stops the commit (tested: a 40 px bigger gap on Now gave "+129 px TOO HIGH", no commit).
   - The script needs no fixed waits: it turns motion off (`prefers-reduced-motion`, so the charts draw without
     animation) and waits for the fonts and a drawn chart; all 40 checks of four pages take about 7 s, 10 s with
     screenshots.
