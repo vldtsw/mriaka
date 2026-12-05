@@ -68,9 +68,6 @@
     --page-line-2: var(--color-line-2);
     /* The height of the fixed bottom menu (templates/_nav.html.j2), without the phone's safe area. */
     --nav-h: 4.25rem;
-    /* The space between a chart block and its plot, left and right: charts.py reads it for grid.left and grid.right
-       (in px, as ECharts needs), and the text under a chart starts from it (.chart-caption). */
-    --chart-inset: 8px;
   }
   html {
     color-scheme: dark;
@@ -142,12 +139,11 @@
     line-height: var(--text-xs--line-height);
     color: var(--color-muted);
   }
-  /* The text under a chart, in every chart card (the `chart` macro): it starts where the y-axis labels start, the
-     same on every chart. containLabel puts the widest label at grid.left (--chart-inset) whatever the labels are;
-     the text of a label starts 3 px further (measured 2026-12-05 with grid.left 0, 8 and 20: 3, 11 and 23 px). It
-     is CSS, not measured by JavaScript after the drawing, so the text is in place before the chart and never moves. */
+  /* The text under a chart. Every text in a card starts 16 px inside it (.card: 1rem); a chart card has 8 px
+     (the `chart` macro, px-2, so the chart is wider), and this adds the other 8 px. The y-axis labels start on the
+     same line (charts.py GRID_LEFT); scripts/screens.py checks both. */
   .chart-caption {
-    padding: 0 0.5rem 0.25rem calc(var(--chart-inset) + 3px);
+    padding: 0 0.5rem 0.25rem;
   }
   /* The legend of a chart: small keys in one wrapping line, inside the chart card under the chart. */
   .legend {

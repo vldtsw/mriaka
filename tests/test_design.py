@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from mriaka.charts import CHART_INSET, COLOURS, DESIGN_CSS, FONT, base_option, theme_colours
+from mriaka.charts import COLOURS, DESIGN_CSS, FONT, theme_colours
 from mriaka.sun import NIGHT_GLOW
 
 WCAG_AA = 4.5  # normal-size text
@@ -104,13 +104,6 @@ def test_chart_colours_come_from_the_design(tokens: dict[str, str]) -> None:
 
 def test_chart_font_is_the_page_font() -> None:
     assert FONT.startswith("system-ui,") and "Roboto" in FONT
-
-
-def test_the_text_under_a_chart_starts_from_the_chart_inset(css: str) -> None:
-    # One value in design.css: the charts' grid and the caption both use it, so they cannot drift apart.
-    grid = base_option([])["grid"]
-    assert grid["left"] == grid["right"] == CHART_INSET == 8
-    assert "calc(var(--chart-inset) + 3px)" in css.split(".chart-caption {")[1].split("}")[0]
 
 
 def mix(top: str, bottom: str, share: float) -> str:

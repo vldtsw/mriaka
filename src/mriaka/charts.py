@@ -48,8 +48,12 @@ def design_value(css: str, name: str) -> str:
 _DESIGN = DESIGN_CSS.read_text()
 COLOURS = {name.replace("-", "_"): hex_colour for name, hex_colour in theme_colours(_DESIGN).items()}
 FONT = design_value(_DESIGN, "font-sans")
-# grid.left and grid.right of every chart; the text under a chart starts from it too (design.css .chart-caption).
-CHART_INSET = int(design_value(_DESIGN, "chart-inset").removesuffix("px"))
+# The y-axis labels start on the text line of every card, 16 px inside it (user, 2026-12-05). The chart card has
+# 8 px padding (the `chart` macro), and the text of a label starts 3 px right of grid.left: containLabel puts the
+# widest label there, whatever the labels are (measured 2026-12-05: grid.left 0, 8, 20 gave 3, 11, 23 px; the cause
+# of the 3 px is not checked). So 16 - 8 - 3 = 5. scripts/screens.py checks the line on the drawn charts.
+GRID_LEFT = 5
+GRID_RIGHT = 8
 
 
 def base_option(categories: list[str], **extra: Any) -> dict[str, Any]:
@@ -61,7 +65,7 @@ def base_option(categories: list[str], **extra: Any) -> dict[str, Any]:
         "animationDuration": 300,
         "backgroundColor": "transparent",
         "textStyle": {"fontFamily": FONT, "color": COLOURS["sec"], "fontSize": 12},
-        "grid": {"left": CHART_INSET, "right": CHART_INSET, "top": 24, "bottom": 8, "containLabel": True},
+        "grid": {"left": GRID_LEFT, "right": GRID_RIGHT, "top": 24, "bottom": 8, "containLabel": True},
         "tooltip": {
             "trigger": "axis",
             "confine": True,

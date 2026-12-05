@@ -16,8 +16,11 @@ bars), always on Chromium. The report says, for each page and phone:
 - `fits` or `+N px`: how much the page is higher than the screen (it scrolls by N px);
 - overflow: content that passes the right edge of the screen (a sideways scroll, a cut card), with the elements;
 - clipped: text cut by `overflow: hidden` or an ellipsis;
+- off the 16 px line: in a chart card, the text under the chart or the y-axis labels of a drawn chart do not start
+  16 px inside the card, where every text of a card starts (charts.py GRID_LEFT, design.css .chart-caption);
 - errors: console errors, page errors and failed requests.
-The exit code is 1 when there is an overflow, an error, or a one-screen page that does not fit the main phone. Pictures: one sheet per page (Android row, iPhone row),
+The exit code is 1 when there is an overflow, a text off the line, an error, or a one-screen page that does not fit
+the main phone. Pictures: one sheet per page (Android row, iPhone row),
 also at half size, in ~/snap/chromium/common/mriaka-shot/out/ (the snap Chromium can write only under ~/snap).
 
 The site is served over HTTP (as on GitHub Pages: the service worker and the requests work as live). Charts are
@@ -73,6 +76,16 @@ PHONES = [
     ("iphone", "iPhone 16e", "iPhone 16e", None),
 ]
 
+# Runs before the page's scripts: keeps every chart that charts.js makes, so MEASURE_JS can find where ECharts drew
+# the y-axis labels (they are on a canvas, not in the DOM).
+CAPTURE_JS = """
+Object.defineProperty(window, "echarts", {
+  configurable: true,
+  get() { return this.__echarts; },
+  set(lib) { this.__echarts = { ...lib, init: (...a) => { const c = lib.init(...a); (window.__charts ??= []).push(c); return c; } }; },
+});
+"""
+
 # Runs in the page after load: waits for fonts and the charts near the screen, then measures.
 MEASURE_JS = """
 async ({ full, width }) => {
@@ -110,8 +123,56 @@ async ({ full, width }) => {
     const cut = s.overflowX === "hidden" || s.overflowX === "clip" || s.textOverflow === "ellipsis";
     return cut && e.scrollWidth > e.clientWidth + 1 && e.textContent.trim();
   }).map(name);
+  // One rule for every card: its content starts 16 px inside it. The leftmost text or icon counts (not a chart's
+  // canvas, which is wider on purpose, and not an absolutely placed layer such as the night stars); in a chart card
+  // the y-axis labels must start on the same line.
+  const LINE = 16;
+  const placed = (e) => { for (let p = e; p; p = p.parentElement) if (/absolute|fixed/.test(getComputedStyle(p).position)) return true; return false; };
+  const contentLeft = (card) => {
+    let left = Infinity;
+    const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      const host = t.parentElement;
+      if (!t.textContent.trim() || host.closest("[data-chart], .sr-only, script") || placed(host)) continue;
+      const r = document.createRange();
+      r.selectNodeContents(t);
+      for (const q of r.getClientRects()) if (q.width) left = Math.min(left, q.left);
+    }
+    // Drawn shapes: an svg icon, or an element with a background or a border (a legend swatch, a number badge).
+    const drawn = (e) => {
+      const s = getComputedStyle(e);
+      return s.backgroundColor !== "rgba(0, 0, 0, 0)" || ["Top", "Right", "Bottom", "Left"].some((k) => parseFloat(s[`border${k}Width`]) > 0);
+    };
+    for (const e of card.querySelectorAll("*")) {
+      const shape = e.tagName === "svg" ? !e.parentElement.closest("svg") : !e.closest("svg") && drawn(e);
+      if (!shape || e.closest("[data-chart], .sr-only, script") || placed(e) || !e.getClientRects().length) continue;
+      left = Math.min(left, e.getBoundingClientRect().left);
+    }
+    return Number.isFinite(left) ? left : undefined;
+  };
+  const labelsLeft = (chart) => {  // the left edge of the texts left of the plot area, in page px
+    const plot = chart.getModel().getComponent("grid", 0)?.coordinateSystem?.getRect();
+    if (!plot) return undefined;
+    let left = Infinity;
+    for (const el of chart.getZr().storage.getDisplayList()) {
+      if (!el.style?.text) continue;
+      const box = el.getBoundingRect().clone();
+      if (el.transform) box.applyTransform(el.transform);
+      if (box.x + box.width <= plot.x + 1 && box.y + box.height >= plot.y && box.y <= plot.y + plot.height) left = Math.min(left, box.x);
+    }
+    return Number.isFinite(left) ? chart.getDom().getBoundingClientRect().left + left : undefined;
+  };
+  const offLine = [];
+  for (const card of document.querySelectorAll("main .card, main figure")) {
+    const label = card.querySelector("[data-chart]")?.dataset.chart ?? name(card);
+    const edge = card.getBoundingClientRect().left;
+    const chart = (window.__charts || []).find((c) => card.contains(c.getDom()));
+    for (const [what, x] of [["content", contentLeft(card)], ["labels", chart && labelsLeft(chart)]]) {
+      if (x !== undefined && Math.abs(x - edge - LINE) > 0.5) offLine.push(`${label} ${what} at ${Math.round(x - edge)} px`);
+    }
+  }
   const html = document.documentElement;
-  return { height: html.scrollHeight, screen: innerHeight, wide: html.scrollWidth > width, zoomed: innerWidth > width, overflow: outer, clipped };
+  return { height: html.scrollHeight, screen: innerHeight, wide: html.scrollWidth > width, zoomed: innerWidth > width, overflow: outer, clipped, offLine };
 }
 """
 
@@ -124,6 +185,7 @@ class Result:
     extra: int = 0  # px the page is higher than the screen
     overflow: list[str] = field(default_factory=list)
     clipped: list[str] = field(default_factory=list)
+    off_line: list[str] = field(default_factory=list)  # chart texts not on the 16 px line of the card
     errors: list[str] = field(default_factory=list)
     shot: Path | None = None
 
@@ -155,6 +217,7 @@ async def check(browser: Browser, pw: Playwright, base: str, page_name: str, pho
             page.on("console", lambda m: m.type == "error" and result.errors.append(f"console: {m.text[:120]}"))
             page.on("pageerror", lambda e: result.errors.append(f"page error: {str(e)[:120]}"))
             page.on("requestfailed", lambda r: result.errors.append(f"request failed: {r.url.removeprefix(base)}"))
+            await page.add_init_script(CAPTURE_JS)
             if args.clock:
                 await page.clock.set_fixed_time(args.clock)
             await page.goto(f"{base}/{page_name}.html", wait_until="load")
@@ -163,6 +226,7 @@ async def check(browser: Browser, pw: Playwright, base: str, page_name: str, pho
             wide = m["wide"] or m["zoomed"]
             result.overflow = m["overflow"] or (["the page is wider than the screen"] if wide else [])
             result.clipped = m["clipped"]
+            result.off_line = m["offLine"]
             if not args.no_shots:
                 result.shot = WORK / "out" / f"{page_name}-{label.replace(' ', '_')}.png"
                 await page.screenshot(path=str(result.shot), full_page=args.full)
@@ -208,8 +272,9 @@ def report(results: list[Result]) -> bool:
         problems = ["TOO HIGH for the main phone"] if too_high else []
         problems += [f"OVERFLOW {', '.join(r.overflow[:3])}"] if r.overflow else []
         problems += [f"clipped {', '.join(r.clipped[:3])}"] if r.clipped else []
+        problems += [f"OFF THE 16 PX LINE {', '.join(r.off_line[:3])}"] if r.off_line else []
         problems += [f"ERRORS {'; '.join(r.errors[:3])}"] if r.errors else []
-        ok &= not (too_high or r.overflow or r.errors)
+        ok &= not (too_high or r.overflow or r.off_line or r.errors)
         mark = "*" if r.phone in MAIN else " "
         phone = f"{r.phone} {r.size}"
         print(f"{r.page:<{page_w}} {mark} {phone:<{phone_w}}  {height:>8}  {' | '.join(problems)}".rstrip())
