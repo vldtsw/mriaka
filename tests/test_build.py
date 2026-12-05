@@ -713,15 +713,16 @@ def test_the_day_length_and_the_moon_lit_share_start_at_the_same_place(site):
     html = render(page("index.html"), site, DATA)
     card = html.split('id="sun"')[1].split("</section>")[0]
     grid = card[card.index("grid-cols-[auto_auto]") : card.index("</div>", card.index("grid-cols-[auto_auto]"))]
-    # The grid's own cells: the spans right inside it (a nested span holds the " · ").
-    cells = re.findall(r'\n    <span(?: id="([\w-]+)")? class="([^"]*)">(.*)</span>', grid)
-    text = [re.sub(r"<[^>]+>", "", inner).strip() for _, _, inner in cells]
-    assert text[2].startswith("· day ") and text[4].startswith("· ") and text[4].endswith("% lit")
-    assert [cell_id for cell_id, _, _ in cells[1:5]] == ["sun-text", "", "moon-event", "moon-lit"]
-    assert all("moon-line" in cls for _, cls, _ in cells[3:5])
-    # Below 400 px one column, without the " · " (two columns were clipped on a 360 px phone).
-    assert "max-[400px]:grid-cols-1" in grid and grid.count('<span class="max-[400px]:hidden">· </span>') == 1
-    assert 'id="moon-dot" class="max-[400px]:hidden' in grid
+    # The grid's own cells: the lines right inside it, one per line of the template.
+    cells = re.findall(r"\n    (<span.*</span>)", grid)
+    text = [re.sub(r"<[^>]+>", "", cell).strip() for cell in cells]
+    assert text[2].startswith("day ") and text[4].endswith("% lit")
+    assert 'id="sun-text"' in cells[1] and 'id="moon-event"' in cells[3] and 'id="moon-lit"' in cells[4]
+    assert all("moon-line" in cell for cell in cells[3:5])
+    # The " · " fills the rest of the first column's cell, so it stands in the middle of the free space (user,
+    # 2026-12-05); below 400 px one column, without it (two columns were clipped on a 360 px phone).
+    assert "max-[400px]:grid-cols-1" in grid and grid.count('class="flex-1 px-1 text-center max-[400px]:hidden') == 2
+    assert 'id="moon-dot" class="flex-1' in cells[3] and "·" not in text[2] + text[4]
     # A half moon: the terminator is a straight line (radius 0); a waning moon is lit on the left (sweep 0).
     assert moon_phase_path(50, False) == "M0 -7A7 7 0 0 0 0 7A0 7 0 0 0 0 -7Z"
 
