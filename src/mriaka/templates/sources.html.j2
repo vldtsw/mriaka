@@ -3,11 +3,9 @@
 {% block title %}{{ site.location }}: licences and sources{% endblock %}
 {% block description %}Where the weather data on this site comes from, and its licences.{% endblock %}
 {# The page fills one phone screen, as Now does (user, 2026-12-05): one card with a row per provider, and the card
-   takes the free height, shared equally by the rows (each row grows the same, its text in the middle), so there is
-   no empty band above the footer and no row looks stretched. At most 48rem, so a
-   desktop window does not get a huge card. #}
-{% block frame_class %}flex min-h-[calc(100svh-4.25rem-env(safe-area-inset-bottom))] flex-col{% endblock %}
-{% block main_class %}flex flex-1 flex-col{% endblock %}
+   takes the free height of the page frame (design.css .page-frame), shared equally by the rows (each row grows the
+   same, its text in the middle), so there is no empty band above the footer and no row looks stretched. At most
+   48rem, so a desktop window does not get a huge card. #}
 {% block main %}
 {{ page_header("Licences and sources", daily.updated_at, daily.timezone, show_date=false) }}
 <section aria-label="Data sources" class="card surface-third mx-4 mt-3 flex max-h-[48rem] flex-1 flex-col py-1">

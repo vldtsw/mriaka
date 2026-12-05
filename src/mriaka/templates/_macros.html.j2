@@ -53,10 +53,13 @@
    without JavaScript (a chart is never the only place where a number is). #}
 {# Every chart card has the same parts (user, 2026-12-05): the chart, then everything that explains it, inside the
    card and left-aligned where the y-axis labels start (`chart-caption`): the summary, the legend (`legend` +
-   `legend_key`), the source. The section title stays above the card, as on every page. #}
-{% macro chart(name, label, summary="", height="h-64") -%}
-<figure class="card mx-4 mt-3 px-2 pt-2 pb-1">
-  <div data-chart="{{ name }}" class="chart {{ height }} w-full" role="img" aria-label="{{ label }}"></div>
+   `legend_key`), the source. The section title stays above the card, as on every page.
+   `height`: the classes of the chart's height; `cls`: more classes for the card (7 days: it takes the free height).
+   `contain-size`: the block's size comes only from its classes, never from the canvas ECharts draws in it (the canvas
+   has whole pixels, so a block of 220.5 px got a 221 px canvas and pushed the 7-days page 1 px past the screen). #}
+{% macro chart(name, label, summary="", height="h-64", cls="") -%}
+<figure class="card mx-4 mt-3 px-2 pt-2 pb-1 {{ cls }}">
+  <div data-chart="{{ name }}" class="chart {{ height }} w-full contain-size" role="img" aria-label="{{ label }}"></div>
   <script type="application/json" id="chart-{{ name }}">{{ charts[name] | tojson }}</script>
   {% if summary or caller is defined %}<figcaption class="chart-caption note">{{ summary }}
     {%- if caller is defined %}{{ caller() }}{% endif %}</figcaption>{% endif %}

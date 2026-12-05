@@ -378,16 +378,25 @@ def test_without_a_forecast_the_legend_has_no_today(site):
     assert "Today is" not in caption and "today</span>" not in caption and "colder than normal" in caption
 
 
-def test_the_weather_card_of_now_takes_the_free_height(site):
-    # The user's decision (2026-12-05): no empty band under the footer on a tall screen.
-    html = render(page("index.html"), site, DATA)
+@pytest.mark.parametrize("name", [p.file for p in PAGES])
+def test_every_page_has_the_same_frame(site, name):
+    # One layout for every page (design.css .page-frame): the footer at the bottom of the screen or after the content.
+    # The pages had three ways to fill the screen, so the footer was in a different place on each (user, 2026-12-05).
+    html = render(page(name), site, DATA)
 
-    assert 'class="mx-auto max-w-md flex min-h-[calc(100svh-4.25rem-env(safe-area-inset-bottom))] flex-col"' in html
-    assert '<main class="flex flex-1 flex-col">' in html
-    hero = re.search(r'<section aria-label="The weather now" class="([^"]*)"', html)[1].split()
-    assert "flex-1" in hero and "justify-center" in hero
-    for other in ("7-days.html", "history.html"):
-        assert '<main class="">' in render(page(other), site, DATA)
+    assert '<div class="page-frame mx-auto max-w-md">' in html and "<main>" in html
+    assert "100svh" not in html and "4.25rem" not in html  # the frame and the menu height live only in design.css
+
+
+def test_one_block_of_a_page_takes_the_free_height(site):
+    # The user's decision (2026-12-05): no empty band under the footer on a tall screen. The block is capped (max-h),
+    # so a desktop window gets no huge block.
+    hero = re.search(r'<section aria-label="The weather now" class="([^"]*)"', render(page("index.html"), site, DATA))
+    assert {"flex-1", "justify-center", "max-h-[26rem]"} <= set(hero[1].split())
+    chart = re.search(
+        r'<figure class="([^"]*)">\s*<div data-chart="7-days" class="([^"]*)"', render(page("7-days.html"), site, DATA)
+    )
+    assert {"flex-1", "max-h-[22rem]"} <= set(chart[1].split()) and {"flex-1", "min-h-48"} <= set(chart[2].split())
 
 
 def test_the_hours_of_now_show_the_wind_in_every_cell(site):
@@ -441,7 +450,7 @@ def test_sources_is_one_card_and_fills_the_screen(site):
     card = html.split('aria-label="Data sources"')[1].split("</section>")[0]
 
     assert html.count('class="card ') == 1 and card.count("<article") == len(site["attribution"])
-    assert '<main class="flex flex-1 flex-col">' in html and "flex-1" in card.split(">")[0]  # it takes the free height
+    assert "flex-1" in card.split(">")[0]  # it takes the free height of the page frame
     assert "The site shows the mean of these sources" in card
 
 

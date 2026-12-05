@@ -3,11 +3,8 @@
 {% from "_icons.html.j2" import icon %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The Now page, design K7 (the colour blocks are the .surface-* variants of styles/design.css): data from site/data/now.json. #}
-{# The page is at least one screen high (the bottom menu not counted), so the footer is at the bottom of the screen;
-   the free height goes to the top block (user, 2026-12-05: no empty band under the footer). `svh`: the height with
-   the browser bars shown, as on 7 days. A small screen gets no free height and the page is as before. #}
-{% block frame_class %}flex min-h-[calc(100svh-4.25rem-env(safe-area-inset-bottom))] flex-col{% endblock %}
-{% block main_class %}flex flex-1 flex-col{% endblock %}
+{# The page frame (design.css .page-frame) is one screen high; the free height goes to the top block (user,
+   2026-12-05: no empty band under the footer). A small screen gets no free height and the page is as before. #}
 {% block main %}
 {% set tz = now.timezone %}
 {% set c = now.now %}

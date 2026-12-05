@@ -126,19 +126,28 @@ and a Map page.
   The models' range is not shown when there is only one source.
 - **7 days on one screen** (user, 2026-12-04): a day is one line (min 44 px), and the page has no footnote; the
   models' range and the rain votes are text in the opened day (`details` in `daily.json`, made by `export.py`).
-  The chart takes the free height of the screen: `clamp(12rem, 100svh − 37.5rem, 20rem)` (user: no empty band under
-  the footer, a bigger chart). `svh` is the height with the browser bars shown, so the chart does not change while the
-  page scrolls; `static/charts.js` redraws it on a resize. Checked 2026-12-04 (screenshots): 412×839 (the user's
-  Pixel 7a in Chrome) ends exactly at the menu, 412×915 and 1280×800 fill the screen with a bigger chart, 360×640
-  keeps the 12rem minimum and scrolls.
+  The chart card takes the free height of the page frame (see «One page frame» below; user: no empty band under the
+  footer, a bigger chart): the chart at least 12rem, the card at most 22rem; `static/charts.js` redraws it on a
+  resize.
 - **Now on one screen** (user, 2026-12-05: Now scrolled a little, 7 days did not): the page is as high as 7 days,
   791 px at 412 px wide, at night too (the moon adds a line to the sun card). Measured with snap Chromium
   (`document.documentElement.scrollHeight`, live data of 5 Dec 01:37): 861 px before; tighter vertical spacing (the
   top of the hero, the gaps between blocks, the detail rows) and "Tomorrow" in one line made it 791 px.
-  On a taller screen the page fills it (user, 2026-12-05: no empty band under the footer): the frame is at least
-  `100svh` minus the bottom menu, and the weather card (`flex-1`, at most 26rem) takes the free height with its content
-  in the middle, so the footer ends at the menu. Checked (screenshots): 412×839, 412×915 and 390×844 end at the menu;
-  360×740 and 360×640 have no free height and scroll as before.
+  On a taller screen the page fills it (user, 2026-12-05: no empty band under the footer): the weather card
+  (`flex-1`, at most 26rem) takes the free height of the page frame with its content in the middle.
+- **One page frame** (2026-12-05): every page has the same frame, `.page-frame` in `styles/design.css` (used by
+  `base.html.j2`): at least `100svh` minus the bottom menu (`--nav-h`, the only place of that height), a flex column
+  whose `main` grows. So the footer is at the bottom of the screen on a short page and right after the content on a
+  long one, the same on every page. A page gives the free height to one block with `flex-1` and caps it with `max-h-*`
+  (Now: the weather card, 7 days: the chart card, Sources: the card). `svh` is the height with the browser bars shown,
+  so nothing jumps while the page scrolls. Before, three pages had three ways to fill the screen: Now and Sources
+  each had a copy of the frame classes, 7 days a chart height of `100svh − 38.25rem`, which was 7 px too much (the
+  page was 7 px higher than the screen at 412×839, 412×915 and 390×844), the others nothing. A chart block has
+  `contain-size`: ECharts draws a canvas of whole pixels, and without it a 220.5 px block got a 221 px canvas and
+  pushed the 7-days page 1 px past the screen. Measured (Playwright, phone emulation, snap Chromium,
+  `scrollHeight`): Now, 7 days and Sources are exactly one screen at 412×839, 412×915, 390×844 and 1280×1000, and
+  scroll at 360×740 and 360×640 (no free height); Months, History and How it works kept their heights; the footer
+  is 36 px high and ends 80 px above the end of the page (the menu) on every page and size.
 - **Pressure trend** over 3 hours: a change below 1 hPa is "steady" (our rule; not compared with a standard).
 - **Months:** "near normal" = a rounded difference below 0.5° (our rule); every week says its number of models
   ("3 models", small and muted: not the main information; user, 2026-12-05); only future days, weeks and months; the legend is HTML, visible without
