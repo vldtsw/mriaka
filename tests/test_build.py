@@ -8,6 +8,9 @@ from jinja2 import UndefinedError
 
 from mriaka.build import (
     PAGES,
+    STATIC,
+    TEMPLATES,
+    arc_path,
     build_site,
     compared_with_today,
     moon_glow_opacity,
@@ -378,16 +381,27 @@ def test_without_a_forecast_the_legend_has_no_today(site):
     assert "Today is" not in caption and "today</span>" not in caption and "colder than normal" in caption
 
 
-def test_the_weather_card_of_now_takes_the_free_height(site):
-    # The user's decision (2026-12-05): no empty band under the footer on a tall screen.
-    html = render(page("index.html"), site, DATA)
+@pytest.mark.parametrize("name", [p.file for p in PAGES])
+def test_every_page_has_the_same_frame(site, name):
+    # One layout for every page (design.css .page-frame): the footer at the bottom of the screen or after the content.
+    # The pages had three ways to fill the screen, so the footer was in a different place on each (user, 2026-12-05).
+    html = render(page(name), site, DATA)
 
-    assert 'class="mx-auto max-w-md flex min-h-[calc(100svh-4.25rem-env(safe-area-inset-bottom))] flex-col"' in html
-    assert '<main class="flex flex-1 flex-col">' in html
-    hero = re.search(r'<section aria-label="The weather now" class="([^"]*)"', html)[1].split()
-    assert "flex-1" in hero and "justify-center" in hero
-    for other in ("7-days.html", "history.html"):
-        assert '<main class="">' in render(page(other), site, DATA)
+    assert '<div class="page-frame mx-auto max-w-md">' in html and "<main>" in html
+    assert "100svh" not in html and "4.25rem" not in html  # the frame and the menu height live only in design.css
+    # The same gap above and below the footer (user, 2026-12-05); the menu is exactly --nav-h high (.nav-bar).
+    assert '<footer class="mx-4 my-4 ' in html and '<nav aria-label="Main" class="nav-bar ' in html
+
+
+def test_one_block_of_a_page_takes_the_free_height(site):
+    # The user's decision (2026-12-05): no empty band under the footer on a tall screen. The block is capped (max-h),
+    # so a desktop window gets no huge block.
+    hero = re.search(r'<section aria-label="The weather now" class="([^"]*)"', render(page("index.html"), site, DATA))
+    assert {"flex-1", "justify-center", "max-h-[26rem]"} <= set(hero[1].split())
+    chart = re.search(
+        r'<figure class="([^"]*)">\s*<div data-chart="7-days" class="([^"]*)"', render(page("7-days.html"), site, DATA)
+    )
+    assert {"flex-1", "max-h-[22rem]"} <= set(chart[1].split()) and {"flex-1", "min-h-48"} <= set(chart[2].split())
 
 
 def test_the_hours_of_now_show_the_wind_in_every_cell(site):
@@ -435,13 +449,26 @@ def test_months_has_the_legend_in_the_chart_card_and_models_on_every_week(site):
     assert '<span class="note block font-normal">1 model</span>' in weeks
 
 
+def test_every_section_title_comes_from_one_macro():
+    # One look for every section title (`section_head` in _macros.html.j2): the pages had five different paddings.
+    users = {t.name for t in TEMPLATES.glob("*.html.j2") if 'class="section-title' in t.read_text()}
+    assert users == {"_macros.html.j2"}
+
+
+@pytest.mark.parametrize("name", ["months.html", "history.html", "how-it-works.html"])
+def test_the_sections_of_a_long_page_have_one_gap(site, name):
+    # design.css .section: one gap between the sections of a long page (they had mt-4, mt-5 and mt-6).
+    sections = re.findall(r'<section aria-labelledby="[^"]+" class="([^"]*)"', render(page(name), site, DATA))
+    assert sections and all(c.split()[0] == "section" and " mt-" not in f" {c}" for c in sections), sections
+
+
 def test_sources_is_one_card_and_fills_the_screen(site):
     html = render(page("sources.html"), site, DATA)
 
     card = html.split('aria-label="Data sources"')[1].split("</section>")[0]
 
     assert html.count('class="card ') == 1 and card.count("<article") == len(site["attribution"])
-    assert '<main class="flex flex-1 flex-col">' in html and "flex-1" in card.split(">")[0]  # it takes the free height
+    assert "flex-1" in card.split(">")[0]  # it takes the free height of the page frame
     assert "The site shows the mean of these sources" in card
 
 
@@ -535,7 +562,36 @@ def test_the_sun_card_draws_the_sun_and_the_moon(site):
     # By day (09:15 UTC): the sun with its rays and the sky under the arc; --noon is set for the colours.
     assert re.search(r'style="--noon: 0\.\d+"', card)
     assert 'id="sun-sky" d="M6 36 A' in card and 'class="sun-rays"' in card
-    assert re.search(r'<g id="sun" transform="translate\([\d.]+ [\d.]+\)" class="">', card)
+    assert re.search(r'<g id="sun-mark" transform="translate\([\d.]+ [\d.]+\)" class="">', card)
     # The moon is drawn (hidden by day) in its phase, with the seas clipped to the lit part and a glow for 12 % lit.
     assert 'clip-path="url(#moon-lit-part)"' in card and card.count('class="moon-sea"') == 5
     assert 'class="moon-glow" stop-opacity="0.22"' in card
+
+
+def test_the_sun_arc_numbers_are_only_in_build_py(site):
+    # The arc's centre and radii were in build.py, in static/now.js and in the template; now.js now reads `data-arc`.
+    html = render(page("index.html"), site, DATA)
+    assert 'data-arc="48 36 42 32"' in html
+    assert arc_path(90, 36) == "M6 36 A 42 32 0 0 1 90 36"  # now.js arcTo() builds the same string
+    for text in ((STATIC / "now.js").read_text(), (TEMPLATES / "index.html.j2").read_text()):
+        assert "M6 36" not in text and "42 32" not in text
+
+
+def test_every_id_on_the_now_page_is_unique(site):
+    # static/now.js finds the card and the parts of the arc by id; a repeated id makes it move the wrong element
+    # (the card and the sun group were both "sun": the sun stayed while the sky under it moved on).
+    ids = re.findall(r'\sid="([^"]+)"', render(page("index.html"), site, DATA))
+    assert len(ids) == len(set(ids)), sorted(i for i in set(ids) if ids.count(i) > 1)
+
+
+def test_dark_stars_cover_the_sun_card_at_night_only(site):
+    # T3 (user, 2026-12-05): 12 dots and 3 sparkles, 2 of them twinkle; positions in % of the card.
+    day = render(page("index.html"), site, DATA)
+    assert 'class="night-stars absolute inset-0 h-full w-full hidden"' in day
+    night_data = json.loads(json.dumps(DATA))
+    night_data["now"]["now"]["time"] = "2026-12-04T20:00:00Z"
+    night = render(page("index.html"), site, night_data)
+    stars = night.split('class="night-stars', 1)[1].split("\n  </svg>")[0]
+    assert stars.startswith(' absolute inset-0 h-full w-full"')
+    assert stars.count("<circle ") == 12 and stars.count("<path ") == 3 and stars.count("star-twinkle") == 2
+    assert 'cx="10.3%"' in stars

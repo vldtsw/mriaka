@@ -37,10 +37,11 @@
 {% set today = daily.days[0].date %}
 {{ page_header(site.location ~ " · 7 days", daily.updated_at, tz) }}
 
-{# The chart takes the free height of the screen (svh: the height with the browser bars shown, so it does not jump
-   while the page scrolls): the page then ends at the bottom menu on any phone, without an empty band. #}
+{# The chart card takes the free height of the page frame (design.css .page-frame), so the page ends at the bottom
+   menu on any phone, without an empty band. The chart is at least 12rem high (a small phone scrolls); the card at
+   most 22rem (a chart of about 20rem and its legend), so a desktop window gets no huge chart. #}
 {# The legend is HTML under the chart, as on every chart card (user, 2026-12-05), not ECharts' own at the top. #}
-{% call chart("7-days", label="Chart: the lowest and highest temperature of each day with the range of the models, and the rain or snow", height="h-[clamp(12rem,calc(100svh-38.25rem),20rem)]") %}
+{% call chart("7-days", label="Chart: the lowest and highest temperature of each day with the range of the models, and the rain or snow", height="min-h-48 flex-1", cls="flex flex-1 flex-col max-h-[22rem]") %}
   <span class="legend mt-0">
     {{ legend_key("Max °C", "border-warm") }}
     {{ legend_key("Min °C", "border-cold") }}

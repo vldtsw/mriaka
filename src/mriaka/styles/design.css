@@ -2,8 +2,8 @@
 
    1. Tokens (@theme): every colour, the fonts, the card radius. Tailwind makes classes from them (bg-card,
       text-muted, rounded-card, ...), and charts.py reads the dark colours from here for the charts.
-   2. Components (@layer components): the shapes that repeat on the pages: `card`, `section-title`, `note`,
-      `chart-caption`, `legend`, `rows`. A template writes `class="card"`, not a long list of classes, and a change here
+   2. Components (@layer components): the shapes that repeat on the pages: `page-frame`, `section`, `card`,
+      `section-title`, `note`, `chart-caption`, `legend`, `rows`. A template writes `class="card"`, not a long list of classes, and a change here
       changes every page. Tailwind classes next to them still win (`card py-1` = a card with less padding).
    3. Variants: the colour blocks `surface-main`, `surface-second`, `surface-third`, named by their role, not by
       their colour. A variant sets the colour tokens again for everything inside the block, so the same classes, the
@@ -66,6 +66,8 @@
     --page-warn: var(--color-warn);
     --page-line: var(--color-line);
     --page-line-2: var(--color-line-2);
+    /* The height of the fixed bottom menu (templates/_nav.html.j2), without the phone's safe area. */
+    --nav-h: 4.25rem;
   }
   html {
     color-scheme: dark;
@@ -83,6 +85,10 @@
   a:hover {
     color: var(--color-text);
   }
+  /* The fixed bottom menu covers the end of the page: the page ends above it. */
+  body {
+    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  }
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
@@ -91,6 +97,31 @@
 
 @layer components {
   /* Level 2: the components. */
+  /* The frame of every page (templates/base.html.j2): at least one screen high, the bottom menu not counted, so the
+     footer is at the bottom of the screen on a short page and after the content on a long one. A page gives the free
+     height to one block with `flex-1` (Now: the weather block, 7 days: the chart, Sources: the card), capped by
+     `max-h-*`, so a tall window gets no huge block. `svh`: the height with the browser bars shown, so nothing jumps
+     while the page scrolls. */
+  .page-frame {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - var(--nav-h) - env(safe-area-inset-bottom));
+  }
+  /* The bottom menu (templates/_nav.html.j2) is exactly --nav-h high plus the phone's safe area (border-box: the
+     border and the safe-area padding are inside), so the page frame and the body padding match it to the pixel. */
+  .nav-bar {
+    height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  }
+  .page-frame > main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  /* A section of a long page (Months, History, How it works): one gap between sections, the same on every page.
+     The one-screen pages (Now, 7 days, Sources) keep their tighter gaps, so they fit the screen. */
+  .section {
+    margin-top: 1.25rem;
+  }
   .card {
     border-radius: var(--radius-card);
     background: var(--color-card);
@@ -170,7 +201,20 @@
     transform-origin: center;
   }
   .moon-glow { stop-color: var(--moon-glow); }
+  .moon-base { fill: var(--color-second); }  /* under the dark side, so no star shows through the moon */
   .moon-dark { fill: var(--moon-dark); opacity: 0.55; }
+  /* The stars on the sun card at night (round L3, T3): dark violet, as the card is lavender (user, 2026-12-05). */
+  .night-stars {
+    fill: #4b3f86;
+    pointer-events: none;
+  }
+  .star-twinkle {
+    animation: star-twinkle 4.5s ease-in-out infinite;
+  }
+  @keyframes star-twinkle {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.9; }
+  }
   .moon-lit { fill: var(--moon-lit); }
   .moon-sea { fill: var(--moon-sea); opacity: 0.7; }
   .moon-rim { fill: none; stroke: var(--moon-rim); }
@@ -179,7 +223,7 @@
   }
   /* A phone set to "reduce motion" gets still rays. */
   @media (prefers-reduced-motion: reduce) {
-    .sun-rays { animation: none; }
+    .sun-rays, .star-twinkle { animation: none; }
   }
 
   /* Level 3: the colour blocks. Each text colour is checked on the block's background(s) by tests/test_design.py.

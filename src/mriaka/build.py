@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
+from mriaka.charts import COLOURS
 from mriaka.config import attributed_providers, load_config
 from mriaka.export_common import whole_degrees
 from mriaka.ingest.storage import atomic_write
@@ -99,7 +100,11 @@ def environment() -> Environment:
     env.globals["sun_state"] = sun_state
     env.globals["moon_state"] = moon_state
     env.globals["moon_phase_path"] = moon_phase_path
+    env.globals["arc_path"] = arc_path
+    env.globals["arc"] = {"cx": ARC_CENTRE[0], "cy": ARC_CENTRE[1], "rx": ARC_RX, "ry": ARC_RY}
     env.globals["moon_glow_opacity"] = moon_glow_opacity
+    env.globals["night_stars"] = NIGHT_STARS
+    env.globals["night_sparkles"] = [(x, y, sparkle_path(size), twinkles) for x, y, size, twinkles in NIGHT_SPARKLES]
     env.globals["moon_seas"] = [
         (round(x * MOON_R, 2), round(y * MOON_R, 2), round(r * MOON_R, 2)) for x, y, r in MOON_SEAS
     ]
@@ -231,8 +236,14 @@ def wet_hour_text(next_wet_hour: dict[str, Any] | None, timezone: str, now_code:
     return f"{kind} from {local_time(next_wet_hour['time'], timezone)}"
 
 
-# The small sun arc on the Now page (templates/index.html.j2): an ellipse from (6, 36) over the top to (90, 36).
+# The small sun arc on the Now page (templates/index.html.j2): an ellipse from (6, 36) over the top to (90, 36). The only
+# place of these numbers: the page draws the arc with arc_path() and writes them in `data-arc` for static/now.js.
 ARC_CENTRE, ARC_RX, ARC_RY = (48.0, 36.0), 42.0, 32.0
+
+
+def arc_path(x: float, y: float) -> str:
+    """The SVG path along the arc from its left end (rise) to (x, y). static/now.js builds the same string."""
+    return f"M{ARC_CENTRE[0] - ARC_RX:g} {ARC_CENTRE[1]:g} A {ARC_RX:g} {ARC_RY:g} 0 0 1 {x:g} {y:g}"
 
 
 def sun_state(sun: dict[str, Any], at_iso: str) -> dict[str, Any]:
@@ -266,6 +277,23 @@ MOON_R = 7.0
 # The dark "seas" (maria) on the lit part of the moon: (x, y, radius) as shares of MOON_R. Not a map of the real
 # seas: five soft spots, enough to read as the moon at 14 px (the design canvas, round L2, variant M8).
 MOON_SEAS = ((-0.32, -0.28, 0.30), (0.22, -0.12, 0.24), (0.04, 0.36, 0.20), (-0.38, 0.28, 0.14), (0.42, 0.34, 0.09))
+
+
+# The stars over the sun card at night (the design canvas, round L3, variant T3; dark stars on the lavender card: user,
+# 2026-12-05). Positions are shares of the card (%), so they stay in place on any phone width (none on the text); the moon moves over
+# them. Dots: (x %, y %, radius px, opacity). Sparkles (four-point stars): (x %, y %, size px, twinkles).
+NIGHT_STARS = (
+    (24.0, 90.0, 0.7, 0.5), (91.5, 46.9, 1.0, 0.65), (19.2, 51.1, 0.7, 0.5), (72.0, 96.0, 0.7, 0.5),
+    (10.3, 32.2, 1.4, 0.9), (10.0, 78.1, 1.4, 0.9), (68.9, 8.5, 1.0, 0.65), (97.1, 92.1, 1.0, 0.65),
+    (16.5, 6.0, 0.7, 0.5), (52.8, 10.1, 0.7, 0.5), (4.1, 46.7, 0.7, 0.5), (40.0, 95.0, 0.7, 0.5),
+)  # fmt: skip
+NIGHT_SPARKLES = ((29.0, 15.0, 3.6, True), (83.8, 78.1, 3.0, True), (62.0, 12.5, 2.2, False))
+
+
+def sparkle_path(size: float) -> str:
+    """A four-point star around (0, 0): four curved points of length `size`."""
+    s = f"{size:g}"
+    return f"M0 -{s}Q0 0 {s} 0Q0 0 0 {s}Q0 0 -{s} 0Q0 0 0 -{s}Z"
 
 
 def moon_glow_opacity(lit_pct: int) -> float:
@@ -304,11 +332,12 @@ def moon_phase_path(lit_pct: int, waxing: bool, r: float = MOON_R) -> str:
 
 
 def site_context(cfg: dict[str, Any]) -> dict[str, Any]:
-    """What every page shares: the city, the menu, the credits for every provider whose data is shown, and the
-    enabled sources (the How it works page)."""
+    """What every page shares: the city, the menu, the credits for every provider whose data is shown, the
+    enabled sources (the How it works page), and the page colour for the browser bar (from design.css)."""
     providers = cfg["providers"]
     return {
         "location": cfg["location"]["name"],
+        "theme_colour": COLOURS["bg"],
         "tabs": [{"page": tab, "label": label, "icon": icon, "href": href} for tab, label, icon, href in TABS],
         "attribution": [
             {

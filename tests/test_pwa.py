@@ -12,6 +12,7 @@ from mriaka.build import (
     STATIC,
     render_service_worker,
 )
+from mriaka.charts import COLOURS
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -38,3 +39,10 @@ def test_the_start_url_is_a_page_that_works_offline():
     manifest = json.loads((STATIC / "manifest.webmanifest").read_text())
     assert manifest["start_url"] == "../index.html"
     assert "index.html" in [p.file for p in PAGES]  # every page is precached by sw.js
+
+
+def test_the_manifest_colours_are_the_page_colour():
+    # One colour, --color-bg of design.css: the browser bar (base.html.j2 reads it), the installed app's bar and
+    # splash screen (the manifest is a static file, so this test keeps it equal).
+    manifest = json.loads((STATIC / "manifest.webmanifest").read_text())
+    assert manifest["theme_color"] == manifest["background_color"] == COLOURS["bg"]

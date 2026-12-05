@@ -9,19 +9,22 @@
   const sunrise = new Date(block.dataset.sunrise);
   const sunset = new Date(block.dataset.sunset);
   const nextSunrise = new Date(block.dataset.nextSunrise);
-  const arc = block.querySelector("svg");
+  const arc = block.querySelector(".sky-arc");
   const path = document.getElementById("sun-path");
   const sky = document.getElementById("sun-sky");
-  const sun = document.getElementById("sun");
+  const sun = document.getElementById("sun-mark");
   const text = document.getElementById("sun-text");
+  const stars = block.querySelector(".night-stars");
   const moon = document.getElementById("moon");
   const moonPath = document.getElementById("moon-path");
   const moonText = document.getElementById("moon-text");
   const moonEvents = JSON.parse(block.dataset.moonEvents).map((e) => ({ time: new Date(e.time), kind: e.kind }));
   const lit = `${block.dataset.moonLit} % lit`;
   const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: block.dataset.tz });
-  // The arc in templates/index.html.j2: centre (48, 36), radii 42 × 32.
-  const CX = 48, CY = 36, RX = 42, RY = 32;
+  // The arc: its centre and radii come from the page (build.py ARC_*), so the numbers are in one place.
+  const [CX, CY, RX, RY] = block.dataset.arc.split(" ").map(Number);
+  // The path along the arc from its left end (rise) to (x, y): the same string as build.arc_path.
+  const arcTo = (x, y) => `M${CX - RX} ${CY} A ${RX} ${RY} 0 0 1 ${x} ${y}`;
 
   const duration = (ms) => {
     const minutes = Math.floor(ms / 60000);
@@ -42,7 +45,7 @@
     if (last && last.kind === "rise" && following.length && following[0].kind === "set") {
       const set = following[0].time;
       const [x, y] = point((at - last.time) / (set - last.time));
-      moonPath.setAttribute("d", `M6 36 A 42 32 0 0 1 ${x} ${y}`);
+      moonPath.setAttribute("d", arcTo(x, y));
       moon.setAttribute("transform", `translate(${x} ${y})`);
       moon.classList.remove("hidden");
       moonText.textContent = `Moonset in ${duration(set - at)} · ${lit}`;
@@ -61,11 +64,12 @@
     const day = at >= sunrise && at < sunset;
     moon.classList.toggle("hidden", day);
     moonText.classList.toggle("hidden", day);
+    stars.classList.toggle("hidden", day);
     if (day) {
       const fraction = (at - sunrise) / (sunset - sunrise);
       const [x, y] = point(fraction);
-      path.setAttribute("d", `M6 36 A 42 32 0 0 1 ${x} ${y}`);
-      sky.setAttribute("d", `M6 36 A 42 32 0 0 1 ${x} ${y} L ${x} 36 Z`);
+      path.setAttribute("d", arcTo(x, y));
+      sky.setAttribute("d", `${arcTo(x, y)} L ${x} ${CY} Z`);
       sun.setAttribute("transform", `translate(${x} ${y})`);
       sun.classList.remove("hidden");
       // How close the sun is to midday (build.sun_state's `noon`): the sky is pink-orange low and gold high.

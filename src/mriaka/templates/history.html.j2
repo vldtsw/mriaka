@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, chart, legend_key with context %}
+{% from "_macros.html.j2" import page_header, section_head, chart, legend_key with context %}
 {# The History page: data from site/data/history.json and the charts site/data/charts/history-*.json. Nothing is
    folded away: each section says its range of years in its header and what its numbers mean in one line under it. #}
 {% block title %}{{ site.location }}: history{% endblock %}
@@ -12,20 +12,9 @@
 {% set normal_years = n.first_year ~ "–" ~ n.last_year %}
 {{ page_header(site.location ~ " · History", history.updated_at, tz, show_updated=false) }}
 
-{# The header of a section: the title on the left, the range of its data on the right, one line of meaning under it. #}
-{% macro section_head(id, title, range, note="") -%}
-<div class="px-5 pb-2">
-  <div class="flex items-baseline justify-between gap-3">
-    <h2 id="{{ id }}" class="section-title">{{ title }}</h2>
-    {% if range %}<span class="num shrink-0 text-xs text-muted">{{ range }}</span>{% endif %}
-  </div>
-  {% if note %}<p class="mt-0.5 text-xs text-pretty text-muted">{{ note }}</p>{% endif %}
-</div>
-{%- endmacro %}
-
-<section aria-labelledby="day-title" class="mt-4">
+<section aria-labelledby="day-title" class="section">
   {{ section_head("day-title", "On this day · " ~ day.title, day.first_year ~ " – " ~ day.last_year,
-                  "Station records, %d years · normal %s" | format(day.years, normal_years)) }}
+                  "Station records, %d years · normal %s" | format(day.years, normal_years), cls="px-6 pb-2") }}
   {# One block: a scale from the record low (left) to the record high (right); the normal of the day is a white
      band on it and today's forecast a frame. The positions in % come from the export. The colours are the scale
      tokens of design.css, so they are bright and apart on any block. #}
@@ -88,12 +77,12 @@
     <span class="mt-1 block">One dot = one year: the mean of the day's min and max.</span>
   {% endcall %}
   {% endif %}
-  {% if day.leap_day %}<p class="mt-2 px-5 text-xs text-pretty text-muted">29 February: only {{ day.years }} years.</p>{% endif %}
+  {% if day.leap_day %}<p class="mt-2 px-6 text-xs text-pretty text-muted">29 February: only {{ day.years }} years.</p>{% endif %}
 </section>
 
-<section aria-labelledby="anomaly-title" class="mt-6">
+<section aria-labelledby="anomaly-title" class="section">
   {{ section_head("anomaly-title", "Warmer or colder than normal", "to " ~ a.newest_title,
-                  "Each day minus its %s normal. The archives come a few days late." | format(normal_years)) }}
+                  "Each day minus its %s normal. The archives come a few days late." | format(normal_years), cls="px-6 pb-2") }}
   <dl class="mx-4 grid grid-cols-3 gap-2">
   {% for p in a.periods %}
     <div class="card surface-third flex flex-col items-center gap-0.5 px-2 py-2">
@@ -108,9 +97,9 @@
 
 {% if history.cgo.months %}
 {% set c = history.cgo %}
-<section aria-labelledby="months-title" class="mt-6">
-  {{ section_head("months-title", "The last %d months" | format(c.months | length), c.months[0].label ~ " – " ~ c.months[-1].label) }}
-  <p class="px-5 text-sm text-pretty text-sec">{{ c.summary }}</p>
+<section aria-labelledby="months-title" class="section">
+  {{ section_head("months-title", "The last %d months" | format(c.months | length), c.months[0].label ~ " – " ~ c.months[-1].label, cls="px-6 pb-2") }}
+  <p class="px-6 text-sm text-pretty text-sec">{{ c.summary }}</p>
   {% call chart(c.chart, "How far the mean temperature of each of the last " ~ (c.months | length) ~ " months was from the normal",
                 "Monthly means of the station by the ", "h-48") -%}
     <a href="{{ c.home }}">Central Geophysical Observatory</a>, against the official {{ normal_years }} normal.
@@ -120,9 +109,9 @@
 
 {% if history.stripes.years %}
 {% set st = history.stripes %}
-<section aria-labelledby="stripes-title" class="mt-6">
-  {{ section_head("stripes-title", "Every year since " ~ st.first_year, "") }}
-  <p class="px-5 text-sm text-pretty text-sec">{{ st.summary }}</p>
+<section aria-labelledby="stripes-title" class="section">
+  {{ section_head("stripes-title", "Every year since " ~ st.first_year, cls="px-6 pb-2") }}
+  <p class="px-6 text-sm text-pretty text-sec">{{ st.summary }}</p>
   {{ chart(st.chart, "Warming stripes: one stripe per year from %d to %d, blue = colder and red = warmer than the %s normal" | format(st.first_year, st.last_year, normal_years),
            "One stripe per year: blue = colder, red = warmer than normal. Tap a stripe for its year.", "h-28") }}
 </section>
