@@ -42,8 +42,10 @@ and a Map page.
   1.65 of 24 units on top and 1.25 at the bottom with the stroke, so 6.6 and 5 px at 96 px); the weather card
   `pt-1 pb-2`, the weather line and the pill `mt-1.5`, Next hours `mt-2.5`, the sun and Tomorrow cards `py-2`, the
   details `mt-1` and rows `py-1`. Measured: the page fits 412×839 by day and at night. A 112 px icon would have been
-  +36/+54 px. The temperature's box holds only its digits (the minus and "°" are absolute spans outside it), so the
-  icon is centred on the digits.
+  +36/+54 px. After the deploy the user found 96 px too big: the icon is 80 px (−17 %), with `-mt-1 -mb-1` (5.5 and
+  4.2 px of empty edge at 80 px), and still fits by day and at night. The temperature's box holds its digits and "°"
+  (the minus is an absolute span outside it), so the icon is centred on the digits with the degree sign (user: on
+  the digits only it looked shifted left on "0°").
 - **The rain line** ("snow from 18:00", "snow now"): when no hour of the rest of today reaches `wet_hour_mm` but
   together they do, it says "light snow on and off", not "dry" (2026-12-05: the forecast of 5 Dec had 0.86 mm in
   24 hours, the wettest hour 0.093 mm, while the page showed 0.9 mm today and snow icons). Dry is "dry for the rest of
@@ -259,7 +261,7 @@ and a Map page.
   the site had 9 sizes (11, 12, 13, 14, 15, 16, 18, 20, 96) and the charts 10 and 11 too; sizes 1 px apart (11/12/13,
   14/15) looked like a mistake, not a choice. Use no `text-[Npx]` outside the scale.
 - **Icon sizes** (user, 2026-12-05): one scale, `ICON_SIZE` in `templates/_icons.html.j2`, for every page: `hero`
-  96 px (the icon above the temperature on Now; 64 px until the user asked for 1.5–2×, 2026-12-05), `card` 40 px (the Tomorrow card), `row` 28 px (Next hours, the
+  80 px (the icon above the temperature on Now; 64 px, then 96 px for a day, 2026-12-05: 96 was too big), `card` 40 px (the Tomorrow card), `row` 28 px (Next hours, the
   7 days rows and hour cells) and `detail` 20 px (the line icons of the details grid; with their 2 px stroke they
   look about as big as the weather icons). `card` and `row` were 32 and 24 px until the user asked for bigger ones
   (2026-12-05). Controls (nav tabs, chevron, alert, close) keep their own sizes.
