@@ -44,8 +44,8 @@
 <section aria-labelledby="weeks-title" class="section card surface-third mx-4">
   {{ section_head("weeks-title", "Week by week", cls="pb-1") }}
   <table class="w-full border-collapse text-sm">
-    {# "Rain (normal)": one line, as the header of Next 6 months; the cells say "mm" (user, 2026-12-05). #}
-    {{ table_head("Week", "Low … high", "Rain (normal)", "text-center") }}
+    {# "Precip.", as in Next 6 months and on the other pages, in one line; the cells say "mm" (user, 2026-12-05). #}
+    {{ table_head("Week", "Low … high", "Precip. (normal)", "text-center") }}
     <tbody>
     {% for w in m.weeks %}
       <tr class="border-t border-line">
@@ -72,7 +72,7 @@
   {{ section_head("seasonal-title", "Next %d months" | format(m.seasonal.months | length), first.label ~ " – " ~ last.label, cls="pb-1") }}
   <table class="w-full border-collapse text-sm">
     {# The temperature column centred (user, 2026-12-05). #}
-    {{ table_head("Month", "Temperature", "Rain and snow", "text-center") }}
+    {{ table_head("Month", "Temperature", "Precip.", "text-center") }}
     <tbody>
     {% for s in m.seasonal.months %}
       <tr class="border-t border-line">

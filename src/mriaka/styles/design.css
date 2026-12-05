@@ -280,7 +280,7 @@
     --color-scale-cold: #3f6ff0;      /* bright like the chart colours, still visible on lavender */
     --color-scale-warm: #f2663a;
     --color-scale-normal: #ffffff;
-    --color-scale-today: var(--color-bg);
+    --color-scale-today: #2e2696;     /* the indigo of this block's frost numbers (--color-cold; user, 2026-12-05) */
     /* The temperature bar of a 7 days line: the frost blue and the warm brown of this block, lighter near 0 °C
        (the stops in °C: BAR_STOPS_C in export.py). Each is at least 3:1 on lavender (tests/test_design.py). */
     --color-bar-cold: var(--color-cold);

@@ -416,14 +416,13 @@ def test_pages_that_do_not_change_have_no_date_in_their_header(site, name, title
     assert title in header and "Dec" not in header and "updated" not in header
 
 
-def test_the_dot_chart_has_a_legend_on_its_own_lines(site):
+def test_the_dot_chart_explains_itself_on_its_own_lines(site):
     html = render(page("history.html"), site, DATA)
     caption = html[html.index('id="chart-history-this-day"') :].split("</figcaption>")[0]
 
     assert "Today is warmer than 36 % of the years since 1881." in caption
-    assert "warmer than normal</span>" in caption and "colder than normal</span>" in caption
-    # No key for the today line: the chart labels it itself (user, 2026-12-05).
-    assert "today</span>" not in caption
+    # No legend keys (user, 2026-12-05): the dots' colours need none, and the chart labels the today line itself.
+    assert "legend" not in caption and "than normal" not in caption and "today</span>" not in caption
     assert '<span class="mt-1 block">Dot: one year, the mean of the day\'s min and max.</span>' in caption
 
 
@@ -452,7 +451,9 @@ def test_without_a_forecast_the_caption_has_no_today(site):
     html = render(page("history.html"), site, DATA | {"history": HISTORY | {"on_this_day": day}})
     caption = html[html.index('id="chart-history-this-day"') :].split("</figcaption>")[0]
 
-    assert "Today is" not in caption and "colder than normal" in caption
+    assert "Today is" not in caption
+    # The line about the dots is then the first line: no margin above it.
+    assert '<span class="block">Dot: one year' in caption
 
 
 @pytest.mark.parametrize("name", [p.file for p in PAGES])
