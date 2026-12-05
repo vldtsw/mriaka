@@ -8,6 +8,7 @@ from jinja2 import UndefinedError
 
 from mriaka.build import (
     PAGES,
+    TEMPLATES,
     build_site,
     compared_with_today,
     moon_glow_opacity,
@@ -442,6 +443,19 @@ def test_months_has_the_legend_in_the_chart_card_and_models_on_every_week(site):
 
     assert "All model runs" in figure  # the legend is inside the chart card (user, 2026-12-05)
     assert '<span class="note block font-normal">1 model</span>' in weeks
+
+
+def test_every_section_title_comes_from_one_macro():
+    # One look for every section title (`section_head` in _macros.html.j2): the pages had five different paddings.
+    users = {t.name for t in TEMPLATES.glob("*.html.j2") if 'class="section-title' in t.read_text()}
+    assert users == {"_macros.html.j2"}
+
+
+@pytest.mark.parametrize("name", ["months.html", "history.html", "how-it-works.html"])
+def test_the_sections_of_a_long_page_have_one_gap(site, name):
+    # design.css .section: one gap between the sections of a long page (they had mt-4, mt-5 and mt-6).
+    sections = re.findall(r'<section aria-labelledby="[^"]+" class="([^"]*)"', render(page(name), site, DATA))
+    assert sections and all(c.split()[0] == "section" and " mt-" not in f" {c}" for c in sections), sections
 
 
 def test_sources_is_one_card_and_fills_the_screen(site):

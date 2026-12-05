@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, warnings_button, warnings_list %}
+{% from "_macros.html.j2" import page_header, section_head, warnings_button, warnings_list %}
 {% from "_icons.html.j2" import icon %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The Now page, design K7 (the colour blocks are the .surface-* variants of styles/design.css): data from site/data/now.json. #}
@@ -34,7 +34,7 @@
 {% if now.warnings %}{{ warnings_list(now.warnings, tz, today.date) }}{% endif %}
 
 <section aria-labelledby="hours-title" class="mx-4 mt-3">
-  <h2 id="hours-title" class="section-title px-1 pb-1.5">Next hours</h2>
+  {{ section_head("hours-title", "Next hours") }}
   <ol class="grid grid-cols-6 gap-2">
   {% for h in now.hours %}
     <li class="flex flex-col items-center gap-0.5 rounded-2xl py-1.5 {{ 'bg-day' if h.is_day else 'bg-night' }}">

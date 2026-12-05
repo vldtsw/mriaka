@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, chart, legend_key with context %}
+{% from "_macros.html.j2" import page_header, section_head, chart, legend_key with context %}
 {# The Months page: data from site/data/months.json and data/charts/months-*.json (export_months.py).
    The texts ("1.2° warmer than normal") come ready from the export; the template only places them. #}
 {% block title %}{{ site.location }}: Months{% endblock %}
@@ -12,13 +12,10 @@
 {% set o = m.outlook %}
 {{ page_header(site.location ~ " · Months", m.updated_at, tz) }}
 
-<section aria-labelledby="outlook-title" class="mt-4">
+<section aria-labelledby="outlook-title" class="section">
   {# The summary is the main block of the page (colour blocks: user, 2026-12-05). #}
   <div class="card surface-main mx-4">
-    <div class="flex items-baseline justify-between gap-3">
-      <h2 id="outlook-title" class="section-title">Next {{ o.days }} days</h2>
-      <span class="num text-xs text-muted">{{ o.range }}</span>
-    </div>
+    {{ section_head("outlook-title", "Next %d days" | format(o.days), o.range, cls="") }}
     <p class="mt-1 text-sm text-sec">{{ o.summary }}</p>
   </div>
   {# The legend is inside the chart card, under the models line (user, 2026-12-05). #}
@@ -44,8 +41,8 @@
 {%- endmacro %}
 
 {% if m.weeks %}
-<section aria-labelledby="weeks-title" class="card surface-third mx-4 mt-5">
-  <h2 id="weeks-title" class="section-title pb-1">Week by week</h2>
+<section aria-labelledby="weeks-title" class="section card surface-third mx-4">
+  {{ section_head("weeks-title", "Week by week", cls="pb-1") }}
   <table class="w-full border-collapse text-sm">
     {{ table_head("Week", "vs normal", "Rain, mm (normal)") }}
     <tbody>
@@ -68,11 +65,8 @@
 
 {% if m.seasonal.months %}
 {% set first, last = m.seasonal.months[0], m.seasonal.months[-1] %}
-<section aria-labelledby="seasonal-title" class="card surface-second mx-4 mt-5">
-  <div class="flex items-baseline justify-between gap-3 pb-1">
-    <h2 id="seasonal-title" class="section-title">Next {{ m.seasonal.months | length }} months</h2>
-    <span class="num text-xs text-muted">{{ first.label }} – {{ last.label }}</span>
-  </div>
+<section aria-labelledby="seasonal-title" class="section card surface-second mx-4">
+  {{ section_head("seasonal-title", "Next %d months" | format(m.seasonal.months | length), first.label ~ " – " ~ last.label, cls="pb-1") }}
   <table class="w-full border-collapse text-sm">
     {{ table_head("Month", "Temperature", "Rain and snow") }}
     <tbody>

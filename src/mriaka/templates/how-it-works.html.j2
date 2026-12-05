@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header %}
+{% from "_macros.html.j2" import page_header, section_head %}
 {# How the site is made: the pipeline as an ordered list (the order of the steps is the meaning, so <ol>), the sources
    from config.toml, the rules of the mean, and links to the dbt docs and the workflows. No weather data here, so
    no Open-Meteo link in the header. #}
@@ -28,8 +28,8 @@
 <p class="card surface-main mx-4 mt-3 text-[15px] text-pretty text-sec">This site has no server. Every hour, a GitHub Actions run
   downloads new weather data, builds every table again from zero and publishes static pages. It costs nothing to run.</p>
 
-<section aria-labelledby="pipeline-title" class="mx-4 mt-5">
-  <h2 id="pipeline-title" class="section-title px-2 pb-2">The pipeline, every hour</h2>
+<section aria-labelledby="pipeline-title" class="section mx-4">
+  {{ section_head("pipeline-title", "The pipeline, every hour") }}
   <ol class="flex flex-col gap-2">
   {% call step(1, "Download", ["Python", "httpx", "Polars"]) %}
     The sources that are due: some every hour, some once a day or once a month. Every answer becomes a table
@@ -54,8 +54,8 @@
   </ol>
 </section>
 
-<section aria-labelledby="sources-title" class="mx-4 mt-5">
-  <h2 id="sources-title" class="section-title px-2 pb-2">{{ site.sources | length }} sources</h2>
+<section aria-labelledby="sources-title" class="section mx-4">
+  {{ section_head("sources-title", (site.sources | length) ~ " sources") }}
   <div class="card py-2">
     <table class="w-full text-sm">
       <thead>
@@ -78,8 +78,8 @@
     page; the site is still built from the others. Licences: <a href="sources.html">Licences and sources</a>.</p>
 </section>
 
-<section aria-labelledby="rules-title" class="mx-4 mt-5">
-  <h2 id="rules-title" class="section-title px-2 pb-2">The rules of the mean</h2>
+<section aria-labelledby="rules-title" class="section mx-4">
+  {{ section_head("rules-title", "The rules of the mean") }}
   <ul class="card flex flex-col gap-2 text-sm text-pretty text-sec">
     <li><span class="text-text">One model, one vote.</span> Every independent source has the same weight; the pages
       show the lowest and the highest value next to the mean.</li>
@@ -95,8 +95,8 @@
   </ul>
 </section>
 
-<section aria-labelledby="checks-title" class="mx-4 mt-5">
-  <h2 id="checks-title" class="section-title px-2 pb-2">Checks and code</h2>
+<section aria-labelledby="checks-title" class="section mx-4">
+  {{ section_head("checks-title", "Checks and code") }}
   <div class="card text-sm text-pretty text-sec">
     <p>Every commit runs the Python tests, the linters and the whole dbt project on a sample of real data. Every
       hourly run tests the tables again on all the data before it publishes them.</p>

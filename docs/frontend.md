@@ -148,6 +148,11 @@ and a Map page.
   `scrollHeight`): Now, 7 days and Sources are exactly one screen at 412×839, 412×915, 390×844 and 1280×1000, and
   scroll at 360×740 and 360×640 (no free height); Months, History and How it works kept their heights; the footer
   is 36 px high and ends 80 px above the end of the page (the menu) on every page and size.
+- **One section title, one gap** (2026-12-05): every section title comes from the macro `section_head`
+  (`_macros.html.j2`; before, History had it and the other pages wrote five different paddings). The rule: a section
+  title starts 24 px from the screen edge, on the line of the page title; a card's own title (Months: "Week by week",
+  "Next 6 months") stays inside its card. The sections of a long page (Months, History, How it works) have one gap,
+  `.section` in `design.css` (before: 16, 20 and 24 px); the one-screen pages keep their tighter gaps.
 - **Pressure trend** over 3 hours: a change below 1 hPa is "steady" (our rule; not compared with a standard).
 - **Months:** "near normal" = a rounded difference below 0.5° (our rule); every week says its number of models
   ("3 models", small and muted: not the main information; user, 2026-12-05); only future days, weeks and months; the legend is HTML, visible without

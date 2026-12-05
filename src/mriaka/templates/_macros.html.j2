@@ -30,6 +30,20 @@
 </div>
 {%- endmacro %}
 
+{# The header of a section: the title on the left, the range of its data on the right (optional), one line of
+   meaning under it (optional). One rule for every page: a section title starts 24 px from the screen edge, on the
+   line of the page title (`page_header`, px-6). The default `cls` is for a section with `mx-4` (16 + 8 px); a section
+   without it gives `px-6 pb-2`, a title inside a card (the card's own title) `pb-1`. #}
+{% macro section_head(id, title, range="", note="", cls="px-2 pb-2") -%}
+<div class="{{ cls }}">
+  <div class="flex items-baseline justify-between gap-3">
+    <h2 id="{{ id }}" class="section-title">{{ title }}</h2>
+    {% if range %}<span class="num shrink-0 text-xs text-muted">{{ range }}</span>{% endif %}
+  </div>
+  {% if note %}<p class="mt-0.5 text-xs text-pretty text-muted">{{ note }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
 {# The page header: the city, the date and when the newest forecast was downloaded (`show_updated`: History shows only
    the date, because its numbers change once a day). The Open-Meteo credit is only in the footer (the user's decision
    2026-12-04), as for every other provider. #}

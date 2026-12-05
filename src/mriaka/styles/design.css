@@ -2,8 +2,8 @@
 
    1. Tokens (@theme): every colour, the fonts, the card radius. Tailwind makes classes from them (bg-card,
       text-muted, rounded-card, ...), and charts.py reads the dark colours from here for the charts.
-   2. Components (@layer components): the shapes that repeat on the pages: `page-frame`, `card`, `section-title`,
-      `note`, `chart-caption`, `legend`, `rows`. A template writes `class="card"`, not a long list of classes, and a change here
+   2. Components (@layer components): the shapes that repeat on the pages: `page-frame`, `section`, `card`,
+      `section-title`, `note`, `chart-caption`, `legend`, `rows`. A template writes `class="card"`, not a long list of classes, and a change here
       changes every page. Tailwind classes next to them still win (`card py-1` = a card with less padding).
    3. Variants: the colour blocks `surface-main`, `surface-second`, `surface-third`, named by their role, not by
       their colour. A variant sets the colour tokens again for everything inside the block, so the same classes, the
@@ -111,6 +111,11 @@
     display: flex;
     flex: 1;
     flex-direction: column;
+  }
+  /* A section of a long page (Months, History, How it works): one gap between sections, the same on every page.
+     The one-screen pages (Now, 7 days, Sources) keep their tighter gaps, so they fit the screen. */
+  .section {
+    margin-top: 1.25rem;
   }
   .card {
     border-radius: var(--radius-card);
