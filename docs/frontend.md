@@ -388,6 +388,11 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
   cloud and comes out again. Before, only the 4 rays outside the cloud were drawn, and a turning sun showed the gap.
   The mask lives in a 0 px `<svg>` (a mask inside `display: none` is not drawn); the hero's mask floats with its
   cloud.
+- **No page transition** (user, 2026-12-06, from 4 variants): a click on a nav tab changes the page at once. Not
+  chosen: cross-document View Transitions (`@view-transition { navigation: auto; }`) as a fade of 150 ms or 250 ms,
+  or a fade with a 24 px slide in the direction of the tab (that one needs a `pagereveal` script in `<head>`). The
+  variants were shown side by side, with a ×4 slow motion. Firefox supports cross-document transitions only in part
+  (caniuse, 2026-12-05).
 - **One style for every chart card** (user, 2026-12-05): the section title stays above the card; inside the card
   come the chart, then everything that explains it: the summary, the legend (HTML, `legend_key` in `_macros.html.j2`
   + the `legend` class, also on 7 days instead of ECharts' own legend at the top) and the source. All of it is
