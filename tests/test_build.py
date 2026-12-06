@@ -646,9 +646,10 @@ def test_the_chance_of_rain_is_under_the_icon_from_the_threshold_on(site):
     shown = re.findall(r"chance of rain or snow </span>(\d+)%", days)
 
     assert shown == [str(c) for c in CHANCES if c is not None and c >= DAILY["probability_min_pct"]]
-    # Out of the flow: the line keeps its height; every icon is moved up the same, also without a label.
+    # Out of the flow: the line keeps its height; only an icon with a label is moved up, the others stay centred.
     assert days.count("absolute top-full") == len(shown)
-    assert days.count("relative flex -translate-y-1.5 justify-center") == len(CHANCES)
+    assert days.count("relative flex -translate-y-1.5 justify-center") == len(shown)
+    assert days.count("relative flex justify-center") == len(CHANCES) - len(shown)
 
 
 def test_a_seven_days_line_has_a_temperature_bar_instead_of_dots(site):

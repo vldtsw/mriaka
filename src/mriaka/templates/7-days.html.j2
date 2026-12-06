@@ -19,12 +19,14 @@
   {# A label: the text font, 400; today 600 (the design system's roles, design.css). #}
   <time datetime="{{ day.date }}" class="whitespace-nowrap text-base {{ 'font-semibold' if day.date == today }}">{{ day.date | day_label(today, short=True) }}</time>
   {# The chance of rain or snow sits under the icon, out of the flow (absolute): the line keeps its height (the page
-     is one screen) and its centre. The icon is 6 px above the centre on every line, also without a chance, so the
-     icons stay in one column and the 12 px label fits above the next line. #}
+     is one screen) and its centre. With a chance, the icon is 6 px above the centre, so the 12 px label fits above
+     the next line; without one, the icon is in the middle of the line, with no empty space under it (user,
+     2026-12-06). #}
   {% set pct = day.precipitation_probability_pct %}
-  <span class="relative flex -translate-y-1.5 justify-center">
+  {% set show_chance = pct is not none and pct >= daily.probability_min_pct %}
+  <span class="relative flex {% if show_chance %}-translate-y-1.5 {% endif %}justify-center">
     {%- if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label) }}{% endif %}
-    {%- if pct is not none and pct >= daily.probability_min_pct %}{{ chance(pct) }}{% endif %}
+    {%- if show_chance %}{{ chance(pct) }}{% endif %}
   </span>
   {{ temperature_range(day.temperature_min_c, day.temperature_max_c, day.temperature_bar, daily.two_digit_temperatures, "text-base") }}
   {% if day.precipitation_mm is none %}

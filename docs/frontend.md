@@ -162,9 +162,9 @@ and a Map page.
   The models' range is not shown when there is only one source.
 - **Chance of rain or snow** (user, 2026-12-05): under the day's icon, 12 px `text-xs text-cold`, "42%", only from
   15 % on (`PROBABILITY_MIN_PCT` in `export.py`); the opened day also says "chance 42% (6 models)". The label is
-  `absolute` under the icon, so the line keeps its 44 px and the page stays one screen; the icon is 6 px above the
-  centre on every line (`-translate-y-1.5`, also without a label), so the icons stay in one column and the label
-  ends ~2 px above the next line. Measured: `screens.py 7-days` gives the same page height as before on all 10
+  `absolute` under the icon, so the line keeps its 44 px and the page stays one screen; an icon with a label is 6 px
+  above the centre (`-translate-y-1.5`), so the label ends ~2 px above the next line; an icon without a label stays
+  in the middle of its line, with no empty space under it (user, 2026-12-06). Measured: `screens.py 7-days` gives the same page height as before on all 10
   phones (fits the Pixel 7a).
   Now's Next hours show it too (2026-12-05): the hour's chance (`mart_hourly.precipitation_probability_pct`, the
   mean of the models that have it, by the same hour as the rain), from the same 15 %. Since 2026-12-06 (design
