@@ -209,7 +209,8 @@ it.
 [`ci.yml`](../.github/workflows/ci.yml) runs on every pull request and on every push to any branch except `data`
 (`branches: ["**", "!data"]`), with `contents: read` and the same pinned actions. Steps: ruff, ruff format, mypy,
 pytest, sqlfluff, `dbt build` + `dbt docs generate` on a sample, export with a fixed clock (`--now 2026-12-04T09:17`),
-build, Tailwind, and the phone check (`scripts/screens.py --sizes main`, Playwright's own Chromium, the page clock
+build, Tailwind, and the phone check (`scripts/screens.py --sizes main`, Playwright's own Chromium, restored from
+`actions/cache` with the Playwright version as the key: its download was 23 s of a 72 s job on 2026-12-06; the page clock
 fixed by day and at night): the one-screen pages must fit the Pixel 7a, and no page may pass the right edge or log
 an error ([frontend.md](frontend.md#quality-checks)). Added 2026-12-05, after a design change made Now scroll on the
 Pixel 7a and nobody had run the check by hand. Why every branch: `dev` is checked before it goes to `main` (the ruleset needs that green job on the
@@ -230,6 +231,10 @@ working tree that several sessions share) to `.git/mriaka-ci/tree` and runs ther
 check`, `ruff format --check`, `mypy` and `pytest` on every commit that changes more than `docs/` and `*.md`; also
 `sqlfluff lint` and `dbt build` on the sample when it changes `dbt/`, the sample, `.sqlfluff`, `pyproject.toml` or
 `uv.lock`. Measured: about 7 s, 16 s with `dbt/` (mypy 0.2 s with its cache in `.git/mriaka-ci/`, 3.5 s without).
+A version commit (only the `version =` lines of `pyproject.toml` and `uv.lock`) runs only `uv lock --check` (2026-12-07):
+its tree is the last commit's, which passed the hook, plus a new number; before, it ran every check and dbt (25.5 s,
+now 0.1 s, measured in a throwaway clone). The phone check runs in the background during the other checks, so a
+front-end commit took 7.5 s instead of 10.1 s.
 Tested on a temporary index: a staged type error, a format error, a failing test and a SQL style error each stopped
 the commit. The checks run without the `GIT_*` variables that git gives a hook, because `test_push_data_branch.py`
 runs git in its own temporary repository and would otherwise read the commit's index. CI keeps every step: it is the

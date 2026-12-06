@@ -84,9 +84,22 @@ jobs:
       - name: Build the CSS (Tailwind)
         run: scripts/tailwind.sh
 
-      # The same Playwright version as in the header of scripts/screens.py: each version needs its own browser build.
+      # The same Playwright version as in the header of scripts/screens.py: each version needs its own browser build,
+      # so the version is the cache key. The download of the browser was 23 s of a 72 s job (2026-12-06); from the
+      # cache it is restored, and only the system libraries it needs (apt, not cached) are installed on every run.
+      - name: Restore Chromium from the cache (Playwright)
+        id: chromium
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.65.3-chromium-${{ runner.os }}
+
+      - name: Install the system libraries of Chromium (Playwright)
+        run: uvx playwright@1.65.3 install-deps chromium
+
       - name: Install Chromium for the phone check (Playwright)
-        run: uvx playwright@1.65.3 install --with-deps chromium
+        if: steps.chromium.outputs.cache-hit != 'true'
+        run: uvx playwright@1.65.3 install chromium
 
       # Now, 7 days and Sources must fit one screen of the main phone (Pixel 7a, in Chrome and as an app); no page may
       # pass the right edge or log an error. Now has one more line at night (the moon), so it is checked by day and

@@ -6,7 +6,9 @@
 #
 # 0. The CI checks (every commit that changes more than docs/ and *.md): the steps of .github/workflows/ci.yml on a
 #    copy of the index (what the commit holds; other sessions share the working tree): ruff, ruff format, mypy,
-#    pytest; sqlfluff and dbt build on the sample when the commit changes dbt/. About 7 s, 20 s with dbt/.
+#    pytest; sqlfluff and dbt build on the sample when the commit changes dbt/. About 7 s, 19 s with dbt/
+#    (measured 2026-12-07). Not on a version commit (only the `version =` lines of pyproject.toml and uv.lock): its
+#    tree is the last commit's, which passed this hook, plus a new number; `uv lock --check` is enough.
 # 1. The schema check (a commit that changes how the raw data is read or written): the staging views of dbt are
 #    created on the raw data of the `data` branch, the real data of the live site, not the sample of the tests. A
 #    staging model that reads a column the stored files do not have yet fails here (2026-12-05: a deploy failed on
@@ -14,8 +16,9 @@
 #    commits: first the ingest stores it; after a run on main has written it to `data`, staging may read it
 #    (docs/architecture.md). Offline, the check is skipped with a warning.
 # 2. The phone check (a commit that changes the front end): scripts/screens.py on the main phone, by day and at
-#    night, about 3 s. It builds the pages from the working tree and the local site/data (fresh or not, it is one real
-#    data state).
+#    night, about 11 s with the build. It builds the pages from the working tree and the local site/data (fresh or not,
+#    it is one real data state). It runs in the background while 0 and 1 run: a front-end commit takes about as long
+#    as the slower of them, not the sum.
 #
 # The schema check reads the staged dbt project (what the commit holds); the phone check reads the working tree, so a
 # change that is not staged is checked too. Skip the hook only for a commit that touches neither:
@@ -31,6 +34,16 @@ front_end='^(src/mriaka/(templates|styles|static)/|src/mriaka/(build|charts|sun)
 # A GUI git client (PyCharm) may not have ~/.local/bin in PATH.
 uv="$(command -v uv || echo "$HOME/.local/bin/uv")"
 repo="$(git rev-parse --show-toplevel)"
+
+# Only the version number changed: every changed line of the staged diff is a `version = "…"` line.
+version_only() {
+    ! grep -qvE '^(pyproject\.toml|uv\.lock)$' <<<"$changed" || return 1
+    # Into a variable first: a `grep -q` at the end of a pipe can stop early, and with pipefail the SIGPIPE of the
+    # grep before it would turn "not only the version" into "only the version".
+    local lines
+    lines="$(git diff --cached -U0 -- pyproject.toml uv.lock | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) ' || true)"
+    [ -n "$lines" ] && ! grep -qvE '^[+-]version = "' <<<"$lines"
+}
 
 ci_checks() {
     # One fixed folder, so the mypy cache stays warm (about 0.2 s, 3.5 s cold); a lock, because sessions that share
@@ -128,12 +141,27 @@ phone_check() {
     fi
 }
 
-if grep -qvE "$docs_only" <<<"$changed"; then
+phone_pid=""
+if grep -qE "$front_end" <<<"$changed"; then
+    phone_log="$(mktemp)"
+    phone_check >"$phone_log" 2>&1 &
+    phone_pid=$!
+    # When a check below fails (exit 1), still wait for the phone check: no browser is left running.
+    trap 'if [ -n "$phone_pid" ]; then wait "$phone_pid" 2>/dev/null || true; fi; rm -f "$phone_log"' EXIT
+fi
+if version_only; then
+    echo "pre-commit: a version commit: uv lock --check" >&2
+    "$uv" lock --check --quiet
+elif grep -qvE "$docs_only" <<<"$changed"; then
     ci_checks
 fi
 if grep -qE "$schema" <<<"$changed"; then
     schema_check
 fi
-if grep -qE "$front_end" <<<"$changed"; then
-    phone_check
+if [ -n "$phone_pid" ]; then
+    status=0
+    wait "$phone_pid" || status=$?
+    phone_pid=""
+    cat "$phone_log" >&2
+    [ "$status" -eq 0 ] || exit 1
 fi
