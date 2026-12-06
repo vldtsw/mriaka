@@ -197,7 +197,7 @@
     {{ detail("Pressure", c.pressure_msl_hpa | pressure_text, "arrow", "text-muted",
               {"falling": "transform: rotate(180deg)", "rising": "", "steady": "transform: rotate(90deg)"}[trend], "pressure " ~ trend) }}
     {{ detail("Clouds", "%.0f %%" | format(c.cloud_cover_pct), "cloud") }}
-    {{ detail("Precip. today", "%.1f mm" | format(today.precipitation_mm or 0), "rain", "text-cold") }}
+    {{ detail("Precip. today", "%.1f mm" | format(today.precipitation_mm or 0), "gauge", "text-cold") }}
     {# The UV index of GFS, the only model with it (docs/sources.md); 0 at night. The sun icon of the "Now" tab. #}
     {{ detail("UV index", c.uv_index | uv_text, "now", "text-accent") }}
   </dl>
