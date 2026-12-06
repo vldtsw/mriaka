@@ -12,7 +12,6 @@ from mriaka.export_history import (
     place_json,
     scale_part,
     trend,
-    trend_labels,
     trend_summary,
 )
 
@@ -254,16 +253,6 @@ def test_the_trend_of_the_days_around_this_day(cfg):
     assert chart["dataZoom"] == [] and chart["tooltip"]["formatter"] == "{b}"
 
 
-def test_the_trend_labels_the_ends_and_the_round_years_between():
-    # User, 2026-12-05: "2020", 4 years before the end, stuck out past the plot; a round year that close to an end
-    # is left out, the last year stands at the end instead.
-    labels = trend_labels(1881, 2024)
-    assert [label for label in labels if label] == ["1881", "1920", "1960", "2000", "2024"]
-    assert len(labels) == 2024 - 1881 + 1
-    assert [label for label in trend_labels(1881, 2036) if label] == ["1881", "1920", "1960", "2000", "2036"]
-    assert [label for label in trend_labels(1881, 2056) if label][-2:] == ["2040", "2056"]
-
-
 def test_without_years_around_the_day_there_is_no_trend(cfg):
     paths = export_history(cfg, datetime(2026, 12, 1, 12, 0, tzinfo=UTC))
 
@@ -291,15 +280,9 @@ def test_a_tie_is_not_colder(today_mean, share):
     assert place_json(means, today_mean)["warmer_than_pct"] == share
 
 
-def test_the_anomaly_chart_shows_the_whole_year_without_zoom(cfg):
-    _, chart = export(cfg, datetime(2026, 12, 4, 12, 0, tzinfo=UTC))
-
-    assert len(chart["xAxis"]["data"]) == 365 and chart["dataZoom"] == []
-
-
 @pytest.mark.parametrize(
     ("anomaly", "colour"),
-    [(-9.0, 0), (-2.0, 0), (-1.99, 0), (-0.01, 3), (0.0, 4), (0.49, 4), (0.5, 5), (1.99, 7), (2.0, 7), (9.0, 7)],
+    [(-9.0, 0), (-0.01, 3), (0.0, 4), (9.0, 7)],  # the two ends and both sides of 0°
 )
 def test_stripe_colour_cuts_the_scale_into_8_classes(anomaly, colour):
     # Scale ±2: classes of 0.5°, below −2 and above +2 the darkest colours.

@@ -258,8 +258,11 @@ not read it yet), merged; (2) after a run on `main` has stored the source again 
 
 ## Tests
 
-pytest keeps only the important rules (cut from 224 to about 40 tests on 2026-12-04; new pages added their own
-since; `uv run pytest --collect-only -q` gives the count): one "real answer → table" test per source (fixtures are
+pytest keeps only the important rules (cut from 224 to about 40 tests on 2026-12-04, and again from 250 to 138 on
+2026-12-07, when tests of design choices had piled up; `uv run pytest --collect-only -q` gives the count). There is no
+test for a design choice (a colour, a gap, a CSS class, the order of blocks): the phone check
+(`scripts/screens.py`) shows those, and such a test only broke on the next design change. Kept: one "real answer →
+table" test per source (fixtures are
 real API answers, HTTP is mocked with `respx`), plus the rules that are easy to break without notice: the UTC check,
 idempotency, the upsert window (and January with two years), retry and 400, the "due" rule, the `data` push, the
 Kyiv day, the Open-Meteo credit, the size of the ECharts build, the service-worker run minute = the Worker cron, and

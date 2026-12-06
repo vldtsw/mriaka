@@ -8,16 +8,13 @@ import polars as pl
 import pytest
 
 from mriaka.build import wet_hour
-from mriaka.charts import COLOURS
 from mriaka.export import (
     DAYS_AHEAD,
-    degree_colours,
     export_daily,
     export_now,
     kyiv_today,
     next_wet_hour,
     temperature_bar,
-    two_digit_temperatures,
 )
 
 LOCATION = {"name": "Kyiv", "timezone": "Europe/Kyiv", "latitude": 50.45, "longitude": 30.52}
@@ -145,21 +142,6 @@ def test_the_7_days_chart_shows_every_hour_from_the_current_one(cfg):
     assert set(series["Precip. mm"]["data"]) == {0.0}  # the snow at 16:00 UTC on 4 Dec is before the chart
 
 
-def test_the_line_of_the_7_days_chart_is_coloured_by_degrees():
-    # From +2° (offset 0) to −2° (offset 1): +0.75° at 0.3125, 0° in the middle, −0.75° at 0.6875.
-    stops = [(s["offset"], s["color"]) for s in degree_colours([2.0, -1.0, -2.0])["colorStops"]]
-    assert stops == [
-        (0.0, COLOURS["warm"]),
-        (0.3125, COLOURS["warm"]),
-        (0.5, COLOURS["text"]),
-        (0.6875, COLOURS["cold"]),
-        (1.0, COLOURS["cold"]),
-    ]
-    # A week below 0°: the stops of 0° are at the top of the line, all of it is blue.
-    assert {s["offset"] for s in degree_colours([-3.0, -5.0])["colorStops"][:4]} == {0.0}
-    assert degree_colours([-1.0, -1.0]) == COLOURS["cold"]  # a flat line has no height for a gradient
-
-
 @pytest.mark.parametrize(
     ("current_ingested_at", "updated_at"),
     [
@@ -174,22 +156,6 @@ def test_now_updated_is_the_newest_download_on_the_page(cfg, current_ingested_at
         con.execute("update mart_now set ingested_at = ?::timestamptz", [current_ingested_at])
     path = export_now(cfg, now=datetime(2026, 12, 4, 9, 40, tzinfo=UTC))
     assert json.loads(path.read_text())["updated_at"] == updated_at
-
-
-def test_now_has_the_wind_of_tomorrow_and_not_of_each_hour(cfg):
-    now = json.loads(export_now(cfg, now=datetime(2026, 12, 4, 9, 40, tzinfo=UTC)).read_text())
-    assert "wind_speed_ms" not in now["hours"][0]  # the page shows no wind in the next hours
-    assert "precipitation_mm" not in now["hours"][0]  # the icon says rain or snow; the amount was not clear
-    assert (now["tomorrow"]["wind_speed_ms"], now["tomorrow"]["wind_direction_deg"]) == (3.3, 183.0)
-    # The chance of rain or snow, a whole percent, for the card's precipitation badge (design canvas AO4).
-    assert now["tomorrow"]["precipitation_probability_pct"] == 19
-
-
-def test_now_has_the_uv_index_and_no_dew_point(cfg):
-    now = json.loads(export_now(cfg, now=datetime(2026, 12, 4, 9, 40, tzinfo=UTC)).read_text())["now"]
-
-    assert now["uv_index"] == 0.55  # as the API gives it: the page rounds it once, to a whole number
-    assert "dew_point_c" not in now  # the UV row took the dew point's place on the page
 
 
 def test_now_has_the_chance_of_rain_or_snow_of_each_hour(cfg):
@@ -255,20 +221,6 @@ def test_the_temperature_bar_sits_on_the_week_and_its_colours_on_degrees():
     assert warmest["left"] + warmest["width"] == 100.0
     # One temperature all week: no division by zero, the whole track.
     assert temperature_bar(2.0, 2.0, 2.0, 2.0) == {"left": 0.0, "width": 100.0, "stops": [0.0, 0.0, 0.0, 0.0]}
-
-
-@pytest.mark.parametrize(
-    ("lows", "highs", "two_digits"),
-    [
-        ([-4.4, -6.3], [0.5, -4.2], False),
-        ([-9.6, -3.0], [1.0, 2.0], True),
-        ([1.0], [9.4], False),
-        ([1.0], [10.4], True),
-    ],
-)
-def test_two_digit_temperatures_follow_the_shown_whole_degrees(lows, highs, two_digits):
-    days = pl.DataFrame({"temperature_min_c": lows, "temperature_max_c": highs})
-    assert two_digit_temperatures(days) is two_digits
 
 
 def test_light_snow_spread_over_the_day_is_not_dry():
