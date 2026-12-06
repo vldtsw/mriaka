@@ -582,7 +582,10 @@ The site can be installed on a phone and works offline. Checked on Android with 
   after its `Last-Modified` (GitHub Pages gives the deploy time; a run takes 60–91 s). Then the service worker shows
   it at once and updates the cache in the background; otherwise it is network first as before. No safety margin is
   needed: between the run's start and the end of the deploy the network still serves the old page with the old
-  `Last-Modified`. A manual run between two runs shows one visit later. `RUN_MINUTE_UTC = 17` and
+  `Last-Modified`. A manual data run between two runs shows one visit later. A code deploy does not (2026-12-07):
+  it changes the cache name, the new worker precaches the new pages and takes over the open page, and `pwa.js`
+  reloads it once on `controllerchange` (not on the first visit, when there was no worker before; before this the
+  first open after a deploy showed the old page). `RUN_MINUTE_UTC = 17` and
   `RUN_EVERY_MINUTES = 20` in `build.py`; a test compares them with the Worker's cron. Navigation preload is used
   where available (`self.registration.navigationPreload`); pages are fetched with
   `{cache: "no-cache", redirect: "manual"}` (a navigation `Request` cannot be passed with options: TypeError); a
@@ -662,7 +665,11 @@ The site can be installed on a phone and works offline. Checked on Android with 
   - **And before each commit** (user, 2026-12-05: not only after the push): the git hook `scripts/pre-commit`
     (install once: `ln -sf ../../scripts/pre-commit .git/hooks/pre-commit`) runs the same check, by day and at
     night, when the commit changes the front end (templates, styles, static files, `build.py`, `charts.py`,
-    `sun.py`, `screens.py`, `tailwind.sh`). It builds from the working tree and the local `site/data`; about 3 s.
+    `sun.py`, `screens.py`, `tailwind.sh`). It builds from the working tree and the local `site/data`; about 11 s with
+    the build (2026-12-07), in the background while the CI checks of the hook run.
+  - **On the real phone before a commit:** `scripts/serve_lan.sh` builds the working tree and serves `site/` to the
+    local network; the phone opens the printed address (same Wi-Fi). Plain http on a LAN address is not a secure
+    context, so there is no service worker and no app mode there: the app is seen only after a deploy.
     A failed check stops the commit (tested: a 40 px bigger gap on Now gave "+129 px TOO HIGH", no commit).
   - The script needs no fixed waits: it turns motion off (`prefers-reduced-motion`, so the charts draw without
     animation) and waits for the fonts and a drawn chart.

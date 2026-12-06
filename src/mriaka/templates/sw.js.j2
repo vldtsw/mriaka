@@ -9,8 +9,9 @@
 //   same page. A current copy is shown at once, with no wait for the network, and refreshed in the background.
 //   A copy that is not current: network first, and the saved copy only when the network fails or is too slow.
 //   Between :{{ "%02d" | format(run_minute) }} and the end of the deploy the network still gives the old page, so the worker keeps asking the
-//   network until the new page is in the cache. A run started by hand between two scheduled runs is seen one visit
-//   late: that visit shows the older copy and its background refresh saves the new one;
+//   network until the new page is in the cache. A data run started by hand between two scheduled runs is seen one
+//   visit late: that visit shows the older copy and its background refresh saves the new one. A code deploy is not
+//   late: it changes CACHE, this worker is installed again, and pwa.js loads the page once more from the new cache;
 // - data/: network first (the pages do not use it, but its JSON files are public);
 // - static/ (CSS, fonts, scripts, icons): cache first. These files change only with the code, and then the cache
 //   name changes too (CACHE ends with a hash of the code), so the browser installs this worker again and the
