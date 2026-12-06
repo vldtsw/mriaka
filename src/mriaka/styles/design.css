@@ -263,6 +263,23 @@
   .bg-day .chance-badge { box-shadow: 0 0 0 2px var(--color-day); }
   .bg-night .chance-badge { box-shadow: 0 0 0 2px var(--color-night); }
 
+  /* The badges of the Tomorrow card (design canvas AK3 and AM3, user 2026-12-07): warmer than today (a red arrow
+     up), colder (a blue arrow down) or rain and snow (blue), and a grey one for "= today" and "dry". A light tint of
+     the scale colour behind dark text of the same hue; the icon in a stronger shade of it (--color-mark-*, a shape: 3:1). */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    border-radius: 9999px;
+    padding: 0.0625rem 0.5rem 0.0625rem 0.3125rem;
+    vertical-align: 0.0625rem;
+  }
+  .pill-warm { background: color-mix(in srgb, var(--color-scale-warm) 16%, transparent); }
+  .pill-cold { background: color-mix(in srgb, var(--color-scale-cold) 14%, transparent); }
+  .pill-plain { background: color-mix(in srgb, var(--color-ink) 8%, transparent); padding-left: 0.5rem; }
+  .pill-warm svg { color: var(--color-mark-warm); }
+  .pill-cold svg { color: var(--color-mark-cold); }
+
   /* The sun and the moon on the arc of the Now page (the design canvas, round L2: sun S9, moon M8; user,
      2026-12-05). A realistic sun (a white-hot centre, a gold body, an orange edge, a corona) with slowly turning
      rays, and a warm sky under the part of the arc it has passed. The colours of the sky, the rays, the trail and the
@@ -445,6 +462,10 @@
     --color-scale-cold: #3f6ff0;
     --color-scale-warm: #e8582a;
     --color-scale-normal: #ffffff;
+    /* The arrows and icons of the Tomorrow badges (.pill): the scale's red is 2.8:1 on its own tint, so a darker
+       one (3.3:1); the blue passes as it is. */
+    --color-mark-warm: #d94a1c;
+    --color-mark-cold: #3f6ff0;
     --color-scale-today: var(--color-bg);
     /* The temperature bar of a Months week: the same four colours as on the lavender 7 days list, each at least
        3:1 on paper too (tests/test_design.py). */

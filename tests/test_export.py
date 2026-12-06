@@ -181,6 +181,8 @@ def test_now_has_the_wind_of_tomorrow_and_not_of_each_hour(cfg):
     assert "wind_speed_ms" not in now["hours"][0]  # the page shows no wind in the next hours
     assert "precipitation_mm" not in now["hours"][0]  # the icon says rain or snow; the amount was not clear
     assert (now["tomorrow"]["wind_speed_ms"], now["tomorrow"]["wind_direction_deg"]) == (3.3, 183.0)
+    # The chance of rain or snow, a whole percent, for the card's precipitation badge (design canvas AO4).
+    assert now["tomorrow"]["precipitation_probability_pct"] == 19
 
 
 def test_now_has_the_uv_index_and_no_dew_point(cfg):

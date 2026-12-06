@@ -185,20 +185,32 @@
 <script src="static/now.js"></script>
 
 {% set t = now.tomorrow %}
-{# Two columns, as the sun card above: the left one is as wide as the arc plus its 16 px gap (112 px = the 28 px
-   icon + 84 px for "Tomorrow" and the gap), so "−7°" starts right under "07:41" and the second line under "Sunset in" (user, 2026-12-05).
-   "Tomorrow" is 14 px, not bold, in the middle of the block's height, as the icon (user, 2026-12-06: a 12 px muted
-   word on the first line's baseline looked out of line; a bold one was a style of its own on the page). The icon is
-   28 px, the size of the hour cells: with 40 px, a 14 px "Tomorrow" (67 px) pushed the temperatures 11 px right of
-   "07:41" (measured in Chromium). No wind (user, 2026-12-06). #}
-{% set compared = t.temperature_max_c | compared_with_today(today.temperature_max_c) %}
-<section aria-label="Tomorrow" class="card surface-third page-block grid grid-cols-[1.75rem_5.25rem_minmax(0,1fr)] items-baseline gap-y-0.5 py-2">
-  <span class="row-span-2 self-center opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.row) }}</span>
-  <span class="row-span-2 self-center whitespace-nowrap pl-2 text-sm">Tomorrow</span>
-  <span class="text-sm text-sec"><span class="num text-base font-semibold text-text">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
-    {# "dry" or the amount, small (user, 2026-12-05). #}
-    <span class="note whitespace-nowrap">· {{ t.weather_code | precipitation_text(t.precipitation_mm) }}</span></span>
-  {% if compared %}<span class="note col-start-3 whitespace-nowrap">{{ compared }}</span>{% endif %}
+{# One line (design canvas AO4, user 2026-12-07: two lines left the card half empty beside the sun card): the 28 px
+   icon (the size of the hour cells), "Tomorrow" (14 px, not bold; user 2026-12-06), the range and two badges. On a
+   narrow phone the badges wrap under the range, not under the icon. No wind (user, 2026-12-06).
+   Badges, not words (design canvas AK3, AM3 and AO4, user 2026-12-07): a red arrow up or a blue arrow down with the
+   degrees against today ("= today" when the same); a blue badge with a snowflake or a drop, the amount and the
+   chance from 15 % (as the hours), or a grey "dry". The words stay for a screen reader. #}
+{% set diff = t.temperature_max_c | compared_with_today(today.temperature_max_c) %}
+{% set wet = t.weather_code | precipitation_badge(t.precipitation_mm, t.precipitation_probability_pct, now.probability_min_pct) %}
+<section aria-label="Tomorrow" class="card surface-third page-block flex items-center gap-2 py-2">
+  <span class="flex-none opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.row) }}</span>
+  <span class="whitespace-nowrap text-sm">Tomorrow</span>
+  <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+    <span class="num whitespace-nowrap text-base font-semibold">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
+    {%- if diff == 0 %}
+    <span class="pill pill-plain text-xs font-semibold text-sec">= today</span>
+    {%- elif diff is not none %}{% set warmer = diff > 0 %}
+    <span class="pill pill-{{ 'warm' if warmer else 'cold' }} num text-xs font-semibold text-{{ 'warm' if warmer else 'cold' }}">{{ icon("arrow", 12, stroke_width=2.8, style="" if warmer else "transform: rotate(180deg)") }}{{ diff | abs }}°<span class="sr-only"> {{ 'warmer' if warmer else 'colder' }} than today</span></span>
+    {%- endif %}
+    {%- if wet %}
+    <span class="pill pill-cold num whitespace-nowrap text-xs font-semibold text-cold">{{ icon(wet.icon, 12, label=wet.kind, stroke_width=2.4) }}{{ wet.amount }}
+      {%- if wet.amount and wet.chance %}<span class="px-0.5 font-normal" aria-hidden="true">·</span>{% endif %}
+      {%- if wet.chance %}<span class="sr-only"> chance </span>{{ wet.chance }}{% endif %}</span>
+    {%- else %}
+    <span class="pill pill-plain text-xs font-semibold text-sec">dry</span>
+    {%- endif %}
+  </span>
 </section>
 
 {% set trend = c.pressure_change_3h_hpa | pressure_trend %}

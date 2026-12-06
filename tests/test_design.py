@@ -74,6 +74,25 @@ def test_the_chance_badge_is_readable_and_not_a_temperature(tokens: dict[str, st
     assert tokens["rain"] != tokens["cold"]
 
 
+@pytest.mark.parametrize(
+    ("pill", "text", "mark"),
+    [("pill-warm", "warm", "mark-warm"), ("pill-cold", "cold", "mark-cold"), ("pill-plain", "sec", None)],
+)
+def test_the_tomorrow_badges_are_readable(
+    css: str, tokens: dict[str, str], pill: str, text: str, mark: str | None
+) -> None:
+    """The badges of the Tomorrow card (paper block): the text on the tint, and the arrow, snowflake or drop (a
+    shape: 3:1) seen on it."""
+    own = surface_colours(css, "surface-third")
+    found = re.search(r"color-mix\(in srgb, var\(--color-([\w-]+)\) (\d+)%", block(css, pill))
+    assert found, pill
+    tint = resolve(own.get(found.group(1), f"var(--color-{found.group(1)})"), tokens)
+    background = mix(tint, tokens["third"], int(found.group(2)) / 100)
+    assert contrast(resolve(own[text], tokens), background) >= WCAG_AA
+    if mark:
+        assert contrast(resolve(own[mark], tokens), background) >= 3
+
+
 @pytest.mark.parametrize("surface", SURFACES)
 def test_surface_text_is_readable(css: str, tokens: dict[str, str], surface: str) -> None:
     """Every text token is set again in the block (else the light page colour would sit on a light block) and passes

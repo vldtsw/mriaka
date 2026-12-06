@@ -574,6 +574,8 @@ def now_json(
             "temperature_min_c": round(tomorrow["temperature_min_c"], 1),
             "temperature_max_c": round(tomorrow["temperature_max_c"], 1),
             "precipitation_mm": round_or_none(tomorrow["precipitation_mm"]),
+            # The chance of rain or snow, in the card's precipitation badge (design canvas AO4, user 2026-12-07).
+            "precipitation_probability_pct": whole_percent(tomorrow["precipitation_probability_pct"]),
             "wind_speed_ms": round_or_none(tomorrow["wind_speed_ms"]),
             "wind_direction_deg": round_or_none(tomorrow["wind_direction_deg"], 0),
             "weather_code": tomorrow["weather_code"],

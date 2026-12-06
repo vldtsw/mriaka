@@ -96,7 +96,7 @@ def environment() -> Environment:
     env.filters["pressure_trend"] = pressure_trend
     env.filters["pressure_text"] = pressure_text
     env.filters["uv_text"] = uv_text
-    env.filters["precipitation_text"] = precipitation_text
+    env.filters["precipitation_badge"] = precipitation_badge
     env.filters["wet_hour_text"] = wet_hour_text
     env.filters["compared_with_today"] = compared_with_today
     env.filters["weather_label"] = lambda code: weather(code).label
@@ -259,25 +259,32 @@ def uv_text(uv_index: float | None) -> str:
     return f"{shown} · {level}"
 
 
-def precipitation_text(code: int | None, mm: float | None) -> str:
-    """'snow about 3 mm', 'rain about 0.4 mm' or 'dry' (the Tomorrow card)."""
-    if not mm:
-        return "dry"
+def precipitation_badge(
+    code: int | None, mm: float | None, chance_pct: int | None = None, chance_min_pct: int = 15
+) -> dict[str, str] | None:
+    """The rain or snow of the Tomorrow card as a badge (design canvas AM3 and AO4, user 2026-12-07): the icon
+    (`flake` for snow, else `drop`), the kind for a screen reader (the icon says it on the page, so the word is not
+    shown), the amount ('0.8 mm', '3 mm'; "" without one) and the chance ('94%'; "" under `chance_min_pct`, as the
+    hours of Now and 7 days). A day with no amount but a chance from `chance_min_pct` on (some models are wet, the
+    mean rounds to 0) gets the drop and the chance alone: "dry" there would contradict "20%". None for a dry day (the
+    card then shows "dry")."""
+    chance = f"{chance_pct}%" if chance_pct is not None and chance_pct >= chance_min_pct else ""
+    if not mm and not chance:
+        return None
     kind = weather(code).kind or "rain or snow"
-    return f"{kind} about {mm:.0f} mm" if mm >= 1 else f"{kind} about {mm:.1f} mm"
+    amount = "" if not mm else f"{mm:.0f} mm" if mm >= 1 else f"{mm:.1f} mm"
+    return {"icon": "flake" if kind == "snow" else "drop", "kind": kind, "amount": amount, "chance": chance}
 
 
-def compared_with_today(tomorrow_max_c: float | None, today_max_c: float | None) -> str:
-    """'4° colder than today', '2° warmer than today' or 'same as today' (the Tomorrow card), by the day's highest
-    temperature. It compares the values as the page shows them (whole degrees), so the text agrees with the numbers
-    next to it: today 0.4 ("0°") and tomorrow −4.3 ("−4°") are 4° apart, not 4.7°. "" when one is missing."""
+def compared_with_today(tomorrow_max_c: float | None, today_max_c: float | None) -> int | None:
+    """How many degrees tomorrow's highest temperature is above (+) or below (−) today's: the Tomorrow card shows it
+    as a red arrow up or a blue arrow down with the degrees (design canvas AK3, user 2026-12-07). It compares the
+    values as the page shows them (whole degrees), so the badge agrees with the numbers next to it: today 0.4 ("0°")
+    and tomorrow −4.3 ("−4°") are 4° apart, not 4.7°. None when one is missing."""
     if tomorrow_max_c is None or today_max_c is None:
-        return ""
+        return None
     shown = [int(whole_degrees(v).replace("−", "-")) for v in (tomorrow_max_c, today_max_c)]
-    difference = shown[0] - shown[1]
-    if difference == 0:
-        return "same as today"
-    return f"{abs(difference)}° {'warmer' if difference > 0 else 'colder'} than today"
+    return shown[0] - shown[1]
 
 
 def wet_hour_text(next_wet_hour: dict[str, Any] | None, timezone: str, now_code: int | None = None) -> str:

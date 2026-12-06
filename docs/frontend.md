@@ -14,7 +14,7 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 
 | Page | Content | Data |
 |---|---|---|
-| **Now** (`index.html`) | Header (Kyiv, the date, and "updated HH:MM" on the right of the date's line, since 2026-12-06); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (time, icon, temperature; no wind since 2026-12-06) with the chance of rain or snow from 15 % (darker cells after sunset); the sun (a small arc with the sun's position; a big line with the state of the sky: "Sunset in …" by day, the moon's or the sunrise's event at night; under it sunrise – sunset or the next sunrise, the day length, the moon's event and the lit %; at night the moon in its phase on the same arc); a "Tomorrow" card (min … max, rain or snow, and "4° colder than today"); details in 2 columns (wind with a direction arrow, humidity, pressure in mm Hg with a trend arrow, clouds, rain, the UV index with its level, e.g. "1 · Low", next to the gold sun icon; it replaced the dew point on 2026-12-06) | `mart_now`, `mart_hourly`, `mart_daily` |
+| **Now** (`index.html`) | Header (Kyiv, the date, and "updated HH:MM" on the right of the date's line, since 2026-12-06); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (time, icon, temperature; no wind since 2026-12-06) with the chance of rain or snow from 15 % (darker cells after sunset); the sun (a small arc with the sun's position; a big line with the state of the sky: "Sunset in …" by day, the moon's or the sunrise's event at night; under it sunrise – sunset or the next sunrise, the day length, the moon's event and the lit %; at night the moon in its phase on the same arc); a "Tomorrow" card (min … max with a badge against today, e.g. a blue "↓ 4°", and a badge with the rain or snow and its chance, e.g. "❄ 0.8 mm · 94%", one line, since 2026-12-07); details in 2 columns (wind with a direction arrow, humidity, pressure in mm Hg with a trend arrow, clouds, rain, the UV index with its level, e.g. "1 · Low", next to the gold sun icon; it replaced the dew point on 2026-12-06) | `mart_now`, `mart_hourly`, `mart_daily` |
 | **7 days** | One phone screen: one line per day (icon with the chance of rain or snow, min, a temperature bar on the week's scale, max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks; under the list an hourly chart of the week (the temperature coloured by degrees with the models' range, the nights, the rain or snow of each hour; since 2026-12-07) | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks as a low … high bar, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), the trend of the 15 days around the date since 1881, a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_this_day_by_year`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
@@ -136,13 +136,28 @@ and a Map page.
   (`MOON_COUNTDOWN_MAX_MIN`, given to `now.js` as `data-moon-countdown`): "Moonrise in 14 h 17 min" was hard to read.
   The moon is drawn on the arc only at night. This replaced the rule "at night the line whose event comes first is on
   top" (`.moon-first`, 2026-12-05): the big line now says what comes first.
-- **Tomorrow lines up with the sun card:** the 28 px icon and "Tomorrow" take as much width as the sun arc and its
-  gap (112 px), so the temperatures start under the sun times (both at 144 px on a 412 px screen, measured in
-  Chromium). A grid: the icon and "Tomorrow" (14 px, not bold) are in the middle of the block's height; the
-  temperatures and "N° warmer than today" are the two lines (user, 2026-12-06: a 12 px muted word on the baseline of
-  the first line looked out of line, a bold one was a text style of its own on the page; no wind). With the 40 px
-  icon, the 67 px word pushed the temperatures 11 px to the right. "Colder than today" compares the highest temperatures as the page shows
-  them (whole degrees), so the text agrees with the numbers.
+- **Tomorrow is one line** (design canvas AO4, user 2026-12-07): the 28 px icon (the size of the hour cells),
+  "Tomorrow" (14 px, not bold), the range and two badges. With two lines (the badges on the second) the card looked
+  half empty beside the sun card. On a 360 px phone the badges wrap under the range, in their own flex box, not
+  under the icon (checked with `scripts/screens.py`). The page is 5 px lower on a 360 px phone than with two lines.
+  The temperatures no longer start under the sun card's times (the 112 px column of 2026-12-05 is gone): the one
+  line needs the width. Rejected on the canvas (rounds AN and AO): a weather word before the badges, the badges at
+  the right edge, bigger numbers, a dark card, tomorrow's hours in a row, a temperature curve, a range bar, the
+  chance with the number of models. No wind (user, 2026-12-06). The comparison with today uses the highest
+  temperatures as the page shows them (whole degrees), so the badge agrees with the numbers.
+- **Tomorrow's badges** (design canvas AK3 and AM3, user 2026-12-07; they replaced "4° warmer than today" and
+  "· snow about 0.8 mm"): after the range a round badge with a red arrow up or a blue arrow down and the degrees
+  against today, or a grey "= today"; then a light-blue badge with a snowflake (snow) or a drop (rain,
+  freezing rain, or "rain or snow" when the code has no kind), the amount and the chance ("0.8 mm · 94%", the
+  chance from 15 % as on the hours; `now.json` `tomorrow.precipitation_probability_pct` from `mart_daily`, since
+  2026-12-07), or a grey "dry". A day with no amount but a chance from 15 % (the models' mean rounds to 0) shows the
+  drop and the chance alone: "dry" would contradict it. The word of the kind
+  and "warmer / colder than today" stay for a screen reader (`aria-label` on the icon, `sr-only`). `.pill` in
+  design.css: a 14–16 % tint of the scale colour behind the block's dark warm or cold text (6.8:1 and more); the
+  icon has its own shade, `--color-mark-warm` `#d94a1c` and `--color-mark-cold` `#3f6ff0`, because the scale's red
+  `#e8582a` is only 2.8:1 on its own tint (a shape needs 3:1; `tests/test_design.py`). Rejected on the canvas: the
+  arrow on the second line with "vs today" (AK1) or "4° warmer" (AK4), the arrow without a badge (AK2); for the
+  rain or snow, an icon without a badge (AM1), the rain gauge (AM2) and 1 to 3 icons by the amount (AM4).
 
 ### 7 days
 

@@ -18,6 +18,7 @@ from mriaka.build import (
     moon_glow_opacity,
     moon_phase_path,
     moon_state,
+    precipitation_badge,
     pressure_text,
     render,
     site_context,
@@ -175,6 +176,7 @@ NOW = {
         "temperature_min_c": -8.0,
         "temperature_max_c": -4.0,
         "precipitation_mm": 3.0,
+        "precipitation_probability_pct": 90,
         "wind_speed_ms": 5.2,
         "wind_direction_deg": 90.0,
         "weather_code": 73,
@@ -534,33 +536,68 @@ def test_the_hours_of_now_show_a_chance_of_rain_or_snow_from_15_percent(site):
     assert "mb-3" not in cells
 
 
-def test_tomorrow_says_how_it_differs_from_today_without_the_wind(site):
+def test_tomorrow_is_one_line_of_badges_without_the_wind(site):
     html = render(page("index.html"), site, DATA)
     card = html.split('aria-label="Tomorrow"')[1].split("</section>")[0]
 
-    # The 28 px icon and "Tomorrow" with the 16 px gap take 112 px, as the sun arc and its gap, so the temperatures
-    # line up with the sun card's times. The icon and "Tomorrow" (14 px, not bold) are in the middle of both lines
-    # (user, 2026-12-06).
-    assert "grid-cols-[1.75rem_5.25rem_minmax(0,1fr)] items-baseline" in card
-    assert card.count('class="row-span-2 self-center') == 2
-    assert 'self-center whitespace-nowrap pl-2 text-sm">Tomorrow</span>' in card
+    # One line (design canvas AO4, user 2026-12-07): the 28 px icon, "Tomorrow" (14 px, not bold), the range and the
+    # badges; on a narrow phone the badges wrap under the range, in their own flex box.
+    assert 'class="card surface-third page-block flex items-center gap-2 py-2"' in card
+    assert '<span class="whitespace-nowrap text-sm">Tomorrow</span>' in card
+    assert 'class="flex flex-wrap items-center gap-x-2 gap-y-1"' in card
     assert 'width="28"' in card
     assert "−8° … −4°" in card
-    assert '<span class="note col-start-3 whitespace-nowrap">2° colder than today</span>' in card
     assert "wind" not in card  # user, 2026-12-06
+    # Badges, not words (design canvas AK3, AM3 and AO4): 2° colder = a blue badge with an arrow turned down; 3 mm of
+    # snow with a 90 % chance = a blue badge with a snowflake, "3 mm · 90%". The words stay for a screen reader.
+    colder = card.split('class="pill pill-cold num text-xs')[1].split("</span></span>")[0]
+    assert "text-cold" in colder and "rotate(180deg)" in colder
+    assert '2°<span class="sr-only"> colder than today' in colder
+    snow = card.split('class="pill pill-cold num whitespace-nowrap')[1].split("</span>\n")[0]
+    assert 'aria-label="snow"' in snow
+    text = re.sub(r"<[^>]+>", "", snow.split("</svg>")[1]).strip()
+    assert text == "3 mm· chance 90%"  # on the page "3 mm · 90%": the " chance " is sr-only
+
+
+def test_tomorrow_badges_when_the_same_and_dry(site):
+    # Tomorrow's max as today's (−2°), no rain or snow and a chance under 15 %: two grey badges, "= today" and "dry".
+    tomorrow = {**DATA["now"]["tomorrow"], "temperature_max_c": -2.0, "precipitation_mm": 0.0}
+    tomorrow["precipitation_probability_pct"] = 10
+    html = render(page("index.html"), site, {**DATA, "now": {**DATA["now"], "tomorrow": tomorrow}})
+    card = html.split('aria-label="Tomorrow"')[1].split("</section>")[0]
+    assert '<span class="pill pill-plain text-xs font-semibold text-sec">= today</span>' in card
+    assert '<span class="pill pill-plain text-xs font-semibold text-sec">dry</span>' in card
+    assert "pill-warm" not in card and "pill-cold" not in card
 
 
 @pytest.mark.parametrize(
     ("tomorrow", "today", "text"),
     [
-        (-4.3, 0.4, "4° colder than today"),  # as shown: −4° and 0°, not 4.7°
-        (3.0, 1.2, "2° warmer than today"),
-        (-0.4, 0.3, "same as today"),  # both are shown as 0°
-        (None, 1.0, ""),
+        (-4.3, 0.4, -4),  # as shown: −4° and 0°, not 4.7°
+        (3.0, 1.2, 2),
+        (-0.4, 0.3, 0),  # both are shown as 0°
+        (None, 1.0, None),
     ],
 )
 def test_compared_with_today(tomorrow, today, text):
     assert compared_with_today(tomorrow, today) == text
+
+
+@pytest.mark.parametrize(
+    ("code", "mm", "chance", "badge"),
+    [
+        (73, 3.0, 94, {"icon": "flake", "kind": "snow", "amount": "3 mm", "chance": "94%"}),
+        (61, 0.42, 10, {"icon": "drop", "kind": "rain", "amount": "0.4 mm", "chance": ""}),  # under 15 %: no chance
+        # A code without a kind of precipitation (cloudy) and some mm.
+        (3, 0.8, None, {"icon": "drop", "kind": "rain or snow", "amount": "0.8 mm", "chance": ""}),
+        # No amount, but some models are wet: the drop and the chance; "dry" would contradict "20%".
+        (3, 0.0, 20, {"icon": "drop", "kind": "rain or snow", "amount": "", "chance": "20%"}),
+        (73, 0.0, 14, None),
+        (None, None, None, None),
+    ],
+)
+def test_precipitation_badge(code, mm, chance, badge):
+    assert precipitation_badge(code, mm, chance, 15) == badge
 
 
 @pytest.mark.parametrize(
