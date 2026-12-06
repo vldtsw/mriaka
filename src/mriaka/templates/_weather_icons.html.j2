@@ -5,25 +5,29 @@
    (`hero=true`, class `wx-hero`) also turns its rays, floats its cloud, rocks its moon, drifts its fog and flashes its
    lightning. The moving parts are separate elements with a `wx-*` class; "reduce motion" stops all of them, and the
    still icon is the same drawing. #}
-{% set CLOUD_PATH = "M7 17h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 10.2 3.5 3.5 0 0 0 7 17z" %}
+{# One optical height for the icons that stand alone in a row of hours: the cloud ~13 units high (it is wide, so it
+   looks bigger than its height), the moon ~14, the fog 10, each centred on y = 12; before, the moon was 15.7 and the
+   cloud 11.6 high, and a moon next to a cloud looked a size bigger (user, 2026-12-06). The cloud with rain, snow or
+   thunder (CLOUD_UP) is the same cloud, 3.6 units higher, so every cloud on the site has one size (design round Z2). #}
+{% set CLOUD_PATH = "M5.96 18.5h11.2a4.48 4.48 0 0 0 .67-8.9A6.72 6.72 0 0 0 5.06 10.88 3.92 3.92 0 0 0 5.96 18.5z" %}
 {% set SMALL_CLOUD_PATH = "M9 20h8a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.3 13.6 3 3 0 0 0 9 20z" %}
 {% set CLOUD = '<path class="stroke-sec wx-float" d="' ~ CLOUD_PATH ~ '"/>' %}
-{% set CLOUD_UP = '<path class="stroke-sec wx-float" d="M7 14h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 7.2 3.5 3.5 0 0 0 7 14z"/>' %}
+{% set CLOUD_UP = '<path class="stroke-sec wx-float" d="M5.96 14.9h11.2a4.48 4.48 0 0 0 .67-8.9A6.72 6.72 0 0 0 5.06 7.28 3.92 3.92 0 0 0 5.96 14.9z"/>' %}
 {% set SMALL_CLOUD = '<path class="stroke-sec wx-float" d="' ~ SMALL_CLOUD_PATH ~ '"/>' %}
 {# The sun behind a cloud has all 8 rays; the mask (weather_icon_defs) hides the part under the cloud, so a turning
    ray goes under the cloud and comes out again. #}
 {% set WEATHER_PATHS = {
   "clear": '<g class="stroke-accent"><circle cx="12" cy="12" r="4"/><path class="wx-spin" d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></g>',
-  "clear-night": '<path class="stroke-sec wx-rock" d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>',
+  "clear-night": '<path class="stroke-sec wx-rock" d="M19.04 13.96A7.2 7.2 0 1 1 10.04 4.96a5.85 5.85 0 0 0 9 9z"/>',
   "partly": '<g class="stroke-accent" mask="url(#wx-sun-mask)"><circle cx="8" cy="8" r="3"/><path class="wx-spin-small" d="M8 2.5v1M8 12.5v1M2.5 8h1M12.5 8h1M4.1 4.1l.7.7M11.2 11.2l.7.7M4.1 11.9l.7-.7M11.2 4.8l.7-.7"/></g>' ~ SMALL_CLOUD,
   "partly-night": '<path class="stroke-sec wx-rock-small" d="M12 9.5A5 5 0 1 1 6.5 3a4 4 0 0 0 5.5 6.5z"/>' ~ SMALL_CLOUD,
   "cloudy": CLOUD,
-  "fog": '<g class="stroke-sec"><path class="wx-fog" d="M4 9h16"/><path class="wx-fog wx-fog-back" d="M6 13h12"/><path class="wx-fog" d="M4 17h16"/></g>',
-  "drizzle": CLOUD_UP ~ '<g class="stroke-cold" stroke-width="2.2"><path class="wx-drop" d="M9 17.5v.5"/><path class="wx-drop wx-late-1" d="M13 17.5v.5"/><path class="wx-drop wx-late-2" d="M17 17.5v.5"/><path class="wx-drop wx-late-3" d="M11 20.5v.5"/><path class="wx-drop wx-late-4" d="M15 20.5v.5"/></g>',
-  "rain": CLOUD_UP ~ '<g class="stroke-cold"><path class="wx-drop" d="M9 16.5l-1 3"/><path class="wx-drop wx-late-1" d="M13 16.5l-1 3"/><path class="wx-drop wx-late-2" d="M17 16.5l-1 3"/></g>',
-  "sleet": CLOUD_UP ~ '<g class="stroke-cold"><path class="wx-drop" d="M9 16.5l-1 3"/><path class="wx-drop wx-late-2" d="M17 16.5l-1 3"/><path class="wx-flake wx-late-1" stroke-width="2.6" d="M12.5 18v.01"/></g>',
-  "snow": CLOUD_UP ~ '<g class="stroke-cold" stroke-width="2.6"><path class="wx-flake" d="M9 17.5v.01"/><path class="wx-flake wx-late-1" d="M12.5 19v.01"/><path class="wx-flake wx-late-2" d="M16 17.5v.01"/></g>',
-  "thunder": CLOUD_UP ~ '<path class="stroke-accent wx-flash" d="M13 14l-2 4h3l-2 4"/>',
+  "fog": '<g class="stroke-sec"><path class="wx-fog" d="M4 7h16"/><path class="wx-fog wx-fog-back" d="M6 12h12"/><path class="wx-fog" d="M4 17h16"/></g>',
+  "drizzle": CLOUD_UP ~ '<g class="stroke-cold" stroke-width="2.2"><path class="wx-drop" d="M9 18v.5"/><path class="wx-drop wx-late-1" d="M13 18v.5"/><path class="wx-drop wx-late-2" d="M17 18v.5"/><path class="wx-drop wx-late-3" d="M11 21v.5"/><path class="wx-drop wx-late-4" d="M15 21v.5"/></g>',
+  "rain": CLOUD_UP ~ '<g class="stroke-cold"><path class="wx-drop" d="M9 17l-1 3"/><path class="wx-drop wx-late-1" d="M13 17l-1 3"/><path class="wx-drop wx-late-2" d="M17 17l-1 3"/></g>',
+  "sleet": CLOUD_UP ~ '<g class="stroke-cold"><path class="wx-drop" d="M9 17l-1 3"/><path class="wx-drop wx-late-2" d="M17 17l-1 3"/><path class="wx-flake wx-late-1" stroke-width="2.6" d="M12.5 18.5v.01"/></g>',
+  "snow": CLOUD_UP ~ '<g class="stroke-cold" stroke-width="2.6"><path class="wx-flake" d="M9 18v.01"/><path class="wx-flake wx-late-1" d="M12.5 19.5v.01"/><path class="wx-flake wx-late-2" d="M16 18v.01"/></g>',
+  "thunder": CLOUD_UP ~ '<path class="stroke-accent wx-flash" d="M13 14.5l-2 4h3l-2 4"/>',
 } %}
 
 {% macro weather_icon(name, size=24, label=none, hero=false) -%}

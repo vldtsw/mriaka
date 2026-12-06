@@ -401,6 +401,11 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
   7 days rows and hour cells) and `detail` 20 px (the line icons of the details grid; with their 2 px stroke they
   look about as big as the weather icons). `card` and `row` were 32 and 24 px until the user asked for bigger ones
   (2026-12-05). Controls (nav tabs, chevron, alert, close) keep their own sizes.
+- **One optical height of the weather icons** (user, 2026-12-06, design round Z2): in Next hours the moon (15.7 units
+  high in the 24-unit box) looked a size bigger than the cloud (11.6). Measured with `getBBox()` in Chromium, the
+  drawings are now: moon 14.1, cloud 13.0 × 19.2 (a wide shape looks bigger than its height, so 1 unit lower), fog
+  10, each centred on y = 12. The cloud with rain, snow or thunder is the same cloud (19.2 wide), 3.6 units higher,
+  its drops and flakes 0.5 lower. The coordinates were rescaled, not `transform="scale()"`, so the stroke stays 1.5.
 - **Weather icons in motion** (user, 2026-12-05, design W7e from 14 variants): our own line icons stay, with CSS
   motion (`styles/design.css` «Weather icons in motion»). Rain and snow fall in every icon; only the big icon on
   Now (`weather_icon(..., hero=true)`, class `wx-hero`) also turns its rays (14 s), floats its cloud (6 s, ±1.5
