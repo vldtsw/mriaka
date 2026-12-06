@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
-# Git pre-commit hook: two checks of CI's kind, before the commit is made, not after the push.
+# Git pre-commit hook: the checks of CI, and one that CI cannot do, before the commit is made, not after the push.
+# A slow commit is better than a red CI (user, 2026-12-07).
 #
 # Install once per clone, from the repository root:  ln -sf ../../scripts/pre-commit .git/hooks/pre-commit
 #
+# 0. The CI checks (every commit that changes more than docs/ and *.md): the steps of .github/workflows/ci.yml on a
+#    copy of the index (what the commit holds; other sessions share the working tree): ruff, ruff format, mypy,
+#    pytest; sqlfluff and dbt build on the sample when the commit changes dbt/. About 7 s, 20 s with dbt/.
 # 1. The schema check (a commit that changes how the raw data is read or written): the staging views of dbt are
 #    created on the raw data of the `data` branch, the real data of the live site, not the sample of the tests. A
 #    staging model that reads a column the stored files do not have yet fails here (2026-12-05: a deploy failed on
@@ -19,12 +23,55 @@
 set -euo pipefail
 
 changed="$(git diff --cached --name-only)"
+docs_only='^(docs/.*|.*\.md)$'
+dbt_changed='^(dbt/|tests/fixtures/dbt_raw/|\.sqlfluff$|pyproject\.toml$|uv\.lock$)'
 schema='^(dbt/(models/staging|macros)/|config\.toml$|src/mriaka/ingest/)'
 front_end='^(src/mriaka/(templates|styles|static)/|src/mriaka/(build|charts|sun)\.py$|scripts/(screens\.py|tailwind\.sh)$)'
 
 # A GUI git client (PyCharm) may not have ~/.local/bin in PATH.
 uv="$(command -v uv || echo "$HOME/.local/bin/uv")"
 repo="$(git rev-parse --show-toplevel)"
+
+ci_checks() {
+    # One fixed folder, so the mypy cache stays warm (about 0.2 s, 3.5 s cold); a lock, because sessions that share
+    # this clone may commit at the same moment. checkout-index reads the index of this commit (also the temporary
+    # one of `git commit -- <paths>`).
+    local base tree
+    base="$(git rev-parse --absolute-git-dir)/mriaka-ci"
+    tree="$base/tree"
+    mkdir -p "$base"
+    exec 9>"$base/lock"
+    flock 9
+    rm -rf "$tree"
+    git checkout-index -a -f --prefix="$tree/"
+    # The repository's environment, with the staged package first on the path (it wins over the editable install).
+    # Without the variables git gives a hook (GIT_INDEX_FILE, ...): a test that runs git in its own temporary
+    # repository (test_push_data_branch.py) would read this commit's index.
+    run() {
+        local name="$1" out
+        shift
+        echo "pre-commit: $name" >&2
+        if ! out="$(cd "$tree" && unset GIT_INDEX_FILE GIT_DIR GIT_WORK_TREE GIT_PREFIX GIT_OBJECT_DIRECTORY \
+                && PYTHONPATH="$tree/src" "$uv" run --quiet --project "$repo" "$@" 2>&1)"; then
+            echo "$out" | tail -40 >&2
+            echo "pre-commit: '$name' failed on the staged files (CI runs it too): the commit is not made" >&2
+            exit 1
+        fi
+    }
+    run "ruff" ruff check
+    run "ruff format" ruff format --check
+    run "mypy" mypy --cache-dir "$base/mypy_cache"
+    run "pytest" pytest -q -p no:cacheprovider
+    if grep -qE "$dbt_changed" <<<"$changed"; then
+        run "sqlfluff" sqlfluff lint dbt/models dbt/tests
+        mkdir -p "$tree/data"
+        cp -r "$tree/tests/fixtures/dbt_raw" "$tree/data/raw"
+        # As in CI: the sample has 2025-2026 only, so the normals are built on 2025. Its own database and target.
+        MRIAKA_DUCKDB="$tree/ci.duckdb" DBT_PROJECT_DIR=dbt DBT_PROFILES_DIR=dbt \
+            run "dbt build on the sample" dbt build --vars '{normal_first_year: 2025, normal_last_year: 2025}'
+    fi
+    rm -rf "$tree"
+}
 
 schema_check() {
     if ! timeout 60 git fetch -q origin data 2>/dev/null; then
@@ -81,6 +128,9 @@ phone_check() {
     fi
 }
 
+if grep -qvE "$docs_only" <<<"$changed"; then
+    ci_checks
+fi
 if grep -qE "$schema" <<<"$changed"; then
     schema_check
 fi

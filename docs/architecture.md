@@ -223,6 +223,18 @@ rain on 365 days (2010+ only on 240). The normal uses `--vars '{normal_first_yea
 A new raw column needs only that source's file again: on 2026-12-05 the forecast file was replaced by a fresh one
 (with `precipitation_probability`); the other files stay the snapshot of 2026-12-04.
 
+**The pre-commit hook runs the CI checks before the commit** (2026-12-07). The user's rule: a slow commit is better
+than a red CI. Until then the hook had only the two checks below, and a push went red on mypy (three type errors in
+`build.py`), which needed a second commit. Now `scripts/pre-commit` copies the index (what the commit holds, not the
+working tree that several sessions share) to `.git/mriaka-ci/tree` and runs there the steps of `ci.yml`: `ruff
+check`, `ruff format --check`, `mypy` and `pytest` on every commit that changes more than `docs/` and `*.md`; also
+`sqlfluff lint` and `dbt build` on the sample when it changes `dbt/`, the sample, `.sqlfluff`, `pyproject.toml` or
+`uv.lock`. Measured: about 7 s, 16 s with `dbt/` (mypy 0.2 s with its cache in `.git/mriaka-ci/`, 3.5 s without).
+Tested on a temporary index: a staged type error, a format error, a failing test and a SQL style error each stopped
+the commit. The checks run without the `GIT_*` variables that git gives a hook, because `test_push_data_branch.py`
+runs git in its own temporary repository and would otherwise read the commit's index. CI keeps every step: it is the
+gate of `main`, and it checks what no local hook sees (Dependabot pull requests, a commit made with `--no-verify`).
+
 **The sample cannot see the live data, so a pre-commit hook checks the schema against it** (2026-12-05). The pull
 request that started reading `precipitation_probability` was green in CI (its sample had the column) and the merge's
 code deploy failed in `dbt build`: the stored forecast in the `data` branch was older than the new ingest and had no
