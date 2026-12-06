@@ -7,7 +7,7 @@ import duckdb
 import polars as pl
 import pytest
 
-from mriaka.build import wet_hour_text
+from mriaka.build import wet_hour
 from mriaka.charts import COLOURS
 from mriaka.export import (
     DAYS_AHEAD,
@@ -276,13 +276,13 @@ def test_light_snow_spread_over_the_day_is_not_dry():
     # Every hour below 0.1 mm, together 0.86 mm (the forecast of 5 Dec 2026): "light snow on and off", not "dry".
     thin = next_wet_hour(hours_of_today([0.09, 0.05] * 6 + [0.0] * 12 + [0.02]), today)
     assert thin == {"time": None, "now": False, "on_and_off": True, "weather_code": 71}
-    assert wet_hour_text(thin, "Europe/Kyiv") == "light snow on and off"
+    assert wet_hour(thin, "Europe/Kyiv") == {"icon": "flake", "kind": "snow", "text": "on and off"}
     # Below 0.1 mm together: dry. Hours of tomorrow do not count.
     assert next_wet_hour(hours_of_today([0.01] * 5 + [0.0] * 19 + [0.5]), today) is None
-    assert wet_hour_text(None, "Europe/Kyiv") == ""  # dry says nothing (user, 2026-12-06)
+    assert wet_hour(None, "Europe/Kyiv") is None  # dry says nothing (user, 2026-12-06)
     # A wet hour: "snow from 02:00".
     wet = next_wet_hour(hours_of_today([0.0, 0.0, 0.2]), today)
-    assert wet_hour_text(wet, "Europe/Kyiv") == "snow from 02:00"
+    assert wet_hour(wet, "Europe/Kyiv") == {"icon": "flake", "kind": "snow", "text": "from 02:00"}
 
 
 def test_the_rain_line_does_not_repeat_the_weather_now():
@@ -290,8 +290,19 @@ def test_the_rain_line_does_not_repeat_the_weather_now():
     thin = {"time": None, "now": False, "on_and_off": True, "weather_code": 71}
     now = {"time": "2026-12-05T00:00:00Z", "now": True, "on_and_off": False, "weather_code": 73}
     later = {"time": "2026-12-05T16:00:00Z", "now": False, "on_and_off": False, "weather_code": 73}
-    assert wet_hour_text(thin, "Europe/Kyiv", 71) == "" and wet_hour_text(now, "Europe/Kyiv", 71) == ""
-    assert wet_hour_text(later, "Europe/Kyiv", 71) == "snow from 18:00"  # a change: it stays
-    assert wet_hour_text(thin, "Europe/Kyiv", 61) == "light snow on and off"  # rain now, snow later: another kind
-    assert wet_hour_text(thin, "Europe/Kyiv", 3) == "light snow on and off"  # dry now
-    assert wet_hour_text(None, "Europe/Kyiv", 71) == ""
+    assert wet_hour(thin, "Europe/Kyiv", 71) is None and wet_hour(now, "Europe/Kyiv", 71) is None
+    assert wet_hour(later, "Europe/Kyiv", 71) == {
+        "icon": "flake",
+        "kind": "snow",
+        "text": "from 18:00",
+    }  # a change: it stays
+    assert wet_hour(thin, "Europe/Kyiv", 61) == {
+        "icon": "flake",
+        "kind": "snow",
+        "text": "on and off",
+    }  # rain now, snow later: another kind
+    assert wet_hour(thin, "Europe/Kyiv", 3) == {"icon": "flake", "kind": "snow", "text": "on and off"}  # dry now
+    assert wet_hour(None, "Europe/Kyiv", 71) is None
+    # Rain gets the drop, as on the Tomorrow badge.
+    rain = {**later, "weather_code": 63}
+    assert wet_hour(rain, "Europe/Kyiv", 3) == {"icon": "drop", "kind": "rain", "text": "from 18:00"}

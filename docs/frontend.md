@@ -57,8 +57,12 @@ and a Map page.
   the 28 codes share 9 icons, so "Light snow", "Freezing rain" or "Thunderstorm with hail" stay, but "Clear",
   "Cloudy", "Snow" and the other plain words of an icon go (`ICON_SAYS_ALL` in `weather_codes.py`). The line is then
   "Feels like −9°" alone; a screen reader still hears the icon's label.
-- **The rain line** ("snow from 18:00", "snow now"): when no hour of the rest of today reaches `wet_hour_mm` but
-  together they do, it says "light snow on and off", not "dry" (2026-12-05: the forecast of 5 Dec had 0.86 mm in
+- **The rain line** ("❄ from 18:00", "❄ now"): the kind is an icon, not a word (user, 2026-12-07: a picture is
+  read faster than text), the same `flake` / `drop` as the Tomorrow badge (`precipitation_icon()` in `build.py`);
+  a screen reader hears "snow". In the hero it has the ink colour, as all its colours (no blue passes 4.5:1 there);
+  16 px, the height of the min … max digits (14 px looked like an asterisk). When no hour of the rest of today
+  reaches `wet_hour_mm` but together they do, it says "❄ on and off", not "dry" (2026-12-05: the forecast of 5 Dec
+  had 0.86 mm in
   24 hours, the wettest hour 0.093 mm, while the page showed 0.9 mm today and snow icons). Dry says nothing since
   2026-12-06 (user: a line that says nothing will happen was one line too many); before, it was "no rain or snow
   ahead" (no "today": its place under the temperature says it; not "until midnight": a page built at 00:02 meant the

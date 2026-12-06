@@ -54,7 +54,8 @@
   <p class="mt-1 text-muted"><span class="sr-only">Today </span>
     <span class="num text-xl font-semibold {{ today.temperature_min_c | temperature_class }}">{{ today.temperature_min_c | signed }}°</span> …
     <span class="num text-xl font-semibold {{ today.temperature_max_c | temperature_class }}">{{ today.temperature_max_c | signed }}°</span>
-    {%- set wet = today.next_wet_hour | wet_hour_text(tz, c.weather_code) %}{% if wet %}<span class="text-sm"> · {{ wet }}</span>{% endif %}</p>
+    {#- The kind as an icon, as on the Tomorrow badge (user, 2026-12-07); a screen reader hears the word. #}
+    {%- set wet = today.next_wet_hour | wet_hour(tz, c.weather_code) %}{% if wet %}<span class="whitespace-nowrap text-sm"> · <span class="text-cold">{{ icon(wet.icon, 16, label=wet.kind, stroke_width=2.4, cls="inline-block align-[-3px]") }}</span> {{ wet.text }}</span>{% endif %}</p>
   {# Today against the normal of the date, in words. No dots of the five steps (user, 2026-12-06): they said the same
      as the words and the block's colour. Plain weight in the secondary colour: a note, not the focus. #}
   {% if step %}<p class="step-pill mt-2 rounded-full px-3 py-0.5 text-sm text-sec">{{ step.text }}</p>{% endif %}

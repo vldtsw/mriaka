@@ -97,7 +97,7 @@ def environment() -> Environment:
     env.filters["pressure_text"] = pressure_text
     env.filters["uv_text"] = uv_text
     env.filters["precipitation_badge"] = precipitation_badge
-    env.filters["wet_hour_text"] = wet_hour_text
+    env.filters["wet_hour"] = wet_hour
     env.filters["compared_with_today"] = compared_with_today
     env.filters["weather_label"] = lambda code: weather(code).label
     env.filters["word_beyond_icon"] = word_beyond_icon
@@ -259,6 +259,12 @@ def uv_text(uv_index: float | None) -> str:
     return f"{shown} · {level}"
 
 
+def precipitation_icon(kind: str) -> str:
+    """The icon of a kind of rain or snow, the same on the Tomorrow badge and the rain line: `flake` for snow, else
+    `drop` (rain, freezing rain, "rain or snow")."""
+    return "flake" if kind == "snow" else "drop"
+
+
 def precipitation_badge(
     code: int | None, mm: float | None, chance_pct: int | None = None, chance_min_pct: int = 15
 ) -> dict[str, str] | None:
@@ -273,7 +279,7 @@ def precipitation_badge(
         return None
     kind = weather(code).kind or "rain or snow"
     amount = "" if not mm else f"{mm:.0f} mm" if mm >= 1 else f"{mm:.1f} mm"
-    return {"icon": "flake" if kind == "snow" else "drop", "kind": kind, "amount": amount, "chance": chance}
+    return {"icon": precipitation_icon(kind), "kind": kind, "amount": amount, "chance": chance}
 
 
 def compared_with_today(tomorrow_max_c: float | None, today_max_c: float | None) -> int | None:
@@ -287,24 +293,27 @@ def compared_with_today(tomorrow_max_c: float | None, today_max_c: float | None)
     return shown[0] - shown[1]
 
 
-def wet_hour_text(next_wet_hour: dict[str, Any] | None, timezone: str, now_code: int | None = None) -> str:
-    """'snow from 18:00', 'snow now' or 'light snow on and off' (the line under the temperature); "" for a dry rest
-    of today (user, 2026-12-06: before, "no rain or snow ahead" said that nothing will happen).
+def wet_hour(next_wet_hour: dict[str, Any] | None, timezone: str, now_code: int | None = None) -> dict[str, str] | None:
+    """The rain line under the temperature: the icon of the kind, the kind for a screen reader and the short text
+    after the icon: '❄ from 18:00', '❄ now', '❄ on and off' (user, 2026-12-07: an icon, as the Tomorrow badge,
+    not the word "snow"). None for a dry rest of today (user, 2026-12-06: before, "no rain or snow ahead" said that
+    nothing will happen).
 
-    "" also when it only repeats the weather now (`now_code`, the line above it): "Light snow" now and "snow now" or
-    "light snow on and off" (user, 2026-12-05). A change says something new and stays: "snow from 18:00", another
-    kind."""
+    None also when it only repeats the weather now (`now_code`, the line above it): "Light snow" now and "snow now" or
+    "snow on and off" (user, 2026-12-05). A change says something new and stays: "snow from 18:00", another kind."""
     if next_wet_hour is None:
-        return ""
+        return None
     kind = weather(next_wet_hour["weather_code"]).kind or "rain or snow"
     repeats = (next_wet_hour.get("on_and_off") or next_wet_hour["now"]) and weather(now_code).kind == kind
     if now_code is not None and repeats:
-        return ""
+        return None
     if next_wet_hour.get("on_and_off"):
-        return f"light {kind} on and off"
-    if next_wet_hour["now"]:
-        return f"{kind} now"
-    return f"{kind} from {local_time(next_wet_hour['time'], timezone)}"
+        text = "on and off"
+    elif next_wet_hour["now"]:
+        text = "now"
+    else:
+        text = f"from {local_time(next_wet_hour['time'], timezone)}"
+    return {"icon": precipitation_icon(kind), "kind": kind, "text": text}
 
 
 # The small sun arc on the Now page (templates/index.html.j2): an ellipse from (6, 36) over the top to (90, 36). The only
