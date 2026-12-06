@@ -455,7 +455,6 @@ def now_json(
             {
                 "time": to_utc_text(row["time_utc"]),
                 "temperature_c": round(row["temperature_c"], 1),
-                "wind_speed_ms": round_or_none(row["wind_speed_ms"]),
                 "weather_code": row["weather_code"],
                 # The chance of rain or snow in the hour that starts here, whole % as on 7 days.
                 "precipitation_probability_pct": whole_percent(row["precipitation_probability_pct"]),

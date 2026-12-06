@@ -61,13 +61,11 @@
   {{ section_head("hours-title", "Next hours") }}
   <ol class="grid grid-cols-6 gap-2">
   {# The chance of rain or snow from 15 %, as on 7 days: a badge on the icon's corner (user, 2026-12-06; before, a
-     line under the icon that every cell kept, empty without rain or snow). The wind in every cell (user,
-     2026-12-05): an amount of rain in only some cells was not clear and left the other cells with an empty line; the
-     icon says rain or snow. #}
+     line under the icon that every cell kept, empty without rain or snow). No line under the temperature (user,
+     2026-12-06: the wind went; an amount of rain in only some cells was not clear either); the icon says rain or
+     snow, the wind of now is in the details below. #}
   {% for h in now.hours %}
-    {% call hour_cell(h, h.time | hour(tz), chance_min=now.probability_min_pct) %}
-      <span class="num note whitespace-nowrap">{% if h.wind_speed_ms is not none %}{{ "%.0f" | format(h.wind_speed_ms) }} m/s<span class="sr-only"> wind</span>{% else %}–{% endif %}</span>
-    {% endcall %}
+    {{ hour_cell(h, h.time | hour(tz), chance_min=now.probability_min_pct) }}
   {% endfor %}
   </ol>
 </section>

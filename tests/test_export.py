@@ -137,10 +137,9 @@ def test_now_updated_is_the_newest_download_on_the_page(cfg, current_ingested_at
     assert json.loads(path.read_text())["updated_at"] == updated_at
 
 
-def test_now_has_the_wind_of_each_hour_and_of_tomorrow(cfg):
+def test_now_has_the_wind_of_tomorrow_and_not_of_each_hour(cfg):
     now = json.loads(export_now(cfg, now=datetime(2026, 12, 4, 9, 40, tzinfo=UTC)).read_text())
-    # The next hours start at 10:00 UTC (i = 10): 2.96 + 1.0 m/s.
-    assert [h["wind_speed_ms"] for h in now["hours"]][:2] == [4.0, 4.1]
+    assert "wind_speed_ms" not in now["hours"][0]  # the page shows no wind in the next hours
     assert "precipitation_mm" not in now["hours"][0]  # the icon says rain or snow; the amount was not clear
     assert (now["tomorrow"]["wind_speed_ms"], now["tomorrow"]["wind_direction_deg"]) == (3.3, 183.0)
 

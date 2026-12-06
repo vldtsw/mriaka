@@ -149,7 +149,7 @@
   <span class="relative flex justify-center">{{ icon_html }}<span class="chance-badge num text-xs leading-none font-semibold"><span class="sr-only">chance of rain or snow </span>{{ pct }}%</span></span>
   {% endif %}
   <span class="num text-base font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
-  {{ caller() }}
+  {% if caller is defined %}{{ caller() }}{% endif %}
 </li>
 {%- endmacro %}
 
