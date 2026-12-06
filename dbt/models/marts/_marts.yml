@@ -526,8 +526,8 @@ models:
     description: >
       The weather now, one row: the equal mean of up to 8 votes, Open-Meteo `current=` (the ICON vote) and the
       other 6 Open-Meteo Forecast models and MET Norway, each interpolated to the time of `current=`.
-      "Feels like" and day / night come from Open-Meteo only; the dew point is computed (macro dew_point_c) from the
-      mean temperature and humidity. `pressure_change_3h_hpa` = the hourly consensus now minus 3 hours before.
+      "Feels like", day / night and the UV index (GFS) come from `current=` only, not from a mean.
+      `pressure_change_3h_hpa` = the hourly consensus now minus 3 hours before.
     config:
       contract: {enforced: true}
     columns:
@@ -547,8 +547,6 @@ models:
         data_type: double
       - name: relative_humidity_pct
         data_type: double
-      - name: dew_point_c
-        data_type: double
       - name: pressure_msl_hpa
         data_type: double
       - name: pressure_change_3h_hpa
@@ -558,6 +556,9 @@ models:
       - name: wind_speed_ms
         data_type: double
       - name: wind_direction_deg
+        data_type: double
+      - name: uv_index
+        description: GFS's UV index (the only model with it), straight from `current=`; not a mean.
         data_type: double
       - name: weather_code
         data_type: smallint

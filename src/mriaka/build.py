@@ -94,6 +94,7 @@ def environment() -> Environment:
     env.filters["duration"] = duration
     env.filters["compass"] = compass
     env.filters["pressure_trend"] = pressure_trend
+    env.filters["uv_text"] = uv_text
     env.filters["precipitation_text"] = precipitation_text
     env.filters["wet_hour_text"] = wet_hour_text
     env.filters["compared_with_today"] = compared_with_today
@@ -228,6 +229,21 @@ def pressure_trend(change_3h_hpa: float | None) -> str:
     if change_3h_hpa is None or abs(change_3h_hpa) < PRESSURE_STEADY_HPA:
         return "steady"
     return "rising" if change_3h_hpa > 0 else "falling"
+
+
+# The WHO UV index scale (Global Solar UV Index: A Practical Guide, 2002): the upper whole value of each level.
+UV_LEVELS = ((2, "Low"), (5, "Moderate"), (7, "High"), (10, "Very high"))
+
+
+def uv_text(uv_index: float | None) -> str:
+    """'1 · Low', '6 · High', '11 · Extreme'; '–' when there is no value. The index is a whole number, as the
+    WHO reports it, and the level is the level of that whole number. A half goes up (2.5 -> 3 · Moderate), not to
+    the even number as in Python's round(), so the level is never too low."""
+    if uv_index is None:
+        return "–"
+    shown = int(uv_index + 0.5)  # the index is never negative
+    level = next((name for top, name in UV_LEVELS if shown <= top), "Extreme")
+    return f"{shown} · {level}"
 
 
 def precipitation_text(code: int | None, mm: float | None) -> str:

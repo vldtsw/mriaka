@@ -22,6 +22,7 @@ from mriaka.build import (
     site_context,
     sky_state,
     sun_state,
+    uv_text,
 )
 from mriaka.charts import base_option
 from mriaka.config import load_config
@@ -133,7 +134,7 @@ NOW = {
         "temperature_c": -3.2,
         "apparent_temperature_c": -7.4,
         "relative_humidity_pct": 87.0,
-        "dew_point_c": -5.1,
+        "uv_index": 0.6,
         "pressure_msl_hpa": 1028.0,
         "pressure_change_3h_hpa": -1.4,
         "cloud_cover_pct": 100.0,
@@ -539,6 +540,30 @@ def test_tomorrow_says_how_it_differs_from_today_and_the_wind(site):
 )
 def test_compared_with_today(tomorrow, today, text):
     assert compared_with_today(tomorrow, today) == text
+
+
+@pytest.mark.parametrize(
+    ("uv_index", "text"),
+    [
+        (0.0, "0 · Low"),  # at night
+        (0.45, "0 · Low"),  # rounded once (0.45 -> 0.5 -> 1 would be twice)
+        (2.4, "2 · Low"),
+        (2.5, "3 · Moderate"),  # a half goes up, not to the even number
+        (6.0, "6 · High"),
+        (10.4, "10 · Very high"),
+        (11.0, "11 · Extreme"),
+        (None, "–"),
+    ],
+)
+def test_uv_text_uses_the_who_levels(uv_index, text):
+    assert uv_text(uv_index) == text
+
+
+def test_the_details_of_now_show_the_uv_index_instead_of_the_dew_point(site):
+    html = render(page("index.html"), site, DATA)
+
+    assert re.search(r"UV index</dt>\s*<dd[^>]*>1 · Low</dd>", html)
+    assert "Dew point" not in html
 
 
 def test_months_has_the_legend_in_the_chart_card_and_models_on_every_week(site):

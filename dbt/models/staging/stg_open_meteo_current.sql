@@ -15,6 +15,7 @@ select
     pressure_msl as pressure_msl_hpa,
     wind_speed_10m as wind_speed_kmh,
     wind_direction_10m as wind_direction_deg,
+    uv_index,
     grid_latitude,
     grid_longitude,
     ingested_at

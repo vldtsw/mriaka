@@ -6,8 +6,8 @@
 --   the hour before and the hour after (macro interpolate), as Open-Meteo makes its own 15-minute values. The weather
 --   code is a category, so it is the model's code for the hour that contains now.
 -- A model without the hour (MET Norway's file can start later) has no vote; `sources` counts the votes.
--- Only Open-Meteo has "feels like" (apparent temperature) and day / night. The dew point is computed from the mean
--- temperature and humidity, so the three numbers on the page agree.
+-- Only Open-Meteo has "feels like" (apparent temperature) and day / night; the UV index has one source too (GFS, via
+-- `current=`), so it is not a mean.
 with current_weather as (
     select * from {{ ref('stg_open_meteo_current') }}
 ),
@@ -121,12 +121,12 @@ select
     mean.temperature_c,
     current_weather.apparent_temperature_c,
     mean.relative_humidity_pct,
-    {{ dew_point_c('mean.temperature_c', 'mean.relative_humidity_pct') }} as dew_point_c,
     mean.pressure_msl_hpa,
     pressure_change.pressure_change_3h_hpa,
     mean.cloud_cover_pct,
     mean.wind_speed_ms,
     mean.wind_direction_deg,
+    current_weather.uv_index,
     most_common_code.weather_code,
     mean.sources,
     mean.source_names,

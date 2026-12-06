@@ -40,6 +40,10 @@ models:
       - name: time_utc
         description: Start of the 15-minute step (UTC).
         data_tests: [not_null]
+      - name: uv_index
+        description: >
+          The UV index (WHO scale, 0 at night). Of the 7 forecast models only GFS has it, and best_match gives the
+          GFS value (docs/sources.md).
 
   - name: stg_met_norway
     description: >

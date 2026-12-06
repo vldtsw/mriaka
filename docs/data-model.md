@@ -79,6 +79,10 @@ dbt-core 1.12.8, dbt-duckdb 1.11.1, DuckDB 2.0.1.
     `precipitation_probability_max`; across models, the equal mean of the votes that have it (`probability_sources`:
     jma_seamless and MET Norway have none). It is in `cns_daily_forecast`, not in the `daily_consensus` macro,
     because the observed days have no chance; `mart_daily` has it null on observed days.
+- **Values with one source are not a mean** (`mart_now`): "feels like" and day / night come from Open-Meteo
+  `current=`; the UV index too, and it is GFS's value, the only model that has it (added 2026-12-06, evidence in
+  [sources.md](sources.md)). The page shows the UV index as a whole number with its WHO level ("1 · Low"; a half
+  goes up, `build.uv_text`).
 - **MET Norway symbols → WMO codes:** seed `met_norway_symbols` from MET's 41 symbols. Not exact: the WMO list has no
   sleet (sleet → snow of the same strength) and no thunderstorm with snow (any thunderstorm → 95, heavy → 97). A test
   checks that every symbol in the data has a code.

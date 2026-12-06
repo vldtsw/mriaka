@@ -74,9 +74,10 @@ def cfg(tmp_path):
         con.execute("""
             create table mart_now as
             select timestamptz '2026-12-04 09:15+00' as time_utc, true as is_day, -3.24 as temperature_c,
-                   -7.38 as apparent_temperature_c, 87.4 as relative_humidity_pct, -5.06 as dew_point_c,
+                   -7.38 as apparent_temperature_c, 87.4 as relative_humidity_pct,
                    1028.3 as pressure_msl_hpa, -1.42 as pressure_change_3h_hpa, 100.0 as cloud_cover_pct,
-                   4.04 as wind_speed_ms, 319.4 as wind_direction_deg, 3 as weather_code, 2 as sources,
+                   4.04 as wind_speed_ms, 319.4 as wind_direction_deg, 0.55::double as uv_index,
+                   3 as weather_code, 2 as sources,
                    timestamptz '2026-12-04 09:37:05.48+00' as ingested_at
         """)
     return {
@@ -142,6 +143,13 @@ def test_now_has_the_wind_of_each_hour_and_of_tomorrow(cfg):
     assert [h["wind_speed_ms"] for h in now["hours"]][:2] == [4.0, 4.1]
     assert "precipitation_mm" not in now["hours"][0]  # the icon says rain or snow; the amount was not clear
     assert (now["tomorrow"]["wind_speed_ms"], now["tomorrow"]["wind_direction_deg"]) == (3.3, 183.0)
+
+
+def test_now_has_the_uv_index_and_no_dew_point(cfg):
+    now = json.loads(export_now(cfg, now=datetime(2026, 12, 4, 9, 40, tzinfo=UTC)).read_text())["now"]
+
+    assert now["uv_index"] == 0.55  # as the API gives it: the page rounds it once, to a whole number
+    assert "dew_point_c" not in now  # the UV row took the dew point's place on the page
 
 
 def test_now_has_the_chance_of_rain_or_snow_of_each_hour(cfg):
