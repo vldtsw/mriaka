@@ -11,14 +11,4 @@ select
     grid_latitude,
     grid_longitude,
     ingested_at
-from (
-    from {{ source('raw', 'open_meteo_forecast') }}
-    -- TODO: remove this union and read the source directly once the data branch stores precipitation_probability.
-    -- The ingest that stores it and this model went live together (2026-12-05), and Open-Meteo's daily limit (HTTP 429)
-    -- then stopped the forecast download, so the raw file had no such column and the whole dbt build failed. A union
-    -- by name with an empty row set adds the column as null when the file does not have it yet, and changes nothing
-    -- when it has it.
-    union all by name
-    select null::double as precipitation_probability
-    where false
-)
+from {{ source('raw', 'open_meteo_forecast') }}
