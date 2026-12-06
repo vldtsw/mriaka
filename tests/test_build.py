@@ -513,21 +513,20 @@ def test_the_hours_of_now_show_a_chance_of_rain_or_snow_from_15_percent(site):
     assert "absolute top-full" in cells  # out of the flow: the cell keeps its height
 
 
-def test_tomorrow_says_how_it_differs_from_today_and_the_wind(site):
+def test_tomorrow_says_how_it_differs_from_today_without_the_wind(site):
     html = render(page("index.html"), site, DATA)
     card = html.split('aria-label="Tomorrow"')[1].split("</section>")[0]
 
-    # The icon and "Tomorrow" take as much width as the sun arc (40 + 56 px = w-24) and the text the same 16 px gap
-    # (ml-4), so the temperatures line up with the sun card's times. "Tomorrow" sits on the baseline of the first
-    # line, the icon in the middle of both lines (user, 2026-12-05).
-    assert "grid-cols-[2.5rem_3.5rem_minmax(0,1fr)] items-baseline" in card
-    assert 'class="row-span-2 self-center' in card and card.count('class="ml-4 ') == 1
-    assert 'class="note col-start-3 ml-4"' in card
+    # The 28 px icon and "Tomorrow" with the 16 px gap take 112 px, as the sun arc and its gap, so the temperatures
+    # line up with the sun card's times. The icon and "Tomorrow" (14 px, not bold) are in the middle of both lines
+    # (user, 2026-12-06).
+    assert "grid-cols-[1.75rem_5.25rem_minmax(0,1fr)] items-baseline" in card
+    assert card.count('class="row-span-2 self-center') == 2
+    assert 'self-center whitespace-nowrap pl-2 text-sm">Tomorrow</span>' in card
+    assert 'width="28"' in card
     assert "−8° … −4°" in card
-    assert (
-        '<span class="whitespace-nowrap">2° colder than today</span> · <span class="whitespace-nowrap">wind 5 m/s E</span>'
-        in card
-    )
+    assert '<span class="note col-start-3 whitespace-nowrap">2° colder than today</span>' in card
+    assert "wind" not in card  # user, 2026-12-06
 
 
 @pytest.mark.parametrize(

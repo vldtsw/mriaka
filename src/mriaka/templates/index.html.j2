@@ -154,22 +154,20 @@
 <script src="static/now.js"></script>
 
 {% set t = now.tomorrow %}
-{# Two columns, as the sun card above: the left one is as wide as the arc (w-24 = the 40 px icon + 56 px) with the
-   same 16 px gap, so "−7°" starts right under "07:41" and the second line under "Sunset in" (user, 2026-12-05).
-   "Tomorrow" is on the baseline of the first line, the icon in the middle of both (user, 2026-12-05: centred between
-   the two lines, "Tomorrow" was on the line of neither). #}
-{% set wind = none if t.wind_speed_ms is none else "wind %.0f m/s" | format(t.wind_speed_ms) ~ ((" " ~ (t.wind_direction_deg | compass)) if t.wind_direction_deg is not none else "") %}
-{% set more = [t.temperature_max_c | compared_with_today(today.temperature_max_c), wind] | select | list %}
-<section aria-label="Tomorrow" class="card surface-third page-block grid grid-cols-[2.5rem_3.5rem_minmax(0,1fr)] items-baseline gap-y-0.5 py-2">
-  <span class="row-span-2 self-center opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.card) }}</span>
-  <span class="note pl-1 whitespace-nowrap">Tomorrow</span>
-  <span class="ml-4 text-sm text-sec"><span class="num text-base font-semibold text-text">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
-    {# "dry" or the amount as small as "Tomorrow" (user, 2026-12-05). #}
+{# Two columns, as the sun card above: the left one is as wide as the arc plus its 16 px gap (112 px = the 28 px
+   icon + 84 px for "Tomorrow" and the gap), so "−7°" starts right under "07:41" and the second line under "Sunset in" (user, 2026-12-05).
+   "Tomorrow" is 14 px, not bold, in the middle of the block's height, as the icon (user, 2026-12-06: a 12 px muted
+   word on the first line's baseline looked out of line; a bold one was a style of its own on the page). The icon is
+   28 px, the size of the hour cells: with 40 px, a 14 px "Tomorrow" (67 px) pushed the temperatures 11 px right of
+   "07:41" (measured in Chromium). No wind (user, 2026-12-06). #}
+{% set compared = t.temperature_max_c | compared_with_today(today.temperature_max_c) %}
+<section aria-label="Tomorrow" class="card surface-third page-block grid grid-cols-[1.75rem_5.25rem_minmax(0,1fr)] items-baseline gap-y-0.5 py-2">
+  <span class="row-span-2 self-center opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.row) }}</span>
+  <span class="row-span-2 self-center whitespace-nowrap pl-2 text-sm">Tomorrow</span>
+  <span class="text-sm text-sec"><span class="num text-base font-semibold text-text">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
+    {# "dry" or the amount, small (user, 2026-12-05). #}
     <span class="note whitespace-nowrap">· {{ t.weather_code | precipitation_text(t.precipitation_mm) }}</span></span>
-  {# Each part stays whole on a narrow screen: the line breaks only at " · ". #}
-  {% if more %}<span class="note col-start-3 ml-4">
-    {%- for part in more %}<span class="whitespace-nowrap">{{ part }}</span>{% if not loop.last %} · {% endif %}{% endfor -%}
-  </span>{% endif %}
+  {% if compared %}<span class="note col-start-3 whitespace-nowrap">{{ compared }}</span>{% endif %}
 </section>
 
 {% set trend = c.pressure_change_3h_hpa | pressure_trend %}

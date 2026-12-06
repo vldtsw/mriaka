@@ -14,7 +14,7 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 
 | Page | Content | Data |
 |---|---|---|
-| **Now** (`index.html`) | Header (Kyiv, the date, and "updated HH:MM" on the right of the date's line, since 2026-12-06); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours with the wind in each cell and the chance of rain or snow from 15 % (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length; under it, day and night, "Moonset in …" or "Moonrise at …" and the lit %; at night the moon in its phase on the same arc); a "Tomorrow" card (min … max, rain or snow, and "4° colder than today · wind 4 m/s N"); details in 2 columns (wind with a direction arrow, humidity, pressure in mm Hg with a trend arrow, clouds, rain, the UV index with its level, e.g. "1 · Low", next to the gold sun icon; it replaced the dew point on 2026-12-06) | `mart_now`, `mart_hourly`, `mart_daily` |
+| **Now** (`index.html`) | Header (Kyiv, the date, and "updated HH:MM" on the right of the date's line, since 2026-12-06); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours with the wind in each cell and the chance of rain or snow from 15 % (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length; under it, day and night, "Moonset in …" or "Moonrise at …" and the lit %; at night the moon in its phase on the same arc); a "Tomorrow" card (min … max, rain or snow, and "4° colder than today"); details in 2 columns (wind with a direction arrow, humidity, pressure in mm Hg with a trend arrow, clouds, rain, the UV index with its level, e.g. "1 · Low", next to the gold sun icon; it replaced the dew point on 2026-12-06) | `mart_now`, `mart_hourly`, `mart_daily` |
 | **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon with the chance of rain or snow, min, a temperature bar on the week's scale, max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks as a low … high bar, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), the trend of the 15 days around the date since 1881, a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_this_day_by_year`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
@@ -100,10 +100,12 @@ and a Map page.
   (`.moon-first`), set by `build.moon_first` and kept right by `now.js` every minute; the times stay first. The
   " · " fills the rest of the first column's cell (`flex-1`), so it stands in the middle of the free space between
   the columns on each line (user, 2026-12-05: it stood right before the second column).
-- **Tomorrow lines up with the sun card:** the 40 px icon and "Tomorrow" take as much width as the sun arc (96 px)
-  with the same gap, so the temperatures start under the sun times. A grid: the icon is in the middle of both
-  lines, "Tomorrow" on the baseline of the first line (user, 2026-12-05: centred between the lines, it was on the
-  line of neither). "Colder than today" compares the highest temperatures as the page shows
+- **Tomorrow lines up with the sun card:** the 28 px icon and "Tomorrow" take as much width as the sun arc and its
+  gap (112 px), so the temperatures start under the sun times (both at 144 px on a 412 px screen, measured in
+  Chromium). A grid: the icon and "Tomorrow" (14 px, not bold) are in the middle of the block's height; the
+  temperatures and "N° warmer than today" are the two lines (user, 2026-12-06: a 12 px muted word on the baseline of
+  the first line looked out of line, a bold one was a text style of its own on the page; no wind). With the 40 px
+  icon, the 67 px word pushed the temperatures 11 px to the right. "Colder than today" compares the highest temperatures as the page shows
   them (whole degrees), so the text agrees with the numbers.
 
 ### 7 days
@@ -372,7 +374,7 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
 `font-medium`. A cell that holds a number or a word takes its font from `value_font` (`build.py`). Today's label on
 7 days is 600, the other days 400.
 - **Icon sizes** (user, 2026-12-05): one scale, `ICON_SIZE` in `templates/_icons.html.j2`, for every page: `hero`
-  80 px (the icon above the temperature on Now; 64 px, then 96 px for a day, 2026-12-05: 96 was too big), `card` 40 px (the Tomorrow card), `row` 28 px (Next hours, the
+  80 px (the icon above the temperature on Now; 64 px, then 96 px for a day, 2026-12-05: 96 was too big), `row` 28 px (Next hours, the Tomorrow card since 2026-12-06 (was 40 px), the
   7 days rows and hour cells) and `detail` 20 px (the line icons of the details grid; with their 2 px stroke they
   look about as big as the weather icons). `card` and `row` were 32 and 24 px until the user asked for bigger ones
   (2026-12-05). Controls (nav tabs, chevron, alert, close) keep their own sizes.
