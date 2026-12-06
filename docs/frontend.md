@@ -502,6 +502,11 @@ The site can be installed on a phone and works offline. Checked on Android with 
   `start_url` (`WebAppShortcutManager`), so after the redesign the old shortcut showed the plain Firefox icon; a new
   `start_url` gives a new shortcut, and on the phone it showed the new icon. Firefox makes a web app shortcut only
   for an icon of 192 px or more.
+- **`start_url` = `../index.html?icon=lavra`** (2026-12-06): the redesign of 2026-12-05 (the tower on the ground)
+  got new file names but kept the `start_url`, and the phone again added the old icon to the home screen, while the
+  browser tab showed the new one. So the `start_url` now names the icon design, and a test keeps it equal to the
+  icon file names: a new design gets a new shortcut. `sw.js` saves a page without its query, so this `start_url`
+  uses the precached `index.html` offline. The old shortcut keeps its old icon: remove it, then add the app again.
 - **The icon design** (user, 2026-12-05, from 25 drawn variants): Kyiv in drizzle: a low cloud over the Dnipro and
   the Great Lavra Bell Tower on a light blue sky; the favicon is the same scene simplified. The light sky stands out
   on a dark phone wallpaper (the first icon, on `#101418`, blended with a `#202124` wallpaper). Everything that

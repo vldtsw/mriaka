@@ -100,15 +100,24 @@ async function cacheFirst(request) {
   return response;
 }
 
+// The cache key of a page: its URL without the query. The home-screen app opens the start_url
+// "index.html?icon=<name>" (static/manifest.webmanifest), and its saved copy is the one of index.html.
+function pageKey(request) {
+  const url = new URL(request.url);
+  url.search = "";
+  return url.href;
+}
+
 async function page(event) {
   const now = Date.now();
+  const key = pageKey(event.request);
   const network = pageFromNetwork(event, now); // starts at once, also when the saved copy is shown
-  const cached = await caches.match(event.request, MATCH);
+  const cached = await caches.match(key, MATCH);
   if (cached && isCurrent(cached, now)) {
-    event.waitUntil(saveWhenOk(event.request, network).catch(() => undefined)); // the background refresh
+    event.waitUntil(saveWhenOk(key, network).catch(() => undefined)); // the background refresh
     return cached;
   }
-  return networkFirst(event, network, cached);
+  return networkFirst(event, network, cached, key);
 }
 
 // The page from the network: the navigation preload when the browser made one, else a request by URL. A navigation
@@ -120,20 +129,21 @@ async function pageFromNetwork(event, now) {
   return fetch(event.request.url, { cache: "no-cache", redirect: "manual", credentials: "same-origin" });
 }
 
-async function saveWhenOk(request, answer) {
+// `key`: a Request or a URL, the cache key of the answer.
+async function saveWhenOk(key, answer) {
   const response = await answer;
   if (response.ok) {
     const cache = await caches.open(CACHE);
-    await cache.put(request, response.clone());
+    await cache.put(key, response.clone());
   }
   return response;
 }
 
-async function networkFirst(event, answer, cached) {
-  const network = saveWhenOk(event.request, answer);
+async function networkFirst(event, answer, cached, key = event.request) {
+  const network = saveWhenOk(key, answer);
   // A late answer still refreshes the cache after the cached copy was shown.
   event.waitUntil(network.catch(() => undefined));
-  cached ??= await caches.match(event.request, MATCH);
+  cached ??= await caches.match(key, MATCH);
   if (!cached) return network; // nothing to fall back to: wait for the network, or fail as the browser would
   const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), NETWORK_TIMEOUT_MS));
   // The network failed -> the cached copy; the network is slow -> the cached copy after the timeout.

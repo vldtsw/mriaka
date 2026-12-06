@@ -4,6 +4,8 @@
 #
 # A new icon design gets new file names (here, in the manifest, base.html.j2 and PRECACHE_STATIC in build.py):
 # browsers and launchers keep an icon by its URL, so a new picture under the old name can stay hidden on a phone.
+# Also change "?icon=<name>" in the manifest's start_url: Firefox Android keeps a home-screen shortcut (and its
+# icon) by start_url, so a new icon under the old start_url never reaches the home screen (a test checks it).
 #
 #   scripts/render_icons.sh
 #

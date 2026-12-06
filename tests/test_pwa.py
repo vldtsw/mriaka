@@ -34,11 +34,16 @@ def test_service_worker_run_minutes_match_the_cloudflare_cron():
     assert f"const RUN_EVERY_MINUTES = {RUN_EVERY_MINUTES};" in worker
 
 
-def test_the_start_url_is_a_page_that_works_offline():
-    # Firefox Android names the home-screen shortcut by start_url; "../" was the id of the old ones (docs/frontend.md).
+def test_the_start_url_names_the_icon_design():
+    # Firefox Android names the home-screen shortcut by start_url and never changes the icon of a shortcut it made:
+    # a new icon design needs a new start_url too (docs/frontend.md). "../" and "../index.html" were the old ones.
     manifest = json.loads((STATIC / "manifest.webmanifest").read_text())
-    assert manifest["start_url"] == "../index.html"
-    assert "index.html" in [p.file for p in PAGES]  # every page is precached by sw.js
+    design = re.fullmatch(r"icons/icon-(\w+)\.svg", manifest["icons"][0]["src"]).group(1)
+    assert all(design in icon["src"] for icon in manifest["icons"])
+    assert manifest["start_url"] == f"../index.html?icon={design}"
+    # sw.js saves a page without its query, so the start_url opens offline from the precached index.html.
+    assert "index.html" in [p.file for p in PAGES]
+    assert 'url.search = "";' in render_service_worker("0123456789ab")
 
 
 def test_the_manifest_colours_are_the_page_colour():
