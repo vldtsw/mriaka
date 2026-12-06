@@ -42,16 +42,22 @@
   {% set temp_text = c.temperature_c | signed %}
   <p class="num mt-1 pr-[0.05em] text-8xl leading-[0.7] tracking-tighter">
     {%- if temp_text.startswith("−") %}<span class="-ml-[0.07em]">−</span>{% endif %}{{ temp_text.lstrip("−") }}°</p>
-  <p class="mt-2 text-base text-sec">{{ c.weather_code | weather_label }}
-    {%- if c.apparent_temperature_c is not none %} · feels like {{ c.apparent_temperature_c | signed }}°{% endif %}</p>
-  {# No visible "Today": the place under the temperature says it (user, 2026-12-05); a screen reader still hears it. #}
-  <p class="mt-1 text-sm text-muted"><span class="sr-only">Today </span>
-    <span class="num font-semibold {{ today.temperature_min_c | temperature_class }}">{{ today.temperature_min_c | signed }}°</span> …
-    <span class="num font-semibold {{ today.temperature_max_c | temperature_class }}">{{ today.temperature_max_c | signed }}°</span>
-    {%- set wet = today.next_wet_hour | wet_hour_text(tz, c.weather_code) %}{% if wet %} · {{ wet }}{% endif %}</p>
-  {# Today against the normal of the date: the words, and the five steps of the block's colour as dots. #}
-  {% if step %}<p class="step-pill mt-2 flex items-center gap-2 rounded-full px-3 py-0.5 text-sm font-semibold">{{ step.text }}
-    <span class="flex items-center gap-1" aria-hidden="true">{% for i in range(5) %}<span class="step-dot{{ ' step-dot-on' if i == step.index else '' }}"></span>{% endfor %}</span></p>{% endif %}
+  {# The weather in words only when the word says more than the icon above ("Freezing rain", not "Clear"; user,
+     2026-12-06); a screen reader still hears the icon's label. "Feels like −9°" alone starts with a capital. Small
+     and muted: a note under the temperature, less than today's min … max below it (user, 2026-12-06). #}
+  {%- set feels = ("feels like " ~ (c.apparent_temperature_c | signed) ~ "°") if c.apparent_temperature_c is not none else "" %}
+  {%- set words = [c.weather_code | word_beyond_icon, feels] | select | join(" · ") %}
+  {% if words %}<p class="mt-2 text-sm text-muted">{{ words[:1] | upper }}{{ words[1:] }}</p>{% endif %}
+  {# No visible "Today": the place under the temperature says it (user, 2026-12-05); a screen reader still hears it.
+     Today's min … max is the second thing to read after the temperature (user, 2026-12-06): the biggest text under
+     it; the rain line after it and the pill stay small and plain. #}
+  <p class="mt-1 text-muted"><span class="sr-only">Today </span>
+    <span class="num text-xl font-semibold {{ today.temperature_min_c | temperature_class }}">{{ today.temperature_min_c | signed }}°</span> …
+    <span class="num text-xl font-semibold {{ today.temperature_max_c | temperature_class }}">{{ today.temperature_max_c | signed }}°</span>
+    {%- set wet = today.next_wet_hour | wet_hour_text(tz, c.weather_code) %}{% if wet %}<span class="text-sm"> · {{ wet }}</span>{% endif %}</p>
+  {# Today against the normal of the date, in words. No dots of the five steps (user, 2026-12-06): they said the same
+     as the words and the block's colour. Plain weight in the secondary colour: a note, not the focus. #}
+  {% if step %}<p class="step-pill mt-2 rounded-full px-3 py-0.5 text-sm text-sec">{{ step.text }}</p>{% endif %}
   </div>
   </div>
 </section>

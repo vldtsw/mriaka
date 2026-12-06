@@ -157,10 +157,12 @@ STEPS = ("step-much-colder", "step-colder", "step-usual", "step-warmer", "step-m
 
 @pytest.mark.parametrize("step", STEPS)
 def test_the_weather_block_is_readable_on_every_step(css: str, tokens: dict[str, str], step: str) -> None:
-    """A step (build.anomaly_step) changes only the gradient of `surface-main`: every text colour of the block must
-    pass on both ends, and the pill's ink on the pill (the ink at 10 % over the block)."""
-    text = surface_colours(css, "surface-main")
-    ends = [surface_colours(css, step)[f"main-{end}"] for end in ("from", "to")]
+    """A step (build.anomaly_step) changes the gradient of `surface-main` and may set its own text colours (the cold
+    steps: a slate blue muted): every text colour of the block on that step must pass on both ends, and the pill's
+    ink on the pill (the ink at 10 % over the block)."""
+    own = surface_colours(css, step)
+    text = surface_colours(css, "surface-main") | {k: v for k, v in own.items() if not k.startswith("main-")}
+    ends = [own[f"main-{end}"] for end in ("from", "to")]
     low = {(t, bg): round(contrast(resolve(text[t], tokens), bg), 2) for t in TEXT_TOKENS for bg in ends}
     low |= {("pill", end): round(contrast(tokens["ink"], mix(tokens["ink"], end, 0.10)), 2) for end in ends}
     assert min(low.values()) >= WCAG_AA, {k: v for k, v in low.items() if v < WCAG_AA}

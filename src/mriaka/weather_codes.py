@@ -50,6 +50,10 @@ CODES: dict[int, Weather] = {
 
 UNKNOWN = Weather("Unknown weather", "cloudy", None)
 NIGHT_FORMS = {"clear", "partly"}  # the icons with a moon at night
+# The codes whose icon says all that their label says: the weather block shows no word for them (user, 2026-12-06).
+# The word stays when it adds something the 9 icons cannot draw: a strength (Light, Heavy), ice (Freezing), showers,
+# hail, rime or grains. "Mostly clear" and "Partly cloudy" share an icon, but the difference is too small to say.
+ICON_SAYS_ALL = frozenset({0, 1, 2, 3, 45, 53, 63, 73, 95})
 
 
 def weather(code: int | None) -> Weather:
@@ -62,6 +66,12 @@ def weather(code: int | None) -> Weather:
         print(f"weather_codes: unknown WMO code {code}", file=sys.stderr)
         return UNKNOWN
     return found
+
+
+def word_beyond_icon(code: int | None) -> str:
+    """The label when it says more than the icon ("Light snow", "Freezing rain"); "" when the icon says it all
+    ("Clear", "Snow"). An unknown code keeps its "Unknown weather": its cloud icon would say something wrong."""
+    return "" if code is not None and int(code) in ICON_SAYS_ALL else weather(code).label
 
 
 def icon_name(code: int | None, is_day: bool = True) -> str:

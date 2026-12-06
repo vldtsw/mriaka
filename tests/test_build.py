@@ -886,20 +886,20 @@ SIMPLE_NORMAL = {
 
 
 @pytest.mark.parametrize(
-    ("mean", "cls", "index", "text"),
+    ("mean", "cls", "text"),
     [
-        (-5.0, "step-much-colder", 0, "5° colder than usual for 4 Dec"),
-        (-4.0, "step-much-colder", 0, "4° colder than usual for 4 Dec"),  # on a cut: the step below
-        (-3.0, "step-colder", 1, "3° colder than usual for 4 Dec"),
-        (0.4, "step-usual", 2, "As usual for 4 Dec"),  # the rounded difference is 0
-        (2.0, "step-usual", 2, "2° warmer than usual for 4 Dec"),
-        (3.0, "step-warmer", 3, "3° warmer than usual for 4 Dec"),
-        (6.0, "step-much-warmer", 4, "6° warmer than usual for 4 Dec"),
+        (-5.0, "step-much-colder", "5° colder than usual"),
+        (-4.0, "step-much-colder", "4° colder than usual"),  # on a cut: the step below
+        (-3.0, "step-colder", "3° colder than usual"),
+        (0.4, "step-usual", "As usual"),  # the rounded difference is 0
+        (2.0, "step-usual", "2° warmer than usual"),
+        (3.0, "step-warmer", "3° warmer than usual"),
+        (6.0, "step-much-warmer", "6° warmer than usual"),
     ],
 )
-def test_the_step_of_today_against_the_normal(mean, cls, index, text):
+def test_the_step_of_today_against_the_normal(mean, cls, text):
     today = {"date": "2026-12-04", "temperature_min_c": mean - 3, "temperature_max_c": mean + 3}
-    assert anomaly_step(today, SIMPLE_NORMAL) == {"class": cls, "index": index, "text": text}
+    assert anomaly_step(today, SIMPLE_NORMAL) == {"class": cls, "text": text}
 
 
 def test_no_step_without_a_normal_or_a_temperature():
@@ -912,15 +912,32 @@ def test_the_weather_block_takes_the_colour_of_its_step(site):
     # Today −7 … −2 (mean −4.5) against the normal −1.13: 3.4° colder, between the 10 % and the 30 % point.
     hero = render(page("index.html"), site, DATA).split('aria-label="The weather now"', 1)[1].split("</section>")[0]
     assert 'class="surface-main step-colder ' in hero
-    assert "3° colder than usual for 4 Dec" in hero
-    assert hero.count('class="step-dot') == 5 and hero.count("step-dot-on") == 1
-    assert hero.index("step-dot-on") < hero.index('class="step-dot"></span><span class="step-dot"></span><span')
+    assert "3° colder than usual<" in hero  # no date after it (user, 2026-12-06)
+    assert "step-dot" not in hero  # no dots of the five steps (user, 2026-12-06)
     no_normal = json.loads(json.dumps(DATA))
     no_normal["now"]["normal"] = None
     hero = (
         render(page("index.html"), site, no_normal).split('aria-label="The weather now"', 1)[1].split("</section>")[0]
     )
     assert 'class="surface-main  ' in hero and "step-pill" not in hero
+
+
+@pytest.mark.parametrize(
+    ("code", "line"),
+    [
+        (3, ">Feels like −7°<"),  # "Cloudy" only repeats the icon: no word, a capital F
+        (66, ">Freezing rain · feels like −7°<"),  # the icon cannot draw the ice
+        (None, ">Unknown weather · feels like −7°<"),
+    ],
+)
+def test_the_weather_block_says_in_words_only_what_its_icon_cannot(site, code, line):
+    data = json.loads(json.dumps(DATA))
+    data["now"]["now"]["weather_code"] = code
+    hero = render(page("index.html"), site, data).split('aria-label="The weather now"', 1)[1].split("</section>")[0]
+    assert line in hero
+    data["now"]["now"]["apparent_temperature_c"] = None
+    hero = render(page("index.html"), site, data).split('aria-label="The weather now"', 1)[1].split("</section>")[0]
+    assert ("mt-2 text-sm text-muted" in hero) == (code != 3)  # no empty line under the temperature
 
 
 def kyiv(day: int, hm: str) -> str:

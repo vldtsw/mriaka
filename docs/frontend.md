@@ -53,11 +53,16 @@ and a Map page.
   weather line and the pill `mt-2`, and 12 px under the hour icons for the 12 px chance (it was 11 px in 8 px; since
   2026-12-06 the chance is a badge on the icon, see 7 days «Chance of rain or snow»).
   Measured (`scripts/screens.py`, at 16:55, 22:00 and 06:50): the page fits 412×839 and 412×915.
+- **The weather in words** under the big temperature only when the word says more than the icon (user, 2026-12-06):
+  the 28 codes share 9 icons, so "Light snow", "Freezing rain" or "Thunderstorm with hail" stay, but "Clear",
+  "Cloudy", "Snow" and the other plain words of an icon go (`ICON_SAYS_ALL` in `weather_codes.py`). The line is then
+  "Feels like −9°" alone; a screen reader still hears the icon's label.
 - **The rain line** ("snow from 18:00", "snow now"): when no hour of the rest of today reaches `wet_hour_mm` but
   together they do, it says "light snow on and off", not "dry" (2026-12-05: the forecast of 5 Dec had 0.86 mm in
-  24 hours, the wettest hour 0.093 mm, while the page showed 0.9 mm today and snow icons). Dry is "no rain or snow
-  ahead" (the line has no "today": its place under the temperature says it, user 2026-12-05), not "until midnight": a
-  page built at 00:02 meant the next midnight, 24 hours away. The line leaves out a
+  24 hours, the wettest hour 0.093 mm, while the page showed 0.9 mm today and snow icons). Dry says nothing since
+  2026-12-06 (user: a line that says nothing will happen was one line too many); before, it was "no rain or snow
+  ahead" (no "today": its place under the temperature says it; not "until midnight": a page built at 00:02 meant the
+  next midnight, 24 hours away). The line leaves out a
   phrase that only repeats the weather now above it (user, 2026-12-05); a change ("snow from 18:00", another kind)
   stays.
 - **A wet hour** is ≥ `wet_hour_mm` (0.1 mm) in the model mean, the same rule as in dbt
@@ -279,10 +284,13 @@ and a Map page.
   difference on the same dates (±7 days) of 30 years (`mart_normals`, see [data-model.md](data-model.md)). Much
   colder `#B4CCFF → #7E9CF2`, colder `#DCE8FF → #A8C2F5`, usual sand `#F4ECDD → #E2D2BA`, warmer
   `#F8D766 → #F2B632`, much warmer the K7 gold → coral. A baseline of the date, not of the season: a whole winter of
-  blue cards would say nothing. A pill under the temperatures says it in words ("3° colder than usual for 5 Dec",
-  "As usual for 5 Dec" when the rounded difference is 0) with 5 dots, the dot of today's step long. The step sets only
-  the two gradient colours (`.step-*` in `design.css`, `build.anomaly_step`); the text colours stay, and a test checks
-  them and the pill on both ends of every step. Without a normal the block keeps gold → coral, no pill.
+  blue cards would say nothing. A pill under the temperatures says it in words ("3° colder than usual",
+  "As usual" when the rounded difference is 0). Since 2026-12-06 (user) no date in the words ("than usual" already
+  means today) and no dots of the 5 steps (they said the same as the words and the block's colour). The step sets
+  the two gradient colours (`.step-*` in `design.css`, `build.anomaly_step`); the text colours stay, but for the muted
+  one of the two cold steps (user, 2026-12-06, from 5 drawn variants): the block's wine red `#59232b`, made for gold,
+  read red on blue ("Feels like", the "…"), so colder takes slate blue `#34436B` and much colder `#2C3554` (5.4:1 and
+  4.5:1 at their weakest end). A test checks every text colour of a step and the pill on both ends of every step. Without a normal the block keeps gold → coral, no pill.
 - **The sun card's background follows the hour** (user, 2026-12-05). Two gradient strips, each 4 times as wide as
   the card; the card shows the quarter around "now" (`background-size: 400%`, the position from `--day-pos` /
   `--night-pos`). The day strip runs dawn (rose `#E7B9D9`) → sunrise (peach) → golden hour end → midday (lavender

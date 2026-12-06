@@ -27,7 +27,7 @@ from mriaka.charts import COLOURS
 from mriaka.config import attributed_providers, load_config
 from mriaka.export_common import whole_degrees
 from mriaka.ingest.storage import atomic_write
-from mriaka.weather_codes import icon_name, weather
+from mriaka.weather_codes import icon_name, weather, word_beyond_icon
 
 PACKAGE = Path(__file__).parent
 TEMPLATES = PACKAGE / "templates"
@@ -100,6 +100,7 @@ def environment() -> Environment:
     env.filters["wet_hour_text"] = wet_hour_text
     env.filters["compared_with_today"] = compared_with_today
     env.filters["weather_label"] = lambda code: weather(code).label
+    env.filters["word_beyond_icon"] = word_beyond_icon
     env.filters["weather_icon"] = icon_name
     env.globals["sun_state"] = sun_state
     env.globals["sky_state"] = sky_state
@@ -189,8 +190,8 @@ ANOMALY_STEPS = ("step-much-colder", "step-colder", "step-usual", "step-warmer",
 
 
 def anomaly_step(today: dict[str, Any], normal: dict[str, float] | None) -> dict[str, Any] | None:
-    """The step of today against the normal: its class, its number (0-4, the dots of the pill) and the text
-    "3° colder than usual for 5 Dec" / "As usual for 5 Dec". None without a normal or a temperature for today: the
+    """The step of today against the normal: its class and the text "3° colder than usual" / "As usual" (no date
+    since 2026-12-06, user: "than usual" already means today). None without a normal or a temperature for today: the
     block then keeps its plain colours and shows no pill."""
     low, high = today.get("temperature_min_c"), today.get("temperature_max_c")
     if normal is None or low is None or high is None:
@@ -198,10 +199,9 @@ def anomaly_step(today: dict[str, Any], normal: dict[str, float] | None) -> dict
     anomaly = (low + high) / 2 - normal["temperature_mean_c"]
     cuts = [normal[f"mean_anomaly_p{p}_c"] for p in (10, 30, 70, 90)]
     index = sum(anomaly > cut for cut in cuts)  # a value on a cut belongs to the step below it
-    day = date.fromisoformat(today["date"])
     degrees = round(anomaly)
     words = "As usual" if degrees == 0 else f"{abs(degrees)}° {'warmer' if degrees > 0 else 'colder'} than usual"
-    return {"class": ANOMALY_STEPS[index], "index": index, "text": f"{words} for {day.day} {day:%b}"}
+    return {"class": ANOMALY_STEPS[index], "text": words}
 
 
 def hour(iso_utc: str, timezone: str) -> str:
@@ -282,13 +282,14 @@ def compared_with_today(tomorrow_max_c: float | None, today_max_c: float | None)
 
 
 def wet_hour_text(next_wet_hour: dict[str, Any] | None, timezone: str, now_code: int | None = None) -> str:
-    """'snow from 18:00', 'snow now', 'light snow on and off' or 'no rain or snow ahead' (the line under the
-    temperature). Not "until midnight": a page built just after midnight would mean the next one, 24 hours away.
+    """'snow from 18:00', 'snow now' or 'light snow on and off' (the line under the temperature); "" for a dry rest
+    of today (user, 2026-12-06: before, "no rain or snow ahead" said that nothing will happen).
 
-    "" when it only repeats the weather now (`now_code`, the line above it): "Light snow" now and "snow now" or "light
-    snow on and off" (user, 2026-12-05). A change says something new and stays: "snow from 18:00", another kind."""
+    "" also when it only repeats the weather now (`now_code`, the line above it): "Light snow" now and "snow now" or
+    "light snow on and off" (user, 2026-12-05). A change says something new and stays: "snow from 18:00", another
+    kind."""
     if next_wet_hour is None:
-        return "no rain or snow ahead"
+        return ""
     kind = weather(next_wet_hour["weather_code"]).kind or "rain or snow"
     repeats = (next_wet_hour.get("on_and_off") or next_wet_hour["now"]) and weather(now_code).kind == kind
     if now_code is not None and repeats:

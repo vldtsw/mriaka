@@ -470,16 +470,16 @@
 
   /* The weather block of Now takes the colour of today against the normal of the date (build.anomaly_step; the design
      canvas, round N, scale B; user, 2026-12-05): sand on a usual day, blue on colder days, gold to coral only on
-     warmer ones. A step sets only the two colours of the `surface-main` gradient; its text colours stay. */
-  .step-much-colder { --color-main-from: #b4ccff; --color-main-to: #7e9cf2; }
-  .step-colder { --color-main-from: #dce8ff; --color-main-to: #a8c2f5; }
+     warmer ones. A step sets the two colours of the `surface-main` gradient; its text colours stay, but for the
+     muted one of the cold steps: the wine red #59232b, made for gold, read red on blue, so they take a slate blue
+     (the design canvas, round AD2; user, 2026-12-06). */
+  .step-much-colder { --color-main-from: #b4ccff; --color-main-to: #7e9cf2; --color-muted: #2c3554; }
+  .step-colder { --color-main-from: #dce8ff; --color-main-to: #a8c2f5; --color-muted: #34436b; }
   .step-usual { --color-main-from: #f4ecdd; --color-main-to: #e2d2ba; }
   .step-warmer { --color-main-from: #f8d766; --color-main-to: #f2b632; }
   .step-much-warmer { --color-main-from: #f2b632; --color-main-to: #ff7a59; }
-  /* The pill "3° colder than usual for 5 Dec" and its five dots: the dot of today's step is long. */
+  /* The pill "3° colder than usual". */
   .step-pill { background: color-mix(in srgb, var(--color-ink) 10%, transparent); }
-  .step-dot { width: 6px; height: 6px; border-radius: 3px; background: var(--color-ink); opacity: 0.28; }
-  .step-dot-on { width: 18px; opacity: 1; }
 
   /* The sun card's background follows the hour (the design canvas, rounds P and Q: day P1a, night R5, switch T3;
      user, 2026-12-05). Each strip is a gradient 4 times as wide as the card, and the card shows the quarter around
