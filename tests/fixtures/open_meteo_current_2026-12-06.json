@@ -1,7 +1,6 @@
 {
  "latitude": 50.423317,
  "longitude": 30.491209,
- "generationtime_ms": 0.21064281463623047,
  "utc_offset_seconds": 0,
  "timezone": "GMT",
  "timezone_abbreviation": "GMT",
@@ -19,21 +18,23 @@
   "cloud_cover": "%",
   "pressure_msl": "hPa",
   "wind_speed_10m": "km/h",
-  "wind_direction_10m": "\u00b0"
+  "wind_direction_10m": "\u00b0",
+  "uv_index": ""
  },
  "current": {
-  "time": "2026-12-04T08:45",
+  "time": "2026-12-06T12:30",
   "interval": 900,
-  "temperature_2m": 0.8,
-  "relative_humidity_2m": 85,
-  "apparent_temperature": -3.5,
+  "temperature_2m": -5.3,
+  "relative_humidity_2m": 74,
+  "apparent_temperature": -9.0,
   "is_day": 1,
   "precipitation": 0.0,
   "snowfall": 0.0,
-  "weather_code": 3,
-  "cloud_cover": 92,
-  "pressure_msl": 1028.3,
-  "wind_speed_10m": 13.7,
-  "wind_direction_10m": 305
+  "weather_code": 2,
+  "cloud_cover": 71,
+  "pressure_msl": 1038.2,
+  "wind_speed_10m": 3.6,
+  "wind_direction_10m": 6,
+  "uv_index": 0.55
  }
 }

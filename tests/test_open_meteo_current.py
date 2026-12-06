@@ -14,8 +14,8 @@ from mriaka.ingest.sources import open_meteo_current as src
 from mriaka.ingest.storage import read_partition
 
 ROOT = Path(__file__).resolve().parents[1]
-# A real answer saved on 2026-12-04 08:45 UTC: the config's 11 current= variables, no models=, timezone=GMT.
-PAYLOAD = json.loads((ROOT / "tests/fixtures/open_meteo_current_2026-12-04.json").read_text())
+# A real answer saved on 2026-12-06 12:37 UTC: the config's 12 current= variables, no models=, timezone=GMT.
+PAYLOAD = json.loads((ROOT / "tests/fixtures/open_meteo_current_2026-12-06.json").read_text())
 
 
 @pytest.fixture

@@ -183,7 +183,8 @@ url = "https://api.open-meteo.com/v1/forecast"
 # The "Now" page: one value, every 15 minutes (interval = 900 s), from best_match (Open-Meteo picks the model).
 # Its own request without models= (decision 2026-12-04): with models= the API returns the value of the FIRST
 # model in the list, not best_match (curl 2026-12-04: no models 0.7 °C / 92 % clouds; ecmwf_ifs025,gfs_seamless
-# 0.5 / 100; gfs_seamless,ecmwf_ifs025 0.8 / 13). Cost: 1.1 calls per request.
+# 0.5 / 100; gfs_seamless,ecmwf_ifs025 0.8 / 13). Cost: 1.2 calls per request (12 variables).
+# uv_index: of the 7 forecast models only GFS has it, and best_match gives the GFS value (docs/sources.md).
 current = [
     "temperature_2m",
     "relative_humidity_2m",
@@ -196,6 +197,7 @@ current = [
     "pressure_msl",
     "wind_speed_10m",
     "wind_direction_10m",
+    "uv_index",
 ]
 
 [sources.open_meteo_ensemble]

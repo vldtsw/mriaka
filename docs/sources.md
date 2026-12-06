@@ -152,7 +152,12 @@ merged (not checked).
 - **`current=` with `models=` returns the value of the FIRST model in the list, not `best_match`.** Without
   `models=` it is `best_match` at another grid point (50.4233, 30.4912), every 15 minutes (`interval: 900`).
   Evidence: no models 0.7 °C / 92 % cloud; `ecmwf_ifs025,gfs_seamless` 0.5 / 100; `gfs_seamless,ecmwf_ifs025`
-  0.8 / 13; `models=best_match` 0.7 / 92. So `open_meteo_current` never sends `models=`; it costs 1.1 calls.
+  0.8 / 13; `models=best_match` 0.7 / 92. So `open_meteo_current` never sends `models=`; it costs 1.1 calls
+  (1.2 with `uv_index`, 12 variables, 2026-12-06).
+- **`uv_index` has one source: GFS** (added 2026-12-06, the UV row on "Now"). Request of 2026-12-06 with
+  `hourly=uv_index` and the 7 models: only `gfs_seamless` has values (72 of 72 hours, max 1.2); the 6 others return
+  only nulls. Without `models=` (best_match) the hourly UV equals GFS (08–12 UTC: 0.65, 1.0, 1.2, 1.15, 0.9 in
+  both), and `current=uv_index` works (0.55 at 12:30 UTC). So the UV on the page is GFS's value, not a mean of votes.
 - **`current=` changes at the quarter hour:** polled once a minute on 2026-12-04, its `time` was 21:15 at 21:29:32 UTC
   and 21:30 at 21:30:32 UTC. So the runs at :17, :37 and :57 each get a value 2–12 minutes old.
 - The hourly `weather_code` is "Instant for clouds and fog, preceding hour for precipitation" (open-meteo.com/en/docs).
