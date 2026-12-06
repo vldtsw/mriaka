@@ -48,8 +48,8 @@
 {%- endmacro %}
 
 {# The page header: the city, the date and when the newest forecast was downloaded (`show_updated`: History shows only
-   the date, because its numbers change once a day). The Open-Meteo credit is only in the footer (the user's decision
-   2026-12-04), as for every other provider. #}
+   the date, because its numbers change once a day). No Open-Meteo credit here (the user's decision 2026-12-04): as
+   for every other provider, it is on the Sources page, linked from the footer. #}
 {% macro page_header(title, updated_at, timezone, show_updated=true, show_date=true) -%}
 <header class="flex items-start justify-between px-title pt-4">
   <div>

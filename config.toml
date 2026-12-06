@@ -54,7 +54,6 @@ max_retries = 5
 # Data license: CC BY 4.0, and "We request that you cite the NASA POWER Project" (AWS Open Data Registry,
 # datasets/nasa-power.yaml; docs/sources.md, checked 2026-12-04). The power.larc.nasa.gov pages do not name a licence.
 name = "NASA POWER"
-short = "NASA"   # the footer line must fit a 360 px phone
 home = "https://power.larc.nasa.gov/"
 licence = "CC BY 4.0"
 licence_url = "https://creativecommons.org/licenses/by/4.0/"

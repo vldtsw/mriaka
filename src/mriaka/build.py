@@ -441,7 +441,6 @@ def site_context(cfg: dict[str, Any]) -> dict[str, Any]:
         "attribution": [
             {
                 "name": providers[p]["name"],
-                "short": providers[p].get("short", providers[p]["name"]),
                 "home": providers[p]["home"],
                 "licence": providers[p]["licence"],
                 "licence_url": providers[p].get("licence_url", ""),

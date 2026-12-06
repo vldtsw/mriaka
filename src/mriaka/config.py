@@ -53,7 +53,7 @@ def validate_config(cfg: dict[str, Any]) -> None:
             raise ValueError(f"[providers.{provider}]: attribution {missing} missing (its data is on the site)")
 
 
-# What the site needs to credit a provider (footer and Sources page). licence_url may be "" (public domain).
+# What the site needs to credit a provider (the Sources page). licence_url may be "" (public domain).
 ATTRIBUTION_KEYS = ("name", "home", "licence", "credit")
 
 

@@ -114,7 +114,8 @@ and a Map page.
 - **One screen** (user, 2026-12-04): a day is one line (min 44 px), and the page has no footnote; the models' range
   and the rain votes are text in the opened day (`details` in `daily.json`, made by `export.py`). The chart card
   takes the free height of the [page frame](#design-system) (user: no empty band under the footer, a bigger chart):
-  the chart at least 12rem, the card at most 22rem; `static/charts.js` redraws it on a resize.
+  the chart at least 12rem, the card at most 23rem (22rem until the footer became one line, 2026-12-06: then it left
+  a 6 px band on a 412×915 phone); `static/charts.js` redraws it on a resize.
 - **Columns of a day line** (user, 2026-12-05): min, a temperature bar, max. min and max are fixed columns, the
   same on every line: 28 px, or 36 px ("−10°", measured) when a value of the week shows two digits
   (`two_digit_temperatures` in `daily.json`). The lowest is right-aligned before the bar, the highest left-aligned
@@ -237,7 +238,7 @@ and a Map page.
   laptop window 1.29, the A55 1.165, the Pixel 9 Pro XL 1.087; the Pixel 7a and every smaller phone keep 1. An inline
   script in `<head>` (`templates/base.html.j2`) sets `--zoom` before the first paint; `design.css` sets
   `html { zoom }` and divides the frame's `100svh` by the zoom (Chromium zooms `svh` too). Result: the Pixel 7a
-  layout, bigger, the footer 12 px × zoom under the last block. Charts: under the zoom Chromium gives `offsetX` in
+  layout, bigger, the footer 8 px × zoom under the last block. Charts: under the zoom Chromium gives `offsetX` in
   screen pixels (measured: 100 on a canvas 400 px wide in the layout, 515 px on the screen), so the tooltip named
   the next day; `static/charts.js` sets the pointer position again in the chart's pixels before ECharts reads it,
   and draws the canvas with `devicePixelRatio × zoom`, so it is sharp. Checked in Chromium: the mouse (zoom 1, 1.29,
@@ -248,7 +249,8 @@ and a Map page.
   from Google Fonts: one origin, nothing sent to a third party. Text uses the phone's system font.
 - **Units:** °C, mm, pressure in mm Hg (user, 2026-12-06; the data stays in hPa, `build.pressure_text`), wind in m/s. The wind arrow shows where the wind goes (direction "from" + 180°); the text
   says where it comes from (NW, 8 points).
-- **Footer:** exactly 2 lines with the short names of all sources and the links to Sources and How it works.
+- **Footer:** one line, the links to Sources and How it works. Every provider is credited on Sources; the footer
+  had a second line with the short names of all providers until 2026-12-06 (user: it repeated Sources).
 
 ### Colours
 
@@ -331,9 +333,9 @@ and a Map page.
   220.5 px block got a 221 px canvas and pushed the 7-days page 1 px past the screen. Measured (Playwright, phone
   emulation, snap Chromium, `scrollHeight`): Now, 7 days and Sources are exactly one screen at 412×839, 412×915,
   390×844 and 1280×1000, and scroll at 360×740 and 360×640 (no free height).
-- **The footer has the same gap above and below** (`my-3`, 12 px; user, 2026-12-05): the menu (`.nav-bar`) is exactly
-  `--nav-h` high, so the gap below ends at its top line. Measured: 12 px above and 12 px below on every page at
-  412×839 and 360×640.
+- **The footer has the same gap above and below** (`my-2`, 8 px; user, 2026-12-06; 12 px until then): the menu
+  (`.nav-bar`) is exactly `--nav-h` high, so the gap below ends at its top line. Measured with `my-3` (2026-12-05):
+  12 px above and 12 px below on every page at 412×839 and 360×640.
 - **One section title** (2026-12-05): every section title comes from the macro `section_head`
   (`_macros.html.j2`). A section title starts 24 px from the screen edge (`title`), on the line of the page title; a
   card's own title (Months: "Week by week", "Next 6 months") stays inside its card (`in_card`).

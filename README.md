@@ -228,8 +228,8 @@ docs/                                # architecture, data model, sources, front 
 | [NOAA NCEI](https://www.ncei.noaa.gov/) — GHCNh, GHCN-Daily (station 33345) | Measured history (from 1881) | Public domain |
 | [ЦГО ім. Б. Срезневського](https://cgo-sreznevskyi.kyiv.ua/) (Kyiv Central Geophysical Observatory) | Monthly data and the official 1991–2020 normals | Use allowed with a link to the source |
 
-The footer of every page links every source; the [Sources page](https://vldtsw.github.io/mriaka/sources.html) has
-the full credits and licences.
+The footer of every page links the [Sources page](https://vldtsw.github.io/mriaka/sources.html), which has the full
+credits and licences.
 
 ## Licence
 
