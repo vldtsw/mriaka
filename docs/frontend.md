@@ -507,6 +507,7 @@ The site can be installed on a phone and works offline. Checked on Android with 
   browser tab showed the new one. So the `start_url` now names the icon design, and a test keeps it equal to the
   icon file names: a new design gets a new shortcut. `sw.js` saves a page without its query, so this `start_url`
   uses the precached `index.html` offline. The old shortcut keeps its old icon: remove it, then add the app again.
+  Confirmed on the phone the same day (v0.14.1): the new shortcut has the new icon.
 - **The icon design** (user, 2026-12-05, from 25 drawn variants): Kyiv in drizzle: a low cloud over the Dnipro and
   the Great Lavra Bell Tower on a light blue sky; the favicon is the same scene simplified. The light sky stands out
   on a dark phone wallpaper (the first icon, on `#101418`, blended with a `#202124` wallpaper). Everything that
