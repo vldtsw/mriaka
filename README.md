@@ -158,7 +158,6 @@ uv run python -m mriaka.export
 uv run python -m mriaka.build
 scripts/tailwind.sh                        # downloads the pinned Tailwind CLI once (checksum-verified)
 uv run python -m http.server -d site
-scripts/serve_lan.sh                       # build, then serve to the Wi-Fi: open the printed address on a phone
 uv run scripts/screens.py                  # every page on 10 phones: a text report (fits, overflow, errors) + screenshots
 ```
 
@@ -183,7 +182,6 @@ scripts/
   render_icons.sh                    # the PWA icons from static/icons/icon-lavra.svg
   make_dbt_sample.py                 # the raw-data sample for CI
   screens.py                         # check the built pages on 10 phones (Playwright, Chromium)
-  serve_lan.sh                       # build and serve site/ to the local network (a real phone, no deploy)
 src/mriaka/
   config.py                          # load_config(), validate_config()
   ingest/

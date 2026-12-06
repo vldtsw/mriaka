@@ -667,9 +667,6 @@ The site can be installed on a phone and works offline. Checked on Android with 
     night, when the commit changes the front end (templates, styles, static files, `build.py`, `charts.py`,
     `sun.py`, `screens.py`, `tailwind.sh`). It builds from the working tree and the local `site/data`; about 11 s with
     the build (2026-12-07), in the background while the CI checks of the hook run.
-  - **On the real phone before a commit:** `scripts/serve_lan.sh` builds the working tree and serves `site/` to the
-    local network; the phone opens the printed address (same Wi-Fi). Plain http on a LAN address is not a secure
-    context, so there is no service worker and no app mode there: the app is seen only after a deploy.
     A failed check stops the commit (tested: a 40 px bigger gap on Now gave "+129 px TOO HIGH", no commit).
   - The script needs no fixed waits: it turns motion off (`prefers-reduced-motion`, so the charts draw without
     animation) and waits for the fonts and a drawn chart.
