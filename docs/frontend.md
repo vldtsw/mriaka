@@ -458,6 +458,10 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
   frame. It was 1000 ms (the default), then 300 ms, then 200 ms. For the animation `charts.js` drew each chart twice
   (once without animation to fit the sides, then `clear()` and once more with it); now it draws once. Charts that come
   into view together are drawn one per frame, so the first one shows before the next is drawn.
+  Measured with the precache and the History preload (local server, Playwright, Pixel 7a, CPU ×4, median of 3; ms from
+  the navigation start to the first chart canvas, before → after): first visit 7 days 1283 → 567, Months 1092 → 552,
+  History 855 → 546; a tap from Now 1228 → 369, 562 → 345, 846 → 334; a repeat visit 890 → 392, 356 → 312,
+  676 → 279.
 - **The 7 days spread band** = two stacked lines with `stackStrategy: "all"` (otherwise the band breaks below 0 °C).
   The rain axis max = 2 × max(2, ceil(largest mm)), so 0.3 mm never looks like a downpour.
 - **A real minus sign:** ECharts writes negative numbers with a hyphen, and a string template cannot change that.
