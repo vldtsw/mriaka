@@ -214,9 +214,11 @@
 </section>
 
 {% set trend = c.pressure_change_3h_hpa | pressure_trend %}
-{# The details are a list, not a card: their text starts on the line of the section titles (mx-title). #}
+{# The details are a list, not a card: their text starts on the line of the section titles (mx-title). The lines are
+   only between the rows: the last row has no line and no padding under it, so the footer is as far from its text as
+   from the menu (2026-12-07: 22 px above the footer, 12.5 px below; the faint line did not count to the eye). #}
 <section aria-label="Details" class="mx-title mt-stack">
-  <dl class="grid grid-cols-2 gap-x-6">
+  <dl class="grid grid-cols-2 gap-x-6 [&>div:nth-last-child(-n+2)]:border-b-0 [&>div:nth-last-child(-n+2)]:pb-0">
     {% macro detail(label, value, icon_name, cls="text-muted", style="", icon_label=none) %}
     <div class="flex items-center gap-2 border-b border-line py-2">
       {# A <div> in a <dl> may hold only <dt> and <dd>, so the icon is inside the <dt>. #}
