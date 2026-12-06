@@ -14,13 +14,13 @@ from mriaka.build import (
     arc_path,
     build_site,
     compared_with_today,
-    moon_first,
     moon_glow_opacity,
     moon_phase_path,
     moon_state,
     pressure_text,
     render,
     site_context,
+    sky_lines,
     sky_state,
     sun_state,
     uv_text,
@@ -96,6 +96,7 @@ SUN = {
     "sunset": "2026-12-04T13:55:30Z",
     "next_sunrise": "2026-12-05T05:41:42Z",
     "day_length_min": 495,
+    "next_day_length_min": 493,
     "day_length_change_min": -2,
     "sky": [{**m, "time": to_utc_text(m["time"])} for m in sky_marks(date(2026, 12, 4), 50.45, 30.52, "Europe/Kyiv")],
 }
@@ -732,30 +733,49 @@ def test_the_moon_on_the_arc_at_night():
     assert (down["up"], down["x"], down["event"], down["lit"]) == (False, 6.0, "Moonrise at 04:00", "12 % lit")
     up = moon_state(MOON, "2026-12-05T06:45:30Z", "Europe/Kyiv")
     assert up["up"] and (up["x"], up["y"]) == (48.0, 4.0)
-    assert up["event"] == "Moonset in 4 h 45 min"
+    # More than 3 hours ahead: the clock time (13:31 Kyiv); 3 hours or less: a countdown (user, 2026-12-06).
+    assert up["event"] == "Moonset at 13:31"
+    assert moon_state(MOON, "2026-12-05T08:31:00Z", "Europe/Kyiv")["event"] == "Moonset in 3 h 0 min"
+    assert moon_state(MOON, "2026-12-05T08:30:00Z", "Europe/Kyiv")["event"] == "Moonset at 13:31"
     # After the moon's last event of the data there is no rise to name: only the lit share.
     assert moon_state(MOON, "2026-12-09T12:00:00Z", "Europe/Kyiv")["event"] == ""
 
 
-def test_the_moon_line_is_on_top_when_its_event_comes_first():
-    # User, 2026-12-05: "Moonrise at 05:15" before "Sunrise in 12 h 25 min", by the time of the event.
-    evening = "2026-12-04T20:00:00+00:00"  # the moon rises at 04:00 Kyiv, the sun at 07:41
-    sun, moon = sun_state(SUN, evening), moon_state(MOON, evening, "Europe/Kyiv")
-    assert moon["event"] == "Moonrise at 04:00" and moon_first(sun, moon)
-    # A moon that sets (11:31 UTC) after the next sunrise (05:41 UTC): the sun's line first.
-    moon_up = moon_state(MOON, "2026-12-05T03:00:00+00:00", "Europe/Kyiv")
-    assert moon_up["event"].startswith("Moonset in") and not moon_first(
-        sun_state(SUN, "2026-12-05T03:00:00+00:00"), moon_up
-    )
-    # No rise to name: the sun's line stays first.
-    assert not moon_first(sun, moon_state(MOON, "2026-12-09T12:00:00+00:00", "Europe/Kyiv"))
+def test_the_big_line_of_the_sun_card_is_the_state_of_the_sky():
+    # User, 2026-12-06: at 16:11 the big line "07:43 – 15:54" was a day that had ended. Now it says what is in the sky.
+    def lines(at: str, sun: dict = SUN, moon: dict = MOON) -> dict:
+        return sky_lines(sun, sun_state(sun, at), moon_state(moon, at, "Europe/Kyiv"), "Europe/Kyiv")
 
-
-def test_the_sun_card_puts_the_earlier_line_first(site):
-    html = render(page("index.html"), site, DATA)
-    card = html.split('id="sun"')[1].split("</section>")[0]
-    # The times stay on top whatever the order of the two lines below them.
-    assert '<span class="num order-first col-span-full' in card and "sky-lines" in card
+    # By day: the sunset as a countdown, under it the day and the moon (up until 13:14 Kyiv: a countdown).
+    assert lines("2026-12-04T09:15:00+00:00") == {
+        "head": "Sunset in 4 h 40 min",
+        "sun": "07:40 – 15:55",
+        "day_min": 495,
+        "moon": "Moonset in 1 h 59 min",
+        "lit": "12 % lit",
+    }
+    # At night, the moon rises (04:00 Kyiv) before the sun (07:41): the moon's event is the big line, its own line
+    # keeps only the lit share; the day length is the coming day's.
+    assert lines("2026-12-04T20:00:00+00:00") == {
+        "head": "Moonrise at 04:00",
+        "sun": "Sunrise at 07:41",
+        "day_min": 493,
+        "moon": "12 % lit",
+        "lit": "",
+    }
+    # At night with the moon up (until 13:31 Kyiv): its set; the sun has not risen yet.
+    assert lines("2026-12-05T03:00:00+00:00")["head"] == "Moonset at 13:31"
+    # At night with no moon before the sunrise: the sunrise as a countdown, the moon's event on its own line.
+    late = {**MOON, "events": [e for e in MOON["events"] if e["time"] < "2026-12-05"]}
+    assert lines("2026-12-04T20:00:00+00:00", moon=late) == {
+        "head": "Sunrise in 9 h 41 min",
+        "sun": "Sunrise at 07:41",
+        "day_min": 493,
+        "moon": "",
+        "lit": "12 % lit",
+    }
+    # Before the sunrise of the same date, the coming day is today.
+    assert lines("2026-12-04T03:00:00+00:00", moon=late)["day_min"] == 495
 
 
 def test_the_day_length_and_the_moon_lit_share_start_at_the_same_place(site):
@@ -767,16 +787,18 @@ def test_the_day_length_and_the_moon_lit_share_start_at_the_same_place(site):
     cells = re.findall(r"\n    (<span.*</span>)", grid)
     text = [re.sub(r"<[^>]+>", "", cell).strip() for cell in cells]
     assert text[2].startswith("day ") and text[4].endswith("% lit")
-    assert 'id="sun-text"' in cells[1] and 'id="moon-event"' in cells[3] and 'id="moon-lit"' in cells[4]
-    assert all("moon-line" in cell for cell in cells[3:5])
+    assert 'id="sky-head"' in cells[0] and 'id="sun-text"' in cells[1] and 'id="day-length"' in cells[2]
+    assert 'id="moon-event"' in cells[3] and 'id="moon-lit"' in cells[4]
     # The " · " fills the rest of the first column's cell, so it stands in the middle of the free space (user,
     # 2026-12-05); below 400 px one column, without it (two columns were clipped on a 360 px phone).
     assert "max-[400px]:grid-cols-1" in grid and grid.count('class="flex-1 px-1 text-center max-[400px]:hidden') == 2
     assert 'id="moon-dot" class="flex-1' in cells[3] and "·" not in text[2] + text[4]
     # The moon line is there by day too, under the sun's (user, 2026-12-06); the moon is not drawn on the arc.
     assert "hidden" not in cells[3].split(">")[0] + cells[4].split(">")[0]
-    assert "moon-first" not in grid.split(">")[0]
-    assert text[3].startswith(("Moonrise at", "Moonset in"))
+    words = [t.removesuffix("·") for t in text]
+    assert (words[0], words[1], words[3]) == ("Sunset in 4 h 40 min", "07:40 – 15:55", "Moonset in 1 h 59 min")
+    # The limit of the moon's countdown is in one place (build.MOON_COUNTDOWN_MAX_MIN); static/now.js reads it.
+    assert 'data-moon-countdown="180"' in card and 'data-next-day="8 h 13 min"' in card
     # A half moon: the terminator is a straight line (radius 0); a waning moon is lit on the left (sweep 0).
     assert moon_phase_path(50, False) == "M0 -7A7 7 0 0 0 0 7A0 7 0 0 0 0 -7Z"
 

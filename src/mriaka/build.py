@@ -105,7 +105,8 @@ def environment() -> Environment:
     env.globals["sky_state"] = sky_state
     env.globals["anomaly_step"] = anomaly_step
     env.globals["moon_state"] = moon_state
-    env.globals["moon_first"] = moon_first
+    env.globals["sky_lines"] = sky_lines
+    env.globals["moon_countdown_max_min"] = MOON_COUNTDOWN_MAX_MIN
     env.globals["moon_phase_path"] = moon_phase_path
     env.globals["arc_path"] = arc_path
     env.globals["arc"] = {"cx": ARC_CENTRE[0], "cy": ARC_CENTRE[1], "rx": ARC_RX, "ry": ARC_RY}
@@ -385,9 +386,9 @@ def moon_state(moon: dict[str, Any], at_iso: str, timezone: str) -> dict[str, An
     """Where the moon is at a moment (the page draws it at night, when the sun is down): on the arc between its
     rise and its set, the same way as the sun by day; while it is below the horizon the page does not draw it.
     The text is shown day and night.
-    The text in two parts, so the page can put the lit share under the day length: the event ("Moonset in 3 h 10 min",
-    "Moonrise at 04:00", or "" when the moon does not rise again), its time (`event_time`, None without one) and the
-    lit share ("12 % lit").
+    The text in two parts, so the page can put the lit share under the day length: the event ("Moonset in 2 h 10 min",
+    "Moonrise at 04:00", or "" when the moon does not rise again; moon_when), its time (`event_time`, None without
+    one) and the lit share ("12 % lit").
     static/now.js has the same rule."""
     at = datetime.fromisoformat(at_iso)
     events = [(datetime.fromisoformat(e["time"]), e["kind"]) for e in moon["events"]]
@@ -397,10 +398,10 @@ def moon_state(moon: dict[str, Any], at_iso: str, timezone: str) -> dict[str, An
     if last and last[1] == "rise" and following and following[0][1] == "set":
         rise, moonset = last[0], following[0][0]
         x, y = arc_point((at - rise) / (moonset - rise))
-        event = f"Moonset in {duration((moonset - at).total_seconds() // 60)}"
+        event = f"Moonset {moon_when(moonset, at, timezone)}"
         return {"up": True, "x": x, "y": y, "event": event, "event_time": moonset, "lit": lit}
     rise = next((t for t, kind in following if kind == "rise"), None)
-    event = f"Moonrise at {local_time(rise.isoformat(), timezone)}" if rise else ""
+    event = f"Moonrise {moon_when(rise, at, timezone)}" if rise else ""
     return {
         "up": False,
         "x": ARC_CENTRE[0] - ARC_RX,
@@ -411,12 +412,48 @@ def moon_state(moon: dict[str, Any], at_iso: str, timezone: str) -> dict[str, An
     }
 
 
-def moon_first(sun: dict[str, Any], moon: dict[str, Any]) -> bool:
-    """At night the sun card has two lines, the sun's and the moon's: the one whose event comes first is on top
-    (user, 2026-12-05: "Moonrise at 05:15" above "Sunrise in 12 h 25 min"). `sun` and `moon` are sun_state and
-    moon_state at the same moment; by day the moon line is hidden, so the order does not matter.
-    static/now.js has the same rule."""
-    return moon["event_time"] is not None and moon["event_time"] < sun["event_time"]
+# A moon event at most this far away is a countdown ("Moonset in 2 h 10 min"), a later one its clock time
+# ("Moonrise at 06:28"): "in 14 h 17 min" is hard to read (user, 2026-12-06). The sun's events are always a countdown.
+MOON_COUNTDOWN_MAX_MIN = 180
+
+
+def moon_when(event_time: datetime, at: datetime, timezone: str) -> str:
+    """'in 2 h 10 min' up to MOON_COUNTDOWN_MAX_MIN ahead, else 'at 06:28' (Kyiv)."""
+    seconds = (event_time - at).total_seconds()
+    if seconds <= MOON_COUNTDOWN_MAX_MIN * 60:
+        return f"in {duration(seconds // 60)}"
+    return f"at {local_time(event_time.isoformat(), timezone)}"
+
+
+def sky_lines(now_sun: dict[str, Any], sun: dict[str, Any], moon: dict[str, Any], timezone: str) -> dict[str, Any]:
+    """The text of the sun card (user, 2026-12-06): the big line (`head`) is the state of the sky at the moment, the
+    small lines carry the rest. `now_sun` is now.json's sun; `sun` and `moon` are sun_state and moon_state at the
+    same moment.
+    - By day: "Sunset in 3 h 54 min"; under it the day ("07:43 – 15:54", its length) and the moon's event.
+    - At night, when the moon is up or rises before the sun: the moon's event ("Moonset in 2 h 10 min",
+      "Moonrise at 06:28"); under it "Sunrise at 07:44" with the coming day's length, and the moon's lit share.
+    - At night otherwise: "Sunrise in 9 h 20 min"; under it its clock time, and the moon's event.
+    Before, the big line was always today's "07:43 – 15:54", also after the sunset (the user: what is it?).
+    Returns `head`, `sun` (the sun line), `day_min` (the day length on it), `moon` and `lit` (the moon line; "" for
+    an empty cell). static/now.js has the same rule."""
+    sunrise, sunset = now_sun["sunrise"], now_sun["sunset"]
+    if sun["fraction"] is not None:
+        return {
+            "head": sun["text"],
+            "sun": f"{local_time(sunrise, timezone)} – {local_time(sunset, timezone)}",
+            "day_min": now_sun["day_length_min"],
+            "moon": moon["event"],
+            "lit": moon["lit"],
+        }
+    # Before the sunrise the coming day is today, after the sunset it is tomorrow.
+    before_sunrise = sun["event_time"] == datetime.fromisoformat(sunrise)
+    night = {
+        "sun": f"Sunrise at {local_time(sun['event_time'].isoformat(), timezone)}",
+        "day_min": now_sun["day_length_min"] if before_sunrise else now_sun["next_day_length_min"],
+    }
+    if moon["up"] or (moon["event_time"] is not None and moon["event_time"] < sun["event_time"]):
+        return {"head": moon["event"], **night, "moon": moon["lit"], "lit": ""}
+    return {"head": sun["text"], **night, "moon": moon["event"], "lit": moon["lit"]}
 
 
 def moon_phase_path(lit_pct: int, waxing: bool, r: float = MOON_R) -> str:

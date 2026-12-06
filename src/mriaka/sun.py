@@ -36,9 +36,10 @@ def day_length(day: date, latitude: float, longitude: float) -> timedelta:
 
 def sun_summary(today: date, latitude: float, longitude: float) -> dict[str, Any]:
     """What the Now page shows about the sun on the local date `today`: the times (UTC), the day length in minutes,
-    and how much longer (+) or shorter (−) the day is than yesterday, in whole minutes."""
+    and how much longer (+) or shorter (−) the day is than yesterday, in whole minutes. The length of tomorrow's
+    day too: after sunset the page shows the coming day, not the one that has ended."""
     sunrise, sunset = sun_times(today, latitude, longitude)
-    next_sunrise, _ = sun_times(today + timedelta(days=1), latitude, longitude)
+    next_sunrise, next_sunset = sun_times(today + timedelta(days=1), latitude, longitude)
     length = sunset - sunrise
     change = length - day_length(today - timedelta(days=1), latitude, longitude)
     return {
@@ -46,6 +47,7 @@ def sun_summary(today: date, latitude: float, longitude: float) -> dict[str, Any
         "sunset": sunset,
         "next_sunrise": next_sunrise,
         "day_length_min": round(length.total_seconds() / 60),
+        "next_day_length_min": round((next_sunset - next_sunrise).total_seconds() / 60),
         "day_length_change_min": round(change.total_seconds() / 60),
     }
 

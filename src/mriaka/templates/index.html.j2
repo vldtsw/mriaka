@@ -12,6 +12,7 @@
 {% set sun = sun_state(now.sun, c.time) %}
 {% set night = sun.x is none %}
 {% set moon = moon_state(now.moon, c.time, tz) %}
+{% set lines = sky_lines(now.sun, sun, moon, tz) %}
 {% set step = anomaly_step(today, now.normal) %}
 {% set sky = sky_state(now.sun.sky, c.time) %}
 {{ page_header(now.location, now.updated_at, tz) }}
@@ -70,7 +71,8 @@
    faded from day to night for 2 s): the card starts with `sky-instant` (no transitions), and now.js runs right after
    the card, not deferred, so it sets the state before the card is shown and then removes `sky-instant`. #}
 <section aria-label="Sunrise and sunset" id="sun" data-sunrise="{{ now.sun.sunrise }}" data-sunset="{{ now.sun.sunset }}" data-next-sunrise="{{ now.sun.next_sunrise }}"
-         data-moon-events='{{ now.moon.events | tojson }}' data-tz="{{ tz }}"
+         data-day="{{ now.sun.day_length_min | duration }}" data-next-day="{{ now.sun.next_day_length_min | duration }}"
+         data-moon-events='{{ now.moon.events | tojson }}' data-moon-countdown="{{ moon_countdown_max_min }}" data-tz="{{ tz }}"
          data-arc="{{ '%g %g %g %g' | format(arc.cx, arc.cy, arc.rx, arc.ry) }}"
          {%- if sky %} data-sky='{{ now.sun.sky | tojson }}'
          style="--day-pos: {{ sky.day_pos }}; --night-pos: {{ sky.night_pos }}; --glow: {{ sky.glow }}"{% endif %}
@@ -133,23 +135,22 @@
       <path d="{{ phase }}" class="moon-rim" stroke-width=".35"/>
     </g>
   </svg>
-  {# Two columns under the times: the event (sunrise or sunset, the moon's rise or set) and, after it, the day length
-     and the moon's lit share, which start at the same place (user, 2026-12-05). The moon line is shown day and night
-     (user, 2026-12-06; before, only at night); by day it is the second line and the moon is not drawn on the arc
-     (the arc is the sun's). Below 400 px the two columns do not fit beside the arc (the
-     line was clipped on a 360 px phone): one column, each part on its own line, without the " · ".
-     At night the line whose event comes first is on top (`moon-first`, design.css; user, 2026-12-05): the times stay
-     first (`order-first`), and static/now.js keeps the class right as the night goes on.
+  {# The big line is the state of the sky (build.sky_lines; user, 2026-12-06): the sun's event by day, the moon's at
+     night when it is up or rises first, else the sunrise. Two columns under it: the sun line (the day's times, or the
+     sunrise at night) with the day length, and the moon line with its lit share; the day length and the lit share
+     start at the same place (user, 2026-12-05). When the big line is the moon's, its line shows only the lit share,
+     in the first column. The moon is drawn on the arc only at night (by day the arc is the sun's). Below 400 px the
+     two columns do not fit beside the arc (the line was clipped on a 360 px phone): one column, each part on its own
+     line, without the " · ".
      The " · " stands in the middle of the free space between the two columns, on each line (user, 2026-12-05: it
-     stood right before the second column): it fills the rest of the first column's cell (`flex-1`). The cell of the
-     moon line keeps its `hidden` switch, so the flex box is a span inside it. #}
+     stood right before the second column): it fills the rest of the first column's cell (`flex-1`). #}
   {% macro dot(id="", cls="") %}<span{% if id %} id="{{ id }}"{% endif %} class="flex-1 px-1 text-center max-[400px]:hidden{{ cls }}" aria-hidden="true">·</span>{% endmacro %}
-  <div class="sky-lines relative grid grid-cols-[auto_auto] justify-start gap-y-0.5 whitespace-nowrap text-xs max-[400px]:grid-cols-1{{ ' moon-first' if night and moon_first(sun, moon) }}">
-    <span class="num order-first col-span-full text-base font-semibold">{{ now.sun.sunrise | local_time(tz) }} – {{ now.sun.sunset | local_time(tz) }}</span>
-    <span class="flex text-muted"><span id="sun-text">{{ sun.text }}</span>{{ dot() }}</span>
-    <span class="text-muted">day {{ now.sun.day_length_min | duration }}</span>
-    <span class="moon-line text-muted"><span class="flex"><span id="moon-event">{{ moon.event }}</span>{{ dot("moon-dot", " invisible" if not moon.event else "") }}</span></span>
-    <span id="moon-lit" class="moon-line text-muted">{{ moon.lit }}</span>
+  <div class="sky-lines relative grid grid-cols-[auto_auto] justify-start gap-y-0.5 whitespace-nowrap text-xs max-[400px]:grid-cols-1">
+    <span id="sky-head" class="num col-span-full text-base font-semibold">{{ lines.head }}</span>
+    <span class="flex text-muted"><span id="sun-text">{{ lines.sun }}</span>{{ dot() }}</span>
+    <span class="text-muted">day <span id="day-length">{{ lines.day_min | duration }}</span></span>
+    <span class="text-muted"><span class="flex"><span id="moon-event">{{ lines.moon }}</span>{{ dot("moon-dot", "" if lines.moon and lines.lit else " invisible") }}</span></span>
+    <span id="moon-lit" class="text-muted{{ '' if lines.lit else ' hidden' }}">{{ lines.lit }}</span>
   </div>
 </section>
 <script src="static/now.js"></script>

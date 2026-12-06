@@ -467,6 +467,7 @@ def now_json(
             "sunset": to_utc_text(sun["sunset"]),
             "next_sunrise": to_utc_text(sun["next_sunrise"]),
             "day_length_min": sun["day_length_min"],
+            "next_day_length_min": sun["next_day_length_min"],
             "day_length_change_min": sun["day_length_change_min"],
             # The points of the card's background strip (sun.sky_marks); the page interpolates between them.
             "sky": [{**m, "time": to_utc_text(m["time"])} for m in sky or []],

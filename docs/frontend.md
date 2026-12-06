@@ -14,7 +14,7 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 
 | Page | Content | Data |
 |---|---|---|
-| **Now** (`index.html`) | Header (Kyiv, the date, and "updated HH:MM" on the right of the date's line, since 2026-12-06); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours with the wind in each cell and the chance of rain or snow from 15 % (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length; under it, day and night, "Moonset in …" or "Moonrise at …" and the lit %; at night the moon in its phase on the same arc); a "Tomorrow" card (min … max, rain or snow, and "4° colder than today"); details in 2 columns (wind with a direction arrow, humidity, pressure in mm Hg with a trend arrow, clouds, rain, the UV index with its level, e.g. "1 · Low", next to the gold sun icon; it replaced the dew point on 2026-12-06) | `mart_now`, `mart_hourly`, `mart_daily` |
+| **Now** (`index.html`) | Header (Kyiv, the date, and "updated HH:MM" on the right of the date's line, since 2026-12-06); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours with the wind in each cell and the chance of rain or snow from 15 % (darker cells after sunset); the sun (a small arc with the sun's position; a big line with the state of the sky: "Sunset in …" by day, the moon's or the sunrise's event at night; under it sunrise – sunset or the next sunrise, the day length, the moon's event and the lit %; at night the moon in its phase on the same arc); a "Tomorrow" card (min … max, rain or snow, and "4° colder than today"); details in 2 columns (wind with a direction arrow, humidity, pressure in mm Hg with a trend arrow, clouds, rain, the UV index with its level, e.g. "1 · Low", next to the gold sun icon; it replaced the dew point on 2026-12-06) | `mart_now`, `mart_hourly`, `mart_daily` |
 | **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon with the chance of rain or snow, min, a temperature bar on the week's scale, max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks as a low … high bar, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), the trend of the 15 days around the date since 1881, a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_this_day_by_year`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
@@ -95,12 +95,24 @@ and a Map page.
   after the switch to the night strip; two sparkles twinkle (still under "reduce motion"). Their positions are shares
   of the card (%), not pixels, so they stay in place on any phone width, and none sits on the text; the moon's dark
   side is opaque, so a star never shows through the moon. `now.js` hides them by day.
-- **The sun and the moon lines in time order** (user, 2026-12-05): the sun card has two lines under the times, the
-  sun's and the moon's, day and night (user, 2026-12-06; before, the moon's only at night). By day the sun's line is
-  first and the moon is not drawn on the arc (the arc is the sun's). At night the one whose event comes first is on top ("Moonrise at 05:15" above "Sunrise in 12 h 25 min"). CSS `order`
-  (`.moon-first`), set by `build.moon_first` and kept right by `now.js` every minute; the times stay first. The
-  " · " fills the rest of the first column's cell (`flex-1`), so it stands in the middle of the free space between
-  the columns on each line (user, 2026-12-05: it stood right before the second column).
+- **The big line of the sun card is the state of the sky** (user, 2026-12-06; `build.sky_lines`, the same rule in
+  `now.js`). Before, it was always today's "07:43 – 15:54": at 16:11 that was a day that had ended, and with no
+  label the user could not tell what the two times were. Now:
+
+  | Moment | Big line | Sun line | Moon line |
+  |---|---|---|---|
+  | Day | "Sunset in 3 h 54 min" | "07:43 – 15:54 · day 8 h 11 min" | "Moonset in 1 h 51 min · 3 % lit" |
+  | Night, the moon is up or rises before the sun | "Moonrise at 06:28" | "Sunrise at 07:44 · day 8 h 10 min" | "3 % lit" |
+  | Night, otherwise | "Sunrise in 9 h 20 min" | "Sunrise at 07:44 · day …" | "Moonrise at 09:30 · 3 % lit" |
+
+  The sun's events are always a countdown; the moon's are a countdown up to 3 hours, then the clock time
+  (`MOON_COUNTDOWN_MAX_MIN`, given to `now.js` as `data-moon-countdown`): "Moonrise in 14 h 17 min" was hard to read.
+  At night the day length is the coming day's (`next_day_length_min` in `now.json` after the sunset). The moon line
+  is there day and night (since 2026-12-06; before, only at night); the moon is drawn on the arc only at night. This
+  replaced the rule "at night the line whose event comes first is on top" (`.moon-first`, 2026-12-05): the big line
+  now says what comes first. The " · " fills the rest of the first column's cell (`flex-1`), so it stands in the
+  middle of the free space between the columns on each line (user, 2026-12-05: it stood right before the second
+  column).
 - **Tomorrow lines up with the sun card:** the 28 px icon and "Tomorrow" take as much width as the sun arc and its
   gap (112 px), so the temperatures start under the sun times (both at 144 px on a 412 px screen, measured in
   Chromium). A grid: the icon and "Tomorrow" (14 px, not bold) are in the middle of the block's height; the

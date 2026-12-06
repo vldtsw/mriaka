@@ -19,15 +19,21 @@
   const stars = block.querySelector(".night-stars");
   const moon = document.getElementById("moon");
   const moonPath = document.getElementById("moon-path");
-  // The moon line has two cells (the event, then the lit share under the day length): build.moon_state's two parts.
+  // The text of the card (build.sky_lines): the big line, the sun line with the day length, and the moon line in two
+  // cells (the event, then the lit share under the day length).
+  const head = document.getElementById("sky-head");
+  const dayLength = document.getElementById("day-length");
   const moonEvent = document.getElementById("moon-event");
   const moonDot = document.getElementById("moon-dot");
-  // At night the line whose event comes first is on top (build.moon_first; design.css .moon-first).
-  const lines = block.querySelector(".sky-lines");
-  // The lit share stays as built; only the " · " before it goes when there is no event to follow.
-  const setMoonText = (event) => {
+  const moonLit = document.getElementById("moon-lit");
+  // The lit share does not change while the page is open (the phase is drawn at build time); the build leaves it
+  // in one of the two cells.
+  const lit = moonLit.textContent || moonEvent.textContent;
+  const setMoonLine = (event, share) => {
     moonEvent.textContent = event;
-    moonDot.classList.toggle("invisible", !event);
+    moonLit.textContent = share;
+    moonLit.classList.toggle("hidden", !share);
+    moonDot.classList.toggle("invisible", !(event && share));
   };
   const moonEvents = JSON.parse(block.dataset.moonEvents).map((e) => ({ time: new Date(e.time), kind: e.kind }));
   const skyMarks = JSON.parse(block.dataset.sky || "[]").map((m) => ({ ...m, time: new Date(m.time) }));
@@ -42,6 +48,9 @@
     const h = Math.floor(minutes / 60), m = minutes % 60;
     return h ? `${h} h ${m} min` : `${m} min`;
   };
+  // A moon event: a countdown up to the limit, else its clock time (build.moon_when). The sun's: always a countdown.
+  const moonCountdown = Number(block.dataset.moonCountdown) * 60000;
+  const moonWhen = (time, at) => (time - at <= moonCountdown ? `in ${duration(time - at)}` : `at ${clock.format(time)}`);
 
   // The point on the arc after `fraction` of the way from the left end (rise) to the right end (set).
   const point = (fraction) => {
@@ -49,9 +58,9 @@
     return [(CX - RX * Math.cos(angle)).toFixed(1), (CY - RY * Math.sin(angle)).toFixed(1)];
   };
 
-  // The moon's text, day and night: "Moonset in …" while it is up, else "Moonrise at …". At night (`draw`) the moon is
-  // also drawn on the arc between its rise and its set; by day the arc is the sun's, and below the horizon there is
-  // only the text. Returns the time of the event in the text (the set, or the next rise; undefined without one).
+  // The moon at a moment (build.moon_state): its event ("Moonset in …" while it is up, else "Moonrise at …"), the
+  // time of that event (the set, or the next rise; undefined without one) and whether it is up. At night (`draw`) the
+  // moon is also drawn on the arc between its rise and its set; by day the arc is the sun's.
   const updateMoon = (at, draw) => {
     const last = moonEvents.filter((e) => e.time <= at).pop();
     const following = moonEvents.filter((e) => e.time > at);
@@ -66,12 +75,10 @@
     moon.classList.toggle("hidden", !(up && draw));
     if (up) {
       const set = following[0].time;
-      setMoonText(`Moonset in ${duration(set - at)}`);
-      return set;
+      return { up: true, event: `Moonset ${moonWhen(set, at)}`, time: set };
     }
-    const rise = following.find((e) => e.kind === "rise");
-    setMoonText(rise ? `Moonrise at ${clock.format(rise.time)}` : "");
-    return rise?.time;
+    const rise = following.find((e) => e.kind === "rise")?.time;
+    return { up: false, event: rise ? `Moonrise ${moonWhen(rise, at)}` : "", time: rise };
   };
 
   // The background: day or night from the last mark at or before the moment, the strips' positions and the night's
@@ -100,7 +107,7 @@
     updateSky(at);
     const day = at >= sunrise && at < sunset;
     stars.classList.toggle("hidden", day);
-    const moonTime = updateMoon(at, !day);
+    const moonNow = updateMoon(at, !day);
     if (day) {
       const fraction = (at - sunrise) / (sunset - sunrise);
       const [x, y] = point(fraction);
@@ -110,16 +117,25 @@
       sun.classList.remove("hidden");
       // How close the sun is to midday (build.sun_state's `noon`): the sky is pink-orange low and gold high.
       arc.style.setProperty("--noon", (1 - Math.abs(fraction - 0.5) * 2).toFixed(3));
-      text.textContent = `Sunset in ${duration(sunset - at)}`;
-      // By day the sun's line is always first, the moon's second (user, 2026-12-06).
-      lines.classList.remove("moon-first");
+      head.textContent = `Sunset in ${duration(sunset - at)}`;
+      text.textContent = `${clock.format(sunrise)} – ${clock.format(sunset)}`;
+      dayLength.textContent = block.dataset.day;
+      setMoonLine(moonNow.event, lit);
+      return;
+    }
+    path.setAttribute("d", "");
+    sky.setAttribute("d", "");
+    sun.classList.add("hidden");
+    // Before the sunrise the coming day is today, after the sunset it is tomorrow.
+    const next = at < sunrise ? sunrise : nextSunrise;
+    text.textContent = `Sunrise at ${clock.format(next)}`;
+    dayLength.textContent = at < sunrise ? block.dataset.day : block.dataset.nextDay;
+    if (moonNow.up || (moonNow.time !== undefined && moonNow.time < next)) {
+      head.textContent = moonNow.event;
+      setMoonLine(lit, "");
     } else {
-      path.setAttribute("d", "");
-      sky.setAttribute("d", "");
-      sun.classList.add("hidden");
-      const next = at < sunrise ? sunrise : nextSunrise;
-      text.textContent = `Sunrise in ${duration(next - at)}`;
-      lines.classList.toggle("moon-first", moonTime !== undefined && moonTime < next);
+      head.textContent = `Sunrise in ${duration(next - at)}`;
+      setMoonLine(moonNow.event, lit);
     }
   };
 
