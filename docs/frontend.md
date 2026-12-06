@@ -56,7 +56,8 @@ and a Map page.
 - **The weather in words** under the big temperature only when the word says more than the icon (user, 2026-12-06):
   the 28 codes share 9 icons, so "Light snow", "Freezing rain" or "Thunderstorm with hail" stay, but "Clear",
   "Cloudy", "Snow" and the other plain words of an icon go (`ICON_SAYS_ALL` in `weather_codes.py`). The line is then
-  "Feels like −9°" alone; a screen reader still hears the icon's label.
+  "feels like −9°" alone; a screen reader still hears the icon's label. All in small letters, "freezing rain · feels
+  like −9°" (user, 2026-12-07): a note under the number, not a sentence, as "❄ from 06:00".
 - **The rain line** ("❄ from 18:00", "❄ now"): the kind is an icon, not a word (user, 2026-12-07: a picture is
   read faster than text), the same `flake` / `drop` as the Tomorrow badge (`precipitation_icon()` in `build.py`);
   a screen reader hears "snow". In the hero it has the ink colour, as all its colours (no blue passes 4.5:1 there);

@@ -1010,9 +1010,9 @@ def test_the_weather_block_takes_the_colour_of_its_step(site):
 @pytest.mark.parametrize(
     ("code", "line"),
     [
-        (3, ">Feels like −7°<"),  # "Cloudy" only repeats the icon: no word, a capital F
-        (66, ">Freezing rain · feels like −7°<"),  # the icon cannot draw the ice
-        (None, ">Unknown weather · feels like −7°<"),
+        (3, ">feels like −7°<"),  # "Cloudy" only repeats the icon: no word; all in small letters
+        (66, ">freezing rain · feels like −7°<"),  # the icon cannot draw the ice
+        (None, ">unknown weather · feels like −7°<"),
     ],
 )
 def test_the_weather_block_says_in_words_only_what_its_icon_cannot(site, code, line):
