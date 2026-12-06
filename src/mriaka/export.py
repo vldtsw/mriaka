@@ -304,7 +304,8 @@ def daily_chart(days: pl.DataFrame) -> dict[str, Any]:
                 "max": top,
                 "interval": top / 2,
                 "splitLine": {"show": False},
-                "axisLabel": {**muted, "formatter": "{value} mm"},
+                # No unit on the ticks: the legend says "Precip. mm", and "10 mm" made the right gap look wider.
+                "axisLabel": {**muted, "formatter": "{value}"},
             },
         ],
         series=[
