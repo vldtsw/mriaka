@@ -114,7 +114,7 @@ and a Map page.
 - **One screen** (user, 2026-12-04): a day is one line (min 44 px), and the page has no footnote; the models' range
   and the rain votes are text in the opened day (`details` in `daily.json`, made by `export.py`). The chart card
   takes the free height of the [page frame](#design-system) (user: no empty band under the footer, a bigger chart):
-  the chart at least 12rem, the card at most 23rem (22rem until the footer became one line, 2026-12-06: then it left
+  the chart at least 12rem, the card at most 24rem (22rem until 2026-12-06: the smaller footer and header then left
   a 6 px band on a 412×915 phone); `static/charts.js` redraws it on a resize.
 - **Columns of a day line** (user, 2026-12-05): min, a temperature bar, max. min and max are fixed columns, the
   same on every line: 28 px, or 36 px ("−10°", measured) when a value of the week shows two digits
@@ -251,6 +251,7 @@ and a Map page.
   says where it comes from (NW, 8 points).
 - **Footer:** one line, the links to Sources and How it works. Every provider is credited on Sources; the footer
   had a second line with the short names of all providers until 2026-12-06 (user: it repeated Sources).
+- **Page header:** 8 px above the title (`pt-2`; 16 px until 2026-12-06, user: too much free space at the top).
 
 ### Colours
 

@@ -472,6 +472,8 @@ def test_every_page_has_the_same_frame(site, name):
     assert "100svh" not in html and "4.25rem" not in html  # the frame and the menu height live only in design.css
     # The same gap above and below the footer (user, 2026-12-05); the menu is exactly --nav-h high (.nav-bar).
     assert '<footer class="mx-gutter my-2 ' in html and '<nav aria-label="Main" class="nav-bar ' in html
+    # 8 px above the page title (user, 2026-12-06: 16 px left too much free space at the top).
+    assert '<header class="flex items-start justify-between px-title pt-2">' in html
 
 
 def test_one_block_of_a_page_takes_the_free_height(site):
@@ -482,7 +484,7 @@ def test_one_block_of_a_page_takes_the_free_height(site):
     chart = re.search(
         r'<figure class="([^"]*)">\s*<div data-chart="7-days" class="([^"]*)"', render(page("7-days.html"), site, DATA)
     )
-    assert {"flex-1", "max-h-[23rem]"} <= set(chart[1].split()) and {"flex-1", "min-h-48"} <= set(chart[2].split())
+    assert {"flex-1", "max-h-[24rem]"} <= set(chart[1].split()) and {"flex-1", "min-h-48"} <= set(chart[2].split())
 
 
 @pytest.mark.parametrize("name", [p.file for p in PAGES])

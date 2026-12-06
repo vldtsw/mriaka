@@ -46,10 +46,10 @@
 
 {# The chart card takes the free height of the page frame (design.css .page-frame), so the page ends at the bottom
    menu on any phone, without an empty band. The chart is at least 12rem high (a small phone scrolls); the card at
-   most 23rem (a chart of about 21rem and its legend; 22rem left a 6 px band on a 412×915 phone when the footer became
-   one line), so a desktop window gets no huge chart. #}
+   most 24rem (a chart of about 22rem and its legend; a lower cap left a 6 px band on a 412×915 phone when the footer
+   and the header got smaller), so a desktop window gets no huge chart. #}
 {# The legend is HTML under the chart, as on every chart card (user, 2026-12-05), not ECharts' own at the top. #}
-{% call chart("7-days", label="Chart: the lowest and highest temperature of each day with the range of the models, and the rain or snow", height="min-h-48 flex-1", cls="page-block flex flex-1 flex-col max-h-[23rem]") %}
+{% call chart("7-days", label="Chart: the lowest and highest temperature of each day with the range of the models, and the rain or snow", height="min-h-48 flex-1", cls="page-block flex flex-1 flex-col max-h-[24rem]") %}
   <span class="legend">
     {{ legend_key("Max °C", "border-warm") }}
     {{ legend_key("Min °C", "border-cold") }}

@@ -49,9 +49,10 @@
 
 {# The page header: the city, the date and when the newest forecast was downloaded (`show_updated`: History shows only
    the date, because its numbers change once a day). No Open-Meteo credit here (the user's decision 2026-12-04): as
-   for every other provider, it is on the Sources page, linked from the footer. #}
+   for every other provider, it is on the Sources page, linked from the footer. 8 px above the title (pt-2; 16 px
+   until 2026-12-06, user: too much free space at the top). #}
 {% macro page_header(title, updated_at, timezone, show_updated=true, show_date=true) -%}
-<header class="flex items-start justify-between px-title pt-4">
+<header class="flex items-start justify-between px-title pt-2">
   <div>
     <h1 class="text-xl font-semibold tracking-tight">{{ title }}</h1>
     {% if show_date %}<p class="text-sm text-muted">{{ updated_at | local_day(timezone) }}</p>{% endif %}
