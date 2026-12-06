@@ -505,12 +505,14 @@ def test_the_hours_of_now_show_the_wind_in_every_cell(site):
 
 
 def test_the_hours_of_now_show_a_chance_of_rain_or_snow_from_15_percent(site):
-    # User, 2026-12-05: as on 7 days, under the icon, only from 15 % (14 % and 0 % are not shown).
+    # User, 2026-12-05: as on 7 days, only from 15 % (14 % and 0 % are not shown). Since 2026-12-06 a badge on the
+    # icon's corner, and no cell keeps an empty line for it.
     html = render(page("index.html"), site, DATA)
     cells = html.split('id="hours-title"')[1].split("</section>")[0]
 
     assert re.findall(r"chance of rain or snow </span>(\d+)%", cells) == ["60"]
-    assert "absolute top-full" in cells  # out of the flow: the cell keeps its height
+    assert cells.count('class="chance-badge') == 1
+    assert "mb-3" not in cells
 
 
 def test_tomorrow_says_how_it_differs_from_today_without_the_wind(site):

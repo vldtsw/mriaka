@@ -47,7 +47,8 @@ and a Map page.
   the minus and "°" included (user, 2026-12-05). Two earlier versions: on the digits only, it looked shifted left on
   "0°"; on the digits and "°" with the minus hung outside the box, it looked shifted right on "−1°".
   The [scales](#scales) (2026-12-05) set the blocks 8 px apart (`page-block`; the details too, they had 4 px), the
-  weather line and the pill `mt-2`, and 12 px under the hour icons for the 12 px chance (it was 11 px in 8 px).
+  weather line and the pill `mt-2`, and 12 px under the hour icons for the 12 px chance (it was 11 px in 8 px; since
+  2026-12-06 the chance is a badge on the icon, see 7 days «Chance of rain or snow»).
   Measured (`scripts/screens.py`, at 16:55, 22:00 and 06:50): the page fits 412×839 and 412×915.
 - **The rain line** ("snow from 18:00", "snow now"): when no hour of the rest of today reaches `wet_hour_mm` but
   together they do, it says "light snow on and off", not "dry" (2026-12-05: the forecast of 5 Dec had 0.86 mm in
@@ -150,9 +151,13 @@ and a Map page.
   ends ~2 px above the next line. Measured: `screens.py 7-days` gives the same page height as before on all 10
   phones (fits the Pixel 7a).
   Now's Next hours show it too (2026-12-05): the hour's chance (`mart_hourly.precipitation_probability_pct`, the
-  mean of the models that have it, by the same hour as the rain), 11 px under the icon, from the same 15 %. The
-  label touched the temperature when it overlapped the icon's box, so every cell has 8 px under the icon for it
-  (`mb-2`, also without a label: the cells stay equal); the Pixel 7a and the laptop still fit.
+  mean of the models that have it, by the same hour as the rain), from the same 15 %. Since 2026-12-06 (design
+  canvas, rounds X and Y, Y1; user) it is a badge on the top right corner of the icon: navy 12 px digits on aqua
+  `--color-rain` #4fd1e8 (9.5:1; the aqua is 7.6:1 on a day cell, 8.7:1 on a night cell), with a 2 px ring in the
+  cell's colour (`.chance-badge`). Before, it was a line under the icon that every cell kept (12 px, `mb-3`), so the
+  cells stay equal: without rain or snow it was an empty band in every cell, and its pale blue was the blue of the
+  temperatures below 0°. A badge on the bottom corner (X2) seemed to press on the temperature. The cells are now
+  12 px lower (no `mb-3`); measured with `screens.py index`: the Pixel 7a and the laptop fit. `tests/test_design.py` checks the badge's contrast and that its colour is not `--color-cold`.
 - **Hour blocks:** 8 blocks of 3 hours (00, 03 … 21 Kyiv) in a `<details>` element, no JavaScript. A block shows the
   temperature of its first hour, the rain sum, the most severe code, and day or night at its middle. Today starts
   with the block that contains "now".

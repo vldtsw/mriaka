@@ -65,6 +65,15 @@ def test_page_text_is_readable(tokens: dict[str, str], background: str) -> None:
     assert min(low.values()) >= WCAG_AA, low
 
 
+@pytest.mark.parametrize("cell", ["day", "night"])
+def test_the_chance_badge_is_readable_and_not_a_temperature(tokens: dict[str, str], cell: str) -> None:
+    """The badge of Now's hours (.chance-badge): navy digits on aqua, the aqua seen on the cell, and a colour of its
+    own, not the temperature blue (user, 2026-12-06)."""
+    assert contrast(tokens["bg"], tokens["rain"]) >= WCAG_AA
+    assert contrast(tokens["rain"], tokens[cell]) >= 3  # a shape, not text: WCAG 1.4.11
+    assert tokens["rain"] != tokens["cold"]
+
+
 @pytest.mark.parametrize("surface", SURFACES)
 def test_surface_text_is_readable(css: str, tokens: dict[str, str], surface: str) -> None:
     """Every text token is set again in the block (else the light page colour would sit on a light block) and passes

@@ -60,6 +60,7 @@
   --color-muted: #9da2ab;    /* labels */
   --color-accent: #f2b632;   /* links, the active menu item, the sun: gold */
   --color-cold: #bfd8ff;     /* temperatures below 0 °C, rain and snow */
+  --color-rain: #4fd1e8;     /* the chance badge of Now's hours (aqua): apart from the temperature blue */
   --color-warm: #ffa37a;     /* temperatures of 25 °C and more */
   --color-warn: #f5c46b;     /* the "data is not fresh" note */
 
@@ -249,6 +250,22 @@
     border-radius: var(--radius-card);
     padding: 0.25rem 0;
   }
+  /* The chance of rain or snow of an hour (Now, from 15 %): an aqua pill on the top right corner of the icon (design
+     canvas, round Y1; user, 2026-12-06), so it takes no line of the cell and stays away from the temperature. Its
+     parent is the icon's `relative` box (28 px); 14 px to the right of it is the cell's edge. The ring in the
+     cell's colour cuts it off the icon. */
+  .chance-badge {
+    position: absolute;
+    top: -0.3125rem;
+    right: -0.8125rem;
+    border-radius: 9999px;
+    padding: 0.0625rem 0.25rem;
+    background: var(--color-rain);
+    color: var(--color-bg);
+    white-space: nowrap;
+  }
+  .bg-day .chance-badge { box-shadow: 0 0 0 2px var(--color-day); }
+  .bg-night .chance-badge { box-shadow: 0 0 0 2px var(--color-night); }
 
   /* The sun and the moon on the arc of the Now page (the design canvas, round L2: sun S9, moon M8; user,
      2026-12-05). A realistic sun (a white-hot centre, a gold body, an orange edge, a corona) with slowly turning
