@@ -174,8 +174,8 @@ the temperature has 2 votes, not 3.
   value matches the mean of its 12 months within 0.05 °C (rounding at the source). The reference is ЦГО's official
   1991–2020 year normal (9.0 °C).
 - **The trend of the days around this day** (`mart_this_day_by_year`, 2026-12-05): for each calendar day and year,
-  the station's mean ((min + max) / 2) over the ±`normal_window_days` window (15 days), across New Year (the window
-  of 31 December takes 1–7 January of the next year). The export fits a least-squares line over the years before
+  the station's mean over the ±`normal_window_days` window (15 days): (mean min + mean max) / 2, each mean over the
+  days of the window that have it, across New Year (the window of 31 December takes 1–7 January of the next year). The export fits a least-squares line over the years before
   this one and its 95 % range (±1.96 standard errors of the slope); the page says "can be chance" when that range
   reaches zero. Decisions, checked on the station data:
   - **15 days, not one day or a week:** the years spread around the trend line by 4.65 °C for one day, 3.93 °C for
@@ -185,11 +185,29 @@ the temperature has 2 votes, not 3.
     (5 Dec), 0.73 °C (15 Jul) and 0.81 °C (15 Mar), 1940–2024, with a steady difference (spread 0.41–0.47 °C, trend
     of the difference ≈ 0). A mean that adds ERA5 in 1940 would put a false step of −0.25…−0.4 °C into the series
     and pull the trend down. One series also has no change in the number of votes (1940, 1981) to mark.
-  - **At least 10 of the 15 days** (var `this_day_min_days`), each with both the min and the max; a year with fewer
-    has no row, so it is a gap, not a zero. 1881–1939: 20 282 windows are full, 991 have 10–14 days, 145 fewer
-    than 10. The rule also drops recent windows where NOAA misses the 12 UTC report (no max): 5 December 2025 has
-    9 such days of 15, so its chart ends in 2024.
-  - Result on 5 December (`--now 2026-12-05`): 141 years 1881–2024, +0.13 °C per 10 years (95 %: 0.00…+0.26).
+  - **At least 10 days with the min and 7 with the max** (vars `this_day_min_days`, `this_day_min_max_days`); a
+    year with fewer has no row, so it is a gap, not a zero. 1881–1939: 20 282 windows are full, 991 have 10–14
+    days, 145 fewer than 10.
+  - **The min and the max are averaged apart** (2026-12-06), not as the mean of the days that have both. Since
+    2022 NOAA often misses the 12 UTC report, so the day keeps only its min (see the station rules above). The old
+    rule (10 days with both) dropped the recent years: 5 December 2025 has 14 days with the min but 9 with the max,
+    so its chart ended in 2024. Checked 2026-12-06:
+    - **No shift:** the real gaps of 2022–2026 put on the complete years 1991–2021 (the full mean is known): with
+      10+ days with the min and 7–9 with the max, the mean error is −0.01 °C and 95 % of the errors are within
+      1.46 °C (4 016 windows), as with the old rule at 11 days with both (1.45 °C; at 10 days 1.58 °C).
+    - **The days without a max are not proven different:** their min anomaly is +0.36 °C (March–October) and
+      +0.66 °C (November–February) against the other days, less than two standard errors (0.44 and 0.57 °C).
+      ERA5's max on the same days, as a stand-in for the missing station max: the windows that come back would be
+      0.16 °C too cold on average (95 % within 1.42 °C), small against the 3.32 °C spread of the years.
+      The gaps cluster in winter (61 days in November–February, 42 in the other 8 months, 2022–2026), not by
+      weekday.
+    - **Why 7 for the max:** with 10, only 6 windows of 2022–2026 come back; with 7, 141 (55 of the 69 dropped in
+      2025). The windows still missing (2022, 2026) have days with no temperatures at all. Anomalies against the
+      normal of each day instead of plain means: 95 % within 1.43 °C, not worth the extra join.
+    - **The old years barely move:** 1881–2021 gain or lose no row; 163 of 50 998 rows change, by −0.03 °C on
+      average and 0.44 °C at most.
+  - Result on 5 December (`--now 2026-12-05`): 142 years 1881–2025 (2025: 3.54 °C), +0.14 °C per 10 years
+    (95 %: +0.02…+0.27; before: 141 years to 2024, +0.13, 0.00…+0.26).
 
 ## Data quality
 

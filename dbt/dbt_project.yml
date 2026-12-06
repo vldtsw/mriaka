@@ -23,10 +23,15 @@ vars:
   normal_first_year: 1991
   normal_last_year: 2020
   normal_window_days: 7
-  # "This day in every year" (mart_this_day_by_year): a year counts only with at least this many station days (min
-  # and max) in the window of the day (15 days with normal_window_days 7). 1881-1939: 20 282 windows are full,
+  # "This day in every year" (mart_this_day_by_year): a year counts only with at least this many station days with
+  # the min in the window of the day (15 days with normal_window_days 7). 1881-1939: 20 282 windows are full,
   # 991 have 10-14 days and 145 fewer than 10 (checked 2026-12-05), so the rule drops under 1 % of the windows.
   this_day_min_days: 10
+  # ... and at least this many days with the max. Lower than for the min: NOAA misses the 12 UTC report (the max)
+  # far more often, and the max is only half of the mean. On complete years 1991-2021 with the gaps of 2022-2026,
+  # 10+ days with the min and 7-9 with the max miss the full mean by 1.46 °C or less in 95 % of the windows, as
+  # 11 complete days do (checked 2026-12-06). With 10 here only 6 windows of 2022-2026 would come back, with 7: 137.
+  this_day_min_max_days: 7
 
 flags:
   send_anonymous_usage_stats: false
