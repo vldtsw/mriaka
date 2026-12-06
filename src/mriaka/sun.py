@@ -37,8 +37,12 @@ def day_length(day: date, latitude: float, longitude: float) -> timedelta:
 def sun_summary(today: date, latitude: float, longitude: float) -> dict[str, Any]:
     """What the Now page shows about the sun on the local date `today`: the times (UTC), the day length in minutes,
     and how much longer (+) or shorter (−) the day is than yesterday, in whole minutes. The length of tomorrow's
-    day too: after sunset the page shows the coming day, not the one that has ended."""
+    day too: after sunset the page shows the coming day, not the one that has ended. The two nights around today:
+    the one that ends at today's sunrise (`last_night_length_min`, the page shows it before the sunrise) and the one
+    that starts at today's sunset (`night_length_min`). A night is not 24 h minus a day: in December each day is
+    about a minute shorter than the one before."""
     sunrise, sunset = sun_times(today, latitude, longitude)
+    previous_sunset = sun_times(today - timedelta(days=1), latitude, longitude)[1]
     next_sunrise, next_sunset = sun_times(today + timedelta(days=1), latitude, longitude)
     length = sunset - sunrise
     change = length - day_length(today - timedelta(days=1), latitude, longitude)
@@ -46,9 +50,12 @@ def sun_summary(today: date, latitude: float, longitude: float) -> dict[str, Any
         "sunrise": sunrise,
         "sunset": sunset,
         "next_sunrise": next_sunrise,
+        "next_sunset": next_sunset,
         "day_length_min": round(length.total_seconds() / 60),
         "next_day_length_min": round((next_sunset - next_sunrise).total_seconds() / 60),
         "day_length_change_min": round(change.total_seconds() / 60),
+        "last_night_length_min": round((sunrise - previous_sunset).total_seconds() / 60),
+        "night_length_min": round((next_sunrise - sunset).total_seconds() / 60),
     }
 
 

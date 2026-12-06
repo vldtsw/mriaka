@@ -7,6 +7,7 @@ import pytest
 from jinja2 import UndefinedError
 
 from mriaka.build import (
+    NIGHT_STARS,
     PAGES,
     STATIC,
     TEMPLATES,
@@ -22,6 +23,7 @@ from mriaka.build import (
     site_context,
     sky_lines,
     sky_state,
+    star_marks,
     sun_state,
     uv_text,
 )
@@ -95,9 +97,12 @@ SUN = {
     "sunrise": "2026-12-04T05:40:36Z",
     "sunset": "2026-12-04T13:55:30Z",
     "next_sunrise": "2026-12-05T05:41:42Z",
+    "next_sunset": "2026-12-05T13:54:52Z",
     "day_length_min": 495,
     "next_day_length_min": 493,
     "day_length_change_min": -2,
+    "last_night_length_min": 945,
+    "night_length_min": 947,
     "sky": [{**m, "time": to_utc_text(m["time"])} for m in sky_marks(date(2026, 12, 4), 50.45, 30.52, "Europe/Kyiv")],
 }
 
@@ -735,75 +740,86 @@ def test_a_moon_event_that_astral_returns_as_none_is_skipped(monkeypatch):
 def test_the_moon_on_the_arc_at_night():
     # Night of 4–5 Dec: below the horizon until 04:00 Kyiv, then on the arc; halfway between rise and set at the top.
     down = moon_state(MOON, "2026-12-04T20:00:00Z", "Europe/Kyiv")
-    assert (down["up"], down["x"], down["event"], down["lit"]) == (False, 6.0, "Moonrise at 04:00", "12 % lit")
+    assert (down["up"], down["x"], down["event"]) == (False, 6.0, "Moonrise at 04:00")
+    # The pass the arc stands for: the next one while the moon is down, the current one while it is up.
+    rise, moonset = datetime.fromisoformat("2026-12-05T02:00:00Z"), datetime.fromisoformat("2026-12-05T11:31:00Z")
+    assert (down["rise"], down["set"]) == (rise, moonset)
     up = moon_state(MOON, "2026-12-05T06:45:30Z", "Europe/Kyiv")
-    assert up["up"] and (up["x"], up["y"]) == (48.0, 4.0)
+    assert up["up"] and (up["x"], up["y"]) == (48.0, 4.0) and (up["rise"], up["set"]) == (rise, moonset)
     # More than 3 hours ahead: the clock time (13:31 Kyiv); 3 hours or less: a countdown (user, 2026-12-06).
     assert up["event"] == "Moonset at 13:31"
     assert moon_state(MOON, "2026-12-05T08:31:00Z", "Europe/Kyiv")["event"] == "Moonset in 3 h 0 min"
     assert moon_state(MOON, "2026-12-05T08:30:00Z", "Europe/Kyiv")["event"] == "Moonset at 13:31"
-    # After the moon's last event of the data there is no rise to name: only the lit share.
-    assert moon_state(MOON, "2026-12-09T12:00:00Z", "Europe/Kyiv")["event"] == ""
+    # After the moon's last event of the data there is no rise to name, and no pass.
+    gone = moon_state(MOON, "2026-12-09T12:00:00Z", "Europe/Kyiv")
+    assert (gone["event"], gone["rise"], gone["set"]) == ("", None, None)
 
 
 def test_the_big_line_of_the_sun_card_is_the_state_of_the_sky():
-    # User, 2026-12-06: at 16:11 the big line "07:43 – 15:54" was a day that had ended. Now it says what is in the sky.
+    # User, 2026-12-06: at 16:11 the big line "07:43 – 15:54" was a day that had ended. Now it says what is in the sky;
+    # under it the day's and the night's length, day and night alike (design canvas AH4), and under the arc the
+    # times of its two ends: the sun's, or the moon's when the arc is the moon's (AJ1).
     def lines(at: str, sun: dict = SUN, moon: dict = MOON) -> dict:
         return sky_lines(sun, sun_state(sun, at), moon_state(moon, at, "Europe/Kyiv"), "Europe/Kyiv")
 
-    # By day: the sunset as a countdown, under it the day and the moon (up until 13:14 Kyiv: a countdown).
+    # By day: the sunset as a countdown; today's day and the coming night (sunset 15:55 → sunrise 07:41).
     assert lines("2026-12-04T09:15:00+00:00") == {
         "head": "Sunset in 4 h 40 min",
-        "sun": "07:40 – 15:55",
         "day_min": 495,
-        "moon": "Moonset in 1 h 59 min",
-        "lit": "12 % lit",
+        "night_min": 947,
+        "arc": ("07:40", "15:55"),
+        "arc_of": "sun",
     }
-    # At night, the moon rises (04:00 Kyiv) before the sun (07:41): the moon's event is the big line, its own line
-    # keeps only the lit share; the day length is the coming day's.
+    # At night, the moon rises (04:00 Kyiv) before the sun (07:41): the moon's event, and its pass under the arc;
+    # the day is the coming one, the night the current one.
     assert lines("2026-12-04T20:00:00+00:00") == {
         "head": "Moonrise at 04:00",
-        "sun": "Sunrise at 07:41",
         "day_min": 493,
-        "moon": "12 % lit",
-        "lit": "",
+        "night_min": 947,
+        "arc": ("04:00", "13:31"),
+        "arc_of": "moon",
     }
     # At night with the moon up (until 13:31 Kyiv): its set; the sun has not risen yet.
     assert lines("2026-12-05T03:00:00+00:00")["head"] == "Moonset at 13:31"
-    # At night with no moon before the sunrise: the sunrise as a countdown, the moon's event on its own line.
+    # At night with no moon before the sunrise: the sunrise as a countdown, the coming day under the arc.
     late = {**MOON, "events": [e for e in MOON["events"] if e["time"] < "2026-12-05"]}
     assert lines("2026-12-04T20:00:00+00:00", moon=late) == {
         "head": "Sunrise in 9 h 41 min",
-        "sun": "Sunrise at 07:41",
         "day_min": 493,
-        "moon": "",
-        "lit": "12 % lit",
+        "night_min": 947,
+        "arc": ("07:41", "15:54"),
+        "arc_of": "sun",
     }
-    # Before the sunrise of the same date, the coming day is today.
-    assert lines("2026-12-04T03:00:00+00:00", moon=late)["day_min"] == 495
+    # Before the sunrise of the same date the coming day is today, and the night is the one since yesterday's sunset.
+    early = lines("2026-12-04T03:00:00+00:00", moon={**MOON, "events": []})
+    assert early == {
+        "head": "Sunrise in 2 h 40 min",
+        "day_min": 495,
+        "night_min": 945,
+        "arc": ("07:40", "15:55"),
+        "arc_of": "sun",
+    }
+    # The moon up before the sunrise (02:46–13:14 Kyiv): its pass, though it sets by day.
+    assert lines("2026-12-04T03:00:00+00:00")["arc"] == ("02:46", "13:14")
 
 
-def test_the_day_length_and_the_moon_lit_share_start_at_the_same_place(site):
-    # User, 2026-12-05: "day 8 h 13 min" right above "7 % lit": both are in the second column of one grid.
+def test_the_sun_card_shows_the_lengths_and_the_arc_times(site):
+    # Design canvas AH4 + AJ1 (user, 2026-12-06): the big line, then "☀ 8 h 15 min ☾ 15 h 47 min"; the times under
+    # the arc's two ends.
     html = render(page("index.html"), site, DATA)
     card = html.split('id="sun"')[1].split("</section>")[0]
-    grid = card[card.index("grid-cols-[auto_auto]") : card.index("</div>", card.index("grid-cols-[auto_auto]"))]
-    # The grid's own cells: the lines right inside it, one per line of the template.
-    cells = re.findall(r"\n    (<span.*</span>)", grid)
-    text = [re.sub(r"<[^>]+>", "", cell).strip() for cell in cells]
-    assert text[2].startswith("day ") and text[4].endswith("% lit")
-    assert 'id="sky-head"' in cells[0] and 'id="sun-text"' in cells[1] and 'id="day-length"' in cells[2]
-    assert 'id="moon-event"' in cells[3] and 'id="moon-lit"' in cells[4]
-    # The " · " fills the rest of the first column's cell, so it stands in the middle of the free space (user,
-    # 2026-12-05); below 400 px one column, without it (two columns were clipped on a 360 px phone).
-    assert "max-[400px]:grid-cols-1" in grid and grid.count('class="flex-1 px-1 text-center max-[400px]:hidden') == 2
-    assert 'id="moon-dot" class="flex-1' in cells[3] and "·" not in text[2] + text[4]
-    # The moon line is there by day too, under the sun's (user, 2026-12-06); the moon is not drawn on the arc.
-    assert "hidden" not in cells[3].split(">")[0] + cells[4].split(">")[0]
-    words = [t.removesuffix("·") for t in text]
-    assert (words[0], words[1], words[3]) == ("Sunset in 4 h 40 min", "07:40 – 15:55", "Moonset in 1 h 59 min")
-    # The limit of the moon's countdown is in one place (build.MOON_COUNTDOWN_MAX_MIN); static/now.js reads it.
+    lines = card[card.index('class="sky-lines') : card.index("</div>", card.index('class="sky-lines'))]
+    text = [re.sub(r"<[^>]+>", "", line).strip() for line in re.findall(r"<p .*</p>", lines)]
+    assert text == ["Sunset in 4 h 40 min", "Sunrise 07:40, sunset 15:55", "Day 8 h 15 min, night 15 h 47 min"]
+    assert lines.count('viewBox="0 0 14 14"') == 2 and 'class="sr-only">Day <' in lines
+    assert re.search(r'id="arc-start"[^>]*>07:40<', card) and re.search(r'id="arc-end"[^>]*>15:55<', card)
+    # The arc is 52 px high with the times: 40 for the arc, 12 for the times under it.
+    assert 'width="96" height="52" viewBox="0 0 96 52"' in card
+    # static/now.js reads the lengths and the times from the card; the countdown limit is in one place
+    # (build.MOON_COUNTDOWN_MAX_MIN).
     assert 'data-moon-countdown="180"' in card and 'data-next-day="8 h 13 min"' in card
+    assert 'data-night="15 h 47 min"' in card and 'data-last-night="15 h 45 min"' in card
+    assert 'data-next-sunset="2026-12-05T13:54:52Z"' in card
     # A half moon: the terminator is a straight line (radius 0); a waning moon is lit on the left (sweep 0).
     assert moon_phase_path(50, False) == "M0 -7A7 7 0 0 0 0 7A0 7 0 0 0 0 -7Z"
 
@@ -866,16 +882,36 @@ def test_every_id_on_the_now_page_is_unique(site):
 
 
 def test_dark_stars_cover_the_sun_card_at_night_only(site):
-    # T3 (user, 2026-12-05): 12 dots and 3 sparkles, 2 of them twinkle; positions in % of the card.
+    # T3 (user, 2026-12-05): 12 dots and 3 sparkles, 2 of them twinkle, in three layers: in the arc, around the text,
+    # and beside the text (build.NIGHT_STARS).
     day = render(page("index.html"), site, DATA)
-    assert 'class="night-stars absolute inset-0 h-full w-full hidden"' in day
+    card = day.split('id="sun"')[1].split("</section>")[0]
+    assert len(re.findall(r'class="night-stars[^"]* hidden"', card)) == 3
     night_data = json.loads(json.dumps(DATA))
     night_data["now"]["now"]["time"] = "2026-12-04T20:00:00Z"
-    night = render(page("index.html"), site, night_data)
-    stars = night.split('class="night-stars', 1)[1].split("\n  </svg>")[0]
-    assert stars.startswith(' absolute inset-0 h-full w-full"')
-    assert stars.count("<circle ") == 12 and stars.count("<path ") == 3 and stars.count("star-twinkle") == 2
-    assert 'cx="10.3%"' in stars
+    card = render(page("index.html"), site, night_data).split('id="sun"')[1].split("</section>")[0]
+    classes = re.findall(r'class="(night-stars[^"]*)"', card)
+    assert len(classes) == 3 and not any("hidden" in c.split() for c in classes)
+    marks = [m for layer in ("arc", "text", "beside") for m in star_marks(layer)]
+    assert sum("r" in m for m in marks) == 12 and sum("d" in m for m in marks) == 3
+    assert sum(m.get("delay") is not None for m in marks) == 2
+    # A place counted from the right edge or from the text's bottom sits in an inner <svg> moved there.
+    assert '<svg x="100%" overflow="visible"><circle cx="-11" cy="93%"' in card
+    assert '<svg y="100%" overflow="visible"><circle cx="24" cy="7"' in card
+
+
+def test_no_star_stands_behind_a_text():
+    # User, 2026-12-06: a star sat on the sunrise time under the arc. Each layer keeps clear of its own part, with 2
+    # units to spare: the arc's times (bottom 12 of the arc's 52 units, about 30 wide at each end) and the gap to the
+    # text (16 px after the arc); the text (y < 0 above it, y > 0 under it). "beside" is cut by the layout.
+    for x, y, size, _ in NIGHT_STARS["arc"]["dots"] + NIGHT_STARS["arc"]["sparkles"]:
+        box = (x - size, y - size, x + size, y + size)
+        for left, right in ((-2, 32), (64, 98)):
+            assert not (box[2] > left and box[0] < right and box[3] > 40 - 2 and box[1] < 52 + 2), (x, y)
+        assert box[2] < 96 + 16 - 2, (x, y)
+    for x, y, size, _ in NIGHT_STARS["text"]["dots"] + NIGHT_STARS["text"]["sparkles"]:
+        assert (y + size < -2 if y < 0 else y - size > 2) and x - size >= 0, (x, y)
+    assert all(x < 0 for x, *_ in NIGHT_STARS["beside"]["dots"] + NIGHT_STARS["beside"]["sparkles"])
 
 
 # A simple normal for the steps: mean 0°, cuts at −4, −2, 2 and 4°.

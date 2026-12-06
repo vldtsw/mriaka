@@ -1,7 +1,7 @@
 // The Now page: the sun block. The page is built every 20 minutes, so the sun on the arc and "Sunset in …" are right only
 // at the build time. This script computes them again for the time the page is open (the same rules as
 // build.sun_state and build.moon_state) and every minute after that. By day the arc shows the sun, at night the moon
-// between its own rise and set; the moon's line of text is there day and night. The moon's phase is drawn at build time: it changes by less than 1 % an hour. The
+// between its own rise and set. The moon's phase is drawn at build time: it changes by less than 1 % an hour. The
 // card's background follows the hour too (the marks of sun.sky_marks, the same rule as build.sky_state).
 // Without JavaScript the page still shows the build-time values. The script is loaded right after the card, not
 // deferred, so the card is shown in the state of the moment, never first in the build-time one.
@@ -11,29 +11,26 @@
   const sunrise = new Date(block.dataset.sunrise);
   const sunset = new Date(block.dataset.sunset);
   const nextSunrise = new Date(block.dataset.nextSunrise);
+  const nextSunset = new Date(block.dataset.nextSunset);
   const arc = block.querySelector(".sky-arc");
   const path = document.getElementById("sun-path");
   const sky = document.getElementById("sun-sky");
   const sun = document.getElementById("sun-mark");
-  const text = document.getElementById("sun-text");
-  const stars = block.querySelector(".night-stars");
+  const stars = block.querySelectorAll(".night-stars");
   const moon = document.getElementById("moon");
   const moonPath = document.getElementById("moon-path");
-  // The text of the card (build.sky_lines): the big line, the sun line with the day length, and the moon line in two
-  // cells (the event, then the lit share under the day length).
+  // The text of the card (build.sky_lines): the big line, the day's and the night's length, the arc's two times.
   const head = document.getElementById("sky-head");
   const dayLength = document.getElementById("day-length");
-  const moonEvent = document.getElementById("moon-event");
-  const moonDot = document.getElementById("moon-dot");
-  const moonLit = document.getElementById("moon-lit");
-  // The lit share does not change while the page is open (the phase is drawn at build time); the build leaves it
-  // in one of the two cells.
-  const lit = moonLit.textContent || moonEvent.textContent;
-  const setMoonLine = (event, share) => {
-    moonEvent.textContent = event;
-    moonLit.textContent = share;
-    moonLit.classList.toggle("hidden", !share);
-    moonDot.classList.toggle("invisible", !(event && share));
+  const nightLength = document.getElementById("night-length");
+  const arcStart = document.getElementById("arc-start");
+  const arcEnd = document.getElementById("arc-end");
+  const arcSaid = document.getElementById("arc-said");
+  const setArc = (start, end, body) => {
+    arcStart.textContent = start ? clock.format(start) : "";
+    arcEnd.textContent = end ? clock.format(end) : "";
+    // The arc is aria-hidden: a screen reader hears its two times from this line.
+    arcSaid.textContent = `${body}rise ${arcStart.textContent}, ${body.toLowerCase()}set ${arcEnd.textContent}`;
   };
   const moonEvents = JSON.parse(block.dataset.moonEvents).map((e) => ({ time: new Date(e.time), kind: e.kind }));
   const skyMarks = JSON.parse(block.dataset.sky || "[]").map((m) => ({ ...m, time: new Date(m.time) }));
@@ -59,8 +56,9 @@
   };
 
   // The moon at a moment (build.moon_state): its event ("Moonset in …" while it is up, else "Moonrise at …"), the
-  // time of that event (the set, or the next rise; undefined without one) and whether it is up. At night (`draw`) the
-  // moon is also drawn on the arc between its rise and its set; by day the arc is the sun's.
+  // time of that event (the set, or the next rise; undefined without one), whether it is up, and the pass the arc
+  // stands for (`rise`, `set`: the current one while it is up, else the next one). At night (`draw`) the moon is also
+  // drawn on the arc between its rise and its set; by day the arc is the sun's.
   const updateMoon = (at, draw) => {
     const last = moonEvents.filter((e) => e.time <= at).pop();
     const following = moonEvents.filter((e) => e.time > at);
@@ -75,10 +73,11 @@
     moon.classList.toggle("hidden", !(up && draw));
     if (up) {
       const set = following[0].time;
-      return { up: true, event: `Moonset ${moonWhen(set, at)}`, time: set };
+      return { up: true, event: `Moonset ${moonWhen(set, at)}`, time: set, rise: last.time, set };
     }
     const rise = following.find((e) => e.kind === "rise")?.time;
-    return { up: false, event: rise ? `Moonrise ${moonWhen(rise, at)}` : "", time: rise };
+    const set = rise && following.find((e) => e.kind === "set" && e.time > rise)?.time;
+    return { up: false, event: rise ? `Moonrise ${moonWhen(rise, at)}` : "", time: rise, rise, set };
   };
 
   // The background: day or night from the last mark at or before the moment, the strips' positions and the night's
@@ -106,8 +105,12 @@
     if (at >= nextSunrise) return;
     updateSky(at);
     const day = at >= sunrise && at < sunset;
-    stars.classList.toggle("hidden", day);
+    stars.forEach((layer) => layer.classList.toggle("hidden", day));
     const moonNow = updateMoon(at, !day);
+    // At night the day is the coming one and the night the current one (build.sky_lines).
+    const today = day || at < sunrise;
+    dayLength.textContent = today ? block.dataset.day : block.dataset.nextDay;
+    nightLength.textContent = at < sunrise ? block.dataset.lastNight : block.dataset.night;
     if (day) {
       const fraction = (at - sunrise) / (sunset - sunrise);
       const [x, y] = point(fraction);
@@ -118,24 +121,20 @@
       // How close the sun is to midday (build.sun_state's `noon`): the sky is pink-orange low and gold high.
       arc.style.setProperty("--noon", (1 - Math.abs(fraction - 0.5) * 2).toFixed(3));
       head.textContent = `Sunset in ${duration(sunset - at)}`;
-      text.textContent = `${clock.format(sunrise)} – ${clock.format(sunset)}`;
-      dayLength.textContent = block.dataset.day;
-      setMoonLine(moonNow.event, lit);
+      setArc(sunrise, sunset, "Sun");
       return;
     }
     path.setAttribute("d", "");
     sky.setAttribute("d", "");
     sun.classList.add("hidden");
-    // Before the sunrise the coming day is today, after the sunset it is tomorrow.
     const next = at < sunrise ? sunrise : nextSunrise;
-    text.textContent = `Sunrise at ${clock.format(next)}`;
-    dayLength.textContent = at < sunrise ? block.dataset.day : block.dataset.nextDay;
     if (moonNow.up || (moonNow.time !== undefined && moonNow.time < next)) {
+      // The arc is the moon's: its event and the times of its pass.
       head.textContent = moonNow.event;
-      setMoonLine(lit, "");
+      setArc(moonNow.rise, moonNow.set, "Moon");
     } else {
       head.textContent = `Sunrise in ${duration(next - at)}`;
-      setMoonLine(moonNow.event, lit);
+      setArc(today ? sunrise : nextSunrise, today ? sunset : nextSunset, "Sun");
     }
   };
 

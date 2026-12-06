@@ -83,25 +83,29 @@
    faded from day to night for 2 s): the card starts with `sky-instant` (no transitions), and now.js runs right after
    the card, not deferred, so it sets the state before the card is shown and then removes `sky-instant`. #}
 <section aria-label="Sunrise and sunset" id="sun" data-sunrise="{{ now.sun.sunrise }}" data-sunset="{{ now.sun.sunset }}" data-next-sunrise="{{ now.sun.next_sunrise }}"
+         data-next-sunset="{{ now.sun.next_sunset }}"
          data-day="{{ now.sun.day_length_min | duration }}" data-next-day="{{ now.sun.next_day_length_min | duration }}"
+         data-night="{{ now.sun.night_length_min | duration }}" data-last-night="{{ now.sun.last_night_length_min | duration }}"
          data-moon-events='{{ now.moon.events | tojson }}' data-moon-countdown="{{ moon_countdown_max_min }}" data-tz="{{ tz }}"
          data-arc="{{ '%g %g %g %g' | format(arc.cx, arc.cy, arc.rx, arc.ry) }}"
          {%- if sky %} data-sky='{{ now.sun.sky | tojson }}'
          style="--day-pos: {{ sky.day_pos }}; --night-pos: {{ sky.night_pos }}; --glow: {{ sky.glow }}"{% endif %}
          class="card surface-second{{ (' sky-card ' ~ ('sky-night' if sky.night else 'sky-day')) if sky else '' }} sky-instant page-block relative flex items-center gap-4 overflow-hidden py-2">
-  {# Stars over the whole card at night (T3), under the arc and the text; static/now.js hides them by day. #}
-  <svg class="night-stars absolute inset-0 h-full w-full{{ ' hidden' if not night }}" aria-hidden="true">
-  {% for x, y, r, opacity in night_stars %}
-    <circle cx="{{ x }}%" cy="{{ y }}%" r="{{ r }}" opacity="{{ opacity }}"/>
+  {# Stars at night (T3), under the arc and the text; static/now.js hides them by day. No star stands behind a text
+     (user, 2026-12-06: one sat on the sunrise time): each layer of stars belongs to the part it keeps clear of
+     (build.NIGHT_STARS), so the places are right at build time on every phone, and nothing is hidden in the browser. #}
+  {% macro star_marks(stars) %}
+  {% for s in stars %}
+    {% if s.wrap %}<svg {{ s.wrap | safe }} overflow="visible">{% endif %}
+    {%- if "d" in s %}<svg x="{{ s.x }}" y="{{ s.y }}" overflow="visible"><path d="{{ s.d }}"{% if s.delay is not none %} class="star-twinkle" style="animation-delay: {{ s.delay }}s"{% endif %}/></svg>
+    {%- else %}<circle cx="{{ s.x }}" cy="{{ s.y }}" r="{{ s.r }}" opacity="{{ s.opacity }}"/>{% endif %}
+    {%- if s.wrap %}</svg>{% endif %}
   {% endfor %}
-  {% for x, y, d, twinkles in night_sparkles %}
-    <svg x="{{ x }}%" y="{{ y }}%" overflow="visible"><path d="{{ d }}"{% if twinkles %} class="star-twinkle"{% endif %}{% if loop.index == 2 %} style="animation-delay: -2.2s"{% endif %}/></svg>
-  {% endfor %}
-  </svg>
+  {% endmacro %}
   {# The sun (S9) and the moon (M8): their colours are in design.css (.sky-arc); --noon (0 at sunrise and sunset,
      1 at midday) mixes the colour of the sky under the arc. #}
   {% set phase = moon_phase_path(now.moon.lit_pct, now.moon.waxing) %}
-  <svg width="96" height="40" viewBox="0 0 96 40" aria-hidden="true" overflow="visible" class="sky-arc relative shrink-0"
+  <svg width="96" height="52" viewBox="0 0 96 52" aria-hidden="true" overflow="visible" class="sky-arc relative shrink-0"
        style="--noon: {{ sun.noon if sun.noon is not none else 0 }}">
     <defs>
       <linearGradient id="sun-sky-fill" x1="0" y1="0" x2="0" y2="1">
@@ -124,6 +128,7 @@
       </radialGradient>
       <clipPath id="moon-lit-part"><path d="{{ phase }}"/></clipPath>
     </defs>
+    <g class="night-stars{{ ' hidden' if not night }}">{{ star_marks(night_stars.arc) }}</g>
     <path id="sun-sky" d="{% if sun.x is not none %}{{ arc_path(sun.x, sun.y) }} L {{ sun.x }} {{ arc.cy }} Z{% endif %}" fill="url(#sun-sky-fill)"/>
     <line x1="2" x2="94" y1="{{ arc.cy }}" y2="{{ arc.cy }}" class="stroke-line-2" stroke-width="1"/>
     <path d="{{ arc_path(arc.cx + arc.rx, arc.cy) }}" fill="none" class="stroke-line-2" stroke-width="2" stroke-dasharray="2 4"/>
@@ -146,23 +151,35 @@
       </g>
       <path d="{{ phase }}" class="moon-rim" stroke-width=".35"/>
     </g>
+    {# The times of the arc's two ends (build.sky_lines): the sun's rise and set, or the moon's when the arc is the
+       moon's (design canvas AJ1, user 2026-12-06). Under the arc, at its outer edges. #}
+    <text id="arc-start" x="0" y="50" text-anchor="start" font-size="11" fill="currentColor" fill-opacity=".8">{{ lines.arc[0] }}</text>
+    <text id="arc-end" x="96" y="50" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".8">{{ lines.arc[1] }}</text>
   </svg>
   {# The big line is the state of the sky (build.sky_lines; user, 2026-12-06): the sun's event by day, the moon's at
-     night when it is up or rises first, else the sunrise. Two columns under it: the sun line (the day's times, or the
-     sunrise at night) with the day length, and the moon line with its lit share; the day length and the lit share
-     start at the same place (user, 2026-12-05). When the big line is the moon's, its line shows only the lit share,
-     in the first column. The moon is drawn on the arc only at night (by day the arc is the sun's). Below 400 px the
-     two columns do not fit beside the arc (the line was clipped on a 360 px phone): one column, each part on its own
-     line, without the " · ".
-     The " · " stands in the middle of the free space between the two columns, on each line (user, 2026-12-05: it
-     stood right before the second column): it fills the rest of the first column's cell (`flex-1`). #}
-  {% macro dot(id="", cls="") %}<span{% if id %} id="{{ id }}"{% endif %} class="flex-1 px-1 text-center max-[400px]:hidden{{ cls }}" aria-hidden="true">·</span>{% endmacro %}
-  <div class="sky-lines relative grid grid-cols-[auto_auto] justify-start gap-y-0.5 whitespace-nowrap text-xs max-[400px]:grid-cols-1">
-    <span id="sky-head" class="num col-span-full text-base font-semibold">{{ lines.head }}</span>
-    <span class="flex text-muted"><span id="sun-text">{{ lines.sun }}</span>{{ dot() }}</span>
-    <span class="text-muted">day <span id="day-length">{{ lines.day_min | duration }}</span></span>
-    <span class="text-muted"><span class="flex"><span id="moon-event">{{ lines.moon }}</span>{{ dot("moon-dot", "" if lines.moon and lines.lit else " invisible") }}</span></span>
-    <span id="moon-lit" class="text-muted{{ '' if lines.lit else ' hidden' }}">{{ lines.lit }}</span>
+     night when it is up or rises first, else the sunrise. Under it the same line day and night: the length of the day
+     and of the night, each with its picture (design canvas AH4, user 2026-12-06: the day's length alone was odd; a
+     second line in words was "too long or not clear at once"). The times are under the arc. #}
+  {% macro sky_icon(kind, cls="") -%}
+  <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" class="mr-1 inline align-[-2px]{{ cls }}"
+    {%- if kind == "sun" %} fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="7" cy="7" r="2.6"/><path d="M7 1v1.6M7 11.4V13M1 7h1.6M11.4 7H13M2.8 2.8l1.1 1.1M10.1 10.1l1.1 1.1M2.8 11.2l1.1-1.1M10.1 3.9l1.1-1.1"/>
+    {%- else %} fill="currentColor"><path d="M8.5 1.7A5.5 5.5 0 1 0 12.3 9.2 4.4 4.4 0 0 1 8.5 1.7z"/>{% endif %}</svg>
+  {%- endmacro %}
+  <div class="sky-lines relative whitespace-nowrap text-xs">
+    <svg class="night-stars absolute inset-0 h-full w-full{{ ' hidden' if not night }}" overflow="visible" aria-hidden="true">{{ star_marks(night_stars.text) }}</svg>
+    <p id="sky-head" class="num text-base font-semibold">{{ lines.head }}</p>
+    {# The arc is aria-hidden: a screen reader hears its two times here. #}
+    {% set body = "Moon" if lines.arc_of == "moon" else "Sun" %}
+    <p id="arc-said" class="sr-only">{{ body }}rise {{ lines.arc[0] }}, {{ body | lower }}set {{ lines.arc[1] }}</p>
+    <p class="mt-0.5 text-muted"><span class="sr-only">Day </span>{{ sky_icon("sun") }}<span id="day-length">{{ lines.day_min | duration }}</span><span class="sr-only">, night </span>{{ sky_icon("moon", " ml-3") }}<span id="night-length">{{ lines.night_min | duration }}</span></p>
+  </div>
+  {# The stars beside the text: this layer takes the rest of the card's width, from the text's edge to the card's
+     right edge (-ml-4 takes back the flex gap, so the layer never makes the text's place smaller), and the whole
+     height (-my-2). Its stars start 8 px after the text (the <svg> is 0.5rem narrower than the layer; `left-2` does not work, an
+     <svg> keeps its own 300 px width then); on a narrow phone a star that would come nearer
+     is not drawn. A <div> with the <svg> in it: an <svg> alone is 150 px high and made the card that high. #}
+  <div class="night-stars relative -my-2 -mr-4 -ml-4 min-w-0 flex-1 self-stretch{{ ' hidden' if not night }}" aria-hidden="true">
+    <svg class="absolute inset-y-0 right-0 h-full w-[calc(100%-0.5rem)]">{{ star_marks(night_stars.beside) }}</svg>
   </div>
 </section>
 <script src="static/now.js"></script>

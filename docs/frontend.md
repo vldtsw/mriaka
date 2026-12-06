@@ -96,31 +96,46 @@ and a Map page.
   only `--noon` and the positions. A phone set to "reduce motion" gets still rays. The moon is cream with its dark
   side faint, five soft "seas" clipped to the lit part (not a map of the real seas: enough to read as the moon at
   14 px), and a glow of opacity 0.15 + 0.6 × lit share (a thin crescent glows little, a full moon most). The arc is
-  decoration (`aria-hidden`): the text next to it carries the times, so the light colours on the lavender card need
-  no contrast rule.
-- **Stars at night** (user, 2026-12-05, from 5 drawn variants): 12 small dots and 3 four-point sparkles over the
-  whole sun card from sunset to sunrise: dark violet while the card still shows the day strip, light (`#E9EBFA`)
-  after the switch to the night strip; two sparkles twinkle (still under "reduce motion"). Their positions are shares
-  of the card (%), not pixels, so they stay in place on any phone width, and none sits on the text; the moon's dark
-  side is opaque, so a star never shows through the moon. `now.js` hides them by day.
+  decoration (`aria-hidden`), with the times of its two ends under it; a screen reader hears them from a hidden
+  line (`#arc-said`), so the light colours on the lavender card need no contrast rule.
+- **Stars at night** (user, 2026-12-05, from 5 drawn variants): 12 small dots and 3 four-point sparkles on the
+  sun card from sunset to sunrise: dark violet while the card still shows the day strip, light (`#E9EBFA`) after the
+  switch to the night strip; two sparkles twinkle (still under "reduce motion"). The moon's dark side is opaque, so a
+  star never shows through the moon. `now.js` hides them by day.
+  **No star behind a text** (user, 2026-12-06: a star sat on the sunrise time under the arc). Before, the places
+  were shares of the card (%), and a share of the width lands on the text on some phone. Now each star belongs to the
+  part it keeps clear of (`build.NIGHT_STARS`), so its place is right at build time on every phone and nothing is
+  hidden in the browser: the arc's stars are in the arc's own units (the arc is 96 px everywhere; its times are in the
+  bottom 12 units), the text's stars count from the text's edges (above or under it; a phone with larger text moves
+  them with it), and the stars on the right are in a layer after the text that takes only the width the text leaves,
+  its first 8 px cut off, so on a narrow phone a star that would come near the text is not drawn (13 of 15 on a
+  360 px phone). Checked with Playwright on the 9 phones of `scripts/screens.py` at 12:00, 18:00, 04:00, 07:00 and
+  with the widest texts of a year ("Sunrise in 15 h 59 min", "12 h 59 min" twice): no star within 2 px of a text.
+  `tests/test_build.py` checks the places against the arc's times and the text.
 - **The big line of the sun card is the state of the sky** (user, 2026-12-06; `build.sky_lines`, the same rule in
   `now.js`). Before, it was always today's "07:43 – 15:54": at 16:11 that was a day that had ended, and with no
   label the user could not tell what the two times were. Now:
 
-  | Moment | Big line | Sun line | Moon line |
-  |---|---|---|---|
-  | Day | "Sunset in 3 h 54 min" | "07:43 – 15:54 · day 8 h 11 min" | "Moonset in 1 h 51 min · 3 % lit" |
-  | Night, the moon is up or rises before the sun | "Moonrise at 06:28" | "Sunrise at 07:44 · day 8 h 10 min" | "3 % lit" |
-  | Night, otherwise | "Sunrise in 9 h 20 min" | "Sunrise at 07:44 · day …" | "Moonrise at 09:30 · 3 % lit" |
+  | Moment | Big line | Under the arc |
+  |---|---|---|
+  | Day | "Sunset in 3 h 54 min" | sunrise and sunset, "07:43 … 15:54" |
+  | Night, the moon is up or rises before the sun | "Moonrise at 06:28" | the moon's rise and set, "06:28 … 14:17" |
+  | Night, otherwise | "Sunrise in 9 h 20 min" | the coming day's sunrise and sunset |
+
+  Under the big line, day and night alike: the day's and the night's length, each with a picture,
+  "☀ 8 h 11 min ☾ 15 h 50 min" (design canvas rounds AE–AJ, user 2026-12-06: AH4 with the times of AJ1). At night
+  the day is the coming one and the night the current one. Rejected on the way: three lines with the moon's event and
+  lit share (a third line with only "3 % lit" looked unfinished), second lines in words ("Sunrise 07:43 · Sunset
+  15:54": too long or not clear at once), only the day's length (odd without the night's), and the sun's times under
+  the arc at night (the arc shows the moon then: the user asked why its times were the sun's). The lit share is not
+  shown in words any more: the moon on the arc shows its phase. A night's length comes from astral, sunset to the
+  next sunrise (`night_length_min`, and `last_night_length_min` before the sunrise), not 24 h minus a day: in December
+  each day is about a minute shorter than the one before.
 
   The sun's events are always a countdown; the moon's are a countdown up to 3 hours, then the clock time
   (`MOON_COUNTDOWN_MAX_MIN`, given to `now.js` as `data-moon-countdown`): "Moonrise in 14 h 17 min" was hard to read.
-  At night the day length is the coming day's (`next_day_length_min` in `now.json` after the sunset). The moon line
-  is there day and night (since 2026-12-06; before, only at night); the moon is drawn on the arc only at night. This
-  replaced the rule "at night the line whose event comes first is on top" (`.moon-first`, 2026-12-05): the big line
-  now says what comes first. The " · " fills the rest of the first column's cell (`flex-1`), so it stands in the
-  middle of the free space between the columns on each line (user, 2026-12-05: it stood right before the second
-  column).
+  The moon is drawn on the arc only at night. This replaced the rule "at night the line whose event comes first is on
+  top" (`.moon-first`, 2026-12-05): the big line now says what comes first.
 - **Tomorrow lines up with the sun card:** the 28 px icon and "Tomorrow" take as much width as the sun arc and its
   gap (112 px), so the temperatures start under the sun times (both at 144 px on a 412 px screen, measured in
   Chromium). A grid: the icon and "Tomorrow" (14 px, not bold) are in the middle of the block's height; the

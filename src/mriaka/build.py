@@ -112,8 +112,7 @@ def environment() -> Environment:
     env.globals["arc_path"] = arc_path
     env.globals["arc"] = {"cx": ARC_CENTRE[0], "cy": ARC_CENTRE[1], "rx": ARC_RX, "ry": ARC_RY}
     env.globals["moon_glow_opacity"] = moon_glow_opacity
-    env.globals["night_stars"] = NIGHT_STARS
-    env.globals["night_sparkles"] = [(x, y, sparkle_path(size), twinkles) for x, y, size, twinkles in NIGHT_SPARKLES]
+    env.globals["night_stars"] = {layer: star_marks(layer) for layer in NIGHT_STARS}
     env.globals["moon_seas"] = [
         (round(x * MOON_R, 2), round(y * MOON_R, 2), round(r * MOON_R, 2)) for x, y, r in MOON_SEAS
     ]
@@ -361,15 +360,43 @@ MOON_R = 7.0
 MOON_SEAS = ((-0.32, -0.28, 0.30), (0.22, -0.12, 0.24), (0.04, 0.36, 0.20), (-0.38, 0.28, 0.14), (0.42, 0.34, 0.09))
 
 
-# The stars over the sun card at night (the design canvas, round L3, variant T3; user, 2026-12-05): dark on the day
-# strip after sunset, light on the night strip (design.css .sky-day, .sky-night). Positions are shares of the card (%), so they stay in place on any phone width (none on the text); the moon moves over
-# them. Dots: (x %, y %, radius px, opacity). Sparkles (four-point stars): (x %, y %, size px, twinkles).
-NIGHT_STARS = (
-    (24.0, 90.0, 0.7, 0.5), (91.5, 46.9, 1.0, 0.65), (19.2, 51.1, 0.7, 0.5), (72.0, 96.0, 0.7, 0.5),
-    (10.3, 32.2, 1.4, 0.9), (10.0, 78.1, 1.4, 0.9), (68.9, 8.5, 1.0, 0.65), (97.1, 92.1, 1.0, 0.65),
-    (16.5, 6.0, 0.7, 0.5), (52.8, 10.1, 0.7, 0.5), (4.1, 46.7, 0.7, 0.5), (40.0, 95.0, 0.7, 0.5),
-)  # fmt: skip
-NIGHT_SPARKLES = ((29.0, 15.0, 3.6, True), (83.8, 78.1, 3.0, True), (62.0, 12.5, 2.2, False))
+# The stars on the sun card at night (the design canvas, round L3, variant T3; user, 2026-12-05): dark on the day
+# strip after sunset, light on the night strip (design.css .sky-day, .sky-night). No star stands behind a text (user,
+# 2026-12-06: one sat on the sunrise time under the arc). So each star belongs to the part of the card it keeps
+# clear of, and moves with it on every phone (a larger phone has larger text, and the arc stays 96 px):
+# - "arc": in the arc's own units (96 × 52, the times in the bottom 12 units at both ends), under the arc;
+# - "text": around the text, x from its left edge; y < 0 above its top, y > 0 under its bottom;
+# - "beside": the layer after the text, which takes only the width that the text leaves (templates/index.html.j2):
+#   x < 0 from the card's right edge, y in % of the card's height; a star the text comes near is not drawn.
+# Dots: (x, y, radius, opacity); sparkles (four-point stars): (x, y, size, the twinkle's delay in s or None).
+NIGHT_STARS = {
+    "arc": {
+        "dots": ((-10, 23, 0.7, 0.5), (23, 14, 1.4, 0.9), (57, 22, 0.7, 0.5), (47, -4, 0.7, 0.5), (48, 56, 0.7, 0.5),
+                 (-11, 50, 1.4, 0.9)),
+        "sparkles": ((94, 1, 3.6, 0),),
+    },
+    "text": {
+        "dots": ((24, 7, 0.7, 0.5), (73, -7, 0.7, 0.5), (134, -7, 1.0, 0.65), (146, 7, 0.7, 0.5)),
+        "sparkles": ((108, -6, 2.2, None),),
+    },
+    "beside": {"dots": ((-11, 93, 1.0, 0.65), (-32, 47, 1.0, 0.65)), "sparkles": ((-48, 74, 3.0, -2.2),)},
+}  # fmt: skip
+
+
+def star_marks(layer: str) -> list[dict[str, Any]]:
+    """The stars of one layer of NIGHT_STARS as the template draws them: the place (`x`, `y`, `%` for a share), a dot
+    (`r`, `opacity`) or a sparkle (`d`, `delay`), and `wrap`: an inner <svg> that moves the origin to the right edge
+    (`x="100%"`) or to the bottom edge (`y="100%"`), for a place counted from there."""
+    stars = NIGHT_STARS[layer]
+    marks = [{"x": x, "y": y, "r": r, "opacity": opacity} for x, y, r, opacity in stars["dots"]]
+    marks += [{"x": x, "y": y, "d": sparkle_path(size), "delay": delay} for x, y, size, delay in stars["sparkles"]]
+    for mark in marks:
+        mark["wrap"] = ""
+        if layer == "text" and mark["y"] > 0:
+            mark["wrap"] = 'y="100%"'
+        if layer == "beside":
+            mark["wrap"], mark["y"] = 'x="100%"', f"{mark['y']}%"
+    return marks
 
 
 def sparkle_path(size: float) -> str:
@@ -386,22 +413,21 @@ def moon_glow_opacity(lit_pct: int) -> float:
 def moon_state(moon: dict[str, Any], at_iso: str, timezone: str) -> dict[str, Any]:
     """Where the moon is at a moment (the page draws it at night, when the sun is down): on the arc between its
     rise and its set, the same way as the sun by day; while it is below the horizon the page does not draw it.
-    The text is shown day and night.
-    The text in two parts, so the page can put the lit share under the day length: the event ("Moonset in 2 h 10 min",
-    "Moonrise at 04:00", or "" when the moon does not rise again; moon_when), its time (`event_time`, None without
-    one) and the lit share ("12 % lit").
+    Its event ("Moonset in 2 h 10 min", "Moonrise at 04:00", or "" when the moon does not rise again; moon_when), the
+    time of that event (`event_time`, None without one) and the pass the arc stands for (`rise`, `set`: the current
+    one while the moon is up, else the next one; None where the data has no such event).
     static/now.js has the same rule."""
     at = datetime.fromisoformat(at_iso)
     events = [(datetime.fromisoformat(e["time"]), e["kind"]) for e in moon["events"]]
     last = next(((t, kind) for t, kind in reversed(events) if t <= at), None)
     following = [(t, kind) for t, kind in events if t > at]
-    lit = f"{moon['lit_pct']} % lit"
     if last and last[1] == "rise" and following and following[0][1] == "set":
         rise, moonset = last[0], following[0][0]
         x, y = arc_point((at - rise) / (moonset - rise))
         event = f"Moonset {moon_when(moonset, at, timezone)}"
-        return {"up": True, "x": x, "y": y, "event": event, "event_time": moonset, "lit": lit}
+        return {"up": True, "x": x, "y": y, "event": event, "event_time": moonset, "rise": rise, "set": moonset}
     rise = next((t for t, kind in following if kind == "rise"), None)
+    moonset = next((t for t, kind in following if kind == "set" and rise and t > rise), None)
     event = f"Moonrise {moon_when(rise, at, timezone)}" if rise else ""
     return {
         "up": False,
@@ -409,7 +435,8 @@ def moon_state(moon: dict[str, Any], at_iso: str, timezone: str) -> dict[str, An
         "y": ARC_CENTRE[1],
         "event": event,
         "event_time": rise,
-        "lit": lit,
+        "rise": rise,
+        "set": moonset,
     }
 
 
@@ -427,34 +454,33 @@ def moon_when(event_time: datetime, at: datetime, timezone: str) -> str:
 
 
 def sky_lines(now_sun: dict[str, Any], sun: dict[str, Any], moon: dict[str, Any], timezone: str) -> dict[str, Any]:
-    """The text of the sun card (user, 2026-12-06): the big line (`head`) is the state of the sky at the moment, the
-    small lines carry the rest. `now_sun` is now.json's sun; `sun` and `moon` are sun_state and moon_state at the
-    same moment.
-    - By day: "Sunset in 3 h 54 min"; under it the day ("07:43 – 15:54", its length) and the moon's event.
+    """The text of the sun card (design canvas AH4 + AJ1, user 2026-12-06): the big line (`head`) is the state of the
+    sky at the moment; the line under it is the same day and night, the day's length and the night's (`day_min`,
+    `night_min`; "odd to see only the day's length"); the times of the arc's two ends stand under them (`arc`).
+    `now_sun` is now.json's sun; `sun` and `moon` are sun_state and moon_state at the same moment.
+    - By day: "Sunset in 3 h 54 min"; today's day and the coming night; under the arc the sunrise and the sunset.
     - At night, when the moon is up or rises before the sun: the moon's event ("Moonset in 2 h 10 min",
-      "Moonrise at 06:28"); under it "Sunrise at 07:44" with the coming day's length, and the moon's lit share.
-    - At night otherwise: "Sunrise in 9 h 20 min"; under it its clock time, and the moon's event.
-    Before, the big line was always today's "07:43 – 15:54", also after the sunset (the user: what is it?).
-    Returns `head`, `sun` (the sun line), `day_min` (the day length on it), `moon` and `lit` (the moon line; "" for
-    an empty cell). static/now.js has the same rule."""
-    sunrise, sunset = now_sun["sunrise"], now_sun["sunset"]
-    if sun["fraction"] is not None:
-        return {
-            "head": sun["text"],
-            "sun": f"{local_time(sunrise, timezone)} – {local_time(sunset, timezone)}",
-            "day_min": now_sun["day_length_min"],
-            "moon": moon["event"],
-            "lit": moon["lit"],
-        }
-    # Before the sunrise the coming day is today, after the sunset it is tomorrow.
-    before_sunrise = sun["event_time"] == datetime.fromisoformat(sunrise)
-    night = {
-        "sun": f"Sunrise at {local_time(sun['event_time'].isoformat(), timezone)}",
-        "day_min": now_sun["day_length_min"] if before_sunrise else now_sun["next_day_length_min"],
+      "Moonrise at 06:28"); under the arc the moonrise and the moonset of that pass (the arc is the moon's then; the
+      sun's times there were the user's question on AH4).
+    - At night otherwise: "Sunrise in 9 h 20 min"; under the arc the coming day's sunrise and sunset.
+    At night the day is the coming one and the night the current one. A time the data does not have is "".
+    `arc_of` ("sun" or "moon") names the two times for a screen reader (the arc is aria-hidden).
+    static/now.js has the same rule."""
+    before_sunrise = sun["event_time"] == datetime.fromisoformat(now_sun["sunrise"])
+    by_day = sun["fraction"] is not None
+    today = by_day or before_sunrise
+    sun_arc = (now_sun["sunrise"], now_sun["sunset"]) if today else (now_sun["next_sunrise"], now_sun["next_sunset"])
+    moon_first = not by_day and (
+        moon["up"] or (moon["event_time"] is not None and moon["event_time"] < sun["event_time"])
+    )
+    ends = (moon["rise"], moon["set"]) if moon_first else tuple(datetime.fromisoformat(t) for t in sun_arc)
+    return {
+        "head": moon["event"] if moon_first else sun["text"],
+        "day_min": now_sun["day_length_min"] if today else now_sun["next_day_length_min"],
+        "night_min": now_sun["last_night_length_min"] if before_sunrise else now_sun["night_length_min"],
+        "arc": tuple(local_time(t.isoformat(), timezone) if t else "" for t in ends),
+        "arc_of": "moon" if moon_first else "sun",
     }
-    if moon["up"] or (moon["event_time"] is not None and moon["event_time"] < sun["event_time"]):
-        return {"head": moon["event"], **night, "moon": moon["lit"], "lit": ""}
-    return {"head": sun["text"], **night, "moon": moon["event"], "lit": moon["lit"]}
 
 
 def moon_phase_path(lit_pct: int, waxing: bool, r: float = MOON_R) -> str:
