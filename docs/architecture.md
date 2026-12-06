@@ -230,7 +230,9 @@ such column; the site kept its last version until the next forecast ingest. `scr
 the staging views (`dbt run --select staging`) on a copy of the `data` branch whenever a commit changes
 `dbt/models/staging/`, `dbt/macros/`, `config.toml` or `src/mriaka/ingest/` (about 7 s; the copy is cached in
 `.git/mriaka-data/` per commit of `data`; its own database, so the local one is not touched; skipped with a warning
-when offline). The user chose the hook over a CI step, to see the error at the commit. Measured on that day: it fails
+when offline). It builds the staged `dbt/` folder, not the working tree (2026-12-06): several sessions share the
+working tree, and an unstaged model of another session that read a column not yet in `data` blocked an unrelated
+commit. The user chose the hook over a CI step, to see the error at the commit. Measured on that day: it fails
 with the same `Binder Error` as the deploy.
 
 **A new raw column takes two steps:** (1) a commit that only stores it (the ingest and `config.toml`; staging does

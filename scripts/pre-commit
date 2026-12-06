@@ -13,8 +13,9 @@
 #    night, about 3 s. It builds the pages from the working tree and the local site/data (fresh or not, it is one real
 #    data state).
 #
-# Both check the working tree, so a change that is not staged is checked too. Skip the hook only for a commit that
-# touches neither: git commit --no-verify.
+# The schema check reads the staged dbt project (what the commit holds); the phone check reads the working tree, so a
+# change that is not staged is checked too. Skip the hook only for a commit that touches neither:
+# git commit --no-verify.
 set -euo pipefail
 
 changed="$(git diff --cached --name-only)"
@@ -42,12 +43,18 @@ schema_check() {
         git archive origin/data | tar -x -C "$work/data/raw"
         touch "$work/.complete"
     fi
-    echo "pre-commit: the schema check (staging views on the data branch ${sha:0:7})" >&2
+    # The staged dbt project, not the working tree: only the commit goes live, and other sessions that share the
+    # working tree may have unstaged models that read a column the data branch does not have yet (2026-12-06).
+    local staged="$work/staged"
+    rm -rf "$staged"
+    mkdir -p "$staged"
+    git archive "$(git write-tree)" dbt | tar -x -C "$staged"
+    echo "pre-commit: the schema check (staged staging views on the data branch ${sha:0:7})" >&2
     # dbt reads data/raw relative to the folder it runs in, so it runs in the copy, with its own database and target
     # folder: the local data/mriaka.duckdb and dbt/target are not touched.
     local out
-    if ! out="$(cd "$work" && MRIAKA_DUCKDB="$work/check.duckdb" DBT_PROJECT_DIR="$repo/dbt" \
-            DBT_PROFILES_DIR="$repo/dbt" "$uv" run --quiet --project "$repo" dbt run --select staging \
+    if ! out="$(cd "$work" && MRIAKA_DUCKDB="$work/check.duckdb" DBT_PROJECT_DIR="$staged/dbt" \
+            DBT_PROFILES_DIR="$staged/dbt" "$uv" run --quiet --project "$repo" dbt run --select staging \
             --target-path "$work/target" --log-path "$work/logs" 2>&1)"; then
         echo "$out" | grep -E "Error|error|not found|LINE" >&2 || echo "$out" >&2
         echo "pre-commit: a staging model does not fit the raw data of the live site: the commit is not made." >&2
