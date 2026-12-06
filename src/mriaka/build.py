@@ -369,7 +369,7 @@ MOON_SEAS = ((-0.32, -0.28, 0.30), (0.22, -0.12, 0.24), (0.04, 0.36, 0.20), (-0.
 # - "beside": the layer after the text, which takes only the width that the text leaves (templates/index.html.j2):
 #   x < 0 from the card's right edge, y in % of the card's height; a star the text comes near is not drawn.
 # Dots: (x, y, radius, opacity); sparkles (four-point stars): (x, y, size, the twinkle's delay in s or None).
-NIGHT_STARS = {
+NIGHT_STARS: dict[str, dict[str, tuple[tuple[Any, ...], ...]]] = {
     "arc": {
         "dots": ((-10, 23, 0.7, 0.5), (23, 14, 1.4, 0.9), (57, 22, 0.7, 0.5), (47, -4, 0.7, 0.5), (48, 56, 0.7, 0.5),
                  (-11, 50, 1.4, 0.9)),
@@ -426,17 +426,17 @@ def moon_state(moon: dict[str, Any], at_iso: str, timezone: str) -> dict[str, An
         x, y = arc_point((at - rise) / (moonset - rise))
         event = f"Moonset {moon_when(moonset, at, timezone)}"
         return {"up": True, "x": x, "y": y, "event": event, "event_time": moonset, "rise": rise, "set": moonset}
-    rise = next((t for t, kind in following if kind == "rise"), None)
-    moonset = next((t for t, kind in following if kind == "set" and rise and t > rise), None)
-    event = f"Moonrise {moon_when(rise, at, timezone)}" if rise else ""
+    next_rise = next((t for t, kind in following if kind == "rise"), None)
+    next_set = next((t for t, kind in following if kind == "set" and next_rise and t > next_rise), None)
+    event = f"Moonrise {moon_when(next_rise, at, timezone)}" if next_rise else ""
     return {
         "up": False,
         "x": ARC_CENTRE[0] - ARC_RX,
         "y": ARC_CENTRE[1],
         "event": event,
-        "event_time": rise,
-        "rise": rise,
-        "set": moonset,
+        "event_time": next_rise,
+        "rise": next_rise,
+        "set": next_set,
     }
 
 
