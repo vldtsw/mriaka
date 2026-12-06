@@ -17,16 +17,23 @@
 {% set sky = sky_state(now.sun.sky, c.time) %}
 {{ page_header(now.location, now.updated_at, tz) }}
 
-{# flex-1: the block takes the free height of the screen, its content in the middle; at most 26rem, so a tall screen
-   does not get a huge empty card. #}
+{# flex-1: the block takes the free height of the screen; at most 26rem, so a tall screen does not get a huge empty
+   card. The icon and the text are two parts with justify-evenly: the free height makes three equal gaps (above the
+   icon, between the icon and the temperature, under the last line), so on a tall card the icon is in the middle
+   between the top edge and the temperature (user, 2026-12-06; before, both parts as one group in the middle, the
+   icon right on the temperature and a big empty space above it). A card without free height looks as before. #}
 <section aria-label="The weather now" class="surface-main {{ step.class if step else '' }} page-block flex max-h-[26rem] flex-1 flex-col justify-center rounded-hero px-6 pt-1 pb-2 text-center">
-  <div class="relative flex flex-col items-center">
+  <div class="flex flex-1 flex-col items-center justify-evenly">
+  <div class="relative flex justify-center self-stretch">
   {# The stale-data icon: its middle on the middle of the 80 px weather icon (40 px − 4 px − 22 px), its right edge
-     8 px from the card's edge (the card has px-6). #}
+     8 px from the card's edge (the card has px-6; this row is as wide as the card's content). #}
   {% if now.warnings %}{{ warnings_button(cls="absolute top-[14px] -right-4") }}{% endif %}
   {# The negative margins take back the empty edge inside the icon (measured: at least 1.65 of 24 units on top, 1.25
-     at the bottom, with the stroke; 5.5 and 4.2 px at 80 px), so the big icon costs less height. #}
+     at the bottom, with the stroke; 5.5 and 4.2 px at 80 px), so the big icon costs less height and the gaps are
+     equal by what is drawn. #}
   <span class="-mt-1 -mb-1 block">{{ weather_icon(c.weather_code | weather_icon(c.is_day), ICON_SIZE.hero, c.weather_code | weather_label, hero=true) }}</span>
+  </div>
+  <div class="flex flex-col items-center">
   {# The icon above is centred on the whole temperature: the minus, the digits and "°" (user, 2026-12-05; before,
      the minus hung outside the box and the icon was centred on the digits and "°" only). pr-[0.05em] gives back the
      letter spacing that tracking-tighter (−0.05em) also puts after the last sign: without it the box ends ~5 px
@@ -45,6 +52,7 @@
   {# Today against the normal of the date: the words, and the five steps of the block's colour as dots. #}
   {% if step %}<p class="step-pill mt-2 flex items-center gap-2 rounded-full px-3 py-0.5 text-sm font-semibold">{{ step.text }}
     <span class="flex items-center gap-1" aria-hidden="true">{% for i in range(5) %}<span class="step-dot{{ ' step-dot-on' if i == step.index else '' }}"></span>{% endfor %}</span></p>{% endif %}
+  </div>
   </div>
 </section>
 {% if now.warnings %}{{ warnings_list(now.warnings, tz, today.date) }}{% endif %}
@@ -177,7 +185,7 @@
 <section aria-label="Details" class="mx-title mt-stack">
   <dl class="grid grid-cols-2 gap-x-6">
     {% macro detail(label, value, icon_name, cls="text-muted", style="", icon_label=none) %}
-    <div class="flex items-center gap-2 border-b border-line py-1">
+    <div class="flex items-center gap-2 border-b border-line py-2">
       {# A <div> in a <dl> may hold only <dt> and <dd>, so the icon is inside the <dt>. #}
       <dt class="flex items-center gap-2 whitespace-nowrap text-sm text-muted">
         <span class="{{ cls }}">{{ icon(icon_name, ICON_SIZE.detail, label=icon_label, stroke_width=2, style=style) }}</span>{{ label }}</dt>

@@ -29,9 +29,12 @@ and a Map page.
 - **One screen** (user, 2026-12-05): the page is as high as 7 days, 791 px at 412 px wide, day and night (the moon
   line is in the sun card day and night since 2026-12-06). Tighter vertical spacing and a one-line "Tomorrow" took it there from 861 px
   (snap Chromium, `document.documentElement.scrollHeight`, live data of 5 Dec 01:37). On a taller screen the weather
-  card (`flex-1`, at most 26rem) takes the free height of the [page frame](#design-system), its content in the
-  middle. The pill "N° warmer than usual" (2026-12-05) made the page 871 px by day and 889 px at night on the
-  Pixel 7a in Chrome (412×839), so it scrolled. Fixed the same day without dropping the pill: the big temperature
+  card (`flex-1`, at most 26rem) takes the free height of the [page frame](#design-system). The icon and the text
+  are two parts with `justify-evenly`, so the free height makes three equal gaps and the icon is in the middle
+  between the top edge and the temperature (user, 2026-12-06; before, one group in the middle left a big empty space
+  above the icon on the 412×915 app). The details rows have `py-2` (user, 2026-12-06; `py-1` before): 24 px more
+  for the details, 24 px less for the weather card; the page still fits 412×839. The pill "N° warmer than usual"
+  (2026-12-05) made the page 871 px by day and 889 px at night on the Pixel 7a in Chrome (412×839), so it scrolled. Fixed the same day without dropping the pill: the big temperature
   has `leading-[0.7]` (its line box was 96 px for a 67 px digit; now 67.2 px), the weather card `pt-2 pb-3` and
   `mt-2.5`, the pill `mt-2 py-0.5`, the hour cells `py-1`. Measured (Playwright, Pixel 7a preset, the clock fixed
   at 22:00 for the night): 839 px by day and at night, exactly one screen; by day the weather card takes the free

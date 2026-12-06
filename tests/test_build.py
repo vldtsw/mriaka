@@ -480,8 +480,14 @@ def test_every_page_has_the_same_frame(site, name):
 def test_one_block_of_a_page_takes_the_free_height(site):
     # The user's decision (2026-12-05): no empty band under the footer on a tall screen. The block is capped (max-h),
     # so a desktop window gets no huge block.
-    hero = re.search(r'<section aria-label="The weather now" class="([^"]*)"', render(page("index.html"), site, DATA))
+    hero = re.search(
+        r'<section aria-label="The weather now" class="([^"]*)">\s*<div class="([^"]*)">',
+        render(page("index.html"), site, DATA),
+    )
     assert {"flex-1", "justify-center", "max-h-[26rem]"} <= set(hero[1].split())
+    # The icon and the text share the free height as three equal gaps (user, 2026-12-06): the icon is in the middle
+    # between the top edge and the temperature, not right on it.
+    assert {"flex-1", "justify-evenly"} <= set(hero[2].split())
     chart = re.search(
         r'<figure class="([^"]*)">\s*<div data-chart="7-days" class="([^"]*)"', render(page("7-days.html"), site, DATA)
     )
