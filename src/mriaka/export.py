@@ -106,6 +106,8 @@ HOURLY_SCHEMA = {
     "time_utc": pl.Datetime("us", "UTC"),
     "time_kyiv": pl.Datetime("us"),
     "temperature_c": pl.Float64,
+    "temperature_c_low": pl.Float64,
+    "temperature_c_high": pl.Float64,
     "precipitation_mm": pl.Float64,
     "precipitation_probability_pct": pl.Float64,
     "wind_speed_ms": pl.Float64,
@@ -241,56 +243,122 @@ def hour_blocks(
     return by_day
 
 
-def daily_chart(days: pl.DataFrame) -> dict[str, Any]:
-    """The 7 days chart: the minimum and the maximum of each day as lines, the range of the models around each line
-    as a band, and the rain or snow as bars on a second y axis.
+# The 7 days chart: a day gets its number on the x axis only with at least this many hours shown (the rest of today
+# after 16:00 has no room for "7" in the middle of its hours).
+CHART_DAY_LABEL_MIN_HOURS = 8
 
-    A band is two stacked line series: an invisible line at `_low`, and the width `_high − _low` stacked on it with
-    the area filled. stackStrategy "all": by default ECharts stacks a value only on values of the same sign, which
-    breaks a band below 0 °C. The band series are not in the tooltip (tooltip.show false), so the tooltip shows the
-    three values, not the band widths.
+
+def degree_colours(values: list[float]) -> str | dict[str, Any]:
+    """The colour of the temperature line by degrees, as the bar of a day line: blue (`cold`) below 0 °C, orange
+    (`warm`) above, white (`text`) at 0 °C, mixed between −0.75 and +0.75 °C (`BAR_STOPS_C`' inner pair).
+
+    The site's ECharts build has no visualMap (scripts/echarts_entry.js), so this is a vertical linear gradient. Its
+    box is the line's own: offset 0 at the highest value, 1 at the lowest, so the offset of a degree comes from the
+    line's range. A flat line has no height for a gradient: one colour by its sign."""
+    top, bottom = max(values), min(values)
+    if top == bottom:
+        return COLOURS["warm"] if top > 0 else COLOURS["cold"]
+
+    def offset(degrees: float) -> float:
+        return round(min(1.0, max(0.0, (top - degrees) / (top - bottom))), 4)
+
+    stops = [
+        (0.0, COLOURS["warm"]),
+        (offset(0.75), COLOURS["warm"]),
+        (offset(0.0), COLOURS["text"]),
+        (offset(-0.75), COLOURS["cold"]),
+        (1.0, COLOURS["cold"]),
+    ]
+    return {
+        "type": "linear",
+        "x": 0,
+        "y": 0,
+        "x2": 0,
+        "y2": 1,
+        "colorStops": [{"offset": at, "color": colour} for at, colour in stops],
+    }
+
+
+def hourly_chart(hours: pl.DataFrame, now: datetime, latitude: float, longitude: float) -> dict[str, Any]:
+    """The 7 days chart (design canvas rounds AI and AL, AL2; user, 2026-12-07): every hour from the current one to
+    the end of the last day, so it shows what the day lines cannot: the course of each day, the nights and when the
+    rain or snow comes. The temperature line is coloured by degrees, with the range of the models as a faint band
+    (an invisible line at `_low` and the width `_high − _low` stacked on it with the area filled; stackStrategy
+    "all": by default ECharts stacks a value only on values of the same sign, which breaks a band below 0 °C); the rain or snow of each hour as bars on a second y axis; the nights
+    (sunset to sunrise, `is_daylight` at the middle of the hour) as darker areas.
+
+    The x axis is a category axis of Kyiv hours ("Mon 7, 15:00", the tooltip's title), with no labels of its own; a
+    second category axis on the same hours carries the day's number in the middle of its hours. Both are Kyiv clock
+    times made here, not an ECharts time axis, which would show the browser's clock. The night areas use the hour's
+    index, not its name: the last Sunday of October has 03:00 twice.
     """
-    rows = list(days.iter_rows(named=True))
-    categories = [f"{r['kyiv_date']:%a} {r['kyiv_date'].day}" for r in rows]
+    shown = hours.filter(pl.col("time_utc") + pl.duration(hours=1) > now)
+    rows = list(shown.iter_rows(named=True))
+    names = [f"{r['time_kyiv']:%a} {r['time_kyiv'].day}, {r['time_kyiv']:%H}:00" for r in rows]
 
-    def line(name: str, column: str, colour: str) -> dict[str, Any]:
-        return {
-            "name": name,
-            "type": "line",
-            "data": [round_or_none(r[column]) for r in rows],
-            "itemStyle": {"color": colour},
-            "lineStyle": {"color": colour, "width": 2.5},
-            "symbol": "circle",
-            "symbolSize": 6,
-            "z": 3,
-        }
+    day_labels = [""] * len(rows)
+    by_day: dict[date, list[int]] = {}
+    for i, r in enumerate(rows):
+        by_day.setdefault(r["time_kyiv"].date(), []).append(i)
+    for day, indexes in by_day.items():
+        if len(indexes) >= CHART_DAY_LABEL_MIN_HOURS:
+            day_labels[indexes[len(indexes) // 2]] = str(day.day)
 
-    def band(column: str, colour: str) -> list[dict[str, Any]]:
-        low = [round_or_none(r[f"{column}_low"]) for r in rows]
-        high = [round_or_none(r[f"{column}_high"]) for r in rows]
-        width = [None if lo is None or hi is None else round(hi - lo, 1) for lo, hi in zip(low, high, strict=True)]
-        shared = {
-            "type": "line",
-            "stack": column,
-            "stackStrategy": "all",
-            "symbol": "none",
-            "lineStyle": {"opacity": 0},
-            "tooltip": {"show": False},
-            "silent": True,
-            "z": 1,
-        }
-        return [
-            {**shared, "name": f"{column}_low", "data": low},
-            {**shared, "name": f"{column}_range", "data": width, "areaStyle": {"color": colour, "opacity": 0.2}},
-        ]
+    nights: list[list[int]] = []
+    for i, r in enumerate(rows):
+        middle = r["time_utc"] + timedelta(minutes=30)
+        if is_daylight(middle, latitude, longitude, r["time_kyiv"].date()):
+            continue
+        if nights and nights[-1][1] == i - 1:
+            nights[-1][1] = i
+        else:
+            nights.append([i, i])
 
+    temperature = [round_or_none(r["temperature_c"]) for r in rows]
+    low = [round_or_none(r["temperature_c_low"]) for r in rows]
+    high = [round_or_none(r["temperature_c_high"]) for r in rows]
+    width = [None if lo is None or hi is None else round(hi - lo, 1) for lo, hi in zip(low, high, strict=True)]
     precipitation = [round_or_none(r["precipitation_mm"]) for r in rows]
-    # The bars use at most the lower half of the chart, so they do not hide the lines; the axis is at least 4 mm
-    # high, so a 0.3 mm day does not look like a downpour.
-    top = 2 * max(2, math.ceil(max((p for p in precipitation if p is not None), default=0)))
+    known = [t for t in temperature if t is not None]
+    colour = degree_colours(known) if known else COLOURS["warm"]
+    # The bars use at most the lower half of the chart, so they do not hide the line; the axis is at least 2 mm
+    # high, so a 0.1 mm hour does not look like a downpour.
+    top = 2 * max(1, math.ceil(max((p for p in precipitation if p is not None), default=0)))
     muted = {"color": COLOURS["muted"]}
+    band = {
+        "type": "line",
+        "stack": "range",
+        "stackStrategy": "all",
+        "symbol": "none",
+        "lineStyle": {"opacity": 0},
+        "tooltip": {"show": False},
+        "silent": True,
+        "z": 1,
+    }
     return base_option(
-        categories,
+        names,
+        # Pinch to zoom moves both x axes, so the day numbers stay under their hours.
+        dataZoom=[{"type": "inside", "xAxisIndex": [0, 1], "zoomOnMouseWheel": False, "moveOnMouseMove": True}],
+        xAxis=[
+            {
+                "type": "category",
+                "data": names,
+                "boundaryGap": False,
+                "axisLine": {"lineStyle": {"color": COLOURS["line_2"]}},
+                "axisTick": {"show": False},
+                "axisLabel": {"show": False},
+            },
+            {
+                "type": "category",
+                "data": day_labels,
+                "position": "bottom",
+                "boundaryGap": False,
+                "axisLine": {"show": False},
+                "axisTick": {"show": False},
+                "axisPointer": {"show": False},
+                "axisLabel": {**muted, "interval": 0},
+            },
+        ],
         yAxis=[
             {
                 "type": "value",
@@ -304,23 +372,41 @@ def daily_chart(days: pl.DataFrame) -> dict[str, Any]:
                 "max": top,
                 "interval": top / 2,
                 "splitLine": {"show": False},
-                # No unit on the ticks: the legend says "Precip. mm", and "10 mm" made the right gap look wider.
+                # No unit on the ticks: the legend says "Precip. mm".
                 "axisLabel": {**muted, "formatter": "{value}"},
             },
         ],
         series=[
-            *band("temperature_max_c", COLOURS["warm"]),
-            *band("temperature_min_c", COLOURS["cold"]),
+            {**band, "name": "temperature_c_low", "data": low},
+            {
+                **band,
+                "name": "temperature_c_range",
+                "data": width,
+                "areaStyle": {"color": COLOURS["sec"], "opacity": 0.1},
+            },
             # The tooltip lists the series in this order; `z` decides what is drawn on top.
-            line("Max °C", "temperature_max_c", COLOURS["warm"]),
-            line("Min °C", "temperature_min_c", COLOURS["cold"]),
+            {
+                "name": "°C",
+                "type": "line",
+                "data": temperature,
+                "symbol": "none",
+                "smooth": 0.3,
+                "lineStyle": {"color": colour, "width": 3},
+                "itemStyle": {"color": COLOURS["warm"]},
+                "markArea": {
+                    "silent": True,
+                    "itemStyle": {"color": COLOURS["nav"], "opacity": 0.35},
+                    "data": [[{"xAxis": first}, {"xAxis": last}] for first, last in nights],
+                },
+                "z": 3,
+            },
             {
                 "name": "Precip. mm",
                 "type": "bar",
                 "yAxisIndex": 1,
                 "data": precipitation,
-                "barWidth": "45%",
-                "itemStyle": {"color": COLOURS["cold"], "opacity": 0.45, "borderRadius": [3, 3, 0, 0]},
+                "barWidth": "80%",
+                "itemStyle": {"color": COLOURS["rain"], "opacity": 0.8},
                 "z": 2,
             },
         ],
@@ -348,7 +434,8 @@ def export_daily(cfg: dict[str, Any], now: datetime) -> Path:
         raise ValueError(f"mart_daily has no row for today ({today}): is the forecast missing?")
     warnings = read_warnings(Path(cfg["storage"]["freshness"]), cfg["sources"])
     blocks = hour_blocks(hours, now, location["latitude"], location["longitude"])
-    write_chart(cfg["storage"]["site_root"], "7-days", daily_chart(days))
+    chart = hourly_chart(hours, now, location["latitude"], location["longitude"])
+    write_chart(cfg["storage"]["site_root"], "7-days", chart)
     return write_json(cfg, "daily", to_json(days, blocks, updated_at, location, warnings))
 
 

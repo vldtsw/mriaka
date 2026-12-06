@@ -46,26 +46,16 @@
 {% set today = daily.days[0].date %}
 {{ page_header(site.location ~ " · 7 days", daily.updated_at, tz) }}
 
-{# The chart card takes the free height of the page frame (design.css .page-frame), so the page ends at the bottom
-   menu on any phone, without an empty band. The chart is at least 12rem high (a small phone scrolls); the card at
-   most 24rem (a chart of about 22rem and its legend; a lower cap left a 6 px band on a 412×915 phone when the footer
-   and the header got smaller), so a desktop window gets no huge chart. #}
-{# The legend is HTML under the chart, as on every chart card (user, 2026-12-05), not ECharts' own at the top. #}
-{% call chart("7-days", label="Chart: the lowest and highest temperature of each day with the range of the models, and the rain or snow", height="min-h-48 flex-1", cls="page-block flex flex-1 flex-col max-h-[24rem]") %}
-  <span class="legend">
-    {{ legend_key("Max °C", "border-warm") }}
-    {{ legend_key("Min °C", "border-cold") }}
-    {{ legend_key("Precip. mm", "bg-cold/45", "box") }}
-  </span>
-{% endcall %}
-
 {# The list on a lavender block (user, 2026-12-05); today is marked only by a bolder label: it is not the main
-   information of the page. The hour cells of an opened day stay dark (surface-dark), as on Now. #}
-<section aria-labelledby="days-title" class="card surface-second page-block py-1">
+   information of the page. The hour cells of an opened day stay dark (surface-dark), as on Now.
+   The list and the chart share the free height of the page frame about 65 / 35 (user, 2026-12-07): flex 65 and 35,
+   and each line grows (flex-1) with its row in the middle, so the lines fill the list on any phone. A line is at
+   least 44 px, the chart at least 10rem: a small phone scrolls. #}
+<section aria-labelledby="days-title" class="card surface-second page-block flex flex-[65] flex-col py-1">
   <h2 id="days-title" class="sr-only">Day by day</h2>
-  <ul class="rows">
+  <ul class="rows flex flex-1 flex-col">
   {% for day in daily.days %}
-    <li>
+    <li class="flex flex-1 flex-col justify-center">
     {% if day.hours %}
       <details class="group">
         <summary class="flex min-h-11 cursor-pointer list-none flex-col justify-center py-2 [&::-webkit-details-marker]:hidden">{{ day_row(day, today) }}</summary>
@@ -86,4 +76,18 @@
   {% endfor %}
   </ul>
 </section>
+
+{# The chart under the list (user, 2026-12-07: the day lines are the main information): every hour of the week
+   (export.hourly_chart), so it shows what the lines cannot, the course of each day, the nights and when the rain or
+   snow comes. The card takes 35 % of the free height of the page frame (design.css .page-frame, the list above),
+   so the page ends at the bottom menu on any phone, without an empty band. The chart is at least 10rem high (a small
+   phone scrolls); the card at most 24rem, so a desktop window gets no huge chart. #}
+{# The legend is HTML under the chart, as on every chart card (user, 2026-12-05), not ECharts' own at the top. Only
+   the line and the bars (user, 2026-12-07): no key for the band of the models, the nights or "blue below 0". #}
+{% call chart("7-days", label="Chart: the temperature of every hour of the week, coloured blue below 0° and orange above, with the range of the models, the nights, and the rain or snow of each hour", height="min-h-40 flex-1", cls="page-block flex flex-[35] flex-col max-h-[24rem]") %}
+  <span class="legend">
+    {{ legend_key("°C", "[border-image:linear-gradient(90deg,var(--color-cold)_50%,var(--color-warm)_50%)_1]") }}
+    {{ legend_key("Precip. mm", "bg-rain/80", "box") }}
+  </span>
+{% endcall %}
 {% endblock %}

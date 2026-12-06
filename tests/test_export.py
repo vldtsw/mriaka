@@ -1,5 +1,6 @@
 import json
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import duckdb
@@ -7,8 +8,10 @@ import polars as pl
 import pytest
 
 from mriaka.build import wet_hour_text
+from mriaka.charts import COLOURS
 from mriaka.export import (
     DAYS_AHEAD,
+    degree_colours,
     export_daily,
     export_now,
     kyiv_today,
@@ -64,6 +67,8 @@ def cfg(tmp_path):
             select timestamptz '2026-12-04 00:00+00' + to_hours(cast(i as integer)) as time_utc,
                    timestamp '2026-12-04 02:00' + to_hours(cast(i as integer)) as time_kyiv,
                    -2.04 - i / 10 as temperature_c,
+                   -3.04 - i / 10 as temperature_c_low,
+                   -1.04 - i / 10 as temperature_c_high,
                    case i when 16 then 0.5 when 11 then 0.05 else 0.0 end as precipitation_mm,
                    case when i between 9 and 10 then 42.6::double when i = 11 then null else 5.0::double end
                        as precipitation_probability_pct,
@@ -119,6 +124,40 @@ def test_export_writes_today_and_the_next_7_days(cfg):
     assert (today["precipitation_probability_pct"], today["probability_sources"]) == (19, 6)
     assert data["probability_min_pct"] == 15
     assert today["details"].endswith("rain or snow in 2 of 7 models · chance 19% (6 models)")
+
+
+def test_the_7_days_chart_shows_every_hour_from_the_current_one(cfg):
+    # 22:30 UTC = 00:30 on Sat 5 Dec in Kyiv: the chart starts at the current hour, 00:00, and ends with the data
+    # (01:00 on Sun 6 Dec): 26 hours.
+    export_daily(cfg, now=datetime(2026, 12, 4, 22, 30, tzinfo=UTC))
+    chart = json.loads((Path(cfg["storage"]["site_root"]) / "data" / "charts" / "7-days.json").read_text())
+    hours, day_numbers = chart["xAxis"][0]["data"], chart["xAxis"][1]["data"]
+    series = {s["name"]: s for s in chart["series"]}
+
+    assert (hours[0], hours[-1], len(hours)) == ("Sat 5, 00:00", "Sun 6, 01:00", 26)
+    # The day's number in the middle of its hours; Sun 6 has only 2 hours, too few for its number.
+    assert [(i, n) for i, n in enumerate(day_numbers) if n] == [(12, "5")]
+    # Nights by the hour's index: sunrise 07:51, sunset 15:54 on 5 Dec (Kyiv); 07:00-08:00 is still night at 07:30.
+    nights = [[start["xAxis"], end["xAxis"]] for start, end in series["°C"]["markArea"]["data"]]
+    assert nights == [[0, 7], [16, 25]]
+    assert series["°C"]["data"][0] == -4.2  # i = 22: −2.04 − 2.2
+    assert (series["temperature_c_low"]["data"][0], series["temperature_c_range"]["data"][0]) == (-5.2, 2.0)
+    assert set(series["Precip. mm"]["data"]) == {0.0}  # the snow at 16:00 UTC on 4 Dec is before the chart
+
+
+def test_the_line_of_the_7_days_chart_is_coloured_by_degrees():
+    # From +2° (offset 0) to −2° (offset 1): +0.75° at 0.3125, 0° in the middle, −0.75° at 0.6875.
+    stops = [(s["offset"], s["color"]) for s in degree_colours([2.0, -1.0, -2.0])["colorStops"]]
+    assert stops == [
+        (0.0, COLOURS["warm"]),
+        (0.3125, COLOURS["warm"]),
+        (0.5, COLOURS["text"]),
+        (0.6875, COLOURS["cold"]),
+        (1.0, COLOURS["cold"]),
+    ]
+    # A week below 0°: the stops of 0° are at the top of the line, all of it is blue.
+    assert {s["offset"] for s in degree_colours([-3.0, -5.0])["colorStops"][:4]} == {0.0}
+    assert degree_colours([-1.0, -1.0]) == COLOURS["cold"]  # a flat line has no height for a gradient
 
 
 @pytest.mark.parametrize(

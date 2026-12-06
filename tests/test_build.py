@@ -495,7 +495,10 @@ def test_one_block_of_a_page_takes_the_free_height(site):
     chart = re.search(
         r'<figure class="([^"]*)">\s*<div data-chart="7-days" class="([^"]*)"', render(page("7-days.html"), site, DATA)
     )
-    assert {"flex-1", "max-h-[24rem]"} <= set(chart[1].split()) and {"flex-1", "min-h-48"} <= set(chart[2].split())
+    assert {"flex-[35]", "max-h-[24rem]"} <= set(chart[1].split()) and {"flex-1", "min-h-40"} <= set(chart[2].split())
+    # The list takes the other 65 % (user, 2026-12-07); its lines grow to fill it.
+    days = re.search(r'<section aria-labelledby="days-title" class="([^"]*)"', render(page("7-days.html"), site, DATA))
+    assert "flex-[65]" in days[1].split()
 
 
 @pytest.mark.parametrize("name", [p.file for p in PAGES])
@@ -668,6 +671,15 @@ def test_a_seven_days_line_has_a_temperature_bar_instead_of_dots(site):
     assert days.count("grid-cols-[1.75rem_1fr_1.75rem]") == len(DAILY["days"])
     wide = render(page("7-days.html"), site, {**DATA, "daily": {**DAILY, "two_digit_temperatures": True}})
     assert "grid-cols-[2.25rem_1fr_2.25rem]" in wide
+
+
+def test_seven_days_has_the_day_list_above_the_chart(site):
+    # The day lines are the main information (user, 2026-12-07); the hourly chart under them, with a short legend.
+    html = render(page("7-days.html"), site, DATA)
+    assert html.index('aria-labelledby="days-title"') < html.index('data-chart="7-days"')
+    legend = html.split('data-chart="7-days"')[1].split("</figure>")[0]
+    assert "°C" in legend and "Precip. mm" in legend
+    assert not any(word in legend for word in ("Range of models", "Night", "Max °C", "Min °C"))
 
 
 def test_seven_days_list_is_lavender_with_dark_hour_cells(site):

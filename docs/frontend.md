@@ -15,7 +15,7 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 | Page | Content | Data |
 |---|---|---|
 | **Now** (`index.html`) | Header (Kyiv, the date, and "updated HH:MM" on the right of the date's line, since 2026-12-06); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (time, icon, temperature; no wind since 2026-12-06) with the chance of rain or snow from 15 % (darker cells after sunset); the sun (a small arc with the sun's position; a big line with the state of the sky: "Sunset in …" by day, the moon's or the sunrise's event at night; under it sunrise – sunset or the next sunrise, the day length, the moon's event and the lit %; at night the moon in its phase on the same arc); a "Tomorrow" card (min … max, rain or snow, and "4° colder than today"); details in 2 columns (wind with a direction arrow, humidity, pressure in mm Hg with a trend arrow, clouds, rain, the UV index with its level, e.g. "1 · Low", next to the gold sun icon; it replaced the dew point on 2026-12-06) | `mart_now`, `mart_hourly`, `mart_daily` |
-| **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon with the chance of rain or snow, min, a temperature bar on the week's scale, max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
+| **7 days** | One phone screen: one line per day (icon with the chance of rain or snow, min, a temperature bar on the week's scale, max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks; under the list an hourly chart of the week (the temperature coloured by degrees with the models' range, the nights, the rain or snow of each hour; since 2026-12-07) | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks as a low … high bar, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), the trend of the 15 days around the date since 1881, a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_this_day_by_year`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences on one phone screen (one card, a row per provider); the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
@@ -147,10 +147,29 @@ and a Map page.
 ### 7 days
 
 - **One screen** (user, 2026-12-04): a day is one line (min 44 px), and the page has no footnote; the models' range
-  and the rain votes are text in the opened day (`details` in `daily.json`, made by `export.py`). The chart card
-  takes the free height of the [page frame](#design-system) (user: no empty band under the footer, a bigger chart):
-  the chart at least 12rem, the card at most 24rem (22rem until 2026-12-06: the smaller footer and header then left
-  a 6 px band on a 412×915 phone); `static/charts.js` redraws it on a resize.
+  and the rain votes are text in the opened day (`details` in `daily.json`, made by `export.py`). The list and the
+  chart card share the free height of the [page frame](#design-system) about 65 / 35 (user, 2026-12-07: a taller
+  list, a lower chart; `flex-[65]` and `flex-[35]`, each day line `flex-1` with its row in the middle), so there is
+  no empty band under the footer: the chart at least 10rem (12rem until 2026-12-07), the card at most 24rem (22rem
+  until 2026-12-06: the smaller footer and header then left a 6 px band on a 412×915 phone); `static/charts.js`
+  redraws it on a resize. Measured on the Pixel 7a app (412×915): the list 464 px, the chart card 270 px; the
+  phones that scrolled before scroll 32 px less (the lower chart minimum), the Galaxy S24 and iPhone 17 Pro Max
+  now fit.
+- **Hourly chart under the list** (user, 2026-12-07, design canvas rounds AI and AL: AL2). The daily chart (min and
+  max lines with the models' bands, rain per day) said the same as the day lines, which are easier to read. The
+  chart now shows what a line cannot: every hour from the current one to the end of the last day
+  (`hourly_chart` in `export.py`, from `mart_hourly`). The line is coloured by degrees as the day's bar (blue
+  `cold` below 0 °C, orange `warm` above, white at 0 °C, mixed between ±0.75 °C); the site's ECharts build has no
+  visualMap (`scripts/echarts_entry.js`), so it is a vertical gradient over the line's own range
+  (`degree_colours`). The range of the models is a faint band (10 %), the nights (sunset to sunrise, `is_daylight`
+  at the middle of the hour) darker areas (35 %), the rain or snow of each hour aqua bars (`rain`) on a second y
+  axis of at least 2 mm. The legend says only "°C" and "Precip. mm" (no keys for the band, the nights or the
+  colours). The x axis carries the day's number in the middle of its hours (a day with fewer than 8 hours shown
+  gets none); "Mon 7" collided at 412 px with 8 days. The hours are Kyiv clock categories ("Mon 7, 15:00", the
+  tooltip's title), not an ECharts time axis, which uses the browser's clock; the night areas use hour indexes,
+  as 03:00 is twice in the last night of October. The variant without the band (AL3) narrowed the
+  y axis to the line, so a 2° swing looked big. The list is above the chart: the day lines are the main
+  information.
 - **Columns of a day line** (user, 2026-12-05): min, a temperature bar, max. min and max are fixed columns, the
   same on every line: 28 px, or 36 px ("−10°", measured) when a value of the week shows two digits
   (`two_digit_temperatures` in `daily.json`). The lowest is right-aligned before the bar, the highest left-aligned
