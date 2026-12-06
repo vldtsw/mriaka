@@ -4,6 +4,8 @@
    folded away: each section says its range of years in its header and what its numbers mean in one line under it. #}
 {% block title %}{{ site.location }}: history{% endblock %}
 {% block description %}{{ site.location }}: this day in history since 1881, and how far each past day was from the normal.{% endblock %}
+{# The first chart is just below the first screen: start the ECharts download with the HTML, as on 7 days and Months. #}
+{% block preload %}<link rel="preload" href="static/vendor/echarts.min.js" as="script">{% endblock %}
 {% block main %}
 {% set tz = history.timezone %}
 {% set day = history.on_this_day %}

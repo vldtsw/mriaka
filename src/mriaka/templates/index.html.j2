@@ -133,8 +133,9 @@
     </g>
   </svg>
   {# Two columns under the times: the event (sunrise or sunset, the moon's rise or set) and, after it, the day length
-     and the moon's lit share, which start at the same place (user, 2026-12-05). The moon line is shown only at night:
-     static/now.js switches its two cells (.moon-line). Below 400 px the two columns do not fit beside the arc (the
+     and the moon's lit share, which start at the same place (user, 2026-12-05). The moon line is shown day and night
+     (user, 2026-12-06; before, only at night); by day it is the second line and the moon is not drawn on the arc
+     (the arc is the sun's). Below 400 px the two columns do not fit beside the arc (the
      line was clipped on a 360 px phone): one column, each part on its own line, without the " · ".
      At night the line whose event comes first is on top (`moon-first`, design.css; user, 2026-12-05): the times stay
      first (`order-first`), and static/now.js keeps the class right as the night goes on.
@@ -146,8 +147,8 @@
     <span class="num order-first col-span-full text-base font-semibold">{{ now.sun.sunrise | local_time(tz) }} – {{ now.sun.sunset | local_time(tz) }}</span>
     <span class="flex text-muted"><span id="sun-text">{{ sun.text }}</span>{{ dot() }}</span>
     <span class="text-muted">day {{ now.sun.day_length_min | duration }}</span>
-    <span class="moon-line text-muted{{ ' hidden' if not night }}"><span class="flex"><span id="moon-event">{{ moon.event }}</span>{{ dot("moon-dot", " invisible" if not moon.event else "") }}</span></span>
-    <span id="moon-lit" class="moon-line text-muted{{ ' hidden' if not night }}">{{ moon.lit }}</span>
+    <span class="moon-line text-muted"><span class="flex"><span id="moon-event">{{ moon.event }}</span>{{ dot("moon-dot", " invisible" if not moon.event else "") }}</span></span>
+    <span id="moon-lit" class="moon-line text-muted">{{ moon.lit }}</span>
   </div>
 </section>
 <script src="static/now.js"></script>
@@ -187,7 +188,7 @@
     {{ detail("Wind", "%.0f m/s %s" | format(c.wind_speed_ms, c.wind_direction_deg | compass) if c.wind_direction_deg is not none else "%.0f m/s" | format(c.wind_speed_ms),
               "arrow", "text-accent", "transform: rotate(%ddeg)" | format(((c.wind_direction_deg or 0) + 180) % 360), "wind from " ~ (c.wind_direction_deg | compass) if c.wind_direction_deg is not none else none) }}
     {{ detail("Humidity", "%.0f %%" | format(c.relative_humidity_pct), "drop", "text-cold") }}
-    {{ detail("Pressure", "%.0f hPa" | format(c.pressure_msl_hpa), "arrow", "text-muted",
+    {{ detail("Pressure", c.pressure_msl_hpa | pressure_text, "arrow", "text-muted",
               {"falling": "transform: rotate(180deg)", "rising": "", "steady": "transform: rotate(90deg)"}[trend], "pressure " ~ trend) }}
     {{ detail("Clouds", "%.0f %%" | format(c.cloud_cover_pct), "cloud") }}
     {{ detail("Precip. today", "%.1f mm" | format(today.precipitation_mm or 0), "rain", "text-cold") }}

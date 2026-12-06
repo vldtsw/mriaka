@@ -94,6 +94,7 @@ def environment() -> Environment:
     env.filters["duration"] = duration
     env.filters["compass"] = compass
     env.filters["pressure_trend"] = pressure_trend
+    env.filters["pressure_text"] = pressure_text
     env.filters["uv_text"] = uv_text
     env.filters["precipitation_text"] = precipitation_text
     env.filters["wet_hour_text"] = wet_hour_text
@@ -229,6 +230,18 @@ def pressure_trend(change_3h_hpa: float | None) -> str:
     if change_3h_hpa is None or abs(change_3h_hpa) < PRESSURE_STEADY_HPA:
         return "steady"
     return "rising" if change_3h_hpa > 0 else "falling"
+
+
+# 1 mm Hg = 133.322 Pa, so 1 hPa = 100 / 133.322 mm Hg. The data stays in hPa (the unit of the sources); only the page
+# shows millimetres of mercury (user, 2026-12-06).
+MMHG_PER_HPA = 100 / 133.322
+
+
+def pressure_text(pressure_hpa: float | None) -> str:
+    """'771 mm Hg' for 1028 hPa; '–' when there is no value."""
+    if pressure_hpa is None:
+        return "–"
+    return f"{pressure_hpa * MMHG_PER_HPA:.0f} mm Hg"
 
 
 # The WHO UV index scale (Global Solar UV Index: A Practical Guide, 2002): the upper whole value of each level.
@@ -369,8 +382,9 @@ def moon_glow_opacity(lit_pct: int) -> float:
 
 
 def moon_state(moon: dict[str, Any], at_iso: str, timezone: str) -> dict[str, Any]:
-    """Where the moon is at a moment (the page shows it at night, when the sun is down): on the arc between its
+    """Where the moon is at a moment (the page draws it at night, when the sun is down): on the arc between its
     rise and its set, the same way as the sun by day; while it is below the horizon the page does not draw it.
+    The text is shown day and night.
     The text in two parts, so the page can put the lit share under the day length: the event ("Moonset in 3 h 10 min",
     "Moonrise at 04:00", or "" when the moon does not rise again), its time (`event_time`, None without one) and the
     lit share ("12 % lit").
@@ -458,11 +472,13 @@ def copy_static(site_root: Path) -> None:
 # only its own folder and the folders under it.
 SERVICE_WORKER = "sw.js"
 # What every page needs, cached when the service worker is installed (with every page): the whole site then opens
-# offline after one visit. Not ECharts (about 200 KB gzip): sw.js caches it the first time a chart is drawn.
+# offline after one visit. ECharts too (about 200 KB gzip, user 2026-12-06: faster charts): the worker installs
+# after the page has loaded, so the first page does not wait for it.
 PRECACHE_STATIC = [
     "static/app.css",
     "static/fonts/space-grotesk-latin.woff2",
     "static/charts.js",
+    "static/vendor/echarts.min.js",
     "static/now.js",
     "static/pwa.js",
     "static/manifest.webmanifest",

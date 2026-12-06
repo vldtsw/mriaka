@@ -54,11 +54,10 @@
 <header class="flex items-start justify-between px-title pt-4">
   <div>
     <h1 class="text-xl font-semibold tracking-tight">{{ title }}</h1>
-    {% if show_date %}
-    <p class="text-sm text-muted">{{ updated_at | local_day(timezone) }}
-      {%- if show_updated %} · updated {{ updated_at | local_time(timezone) }}{% endif %}</p>
-    {% endif %}
+    {% if show_date %}<p class="text-sm text-muted">{{ updated_at | local_day(timezone) }}</p>{% endif %}
   </div>
+  {# The update time on the right, on the line of the date (user, 2026-12-06: before, "Sun 6 Dec · updated 14:57"). #}
+  {% if show_date and show_updated %}<p class="self-end text-sm text-muted">updated {{ updated_at | local_time(timezone) }}</p>{% endif %}
 </header>
 {%- endmacro %}
 

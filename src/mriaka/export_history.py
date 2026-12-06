@@ -52,10 +52,6 @@ Z_95 = 1.96  # the 95 % range of the trend: ± 1.96 standard errors (the normal 
 CHART_DAYS = 365  # the chart shows one year of days, all of it at once (no zoom)
 COLUMN_C = 1.0  # "today among the years": the width of one column of dots, in °C
 PERIODS = (7, 30, 365)  # the "warmer / colder than normal" tiles, in days
-# The start animation of a dot series. Each dot pops in after the line animation reaches it, so with the full start
-# animation of charts.base_option a dot chart ended later than the others (300 ms gave 380-460 ms); two thirds of it
-# ends the dots with the other charts (2026-12-05: 200 of 300 ms, now 130 of 200 ms).
-DOTS_ANIMATION_MS = 130
 
 ON_THIS_DAY_SCHEMA = {
     "record_high_c": pl.Float64,
@@ -314,7 +310,6 @@ def today_place_option(
                 # The plot is ~85 px high on the h-32 block: smaller dots when a column is tall, so that they do not
                 # touch (5 Dec: 17 years in the tallest column, 5 px dots; a summer day varies less).
                 "symbolSize": max(3, min(7, 85 // tallest)),
-                "animationDuration": DOTS_ANIMATION_MS,
                 "emphasis": {"disabled": True},
                 "markLine": line,
             }
@@ -409,7 +404,6 @@ def day_trend_option(points: list[tuple[int, float]], fit: dict[str, float] | No
                 # years on a phone it drew only every 20th dot.
                 "showAllSymbol": True,
                 "itemStyle": {"color": COLOURS["sec"]},
-                "animationDuration": DOTS_ANIMATION_MS,
                 "emphasis": {"disabled": True},
             },
             {

@@ -14,7 +14,7 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 
 | Page | Content | Data |
 |---|---|---|
-| **Now** (`index.html`) | Header (Kyiv · date · updated HH:MM); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours with the wind in each cell and the chance of rain or snow from 15 % (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length; at night the moon in its phase on the same arc, "Moonset in …" or "Moonrise at …" and the lit %); a "Tomorrow" card (min … max, rain or snow, and "4° colder than today · wind 4 m/s N"); details in 2 columns (wind with a direction arrow, humidity, pressure with a trend arrow, clouds, rain, the UV index with its level, e.g. "1 · Low", next to the gold sun icon; it replaced the dew point on 2026-12-06) | `mart_now`, `mart_hourly`, `mart_daily` |
+| **Now** (`index.html`) | Header (Kyiv, the date, and "updated HH:MM" on the right of the date's line, since 2026-12-06); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours with the wind in each cell and the chance of rain or snow from 15 % (darker cells after sunset); the sun (a small arc with the sun's position, sunrise – sunset, "Sunset in …", day length; under it, day and night, "Moonset in …" or "Moonrise at …" and the lit %; at night the moon in its phase on the same arc); a "Tomorrow" card (min … max, rain or snow, and "4° colder than today · wind 4 m/s N"); details in 2 columns (wind with a direction arrow, humidity, pressure in mm Hg with a trend arrow, clouds, rain, the UV index with its level, e.g. "1 · Low", next to the gold sun icon; it replaced the dew point on 2026-12-06) | `mart_now`, `mart_hourly`, `mart_daily` |
 | **7 days** | One phone screen: a chart of max/min with the spread band of the models, rain on a second axis; one line per day (icon with the chance of rain or snow, min, a temperature bar on the week's scale, max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks as a low … high bar, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), the trend of the 15 days around the date since 1881, a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_this_day_by_year`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
@@ -26,8 +26,8 @@ and a Map page.
 
 ### Now
 
-- **One screen** (user, 2026-12-05): the page is as high as 7 days, 791 px at 412 px wide, at night too (the moon
-  adds a line to the sun card). Tighter vertical spacing and a one-line "Tomorrow" took it there from 861 px
+- **One screen** (user, 2026-12-05): the page is as high as 7 days, 791 px at 412 px wide, day and night (the moon
+  line is in the sun card day and night since 2026-12-06). Tighter vertical spacing and a one-line "Tomorrow" took it there from 861 px
   (snap Chromium, `document.documentElement.scrollHeight`, live data of 5 Dec 01:37). On a taller screen the weather
   card (`flex-1`, at most 26rem) takes the free height of the [page frame](#design-system), its content in the
   middle. The pill "N° warmer than usual" (2026-12-05) made the page 871 px by day and 889 px at night on the
@@ -94,8 +94,9 @@ and a Map page.
   after the switch to the night strip; two sparkles twinkle (still under "reduce motion"). Their positions are shares
   of the card (%), not pixels, so they stay in place on any phone width, and none sits on the text; the moon's dark
   side is opaque, so a star never shows through the moon. `now.js` hides them by day.
-- **The sun and the moon lines in time order** (user, 2026-12-05): at night the sun card has two lines under the
-  times; the one whose event comes first is on top ("Moonrise at 05:15" above "Sunrise in 12 h 25 min"). CSS `order`
+- **The sun and the moon lines in time order** (user, 2026-12-05): the sun card has two lines under the times, the
+  sun's and the moon's, day and night (user, 2026-12-06; before, the moon's only at night). By day the sun's line is
+  first and the moon is not drawn on the arc (the arc is the sun's). At night the one whose event comes first is on top ("Moonrise at 05:15" above "Sunrise in 12 h 25 min"). CSS `order`
   (`.moon-first`), set by `build.moon_first` and kept right by `now.js` every minute; the times stay first. The
   " · " fills the rest of the first column's cell (`flex-1`), so it stands in the middle of the free space between
   the columns on each line (user, 2026-12-05: it stood right before the second column).
@@ -238,7 +239,7 @@ and a Map page.
 - **Links in text are underlined** (WCAG 1.4.1: colour alone must not mark a link); the menu is not.
 - **Number font:** Space Grotesk (OFL), served from the site (Latin subset, 22 KB, `font-display: swap`, preload), not
   from Google Fonts: one origin, nothing sent to a third party. Text uses the phone's system font.
-- **Units:** °C, mm, hPa, wind in m/s. The wind arrow shows where the wind goes (direction "from" + 180°); the text
+- **Units:** °C, mm, pressure in mm Hg (user, 2026-12-06; the data stays in hPa, `build.pressure_text`), wind in m/s. The wind arrow shows where the wind goes (direction "from" + 180°); the text
   says where it comes from (NW, 8 points).
 - **Footer:** exactly 2 lines with the short names of all sources and the links to Sources and How it works.
 
@@ -416,13 +417,10 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
   Pixel 7a: 7 days 19, Months 24, the History trend 18; `alignMaxLabel`, `outerBoundsMode` and `hideOverlap` did not
   change it). `fitSides` measures the drawn edges and moves `grid.left`/`right` by the difference (up to 3 passes;
   it first fixes the automatic label interval, else a narrower plot showed another last date and the passes never
-  settled). `scripts/screens.py` checks the four gaps of every drawn chart on 10 phones. That check runs with
-  `prefers-reduced-motion` (no animation), and it did not see that with the animation on the sides were uneven:
-  `fitSides` measured while ECharts animated the grid change, 8 / 11 px on 7 days and 8 / 4.3 px on the History
-  trend; after a width change the right gap was 25–67 px (recorded 2026-12-05, Playwright, Pixel 7a). So
-  `charts.js` fits the sides on a drawing without animation, then clears the chart and draws it once with the
-  fitted grid, and a later change has no animation (`animationDurationUpdate: 0`): 8 / 8 px on every chart, also
-  after a width change from 412 to 360 or 839 px.
+  settled). `scripts/screens.py` checks the four gaps of every drawn chart on 10 phones. `fitSides` needs a chart
+  without animation: while ECharts animated the grid change, it measured 8 / 11 px on 7 days and 8 / 4.3 px on the
+  History trend, and 25–67 px on the right after a width change (recorded 2026-12-05, Playwright, Pixel 7a). Since
+  2026-12-06 no chart has an animation ([Charts](#charts)), so the chart is drawn once and fitted at once.
 - **One line for every card** (user, 2026-12-05): the content of every other card starts 16 px inside it (`.card`:
   1rem), so text in cards one under another is on one line. A chart card has 8 px (the `chart` macro, `px-2`, so
   the chart is wider); the y-axis labels start on the same line: `GRID_LEFT = 5`
@@ -450,18 +448,16 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
   against 240 KB for `echarts.common.min.js` (−17 %). The file is committed in `static/vendor/` with its LICENSE and
   NOTICE (Apache-2.0 §4; d3 and zrender parts: BSD-3). A new chart type = a new part in `echarts_entry.js` + a
   rebuild. The build has no `title` and no `visualMap`.
-- **Loading:** `static/charts.js` loads ECharts once, when the first chart comes within 200 px of the screen; 7 days
-  and Months preload it (`<link rel=preload>`), because their chart is on the first screen.
-- **Start animation 200 ms** (300 ms until 2026-12-05, then a little faster at the user's request; the dot series
-  130 ms), not the default 1000 ms, which ran on every visit. The numbers below were measured with 300 ms. With the
-  preload, the 7 days chart
-  was ready in 2.14 s instead of 3.04 s on the first visit and 0.81 s instead of 1.39 s on a repeat visit (CPU ×4,
-  RTT 150 ms, 1.6 Mbit/s). Every chart has it since 2026-12-05: before, ResizeObserver's first call, which comes at
-  once after `observe()` with the same size, ran `chart.resize()`, and that drew the end state at once, so only the
-  History dots (which ECharts animates one by one) still moved. Now `charts.js` resizes only when the size really
-  changed. Recorded on a Pixel 7a (local build, no CPU throttling): lines and bars are done 290–340 ms after the
-  canvas appears; the dots pop in after the line reaches them, so the dot series have 200 ms (`DOTS_ANIMATION_MS`
-  in `export_history.py`) and end at 290–360 ms; the 7 days points end at ~525 ms.
+- **Loading:** `static/charts.js` loads ECharts once, when the first chart comes within 200 px of the screen. 7 days,
+  Months and History preload it (`<link rel=preload>`), so the download starts with the HTML. The service worker
+  saves it at install, with the pages (`PRECACHE_STATIC` in `build.py`, since 2026-12-06): a tap from Now to a chart
+  page takes it from the cache. The cost: every visitor whose browser installs the worker downloads ~200 KB more,
+  after the first page has loaded. With the preload, the 7 days chart was ready in 2.14 s instead of 3.04 s on the
+  first visit and 0.81 s instead of 1.39 s on a repeat visit (CPU ×4, RTT 150 ms, 1.6 Mbit/s, 2026-12-04).
+- **No start animation** (user, 2026-12-06; `"animation": false` in `base_option`): a chart is complete in its first
+  frame. It was 1000 ms (the default), then 300 ms, then 200 ms. For the animation `charts.js` drew each chart twice
+  (once without animation to fit the sides, then `clear()` and once more with it); now it draws once. Charts that come
+  into view together are drawn one per frame, so the first one shows before the next is drawn.
 - **The 7 days spread band** = two stacked lines with `stackStrategy: "all"` (otherwise the band breaks below 0 °C).
   The rain axis max = 2 × max(2, ceil(largest mm)), so 0.3 mm never looks like a downpour.
 - **A real minus sign:** ECharts writes negative numbers with a hyphen, and a string template cannot change that.
@@ -562,7 +558,7 @@ The site can be installed on a phone and works offline. Checked on Android with 
     Pixel 10 and every iPhone (+27 to +156 px).
   - **CI runs it** (2026-12-05) on the sample's pages, only on the main phone, by day and at night: a red CI blocks
     the merge into `main` ([architecture.md](architecture.md#ci)). `--clock` fixes the page's clock, because
-    `static/now.js` moves Now to the time it is opened, and at night the sun card has one more line (the moon). The
+    `static/now.js` moves Now to the time it is opened (the sun or the moon on the arc, the stars, the order of the lines). The
     sample is one data state; live data can still add a line (a warning, a longer rain text).
   - **And before each commit** (user, 2026-12-05: not only after the push): the git hook `scripts/pre-commit`
     (install once: `ln -sf ../../scripts/pre-commit .git/hooks/pre-commit`) runs the same check, by day and at

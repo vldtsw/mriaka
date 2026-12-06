@@ -56,7 +56,8 @@ function madeBeforeLastRun(response, now) {
 
 self.addEventListener("install", (event) => {
   // Every page and the files that every page needs, so the whole site opens offline after one visit.
-  // ECharts (about 200 KB gzip) is not here: it is cached the first time a chart is drawn.
+  // ECharts (about 200 KB gzip) is here too: a tap from Now to a chart page then does not wait for it, and Chromium
+  // keeps the compiled code of a script saved during install, so it also starts faster.
   // cache: "reload" goes to the network: the browser's HTTP cache (max-age=600 on GitHub Pages) could still hold a
   // file of the old code, and cache first would then keep it until the next change of the code.
   const requests = PRECACHE.map((url) => new Request(url, { cache: "reload" }));

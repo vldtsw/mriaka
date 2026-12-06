@@ -1,13 +1,13 @@
 // Charts: draws every [data-chart] block (the `chart` macro in templates/_macros.html.j2) with ECharts.
 // ECharts is about 200 KB gzip, much more than the rest of a page, and most charts are below the first screen.
 // So it is loaded only when the first chart comes near the screen, and only once for all charts of the page.
-// A page with a chart on the first screen (7 days, Months) also preloads it in <head>: the download then starts
-// with the HTML, and the script below gets it from that download (same URL, no CORS mode).
+// Every page with charts also preloads it in <head>: the download then starts with the HTML, and the script below
+// gets it from that download (same URL, no CORS mode). The service worker saves ECharts when it is installed, so
+// after the first visit to any page a chart page takes it from the cache.
 // The chart options are ready-made JSON (mriaka/charts.py) inside the page, next to each block
-// (<script type="application/json" id="chart-<name>">): no request for them, so on a repeat visit a chart waits only
-// for ECharts, which the service worker has in its cache. This script does not change the options, except for the
-// animation, the minus sign and the equal sides (see below). Without JavaScript the page still shows each chart's
-// text summary.
+// (<script type="application/json" id="chart-<name>">): no request for them. This script does not change the
+// options, except for the minus sign and the equal sides (see below). Without JavaScript the page still shows each
+// chart's text summary.
 (() => {
   const blocks = document.querySelectorAll("[data-chart]");
   if (!blocks.length) return;
@@ -16,7 +16,6 @@
   const ERROR_TEXT = "The chart could not load.";
   // Start a little before the chart scrolls into view, so it is drawn when the reader gets there.
   const NEAR_SCREEN = "200px 0px";
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   // One promise for the whole page: several charts that come into view together share one download.
   let library;
@@ -44,8 +43,7 @@
     entries.forEach((entry) => {
       const chart = charts.get(entry.target);
       if (!chart) return;
-      // observe() itself makes one call at once, with the size the chart already has. A resize() then would draw
-      // the end state at once and cut the start animation (recorded 2026-12-05), so only a real change redraws.
+      // observe() itself makes one call at once, with the size the chart already has: only a real change redraws.
       const { width, height } = entry.contentRect;
       if (Math.abs(width - chart.getWidth()) < 1 && Math.abs(height - chart.getHeight()) < 1) return;
       chart.resize();
@@ -153,8 +151,6 @@
     try {
       const option = readOption(block.dataset.chart);
       const echarts = await loadLibrary();
-      // Moving lines can make some readers dizzy; the operating system setting turns them off.
-      if (reducedMotion.matches) option.animation = false;
       withMinusSigns(option);
       if (option.tooltip && !option.tooltip.formatter) option.tooltip.valueFormatter = text;
       // Under a page zoom the canvas is drawn with zoom × more pixels, so it is sharp, not stretched (a window
@@ -163,34 +159,28 @@
       // Capture: on the block, so it runs before ECharts' own listeners inside it.
       MOUSE_EVENTS.forEach((type) => block.addEventListener(type, unzoomMouse, { capture: true, passive: true }));
       charts.set(block, chart);
-      // fitSides moves the grid with setOption, and ECharts animates that move: during the start animation the plot
-      // slid sideways for 300 ms and was measured while it moved, so the sides came out uneven (8 and 11 px,
-      // recorded 2026-12-05). So the sides are fitted on a drawing without animation; then the chart is cleared and
-      // drawn once more, with the fitted grid, and only this drawing has the start animation.
-      chart.setOption({ ...option, animation: false });
-      fitSides(chart);
-      const fitted = chart.getOption();
-      option.grid = { ...option.grid, left: fitted.grid[0].left, right: fitted.grid[0].right };
-      const xAxis = [].concat(option.xAxis ?? [])[0];
-      const interval = fitted.xAxis?.[0]?.axisLabel?.interval;
-      if (xAxis && typeof interval === "number") xAxis.axisLabel = { ...xAxis.axisLabel, interval };
-      // No animation for a later change either: after a resize fitSides measures at once, and an animated grid
-      // would still be moving (the right side came out 25-67 px instead of 8 at a new width, 2026-12-05).
-      option.animationDurationUpdate = 0;
-      chart.clear();
+      // The option has no animation (mriaka/charts.py): fitSides measures what is drawn at once, and the grid it
+      // moves does not slide. So one drawing is enough; the screen shows the chart only after fitSides.
       chart.setOption(option);
+      fitSides(chart);
       resizer.observe(block);
     } catch (error) {
       showError(block, error);
     }
   };
 
+  // One chart per frame: the browser shows each chart as soon as it is drawn. Before, all charts that came into
+  // view together were drawn in one task, and the first one appeared only when the last one was done.
+  const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+  let queue = Promise.resolve();
+  const enqueue = (block) => (queue = queue.then(() => draw(block)).then(nextFrame));
+
   const watcher = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         watcher.unobserve(entry.target);
-        draw(entry.target);
+        enqueue(entry.target);
       }
     },
     { rootMargin: NEAR_SCREEN },

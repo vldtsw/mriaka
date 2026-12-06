@@ -60,10 +60,9 @@ def base_option(categories: list[str], **extra: Any) -> dict[str, Any]:
     """What every chart shares: the dark colours, a category x axis, a tooltip on tap, two-finger zoom.
     `extra` (series, yAxis, legend, ...) is added on top; a given key replaces the default."""
     option: dict[str, Any] = {
-        # The start animation: 200 ms, not the ECharts default 1000 ms. It runs on every visit, also when ECharts
-        # comes from the cache, and on a phone it was the longest wait before a complete chart (2026-12-04; 300 ms
-        # until 2026-12-05, then a little faster at the user's request).
-        "animationDuration": 200,
+        # No start animation (user, 2026-12-06): the chart is complete in its first frame. The animation ran on
+        # every visit (1000 ms by default, then 300 and 200 ms), and charts.js had to draw each chart twice for it.
+        "animation": False,
         "backgroundColor": "transparent",
         "textStyle": {"fontFamily": FONT, "color": COLOURS["sec"], "fontSize": 12},
         # top 0: containLabel already leaves room for the top y-axis label, so the label starts at the top of the

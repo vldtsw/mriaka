@@ -90,6 +90,9 @@
     --page-warm: var(--color-warm);
     --page-warn: var(--color-warn);
     --page-line: var(--color-line);
+    /* One turn of the sun's rays, the same for the sun on the arc and the big icon (user, 2026-12-06: they turned at
+       24 s and 14 s). */
+    --sun-turn: 18s;
     --page-line-2: var(--color-line-2);
     /* The height of the fixed bottom menu (templates/_nav.html.j2), without the phone's safe area. */
     --nav-h: 4.25rem;
@@ -286,7 +289,7 @@
   .sun-corona { stop-color: var(--sun-corona); }
   .sun-rays {
     stroke: color-mix(in srgb, var(--sun-ray-noon) var(--noon-share), var(--sun-ray-low));
-    animation: sun-rays-turn 24s linear infinite;
+    animation: sun-rays-turn var(--sun-turn) linear infinite;
     transform-box: fill-box;
     transform-origin: center;
   }
@@ -330,8 +333,8 @@
   .wx-drop.wx-late-4 { animation-delay: -0.6s; }
   .wx-flake.wx-late-1 { animation-delay: -0.8s; }
   .wx-flake.wx-late-2 { animation-delay: -1.6s; }
-  .wx-hero .wx-spin { transform-origin: 12px 12px; animation: sun-rays-turn 14s linear infinite; }
-  .wx-hero .wx-spin-small { transform-origin: 8px 8px; animation: sun-rays-turn 14s linear infinite; }
+  .wx-hero .wx-spin { transform-origin: 12px 12px; animation: sun-rays-turn var(--sun-turn) linear infinite; }
+  .wx-hero .wx-spin-small { transform-origin: 8px 8px; animation: sun-rays-turn var(--sun-turn) linear infinite; }
   .wx-hero .wx-rock { transform-origin: 12px 12px; animation: wx-rock 5s ease-in-out infinite alternate; }
   .wx-hero .wx-rock-small { transform-origin: 7px 7px; animation: wx-rock 5s ease-in-out infinite alternate; }
   .wx-hero .wx-float, .wx-float-mask { animation: wx-float 6s ease-in-out infinite; }

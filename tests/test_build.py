@@ -18,6 +18,7 @@ from mriaka.build import (
     moon_glow_opacity,
     moon_phase_path,
     moon_state,
+    pressure_text,
     render,
     site_context,
     sky_state,
@@ -566,6 +567,22 @@ def test_the_details_of_now_show_the_uv_index_instead_of_the_dew_point(site):
     assert "Dew point" not in html
 
 
+def test_the_pressure_is_shown_in_millimetres_of_mercury(site):
+    # User, 2026-12-06: mm Hg, not hPa; the data stays in hPa. 1013.25 hPa is the standard atmosphere, 760 mm Hg.
+    assert pressure_text(1013.25) == "760 mm Hg"
+    assert pressure_text(None) == "–"
+    html = render(page("index.html"), site, DATA)
+    assert re.search(r"Pressure</dt>\s*<dd[^>]*>771 mm Hg</dd>", html)  # 1028 hPa
+    assert "hPa" not in html
+
+
+def test_the_update_time_is_on_the_right_of_the_date(site):
+    # User, 2026-12-06: "Fri 4 Dec" on the left, "updated 11:17" on the right, no " · " between them.
+    header = render(page("index.html"), site, DATA).split("</header>")[0]
+    assert re.search(r'<p class="self-end text-sm text-muted">updated \d\d:\d\d</p>', header)
+    assert "· updated" not in header
+
+
 def test_months_has_the_legend_in_the_chart_card_and_models_on_every_week(site):
     html = render(page("months.html"), site, DATA)
     figure = html.split('data-chart="months-outlook"')[1].split("</figure>")[0]
@@ -749,6 +766,10 @@ def test_the_day_length_and_the_moon_lit_share_start_at_the_same_place(site):
     # 2026-12-05); below 400 px one column, without it (two columns were clipped on a 360 px phone).
     assert "max-[400px]:grid-cols-1" in grid and grid.count('class="flex-1 px-1 text-center max-[400px]:hidden') == 2
     assert 'id="moon-dot" class="flex-1' in cells[3] and "·" not in text[2] + text[4]
+    # The moon line is there by day too, under the sun's (user, 2026-12-06); the moon is not drawn on the arc.
+    assert "hidden" not in cells[3].split(">")[0] + cells[4].split(">")[0]
+    assert "moon-first" not in grid.split(">")[0]
+    assert text[3].startswith(("Moonrise at", "Moonset in"))
     # A half moon: the terminator is a straight line (radius 0); a waning moon is lit on the left (sweep 0).
     assert moon_phase_path(50, False) == "M0 -7A7 7 0 0 0 0 7A0 7 0 0 0 0 -7Z"
 
