@@ -187,7 +187,7 @@ and a Map page.
   visualMap (`scripts/echarts_entry.js`), so it is a vertical gradient over the line's own range
   (`degree_colours`). The range of the models is a faint band (10 %), the nights (sunset to sunrise, `is_daylight`
   at the middle of the hour) darker areas (35 %), the rain or snow of each hour aqua bars (`rain`) on a second y
-  axis of at least 2 mm. The legend says only "°C" and "Precip. mm" (no keys for the band, the nights or the
+  axis of at least 2 mm. The legend says only "°C" and "precip. mm" (no keys for the band, the nights or the
   colours). The x axis carries the day's number in the middle of its hours (a day with fewer than 8 hours shown
   gets none); "Mon 7" collided at 412 px with 8 days. The hours are Kyiv clock categories ("Mon 7, 15:00", the
   tooltip's title), not an ECharts time axis, which uses the browser's clock; the night areas use hour indexes,
@@ -505,7 +505,8 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
   (caniuse, 2026-12-05).
 - **One style for every chart card** (user, 2026-12-05): the section title stays above the card; inside the card
   come the chart, then everything that explains it: the summary, the legend (HTML, `legend_key` in `_macros.html.j2`
-  + the `legend` class, also on 7 days instead of ECharts' own legend at the top) and the source. All of it is
+  + the `legend` class, also on 7 days instead of ECharts' own legend at the top; its labels are lowercase on every
+  page, user 2026-12-07: "high", "precip. mm", as on History) and the source. All of it is
   centred (user, 2026-12-05, later the same day; it was left-aligned on the 16 px line before).
 - **One vertical rhythm in every chart card** (user, 2026-12-05): 16 px, the plot, 8 px (ECharts' `axisLabel.margin`),
   the x-axis labels, 12 px (`.chart-caption` margin; `grid.bottom` is 0 in `charts.py`), the text under the chart,

@@ -87,7 +87,7 @@
 {% call chart("7-days", label="Chart: the temperature of every hour of the week, coloured blue below 0° and orange above, with the range of the models, the nights, and the rain or snow of each hour", height="min-h-40 flex-1", cls="page-block flex flex-[35] flex-col max-h-[24rem]") %}
   <span class="legend">
     {{ legend_key("°C", "[border-image:linear-gradient(90deg,var(--color-cold)_50%,var(--color-warm)_50%)_1]") }}
-    {{ legend_key("Precip. mm", "bg-rain/80", "box") }}
+    {{ legend_key("precip. mm", "bg-rain/80", "box") }}
   </span>
 {% endcall %}
 {% endblock %}

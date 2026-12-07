@@ -372,7 +372,7 @@ def hourly_chart(hours: pl.DataFrame, now: datetime, latitude: float, longitude:
                 "max": top,
                 "interval": top / 2,
                 "splitLine": {"show": False},
-                # No unit on the ticks: the legend says "Precip. mm".
+                # No unit on the ticks: the legend says "precip. mm".
                 "axisLabel": {**muted, "formatter": "{value}"},
             },
         ],
