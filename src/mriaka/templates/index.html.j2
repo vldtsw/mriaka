@@ -53,7 +53,7 @@
      Today's min … max is the second thing to read after the temperature (user, 2026-12-06): the biggest text under
      it; the rain line after it and the pill stay small and plain. #}
   <p class="mt-1 text-muted"><span class="sr-only">Today </span>
-    <span class="num text-xl font-semibold {{ today.temperature_min_c | temperature_class }}">{{ today.temperature_min_c | signed }}°</span> …
+    <span class="num text-xl font-semibold {{ today.temperature_min_c | temperature_class }}">{{ today.temperature_min_c | signed }}°</span> <span class="font-semibold">…</span>
     <span class="num text-xl font-semibold {{ today.temperature_max_c | temperature_class }}">{{ today.temperature_max_c | signed }}°</span>
     {#- The kind as an icon, as on the Tomorrow badge (user, 2026-12-07); a screen reader hears the word. #}
     {%- set wet = today.next_wet_hour | wet_hour(tz, c.weather_code) %}{% if wet %}<span class="whitespace-nowrap text-sm"> · <span class="text-cold">{{ icon(wet.icon, 16, label=wet.kind, stroke_width=2.4, cls="inline-block align-[-3px]") }}</span> {{ wet.text }}</span>{% endif %}</p>
