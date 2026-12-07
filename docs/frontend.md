@@ -155,7 +155,8 @@ and a Map page.
   temperatures as the page shows them (whole degrees), so the badge agrees with the numbers.
 - **Tomorrow's badges** (design canvas AK3 and AM3, user 2026-12-07; they replaced "4° warmer than today" and
   "· snow about 0.8 mm"): after the range a round badge with a red arrow up or a blue arrow down and the degrees
-  against today, or a grey "= today"; then a light-blue badge with a snowflake (snow) or a drop (rain,
+  against today, or a grey "±0°" when the same (design canvas AQ2, user 2026-12-07: "= today" read badly,
+  and at 412 px its width pushed the next badge to a second line); then a light-blue badge with a snowflake (snow) or a drop (rain,
   freezing rain, or "rain or snow" when the code has no kind), the amount and the chance ("0.8 mm · 94%", the
   chance from 15 % as on the hours; `now.json` `tomorrow.precipitation_probability_pct` from `mart_daily`, since
   2026-12-07), or a grey "dry". A day with no amount but a chance from 15 % (the models' mean rounds to 0) shows the
