@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, section_head, chart, chart_info, legend_key, provider_link, table_head, temperature_range with context %}
+{% from "_macros.html.j2" import page_header, section_head, chart, chart_info, info_key, info_mark, legend_key, provider_link, table_head, temperature_range with context %}
 {# The Months page: data from site/data/months.json and data/charts/months-*.json (export_months.py).
    The texts ("1.2° warmer than normal") come ready from the export; the template only places them. #}
 {% block title %}{{ site.location }}: Months{% endblock %}
@@ -31,24 +31,26 @@
   {# After the colour card, not in it: a popover inside would take the card's colours. Which model ends when is
      here, not under the chart (user, 2026-12-05). #}
   {% call chart_info("outlook", "Next %d days" | format(o.days)) %}
-    <p>The lines: the daily high and low, the mean of {{ o.models | length }} weather-model ensembles
-      ({{ o.models | map(attribute="model") | join(", ") }}). An ensemble runs one model many times with small
-      changes, so it shows what is likely, not one exact day.</p>
-    <p>The grey band is the forecast spread: from the coldest to the warmest run of any model.
-      {% for md in o.models if md.last < o.last %}{% if loop.first %}The models end on different days:{% endif %}
-      {{ md.model }} on {{ md.last | day_label(m.today) }}{{ "," if not loop.last else "; after that fewer models vote." }}{% endfor %}</p>
-    <p>The dashed line is the 1991–2020 normal of each date.</p>
+    {% call info_key() %}
+      {% call info_mark("border-warm") %}daily high{% endcall %}
+      {% call info_mark("border-cold") %}daily low{% endcall %}
+      {% call info_mark("border-muted", "dashed") %}normal, 1991–2020{% endcall %}
+      {% call info_mark("bg-line-2", "box") %}coldest to warmest run{% endcall %}
+    {% endcall %}
+    {% set ends = o.models | selectattr("last", "lt", o.last) | map(attribute="last") | list %}
+    <p>The lines are the mean of {{ o.models | length }} models ({{ o.models | map(attribute="model") | join(", ") }});
+      each runs many times.{% if ends %} From {{ ends | min | day_label(m.today) }} fewer models vote.{% endif %}</p>
     <p>Data: {{ provider_link("open_meteo") }}.</p>
   {% endcall %}
 </section>
 
 {% if m.weeks %}
 <section aria-labelledby="weeks-title" class="section card surface-third">
-  {{ section_head("weeks-title", "Week by week", in_card=true) }}
+  {{ section_head("weeks-title", "Week by week", in_card=true, info="weeks") }}
   <table class="data-table">
     {# "Precip.", as in Next 6 months and on the other pages; "(norm)", not "(normal)", so the head stays on one line
        (user, 2026-12-05); the cells say "mm". #}
-    {{ table_head(["Week", ("Low … high", "text-center"), ("Precip. (norm)", "whitespace-nowrap text-right")]) }}
+    {{ table_head(["Week", ("Temperature", "text-center"), ("Precip. (norm)", "whitespace-nowrap text-right")]) }}
     <tbody>
     {% for w in m.weeks %}
       <tr>
@@ -58,22 +60,32 @@
           {# The models on every row, quiet: it is not the main information (user, 2026-12-05). #}
           <span class="note block">{{ w.models_text }}</span>
         </th>
-        {# The week's mean low and high on a bar, as a day on 7 days (user, 2026-12-05: instead of "+1.2°" against
-           the normal). The cell takes the free width of the table. #}
-        <td class="w-full px-2">{{ temperature_range(w.temperature_min_c, w.temperature_max_c, w.temperature_bar, m.weeks_two_digit_temperatures, "text-sm") }}</td>
+        {# The week's mean low and high on a bar, over the band of its normal (temperature_range). The cell takes the
+           free width of the table. #}
+        <td class="w-full px-2">{{ temperature_range(w.temperature_min_c, w.temperature_max_c, w.temperature_bar, m.weeks_two_digit_temperatures, "text-sm", w.normal_bar) }}
+          <span class="sr-only">normal {{ w.normal_temperature_min_c | signed }}° to {{ w.normal_temperature_max_c | signed }}°</span></td>
         <td class="num whitespace-nowrap text-right text-sec">{{ w.precipitation_text }} <span class="text-muted">({{ w.normal_precipitation_text }})</span></td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
-  <p class="note mt-1">Norm: the 1991–2020 average for the same days.</p>
 </section>
+{# The explanations of both tables are in their ⓘ cards, not in a note under them (user, 2026-12-07), as on the charts. #}
+{% call chart_info("weeks", "Week by week") %}
+  {% call info_key() %}
+    {% call info_mark("[background:linear-gradient(90deg,var(--color-cold)_50%,var(--color-warm)_50%)]", "bar") %}forecast: mean low … high{% endcall %}
+    {% call info_mark("normal-band", "box") %}normal, 1991–2020{% endcall %}
+    {% call info_mark(sample="(11)", sample_cls="text-muted font-normal") %}precip. normal, mm{% endcall %}
+  {% endcall %}
+  <p>"3 models": how many models reach every day of the week. Further left = a colder week.</p>
+  <p>Data: {{ provider_link("open_meteo") }}.</p>
+{% endcall %}
 {% endif %}
 
 {% if m.seasonal.months %}
 {% set first, last = m.seasonal.months[0], m.seasonal.months[-1] %}
 <section aria-labelledby="seasonal-title" class="section card surface-second">
-  {{ section_head("seasonal-title", "Next %d months" | format(m.seasonal.months | length), first.label ~ " – " ~ last.label, in_card=true) }}
+  {{ section_head("seasonal-title", "Next %d months" | format(m.seasonal.months | length), first.label ~ " – " ~ last.label, in_card=true, info="seasonal") }}
   <table class="data-table">
     {# The temperature column centred (user, 2026-12-05). #}
     {{ table_head(["Month", ("Temperature", "text-center"), ("Precip.", "text-right")]) }}
@@ -88,8 +100,16 @@
     {% endfor %}
     </tbody>
   </table>
-  <p class="note mt-1">A tendency for the whole month, against its usual weather.</p>
 </section>
+{% call chart_info("seasonal", "Next %d months" | format(m.seasonal.months | length)) %}
+  {% call info_key() %}
+    {% call info_mark(sample="+1.8°", sample_cls="text-warm") %}warmer than usual{% endcall %}
+    {% call info_mark(sample="−0.5°", sample_cls="text-cold") %}colder than usual{% endcall %}
+    {% call info_mark(sample="+11", sample_cls="text-sec") %}mm more rain and snow in the month{% endcall %}
+  {% endcall %}
+  <p>The ECMWF seasonal forecast (SEAS5). "Usual" is the model's own climate, not the 1991–2020 normal.</p>
+  <p>Data: {{ provider_link("open_meteo") }}.</p>
+{% endcall %}
 {% endif %}
 
 {% endblock %}

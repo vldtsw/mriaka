@@ -51,6 +51,9 @@
 </button>
 {%- endmacro %}
 
+{# The text of every ⓘ card follows one rule (docs/frontend.md «Chart info», user 2026-12-07): first a key, one mark
+   per line (`info_key` + `info_mark`: the mark's picture as on the chart and what it is in a few words), then at
+   most two short sentences for what no picture can say, then "Data: …". #}
 {% macro chart_info(id, title) -%}
 {# The text first: in a {% call %} block, caller() would be the block itself. #}
 {% set text = caller() %}
@@ -58,6 +61,19 @@
   <div class="mt-1 flex flex-col gap-2 text-pretty">{{ text }}</div>
   <p class="mt-2"><a href="how-it-works.html">How it works</a></p>
 {% endcall %}
+{%- endmacro %}
+
+{# The key of an ⓘ card: a list of `info_mark`. #}
+{% macro info_key() -%}
+<ul class="flex flex-col gap-1.5">{{ caller() }}</ul>
+{%- endmacro %}
+
+{# One line of the key: the picture of `legend_key` (the same swatch and kind as on the chart) and the caller's
+   words; `sample` instead of a picture: a value as the table shows it ("+1.8°" in its colour). #}
+{% macro info_mark(swatch="", kind="line", sample="", sample_cls="") -%}
+{% set text = caller() %}
+<li>{% if sample %}<span class="inline-flex items-center gap-2"><span class="num w-9 font-semibold {{ sample_cls }}">{{ sample }}</span><span>{{ text }}</span></span>
+  {%- else %}{% call legend_key("", swatch, kind) %}{{ text }}{% endcall %}{% endif %}</li>
 {%- endmacro %}
 
 {# A provider's name as a link to its site (config.toml [providers]). #}
@@ -132,11 +148,19 @@
    page font) when a value of the list has two digits (`two_digit`). The lowest is right-aligned before the bar (its
    last digits line up), the highest left-aligned after it. The bar: the whole track is the list, from its lowest min
    to its highest max; the coloured part is this line. Its gradient stops are in °C (export_common.temperature_bar),
-   so a colour means the same degrees on every line; the colours are the block's `--color-bar-*` (design.css). #}
-{% macro temperature_range(low, high, bar, two_digit, size="text-base") -%}
+   so a colour means the same degrees on every line; the colours are the block's `--color-bar-*` (design.css).
+   `normal` (Months' Week by week, design canvas AV, user 2026-12-07): the bar of the 1991-2020 normal on the same
+   scale; then there is no grey track (it ended at the numbers and read as the normal), but a light band of the
+   normal (`.normal-band`) with the forecast bar on it. #}
+{% macro temperature_range(low, high, bar, two_digit, size="text-base", normal=none) -%}
 <span class="num grid {{ 'grid-cols-[2.25rem_1fr_2.25rem]' if two_digit else 'grid-cols-[1.75rem_1fr_1.75rem]' }} items-center gap-x-1 whitespace-nowrap {{ size }} font-semibold">
   <span class="text-right"><span class="sr-only">lowest </span><span class="{{ low | temperature_class }}">{{ low | signed }}°</span></span>
-  <span class="relative h-1.5 rounded-full bg-line" aria-hidden="true"><span class="absolute inset-y-0 min-w-1.5 rounded-full" style="left: {{ bar.left }}%; width: {{ bar.width }}%; background: linear-gradient(90deg, var(--color-bar-cold) {{ bar.stops[0] }}%, var(--color-bar-cold-near) {{ bar.stops[1] }}%, var(--color-bar-warm-near) {{ bar.stops[2] }}%, var(--color-bar-warm) {{ bar.stops[3] }}%)"></span></span>
+  {% set fill = "linear-gradient(90deg, var(--color-bar-cold) %s%%, var(--color-bar-cold-near) %s%%, var(--color-bar-warm-near) %s%%, var(--color-bar-warm) %s%%)" | format(*bar.stops) %}
+  {% if normal %}
+  <span class="relative h-3.5" aria-hidden="true"><span class="normal-band absolute inset-y-0 rounded-full" style="left: {{ normal.left }}%; width: {{ normal.width }}%"></span><span class="absolute top-1/2 h-1.5 min-w-1.5 -translate-y-1/2 rounded-full" style="left: {{ bar.left }}%; width: {{ bar.width }}%; background: {{ fill }}"></span></span>
+  {% else %}
+  <span class="relative h-1.5 rounded-full bg-line" aria-hidden="true"><span class="absolute inset-y-0 min-w-1.5 rounded-full" style="left: {{ bar.left }}%; width: {{ bar.width }}%; background: {{ fill }}"></span></span>
+  {% endif %}
   {# The digits of the highest temperature start at the same place on every line: a value ≥ 0 keeps an invisible
      minus in front (user, 2026-12-05: "0°" started where the minus of "−4°" did). #}
   {% set max_text = high | signed %}
@@ -146,8 +170,9 @@
 {%- endmacro %}
 
 
+
 {# One key of a legend, in HTML (there before the chart loads, also without JavaScript). `kind`: line, dashed,
-   box (an area or bars), dot, tick (a thin vertical line), band (the normal band of the History scale), frame (its
+   box (an area or bars), bar (a forecast bar of a table), dot, tick (a thin vertical line), band (the normal band of the History scale), frame (its
    today frame); `swatch` is the colour class (border-* for line, dashed and frame, bg-* for the others). The text
    is `text`, or the call body when it holds markup (a number in `num`). #}
 {% macro legend_key(text, swatch, kind="line") -%}
@@ -156,6 +181,7 @@
   {%- elif kind == "box" %}<span class="inline-block h-2.5 w-4 rounded-mark {{ swatch }}" aria-hidden="true"></span>
   {%- elif kind == "dot" %}<span class="inline-block size-2 rounded-full {{ swatch }}" aria-hidden="true"></span>
   {%- elif kind == "band" %}<span class="inline-block h-2 w-3.5 rounded-mark ring-1 ring-line {{ swatch }}" aria-hidden="true"></span>
+  {%- elif kind == "bar" %}<span class="inline-block h-1.5 w-4 rounded-full {{ swatch }}" aria-hidden="true"></span>
   {%- elif kind == "frame" %}<span class="inline-block h-2.5 w-3.5 rounded-mark border-2 {{ swatch }}" aria-hidden="true"></span>
   {%- else %}<span class="inline-block h-3 w-0.5 {{ swatch }}" aria-hidden="true"></span>{% endif %}
   {%- if caller is defined %}<span>{{ caller() }}</span>{% else %}{{ text }}{% endif -%}

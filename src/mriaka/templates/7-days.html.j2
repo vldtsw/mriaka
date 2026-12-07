@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import chance, chart, chart_info, hour_cell, info_button, legend_key, page_header, provider_link, temperature_range with context %}
+{% from "_macros.html.j2" import chance, chart, chart_info, hour_cell, info_key, info_mark, info_button, legend_key, page_header, provider_link, temperature_range with context %}
 {% from "_icons.html.j2" import ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The 7 days page: data from site/data/daily.json, the chart from site/data/charts/7-days.json.
@@ -95,10 +95,13 @@
   </span>
 {% endcall %}
 {% call chart_info("7-days", "Hour by hour") %}
-  <p>The line: the temperature of every hour of the week, the mean of up to {{ site.forecast_models }} weather models.
-    Blue below 0°, orange above. The faint band: from the coldest to the warmest model.</p>
-  <p>Darker areas are the nights. The bars: rain or snow of each hour, in mm.</p>
-  <p>Each model ends at its own horizon, so the last days have fewer models.</p>
+  {% call info_key() %}
+    {% call info_mark("[border-image:linear-gradient(90deg,var(--color-cold)_50%,var(--color-warm)_50%)_1]") %}temperature: blue below 0°{% endcall %}
+    {% call info_mark("bg-sec/10", "band") %}coldest to warmest model{% endcall %}
+    {% call info_mark("bg-nav/60", "band") %}night{% endcall %}
+    {% call info_mark("bg-rain/80", "box") %}rain or snow, mm an hour{% endcall %}
+  {% endcall %}
+  <p>The mean of up to {{ site.forecast_models }} weather models; the last days have fewer.</p>
   <p>Data: {{ provider_link("open_meteo") }}, {{ provider_link("met_norway") }}.</p>
 {% endcall %}
 {% endblock %}

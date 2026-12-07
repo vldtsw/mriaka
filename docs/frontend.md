@@ -16,7 +16,7 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 |---|---|---|
 | **Now** (`index.html`) | Header (Kyiv, the date, and "updated HH:MM" on the right of the date's line, since 2026-12-06); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (time, icon, temperature; no wind since 2026-12-06) with the chance of rain or snow from 15 % (darker cells after sunset); the sun (a small arc with the sun's position; a big line with the state of the sky: "Sunset in …" by day, the moon's or the sunrise's event at night; under it sunrise – sunset or the next sunrise, the day length, the moon's event and the lit %; at night the moon in its phase on the same arc); a "Tomorrow" card (min … max with a badge against today, e.g. a blue "↓ 4°", and a badge with the rain or snow and its chance, e.g. "❄ 0.8 mm · 94%", one line, since 2026-12-07); details in 2 columns (wind with a direction arrow, humidity, pressure in mm Hg with a trend arrow, clouds, rain, the UV index with its level, e.g. "1 · Low", next to the gold sun icon; it replaced the dew point on 2026-12-06) | `mart_now`, `mart_hourly`, `mart_daily` |
 | **7 days** | One phone screen: one line per day (icon with the chance of rain or snow, min, a temperature bar on the week's scale, max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks; under the list an hourly chart of the week (the temperature coloured by degrees with the models' range, the nights, the rain or snow of each hour; since 2026-12-07) | `mart_daily`, `mart_hourly` |
-| **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks as a low … high bar, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
+| **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks as a forecast bar over the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), the trend of the 15 days around the date since 1881, a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_this_day_by_year`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences on one phone screen (one card, a row per provider); the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
 
@@ -212,10 +212,16 @@ and a Map page.
   to the frost numbers, and 2.8:1 on lavender. The bar is `aria-hidden`: the numbers say the same. Measured
   (`screens.py 7-days`): the page height is the same as with "…" on all 10 phones; the bar is 64 px on the
   Pixel 7a and 28 px at 360 px, computed from the column widths (48 and 12 px in a week with two-digit values).
-  Months' "Week by week" has the same bar since 2026-12-05, instead of the difference from the normal ("+1.2°"): the
-  week's mean daily low and high (`mart_extended_weekly`) on the scale of the weeks shown, in a column that takes the
-  table's free width. One macro draws both (`temperature_range` in `_macros.html.j2`; `temperature_bar` and
-  `two_digit_temperatures` in `export_common.py`); the paper block has the same four bar colours, ≥ 3:1 on it too.
+  Months' "Week by week" has a bar since 2026-12-05, instead of the difference from the normal ("+1.2°"): the
+  week's mean daily low and high (`mart_extended_weekly`), in a column that takes the table's free width; the paper
+  block has the same four bar colours, ≥ 3:1 on it too. **Since 2026-12-07 (design canvas AV) it is drawn over the
+  normal and has no grey track** (`temperature_range` with `normal`, `_macros.html.j2`): the user read the track,
+  which ended at the numbers, as the normal, and "−5°" as its end. Now a light band (`.normal-band`, the row's text
+  colour at 16 %) is the week's 1991–2020 normal and the forecast bar lies on it, both on one scale that takes in
+  the normals too. The numbers stay in their columns, aligned on every row, and there is no key (user, 2026-12-07:
+  AV2's numbers at the bar's ends and its key were dropped). The normal comes from the mart's differences
+  (forecast − `anomaly_temperature_min_c` / `_max_c`, `export_months.weeks_json`). Head: "Temperature".
+  `temperature_bar` and `two_digit_temperatures` are in `export_common.py`.
   "Next 6 months" keeps "+1.3° warmer": SEAS5 gives only anomalies, no monthly low and high; its column is centred.
   Both tables say "Precip." ("Precip. (norm)" in Week by week, `whitespace-nowrap`: "(normal)" wrapped to a second
   line on the Pixel 7a; the note under the table says "Norm: …"; the cells say "8 mm (11)"), as 7 days and Now
@@ -555,7 +561,18 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
   (`site.providers`). The button is a 44 px tap area around an 18 px icon; negative margins keep the title line's
   height. The card sits after a colour block, never in it. It opens in the middle of the screen: Tailwind's reset
   sets `margin: 0`, so the card needs `my-auto` for the browser's centring. One test: every `popovertarget` names a
-  popover on the same page (a wrong id fails silently).
+  popover on the same page (a wrong id fails silently). The two tables of Months ("Week by week", "Next 6 months")
+  have an ⓘ too since 2026-12-07 (user): what the bar, the normal band and "(norm)" mean, and that SEAS5's "usual"
+  is its own model climate; the notes under the tables are gone.
+- **The text of an ⓘ card: one rule for every card, also the new ones** (user, 2026-12-07: "shorter and clearer,
+  with pictures"):
+  1. First a **key**, one mark per line (`info_key` + `info_mark` in `_macros.html.j2`): the mark's picture, the
+     same swatch and kind as in the chart's legend (`legend_key`), and what it is in 2–6 words ("daily high",
+     "normal, 1991–2020"). A table has no marks: show a value as the table does ("+1.8°" in its colour, `sample`).
+  2. Then **at most two short sentences**, only for what no picture can say: how it is made (the number of models,
+     the station), a limit ("the last days have fewer"). Numbers come from the data, never typed.
+  3. Last: **"Data: …"** with the provider links. The card itself adds "How it works", where the long story is.
+  No sentence repeats the section title or the sentence on the page; plain words, no "least squares".
 - **Contract:** `src/mriaka/charts.py` builds ECharts options as Python dicts (`base_option`, `write_chart` →
   `site/data/charts/<name>.json`). The JSON has no JavaScript functions, and the X axis uses categories with labels
   made in Python, so the browser never computes time zones.

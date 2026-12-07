@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, section_head, chart, chart_info, legend_key, provider_link with context %}
+{% from "_macros.html.j2" import page_header, section_head, chart, chart_info, info_key, info_mark, legend_key, provider_link with context %}
 {# The History page: data from site/data/history.json and the charts site/data/charts/history-*.json. One rule for
    every section (user, 2026-12-07): the title with its range of years on the right, one takeaway sentence, the
    chart. No line under the title; how the numbers are made is in the ⓘ card of each section (chart_info). #}
@@ -77,13 +77,14 @@
   {% endif %}
   {% if day.leap_day %}<p class="note mt-2 px-2 text-pretty">29 February: only {{ day.years }} years.</p>{% endif %}
   {% call chart_info("day", "On this day") %}
-    <p>The records: the lowest and the highest temperature of {{ day.title }} at the Kyiv station 33345, since
-      {{ day.first_year }}. The wettest: the most rain on this day, at the same station.</p>
-    <p>The normal: the {{ normal_years }} mean of the days around this date (7 before, 7 after), from the station
-      and ERA5, for rain also NASA POWER. Today: the forecast's low and high.</p>
-    <p>The dots: one per year, the day's mean temperature at the station (the middle of its low and high).</p>
-    <p>Data: {{ provider_link("noaa") }} (station 33345), {{ provider_link("open_meteo") }} (ERA5),
-      {{ provider_link("nasa_power") }}.</p>
+    {% call info_key() %}
+      {% call info_mark("bg-scale-normal", "band") %}normal, {{ normal_years }}{% endcall %}
+      {% call info_mark("border-scale-today", "frame") %}today's forecast{% endcall %}
+      {% call info_mark("bg-cold", "dot") %}a year colder than normal{% endcall %}
+      {% call info_mark("bg-warm", "dot") %}a year warmer than normal{% endcall %}
+    {% endcall %}
+    <p>Records and dots: the Kyiv station 33345 since {{ day.first_year }}. The normal: ±7 days around the date.</p>
+    <p>Data: {{ provider_link("noaa") }}, {{ provider_link("open_meteo") }} (ERA5), {{ provider_link("nasa_power") }}.</p>
   {% endcall %}
 </section>
 
@@ -102,11 +103,11 @@
     </span>
   {% endcall %}
   {% call chart_info("trend", "%d days around %s" | format(tr.days, day.title)) %}
-    <p>Each dot is one year: the mean temperature of the {{ tr.days }} days around {{ day.title }} at the Kyiv
-      station 33345.</p>
-    <p>{{ tr.days }} days, not one: single days differ too much from year to year, so a trend would hide in the
-      noise. The line is the trend of the years (least squares).</p>
-    <p>Only the station, no model: one series since {{ tr.first_year }}, with no jump where a new source starts.</p>
+    {% call info_key() %}
+      {% call info_mark("bg-sec", "dot") %}one year: mean of the {{ tr.days }} days{% endcall %}
+      {% call info_mark("border-warm") %}trend{% endcall %}
+    {% endcall %}
+    <p>{{ tr.days }} days, not one: a single day is too noisy for a trend. Only the station, since {{ tr.first_year }}.</p>
     <p>Data: {{ provider_link("noaa") }} (station 33345).</p>
   {% endcall %}
 </section>
@@ -126,11 +127,12 @@
   {# No text under the chart: the colours say it (user, 2026-12-05). #}
   {{ chart(a.chart, "Bar chart: how many degrees warmer or colder than normal each day was, the last %d days" | format(a.chart_days)) }}
   {% call chart_info("anomaly", "Warmer or colder than normal") %}
-    <p>Each bar is one day of the last {{ a.chart_days }}: how far its mean temperature was from the {{ normal_years }}
-      normal of that date. The numbers above: the mean of the same difference over the last
-      {{ a.periods | map(attribute="days") | join(", ") }} days.</p>
-    <p>A day is the mean of the Kyiv station 33345 and ERA5. The archives come a few days late, so the chart ends on
-      {{ a.newest_title }}, not today.</p>
+    {% call info_key() %}
+      {% call info_mark("bg-warm", "box") %}a day warmer than normal{% endcall %}
+      {% call info_mark("bg-cold", "box") %}a day colder than normal{% endcall %}
+    {% endcall %}
+    <p>The numbers: the mean of the last {{ a.periods | map(attribute="days") | join(", ") }} days. Archives come a
+      few days late, so the chart ends on {{ a.newest_title }}.</p>
     <p>Data: {{ provider_link("noaa") }} (station 33345), {{ provider_link("open_meteo") }} (ERA5).</p>
   {% endcall %}
 </section>
@@ -144,10 +146,12 @@
            "", "h-48") }}
   {# The ЦГО terms allow use with a link to the source: it is here and on the Sources page. #}
   {% call chart_info("months", "The last %d months" | format(c.months | length)) %}
-    <p>Each bar is one month: how far its mean temperature was from the official {{ normal_years }} normal of that
-      month.</p>
-    <p>Data: the official monthly means and normals of the Kyiv station 33345, from the
-      <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>. Downloaded once a month.</p>
+    {% call info_key() %}
+      {% call info_mark("bg-warm", "box") %}a month warmer than normal{% endcall %}
+      {% call info_mark("bg-cold", "box") %}a month colder than normal{% endcall %}
+    {% endcall %}
+    <p>Against the official {{ normal_years }} normal of the Kyiv station 33345.</p>
+    <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>, once a month.</p>
   {% endcall %}
 </section>
 {% endif %}
@@ -161,12 +165,13 @@
   {{ chart(st.chart, "Warming stripes: one stripe per year from %d to %d, blue = colder and red = warmer than the %s normal" | format(st.first_year, st.last_year, normal_years),
            "", "h-28") }}
   {% call chart_info("stripes", "Every year since " ~ st.first_year) %}
-    <p>One stripe per year, {{ st.first_year }} to {{ st.last_year }}: blue = colder and red = warmer than the official
-      {{ normal_years }} normal. The darker, the further from it. A gap is a year with no official value.</p>
-    <p>These are the "warming stripes" of the climate scientist Ed Hawkins
-      (<a href="https://showyourstripes.info/">showyourstripes.info</a>).</p>
-    <p>Data: the official year means of the Kyiv station 33345, from the
-      <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>.</p>
+    {% call info_key() %}
+      {% call info_mark("bg-cold", "box") %}a year colder than normal{% endcall %}
+      {% call info_mark("bg-warm", "box") %}a year warmer than normal{% endcall %}
+    {% endcall %}
+    <p>The darker, the further from the official {{ normal_years }} normal; a gap: no value. The "warming stripes" of
+      <a href="https://showyourstripes.info/">Ed Hawkins</a>.</p>
+    <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>.</p>
   {% endcall %}
 </section>
 {% endif %}

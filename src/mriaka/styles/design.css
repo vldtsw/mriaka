@@ -210,6 +210,9 @@
   .legend:first-child {
     margin-top: 0;
   }
+  /* Months' Week by week (macros temperature_range with `normal`): the light band of the normal behind the forecast
+     bar, in the row's own text colour, so it works on any block. */
+  .normal-band { background: color-mix(in srgb, currentColor 16%, transparent); }
   /* A list whose items are divided by thin lines (a table body, a list of days). */
   .rows > * + * {
     border-top: 1px solid var(--color-line);

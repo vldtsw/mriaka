@@ -83,10 +83,13 @@ def test_export_writes_the_page_and_its_charts(cfg):
     assert data["today"] == "2026-12-04"
 
 
-def test_a_week_has_its_mean_low_and_high_on_the_scale_of_all_weeks(cfg):
+def test_a_week_has_its_forecast_and_its_normal_on_one_scale_of_all_weeks(cfg):
     _, data = export(cfg)
     first = data["weeks"][0]
-    # The scale of the bars: the lowest weekly low (−11.0, week 3) to the highest weekly high (1.0, week 2).
+    # The normal = the forecast minus the mart's difference, low and high apart: −6.04 + 1.2, −0.96 + 0.6.
+    assert (first["normal_temperature_min_c"], first["normal_temperature_max_c"]) == (-4.8, -0.4)
+    # The scale takes the normals in: from week 3's normal low (−12.0, below its forecast −11.0) to week 2's high 1.0.
     assert (first["temperature_min_c"], first["temperature_max_c"]) == (-6.0, -1.0)
-    assert (first["temperature_bar"]["left"], first["temperature_bar"]["width"]) == (41.3, 42.3)
+    assert (first["temperature_bar"]["left"], first["temperature_bar"]["width"]) == (45.8, 39.1)
+    assert (first["normal_bar"]["left"], first["normal_bar"]["width"]) == (55.1, 34.5)
     assert data["weeks_two_digit_temperatures"] is True  # "−11°" needs the wider columns

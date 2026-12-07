@@ -254,12 +254,24 @@ def outlook_json(days: pl.DataFrame) -> dict[str, Any]:
 
 def weeks_json(weeks: pl.DataFrame) -> list[dict[str, Any]]:
     rows = []
-    # The bars' scale: from the lowest weekly low to the highest weekly high of the weeks shown, as 7 days does it.
-    # .item() of a one-value frame (null when there are no weeks): Series.min() is typed as any scalar.
-    scale_low = float(weeks.select(pl.col("temperature_min_c").min()).item() or 0.0)
-    scale_high = float(weeks.select(pl.col("temperature_max_c").max()).item() or 0.0)
+    # The week's 1991-2020 normal, from the mart's differences: forecast minus difference, low and high apart.
+    weeks = weeks.with_columns(
+        (pl.col("temperature_min_c") - pl.col("anomaly_temperature_min_c")).alias("normal_min_c"),
+        (pl.col("temperature_max_c") - pl.col("anomaly_temperature_max_c")).alias("normal_max_c"),
+    )
+    # The bars' scale: from the lowest low to the highest high of the weeks shown, the normals too, so the normal band
+    # never leaves its row. .item() of a one-value frame (null when there are no weeks): Series.min() is typed as any
+    # scalar.
+    lows, highs = (
+        pl.min_horizontal("temperature_min_c", "normal_min_c"),
+        pl.max_horizontal("temperature_max_c", "normal_max_c"),
+    )
+    scale_low = float(weeks.select(lows.min()).item() or 0.0)
+    scale_high = float(weeks.select(highs.max()).item() or 0.0)
     for w in weeks.iter_rows(named=True):
         anomaly = (w["anomaly_temperature_min_c"] + w["anomaly_temperature_max_c"]) / 2
+        bar = temperature_bar(w["temperature_min_c"], w["temperature_max_c"], scale_low, scale_high)
+        normal = temperature_bar(w["normal_min_c"], w["normal_max_c"], scale_low, scale_high)
         rows.append(
             {
                 "start": w["week_start"].isoformat(),
@@ -267,9 +279,10 @@ def weeks_json(weeks: pl.DataFrame) -> list[dict[str, Any]]:
                 "label": week_label(w["week_start"], w["week_end"]),
                 "temperature_min_c": round(w["temperature_min_c"], 1),
                 "temperature_max_c": round(w["temperature_max_c"], 1),
-                "temperature_bar": temperature_bar(
-                    w["temperature_min_c"], w["temperature_max_c"], scale_low, scale_high
-                ),
+                "temperature_bar": bar,
+                "normal_temperature_min_c": round(w["normal_min_c"], 1),
+                "normal_temperature_max_c": round(w["normal_max_c"], 1),
+                "normal_bar": normal,
                 "temperature_anomaly_c": round(anomaly, 1),
                 "temperature_text": short_difference_text(anomaly),
                 "temperature_class": difference_class(anomaly),
