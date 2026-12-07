@@ -536,7 +536,7 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
     payload = history_json(today, on_this_day, days, newest, updated_at, location, warnings)
     normal = payload["normal"]
     normal_years = f"{normal['first_year']}–{normal['last_year']}"
-    payload["cgo"] = export_cgo.months_json(months, normal_years) | {"home": cfg["providers"]["cgo"]["home"]}
+    payload["cgo"] = export_cgo.months_json(months, normal_years)
     payload["stripes"] = export_cgo.stripes_json(years)
     today_mean = mean_or_none(on_this_day["today_min_c"], on_this_day["today_max_c"])
     payload["on_this_day"]["place"] = place_json(means, today_mean)

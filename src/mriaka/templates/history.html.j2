@@ -115,11 +115,9 @@
 <section aria-labelledby="months-title" class="section">
   {{ section_head("months-title", "The last %d months" | format(c.months | length), c.months[0].label ~ " – " ~ c.months[-1].label) }}
   <p class="px-2 text-body">{{ c.summary }}</p>
-  {% call chart(c.chart, "How far the mean temperature of each of the last " ~ (c.months | length) ~ " months was from the normal",
-                "Data: ", "h-48") -%}
-    {# The link must stay: the ЦГО terms allow use with a link to the source. #}
-    <a href="{{ c.home }}">Central Geophysical Observatory</a>
-  {%- endcall %}
+  {# No source line under the chart: ЦГО is linked on the Sources page, as every provider (its terms ask for a link). #}
+  {{ chart(c.chart, "How far the mean temperature of each of the last " ~ (c.months | length) ~ " months was from the normal",
+           "", "h-48") }}
 </section>
 {% endif %}
 

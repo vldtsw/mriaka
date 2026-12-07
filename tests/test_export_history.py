@@ -108,7 +108,6 @@ def cfg(tmp_path):
             "freshness": str(tmp_path / "sources.json"),  # missing: no warnings
         },
         "sources": {},
-        "providers": {"cgo": {"home": "https://cgo-sreznevskyi.kyiv.ua/"}},
     }
 
 

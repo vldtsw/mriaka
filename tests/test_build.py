@@ -231,7 +231,6 @@ HISTORY = {
     },
     "cgo": {
         "chart": "history-months",
-        "home": "https://cgo-sreznevskyi.kyiv.ua/",
         "summary": "1 of 1 months warmer than the 1991–2020 normal.",
         "months": [
             {

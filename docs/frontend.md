@@ -289,8 +289,8 @@ and a Map page.
 - **The last 12 months:** each bar carries its number (above a warm bar, below a cold one); no table, because it only
   repeated the chart (user, 2026-12-04).
   The sentence counts only the warmer months ("8 of 12 months warmer than the 1991–2020 normal"): the bars show the
-  warmest and the coldest. Under the chart "Data: Central Geophysical Observatory": the link stays, because the ЦГО
-  terms allow use with a link to the source ([sources.md](sources.md)).
+  warmest and the coldest. No source line under the chart (2026-12-07): the ЦГО terms ask for a link to the source,
+  and the Sources page links it, as every provider, from the footer of every page ([sources.md](sources.md)).
 - **Warming stripes** (Ed Hawkins' design, showyourstripes.info): one stripe per year, 1881 to the last full year;
   the 8 classes of ColorBrewer RdBu on a scale of ±2.6 standard deviations of the yearly anomalies (the same as
   showyourstripes.info; ±3.2 °C now); a year without a value has no stripe. One full-height bar series and an
