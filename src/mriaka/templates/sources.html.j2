@@ -5,10 +5,10 @@
 {# The page fills one phone screen, as Now does (user, 2026-12-05): one card with a row per provider, and the card
    takes the free height of the page frame (design.css .page-frame), shared equally by the rows (each row grows the
    same, its text in the middle), so there is no empty band above the footer and no row looks stretched. At most
-   48rem, so a desktop window does not get a huge card. #}
+   50rem (48rem until 2026-12-07: the Pixel 7a app then had a 3 px band over the lower footer), so a desktop window does not get a huge card. #}
 {% block main %}
 {{ page_header("Licences and sources", daily.updated_at, daily.timezone, show_date=false) }}
-<section aria-label="Data sources" class="card surface-third page-block flex max-h-[48rem] flex-1 flex-col py-1">
+<section aria-label="Data sources" class="card surface-third page-block flex max-h-[50rem] flex-1 flex-col py-1">
   <div class="rows flex flex-1 flex-col">
   {% for p in site.attribution %}
     <article class="flex flex-1 flex-col justify-center py-2">

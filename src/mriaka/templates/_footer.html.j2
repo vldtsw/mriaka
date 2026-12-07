@@ -1,7 +1,9 @@
 {# One line: the licences and how the site works (the link to the code is there). The credits of every provider are on
-   the Sources page, so the footer has no list of providers (user, 2026-12-06). The same gap above and below (my-2,
-   8 px; user, 2026-12-06): below it ends at the menu's top line, because the menu is exactly --nav-h high
-   (design.css), the height the page leaves free for it. #}
-<footer class="mx-gutter my-2 text-center text-xs leading-normal text-muted">
+   the Sources page, so the footer has no list of providers (user, 2026-12-06). Its links have no underline (user,
+   2026-12-07): the footer holds only links, as the menu does. The same gap above and below (user, 2026-12-07),
+   counted to the letters: 11 px from the line under the Now details, 11 px to the menu's top line (the menu is
+   exactly --nav-h high, design.css). The letters sit low in their line box, so the bottom margin is 2 px smaller:
+   mt-2 (8 px), mb-1 + pb-0.5 (6 px). #}
+<footer class="mx-gutter mt-2 mb-1 pb-0.5 text-center text-xs leading-normal text-muted [&_a]:no-underline">
   <p><a href="sources.html">Licences and sources</a> · <a href="how-it-works.html">How it works</a></p>
 </footer>
