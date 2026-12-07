@@ -18,13 +18,14 @@
     {{ section_head("outlook-title", "Next %d days" | format(o.days), o.range, in_card=true) }}
     <p class="text-body">{{ o.summary }}</p>
   </div>
-  {# Only the legend under the chart: no line of which model ends when (user, 2026-12-05). #}
-  {% call chart("months-outlook", "Daily high and low temperature for the next " ~ o.days ~ " days, with the normal and the range of all model runs", "", "h-64") %}
+  {# Only the legend under the chart: no line of which model ends when (user, 2026-12-05). The grey band is "Forecast
+     spread" (design canvas AS4, user 2026-12-07; "All model runs" did not say it is a range). #}
+  {% call chart("months-outlook", "Daily high and low temperature for the next " ~ o.days ~ " days, with the normal and the forecast spread: the range of all model runs", "", "h-64") %}
     <span class="legend">
       {{ legend_key("High", "border-warm") }}
       {{ legend_key("Low", "border-cold") }}
       {{ legend_key("Normal", "border-muted", "dashed") }}
-      {{ legend_key("All model runs", "bg-line-2", "box") }}
+      {{ legend_key("Forecast spread", "bg-line-2", "box") }}
     </span>
   {% endcall %}
 </section>

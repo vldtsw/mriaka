@@ -161,7 +161,7 @@ def outlook_chart(days: pl.DataFrame) -> dict[str, Any]:
     one_model = [d for d, n in zip(labels, days["sources"], strict=True) if n == 1]
     band = {
         **shade,
-        "name": "All model runs",
+        "name": "Forecast spread",
         "data": width,
         "lineStyle": {"opacity": 0},
         "areaStyle": {"color": COLOURS["line_2"], "opacity": 0.45},
