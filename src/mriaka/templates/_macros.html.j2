@@ -43,7 +43,7 @@
 {# The details of a chart (design canvas AU1, user 2026-12-07): the page keeps one sentence per section; what the
    chart shows, how it is made and its sources are one tap away. A small ⓘ after the section title (the 7 days chart
    has no title: its legend line); a 44 px tap area around an 18 px icon, its negative margins keep the line's
-   height. The card ends with a link to How it works. #}
+   height. No link to How it works in the card: the footer has it. #}
 {% macro info_button(id, label, cls="") -%}
 <button type="button" popovertarget="info-{{ id }}" aria-label="About this chart: {{ label }}"
         class="{{ cls }} -my-3 -mr-2 -ml-1 flex size-11 shrink-0 cursor-pointer items-center justify-center text-muted hover:text-text">
@@ -59,7 +59,6 @@
 {% set text = caller() %}
 {% call popover_card("info-" ~ id, title) %}
   <div class="mt-1 flex flex-col gap-2 text-pretty">{{ text }}</div>
-  <p class="mt-2"><a href="how-it-works.html">How it works</a></p>
 {% endcall %}
 {%- endmacro %}
 

@@ -554,7 +554,7 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
 - **Chart info (ⓘ)** (2026-12-07, design canvas round AU, variant AU1): every chart has a small ⓘ after its section
   title (7 days, whose chart has no title: at the right end of the legend line). A tap opens a card over the page
   (HTML `popover`, no JavaScript; a tap outside or × closes it) with what the chart shows, how it is made, the
-  sources with links and the number of models, then a link to How it works. So the page keeps one sentence per
+  sources with links and the number of models; no link to How it works (user, 2026-12-07; the footer has it). So the page keeps one sentence per
   section and no caption, and the details are one tap away. Macros `info_button`, `chart_info` and the shared shell
   `popover_card` (also the stale data list) in `_macros.html.j2`; numbers come from the data (`site.forecast_models`
   from `config.toml`, the Months models from `months.json`), provider links from `config.toml` `[providers]`
@@ -571,7 +571,7 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
      "normal, 1991–2020"). A table has no marks: show a value as the table does ("+1.8°" in its colour, `sample`).
   2. Then **at most two short sentences**, only for what no picture can say: how it is made (the number of models,
      the station), a limit ("the last days have fewer"). Numbers come from the data, never typed.
-  3. Last: **"Data: …"** with the provider links. The card itself adds "How it works", where the long story is.
+  3. Last: **"Data: …"** with the provider links. The long story is on How it works (the footer links it).
   No sentence repeats the section title or the sentence on the page; plain words, no "least squares".
 - **Contract:** `src/mriaka/charts.py` builds ECharts options as Python dicts (`base_option`, `write_chart` →
   `site/data/charts/<name>.json`). The JSON has no JavaScript functions, and the X axis uses categories with labels
