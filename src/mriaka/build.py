@@ -380,7 +380,7 @@ MOON_SEAS = ((-0.32, -0.28, 0.30), (0.22, -0.12, 0.24), (0.04, 0.36, 0.20), (-0.
 # strip after sunset, light on the night strip (design.css .sky-day, .sky-night). No star stands behind a text (user,
 # 2026-12-06: one sat on the sunrise time under the arc). So each star belongs to the part of the card it keeps
 # clear of, and moves with it on every phone (a larger phone has larger text, and the arc stays 96 px):
-# - "arc": in the arc's own units (96 × 52, the times in the bottom 12 units at both ends), under the arc;
+# - "arc": in the arc's own units (96 wide, y -7 to 50, the times in the bottom 12 units at both ends), under the arc;
 # - "text": around the text, x from its left edge; y < 0 above its top, y > 0 under its bottom;
 # - "beside": the layer after the text, which takes only the width that the text leaves (templates/index.html.j2):
 #   x < 0 from the card's right edge, y in % of the card's height; a star the text comes near is not drawn.

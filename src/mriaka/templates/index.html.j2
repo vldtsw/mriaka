@@ -105,9 +105,12 @@
   {% endfor %}
   {% endmacro %}
   {# The sun (S9) and the moon (M8): their colours are in design.css (.sky-arc); --noon (0 at sunrise and sunset,
-     1 at midday) mixes the colour of the sky under the arc. #}
+     1 at midday) mixes the colour of the sky under the arc. The box starts 7 units above the arc's top (y -7): the
+     sun's rays at midday reach y -6.9, and the times end at y 50, so the card centres all that can be drawn, and the
+     midday sun is as far from the card's top as the times are from its bottom (user, 2026-12-07: the sun touched
+     the top edge). #}
   {% set phase = moon_phase_path(now.moon.lit_pct, now.moon.waxing) %}
-  <svg width="96" height="52" viewBox="0 0 96 52" aria-hidden="true" overflow="visible" class="sky-arc relative shrink-0"
+  <svg width="96" height="57" viewBox="0 -7 96 57" aria-hidden="true" overflow="visible" class="sky-arc relative shrink-0"
        style="--noon: {{ sun.noon if sun.noon is not none else 0 }}">
     <defs>
       <linearGradient id="sun-sky-fill" x1="0" y1="0" x2="0" y2="1">

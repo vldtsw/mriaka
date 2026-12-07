@@ -102,7 +102,10 @@ and a Map page.
   side faint, five soft "seas" clipped to the lit part (not a map of the real seas: enough to read as the moon at
   14 px), and a glow of opacity 0.15 + 0.6 × lit share (a thin crescent glows little, a full moon most). The arc is
   decoration (`aria-hidden`), with the times of its two ends under it; a screen reader hears them from a hidden
-  line (`#arc-said`), so the light colours on the lavender card need no contrast rule.
+  line (`#arc-said`), so the light colours on the lavender card need no contrast rule. The arc's box (`viewBox
+  0 -7 96 57`) starts 7 units above the arc's top, where the rays of the midday sun end, and stops at the times'
+  baseline, so the card centres all that can be drawn: the midday sun is as far from the card's top as the times
+  from its bottom, 8 px on the Pixel 7a (user, 2026-12-07; before, the sun touched the top edge).
 - **Stars at night** (user, 2026-12-05, from 5 drawn variants): 12 small dots and 3 four-point sparkles on the
   sun card from sunset to sunrise: dark violet while the card still shows the day strip, light (`#E9EBFA`) after the
   switch to the night strip; two sparkles twinkle (still under "reduce motion"). The moon's dark side is opaque, so a
