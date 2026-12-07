@@ -13,7 +13,7 @@ import duckdb
 import polars as pl
 
 from mriaka.charts import COLOURS, base_option
-from mriaka.export_common import degrees, difference_class, near_normal, number, read_rows, row_at
+from mriaka.export_common import degrees, difference_class, near_normal, number, read_rows
 
 MONTHS_CHART = "history-months"
 STRIPES_CHART = "history-stripes"
@@ -79,28 +79,18 @@ def months_chart(months: pl.DataFrame) -> dict[str, Any]:
     return option
 
 
-def months_summary(months: pl.DataFrame) -> str:
-    """'8 warmer than normal, 4 colder. Warmest: Mar 2026 (+4.2°); coldest: Jan 2026 (−4.4°).'"""
-    anomalies = months["anomaly_temperature_mean_c"]
-    warmer = sum(1 for a in anomalies if a > 0 and not near_normal(a))
-    colder = sum(1 for a in anomalies if a < 0 and not near_normal(a))
-    near = months.height - warmer - colder
-    warmest = row_at(months, anomalies.arg_max())
-    coldest = row_at(months, anomalies.arg_min())
-    return (
-        f"{warmer} warmer than normal, {colder} colder"
-        + (f", {near} near normal" if near else "")
-        + f". Warmest: {warmest['month_start']:%b %Y} ({degrees(warmest['anomaly_temperature_mean_c'], 1, plus=True)});"
-        f" coldest: {coldest['month_start']:%b %Y} ({degrees(coldest['anomaly_temperature_mean_c'], 1, plus=True)})."
-    )
+def months_summary(months: pl.DataFrame, normal_years: str) -> str:
+    """'8 of 12 months warmer than the 1991–2020 normal.' The chart shows the rest (each bar has its number)."""
+    warmer = sum(1 for a in months["anomaly_temperature_mean_c"] if a > 0 and not near_normal(a))
+    return f"{warmer} of {months.height} months warmer than the {normal_years} normal."
 
 
-def months_json(months: pl.DataFrame) -> dict[str, Any]:
+def months_json(months: pl.DataFrame, normal_years: str) -> dict[str, Any]:
     if months.is_empty():
         return {"chart": MONTHS_CHART, "months": [], "summary": ""}
     return {
         "chart": MONTHS_CHART,
-        "summary": months_summary(months),
+        "summary": months_summary(months, normal_years),
         "months": [
             {
                 "month": m["month_start"].isoformat(),
@@ -185,21 +175,14 @@ def warmest_years(years: pl.DataFrame, count: int) -> pl.DataFrame:
 
 
 def stripes_json(years: pl.DataFrame) -> dict[str, Any]:
-    """'Warmest: 2024 (+2.4°); coldest: 1942 (−3.9°). The 9 warmest years are all since 2007.'"""
+    """'The 9 warmest years are all since 2007.' The stripes show the warmest and the coldest year themselves."""
     if years.is_empty():
         return {"chart": STRIPES_CHART, "years": 0, "summary": ""}
-    anomalies = years["anomaly_temperature_mean_c"]
-    warmest = row_at(years, anomalies.arg_max())
-    coldest = row_at(years, anomalies.arg_min())
     top = warmest_years(years, WARMEST_YEARS)
     return {
         "chart": STRIPES_CHART,
         "first_year": int(number(years["year"].min())),
         "last_year": int(number(years["year"].max())),
         "years": years.height,
-        "summary": (
-            f"Warmest: {warmest['year']} ({degrees(warmest['anomaly_temperature_mean_c'], 1, plus=True)}); coldest: "
-            f"{coldest['year']} ({degrees(coldest['anomaly_temperature_mean_c'], 1, plus=True)}). "
-            f"The {top.height} warmest years are all since {top['year'].min()!s}."
-        ),
+        "summary": f"The {top.height} warmest years are all since {top['year'].min()!s}.",
     }

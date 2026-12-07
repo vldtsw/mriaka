@@ -254,7 +254,8 @@ and a Map page.
 - **Text** (user, 2026-12-04: nothing folded, the range next to each block): no `<details>`; each section header has
   the range of its data on the right (on this day: the first and last year of the station for the day; the anomaly:
   "to" the newest observed day; months: their months; not the stripes, whose title says the first year and whose
-  chart shows the rest) and one short line under it that says what the numbers are. No "updated" time in the header
+  chart shows the rest) then one takeaway sentence above the chart, and no line under the title (user, 2026-12-07: the page had about
+  14 lines of small text; how the numbers are made is on How it works). No "updated" time in the header
   (the page changes once a day; only the date). Why the records come from the station alone is in
   [data-model.md](data-model.md).
 - **Records block** (user, 2026-12-04, from 5 variants): one card with a scale from the record low (left, 0 %) to the
@@ -263,13 +264,13 @@ and a Map page.
   record stays at the end), so the template only writes `left`/`width`; without a forecast row for today the frame is
   left out. The wettest day is the last line of the card.
 - **Today among the years** (user, 2026-12-05, from 4 variants): under the card, a dot plot of the calendar day's mean
-  temperature ((min + max) / 2, `mart_station_daily`) in every past year with both values, in 1 °C columns, warm above
-  the day's normal and cold below; a vertical accent line at today's forecast mean; a tap on a dot shows
+  temperature ((min + max) / 2, `mart_station_daily`) in every past year with both values, in 1 °C columns that start at
+  the day's normal (2026-12-07), so a column is all warm (above the normal) or all cold (below); a vertical accent line at today's forecast mean; a tap on a dot shows
   "1927: −13.5°". A dot chart of every year's max and min hid the story in noise (on 5 Dec the day's max goes from
-  −13.5° to +14.0°). The caption says "Today is warmer than N % of the years since 1881" (`place.warmer_than_pct` in
-  `history.json`: the share of years with a strictly colder mean; "every year" at 0 and 100 %); under it, on their
-  own line, "Dot: one year, the mean of the day's min and max". No legend keys (user, 2026-12-05): the warm and
-  cold dots need none, and the chart labels the today line "today" itself. The dots are a `line`
+  −13.5° to +14.0°). The sentence above the chart says "Today is warmer than N % of the years since 1881"
+  (`place.warmer_than_pct` in `history.json`: the share of years with a strictly colder mean; "every year" at 0 and
+  100 %); under the chart the key "colder than normal", "warmer than normal" (2026-12-07: an orange dot
+  below 0° read as a mistake). The chart labels the today line "today" itself. The dots are a `line`
   series with a 0-width line: the ECharts build has no scatter chart.
 - **15 days around this day** (2026-12-05): its own section after "On this day", with the years on the right and
   one sentence: "Warmer by 0.1° every 10 years since 1881", or "…, but the years differ so much that this can be
@@ -287,11 +288,15 @@ and a Map page.
   day, not today, because the archives are late.
 - **The last 12 months:** each bar carries its number (above a warm bar, below a cold one); no table, because it only
   repeated the chart (user, 2026-12-04).
+  The sentence counts only the warmer months ("8 of 12 months warmer than the 1991–2020 normal"): the bars show the
+  warmest and the coldest. Under the chart "Data: Central Geophysical Observatory": the link stays, because the ЦГО
+  terms allow use with a link to the source ([sources.md](sources.md)).
 - **Warming stripes** (Ed Hawkins' design, showyourstripes.info): one stripe per year, 1881 to the last full year;
   the 8 classes of ColorBrewer RdBu on a scale of ±2.6 standard deviations of the yearly anomalies (the same as
   showyourstripes.info; ±3.2 °C now); a year without a value has no stripe. One full-height bar series and an
-  invisible line series with the anomaly, so the tooltip can say "2024: +2.4° from normal". The caption counts "the N
-  warmest years" without cutting through a tie (ЦГО has three years at +0.6°), so N can be below 10.
+  invisible line series with the anomaly, so the tooltip can say "2024: +2.4° from normal". The sentence is only "The N
+  warmest years are all since Y" (2026-12-07; the stripes show the warmest and the coldest year); it counts them
+  without cutting through a tie (ЦГО has three years at +0.6°), so N can be below 10.
 
 ### Sources and How it works
 

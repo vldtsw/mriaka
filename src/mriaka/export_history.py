@@ -257,15 +257,19 @@ def today_place_option(
     Dots without a line: a line series with an invisible line, because the site's ECharts build has line and bar charts
     only (scripts/echarts_entry.js; a scatter series would draw nothing). Each dot's name is its tooltip ("1927:
     −13.5°"): static/charts.js fills {b} with it."""
+    # The columns start at the normal, not at whole degrees: then no column holds both colours, and the edge between
+    # the cold and the warm dots is an edge between two columns (user, 2026-12-07: a column of −2…−1° with the normal
+    # −1.3° inside had blue and orange dots, and orange below 0° looked wrong).
+    origin = 0.0 if normal_mean is None else normal_mean
     heights: dict[int, int] = {}
     data = []
     for year, mean in sorted(means, key=lambda item: item[1]):
-        column = math.floor(mean / COLUMN_C)
+        column = math.floor((mean - origin) / COLUMN_C)
         heights[column] = heights.get(column, 0) + 1
-        warm = normal_mean is None or mean >= normal_mean
+        warm = normal_mean is None or column >= 0
         data.append(
             {
-                "value": [round((column + 0.5) * COLUMN_C, 2), heights[column]],
+                "value": [round(origin + (column + 0.5) * COLUMN_C, 2), heights[column]],
                 "name": f"{year}: {signed_text(mean)}",
                 "itemStyle": {"color": COLOURS["warm" if warm else "cold"]},
             }
@@ -530,7 +534,9 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
         years = export_cgo.read_years(con)
     warnings = read_warnings(Path(cfg["storage"]["freshness"]), cfg["sources"])
     payload = history_json(today, on_this_day, days, newest, updated_at, location, warnings)
-    payload["cgo"] = export_cgo.months_json(months) | {"home": cfg["providers"]["cgo"]["home"]}
+    normal = payload["normal"]
+    normal_years = f"{normal['first_year']}–{normal['last_year']}"
+    payload["cgo"] = export_cgo.months_json(months, normal_years) | {"home": cfg["providers"]["cgo"]["home"]}
     payload["stripes"] = export_cgo.stripes_json(years)
     today_mean = mean_or_none(on_this_day["today_min_c"], on_this_day["today_max_c"])
     payload["on_this_day"]["place"] = place_json(means, today_mean)

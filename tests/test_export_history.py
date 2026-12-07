@@ -168,9 +168,8 @@ def test_the_last_12_months_of_the_station(cfg):
     months = data["cgo"]["months"]
     # The newest month without a mean is skipped: Oct 2025 is too old, Nov 2025 … Oct 2026 are the 12.
     assert [m["label"] for m in (months[0], months[-1])] == ["Nov 2025", "Oct 2026"]
-    assert data["cgo"]["summary"] == (
-        "10 warmer than normal, 1 colder, 1 near normal. Warmest: Oct 2026 (+10.0°); coldest: Nov 2025 (−1.0°)."
-    )
+    # The month near normal is not counted as warmer: 10, not 11.
+    assert data["cgo"]["summary"] == "10 of 12 months warmer than the 1991–2020 normal."
     first = months[0]
     assert (first["mean_text"], first["difference_text"], first["temperature_class"]) == ("0.0°", "−1.0°", "text-cold")
     chart = json.loads(paths[3].read_text())
@@ -186,9 +185,7 @@ def test_the_warming_stripes(cfg):
     data = json.loads(paths[0].read_text())
     chart = json.loads(paths[4].read_text())
 
-    assert data["stripes"]["summary"] == (
-        "Warmest: 2024 (+2.4°); coldest: 1881 (−3.4°). The 5 warmest years are all since 1881."
-    )
+    assert data["stripes"]["summary"] == "The 5 warmest years are all since 1881."
     labels = chart["xAxis"]["data"]
     assert (labels[0], labels[-1], len(labels)) == ("1881", "2025", 145)  # every year, also the gaps
     stripes, values = (series["data"] for series in chart["series"])
@@ -208,8 +205,10 @@ def test_today_among_the_years(cfg):
     assert place == {"warmer_than_pct": 67, "first_year": 1998, "years": 3}
     (dots,) = chart["series"]
     assert [d["name"] for d in dots["data"]] == ["1998: −13.7°", "2023: −0.5°", "2008: +8.5°"]  # coldest first
-    assert [d["value"] for d in dots["data"]] == [[-13.5, 1], [-0.5, 1], [8.5, 1]]  # the middle of a 1° column
-    # Above the normal mean of the day ((−3.84 + 0.55) / 2 = −1.6) warm, below it cold.
+    # The 1° columns start at the normal mean of the day ((−3.84 + 0.55) / 2 = −1.645), so a column is all warm or all
+    # cold: a dot is in the middle of its column, e.g. 2023 (−0.5) in −1.645 … −0.645, at −0.15.
+    assert [d["value"] for d in dots["data"]] == [[-14.14, 1], [-0.15, 1], [8.86, 1]]
+    # Above the normal warm, below it cold: 2023 is below 0° but warm.
     assert [d["itemStyle"]["color"] for d in dots["data"]] == [COLOURS["cold"], COLOURS["warm"], COLOURS["warm"]]
     assert dots["markLine"]["data"] == [{"xAxis": 0.5}]  # today
     assert (chart["xAxis"]["min"], chart["xAxis"]["max"]) == (-15, 10)

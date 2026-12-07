@@ -227,12 +227,12 @@ HISTORY = {
         "first_year": 1881,
         "last_year": 2025,
         "years": 143,
-        "summary": "Warmest: 2024 (+2.4°); coldest: 1942 (−3.9°). The 9 warmest years are all since 2007.",
+        "summary": "The 9 warmest years are all since 2007.",
     },
     "cgo": {
         "chart": "history-months",
         "home": "https://cgo-sreznevskyi.kyiv.ua/",
-        "summary": "1 warmer than normal, 0 colder. Warmest: Nov 2026 (+1.2°); coldest: Nov 2026 (+1.2°).",
+        "summary": "1 of 1 months warmer than the 1991–2020 normal.",
         "months": [
             {
                 "month": "2026-11-01",

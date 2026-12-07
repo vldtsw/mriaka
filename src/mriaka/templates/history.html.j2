@@ -1,7 +1,8 @@
 {% extends "base.html.j2" %}
 {% from "_macros.html.j2" import page_header, section_head, chart, legend_key with context %}
-{# The History page: data from site/data/history.json and the charts site/data/charts/history-*.json. Nothing is
-   folded away: each section says its range of years in its header and what its numbers mean in one line under it. #}
+{# The History page: data from site/data/history.json and the charts site/data/charts/history-*.json. One rule for
+   every section (user, 2026-12-07): the title with its range of years on the right, one takeaway sentence, the
+   chart. No line under the title; how the numbers are made is on How it works. #}
 {% block title %}{{ site.location }}: history{% endblock %}
 {% block description %}{{ site.location }}: this day in history since 1881, and how far each past day was from the normal.{% endblock %}
 {# The first chart is just below the first screen: start the ECharts download with the HTML, as on 7 days and Months. #}
@@ -15,8 +16,7 @@
 {{ page_header(site.location ~ " · History", history.updated_at, tz, show_updated=false) }}
 
 <section aria-labelledby="day-title" class="section">
-  {{ section_head("day-title", "On this day · " ~ day.title, day.first_year ~ " – " ~ day.last_year,
-                  "Station records, %d years · normal %s" | format(day.years, normal_years)) }}
+  {{ section_head("day-title", "On this day · " ~ day.title, day.first_year ~ " – " ~ day.last_year) }}
   {# One block: a scale from the record low (left) to the record high (right); the normal of the day is a white
      band on it and today's forecast a frame. The positions in % come from the export. The colours are the scale
      tokens of design.css, so they are bright and apart on any block. #}
@@ -66,11 +66,13 @@
   {% elif pl.warmer_than_pct == 100 %}{% set place_text = "Today is warmer than every year since %d." | format(pl.first_year) %}
   {% else %}{% set place_text = "Today is warmer than %d %% of the years since %d." | format(pl.warmer_than_pct, pl.first_year) %}{% endif %}
   {% if pl.years %}
-  {# Under the chart: the sentence and what a dot is, each on its own line (user, 2026-12-05). No legend keys: the
-     colours of the dots need none, and the chart labels the today line itself (user, 2026-12-05). #}
-  {% call chart(day.chart, "Dot chart: the mean temperature of %s in each of %d years since %d, from the coldest to the warmest%s" | format(day.title, pl.years, pl.first_year, ", with a line at today's forecast" if pl.warmer_than_pct is not none else ""),
-                place_text, "h-32") %}
-    <span class="{{ 'mt-1 ' if place_text }}block">Dot: one year, the mean of the day's min and max.</span>
+  {# The sentence above the chart, as in every section; under it the key of the colours (user, 2026-12-07: an orange
+     dot below 0° read as a mistake; the colour is the side of the normal, not of 0°). The chart labels the today line
+     itself. #}
+  {% if place_text %}<p class="px-2 pt-2 text-body">{{ place_text }}</p>{% endif %}
+  {% call chart(day.chart, "Dot chart: the mean temperature of %s (the mean of its min and max) in each of %d years since %d, from the coldest to the warmest%s" | format(day.title, pl.years, pl.first_year, ", with a line at today's forecast" if pl.warmer_than_pct is not none else ""),
+                "", "h-32") %}
+    <span class="legend">{{ legend_key("colder than normal", "bg-cold", "dot") }} {{ legend_key("warmer than normal", "bg-warm", "dot") }}</span>
   {% endcall %}
   {% endif %}
   {% if day.leap_day %}<p class="note mt-2 px-2 text-pretty">29 February: only {{ day.years }} years.</p>{% endif %}
@@ -81,8 +83,7 @@
 {% set tr = history.day_trend %}
 {% if tr and tr.per_decade_c is not none %}
 <section aria-labelledby="trend-title" class="section">
-  {{ section_head("trend-title", "%d days around %s" | format(tr.days, day.title), tr.first_year ~ " – " ~ tr.last_year,
-                  "Station, %d years · the mean of %s in each year" | format(tr.years, tr.window)) }}
+  {{ section_head("trend-title", "%d days around %s" | format(tr.days, day.title), tr.first_year ~ " – " ~ tr.last_year) }}
   <p class="px-2 text-body">{{ tr.summary }}</p>
   {% call chart(tr.chart, "Dot chart: the mean temperature of %s in each year from %d to %d, with its trend line: %s" | format(tr.window, tr.first_year, tr.last_year, tr.summary),
                 "", "h-48") %}
@@ -95,8 +96,7 @@
 {% endif %}
 
 <section aria-labelledby="anomaly-title" class="section">
-  {{ section_head("anomaly-title", "Warmer or colder than normal", "to " ~ a.newest_title,
-                  "Each day minus its %s normal. The archives come a few days late." | format(normal_years)) }}
+  {{ section_head("anomaly-title", "Warmer or colder than normal", "to " ~ a.newest_title) }}
   <dl class="grid grid-cols-3 gap-2">
   {% for p in a.periods %}
     {# Left-aligned with the card's own padding, as every card (one rule: content 16 px inside). #}
@@ -116,8 +116,9 @@
   {{ section_head("months-title", "The last %d months" | format(c.months | length), c.months[0].label ~ " – " ~ c.months[-1].label) }}
   <p class="px-2 text-body">{{ c.summary }}</p>
   {% call chart(c.chart, "How far the mean temperature of each of the last " ~ (c.months | length) ~ " months was from the normal",
-                "Monthly means of the station by the ", "h-48") -%}
-    <a href="{{ c.home }}">Central Geophysical Observatory</a>, against the official {{ normal_years }} normal.
+                "Data: ", "h-48") -%}
+    {# The link must stay: the ЦГО terms allow use with a link to the source. #}
+    <a href="{{ c.home }}">Central Geophysical Observatory</a>
   {%- endcall %}
 </section>
 {% endif %}
