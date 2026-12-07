@@ -168,7 +168,7 @@ def test_the_last_12_months_of_the_station(cfg):
     # The newest month without a mean is skipped: Oct 2025 is too old, Nov 2025 … Oct 2026 are the 12.
     assert [m["label"] for m in (months[0], months[-1])] == ["Nov 2025", "Oct 2026"]
     # The month near normal is not counted as warmer: 10, not 11.
-    assert data["cgo"]["summary"] == "10 of 12 months warmer than the 1991–2020 normal."
+    assert data["cgo"]["summary"] == "10 of 12 months warmer than the 1991–2020 normal"
     first = months[0]
     assert (first["mean_text"], first["difference_text"], first["temperature_class"]) == ("0.0°", "−1.0°", "text-cold")
     chart = json.loads(paths[3].read_text())
@@ -184,7 +184,7 @@ def test_the_warming_stripes(cfg):
     data = json.loads(paths[0].read_text())
     chart = json.loads(paths[4].read_text())
 
-    assert data["stripes"]["summary"] == "The 5 warmest years are all since 1881."
+    assert data["stripes"]["summary"] == "The 5 warmest years are all since 1881"
     labels = chart["xAxis"]["data"]
     assert (labels[0], labels[-1], len(labels)) == ("1881", "2025", 145)  # every year, also the gaps
     stripes, values = (series["data"] for series in chart["series"])
@@ -238,7 +238,7 @@ def test_the_trend_of_the_days_around_this_day(cfg):
         "low_c": 10.0,
         "high_c": 10.0,
         "clear": True,
-        "summary": "Warmer by 10.0° every 10 years since 1881.",
+        "summary": "Warmer by 10.0° every 10 years since 1881",
     }
     assert chart["xAxis"]["data"] == ["1881", "", "", "1884"]  # the first and the last year, at the ends
     assert {"interval": 0, "alignMinLabel": "left", "alignMaxLabel": "right"}.items() <= chart["xAxis"][
@@ -266,7 +266,7 @@ def test_a_trend_smaller_than_the_spread_of_the_years_can_be_chance():
 
     assert fit is not None and fit["margin"] > abs(fit["slope"])
     assert trend_summary(fit, 1900) == (
-        "Since 1900: +0.1° every 10 years, but the years differ so much that this can be chance.",
+        "Since 1900: +0.1° every 10 years, but the years differ so much that this can be chance",
         False,
     )
 

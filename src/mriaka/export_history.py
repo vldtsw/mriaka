@@ -352,11 +352,11 @@ def trend_summary(fit: dict[str, float], first_year: int) -> tuple[str, bool]:
     if not clear:
         text = (
             f"Since {first_year}: {signed_text(per_decade)} every 10 years, but the years differ so much "
-            "that this can be chance."
+            "that this can be chance"
         )
         return text, False
     word = "Warmer" if per_decade > 0 else "Colder"
-    return f"{word} by {abs(per_decade):.1f}° every 10 years since {first_year}.", True
+    return f"{word} by {abs(per_decade):.1f}° every 10 years since {first_year}", True
 
 
 def trend_labels(first: int, last: int) -> list[str]:

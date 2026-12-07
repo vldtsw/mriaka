@@ -220,18 +220,18 @@ HISTORY = {
         "low_c": -0.03,
         "high_c": 0.29,
         "clear": False,
-        "summary": "Since 1881: +0.1° every 10 years, but the years differ so much that this can be chance.",
+        "summary": "Since 1881: +0.1° every 10 years, but the years differ so much that this can be chance",
     },
     "stripes": {
         "chart": "history-stripes",
         "first_year": 1881,
         "last_year": 2025,
         "years": 143,
-        "summary": "The 9 warmest years are all since 2007.",
+        "summary": "The 9 warmest years are all since 2007",
     },
     "cgo": {
         "chart": "history-months",
-        "summary": "1 of 1 months warmer than the 1991–2020 normal.",
+        "summary": "1 of 1 months warmer than the 1991–2020 normal",
         "months": [
             {
                 "month": "2026-11-01",
@@ -372,7 +372,7 @@ def test_today_at_an_end_of_the_years_says_every_year(site, pct, text):
     day = HISTORY["on_this_day"] | {"place": {"warmer_than_pct": pct, "first_year": 1881, "years": 141}}
     html = render(page("history.html"), site, DATA | {"history": HISTORY | {"on_this_day": day}})
 
-    assert f"Today is {text} since 1881." in html
+    assert f"Today is {text} since 1881<" in html
 
 
 def test_pages_that_do_not_change_have_no_date_in_their_header(site):

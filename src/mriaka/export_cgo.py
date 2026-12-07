@@ -80,9 +80,9 @@ def months_chart(months: pl.DataFrame) -> dict[str, Any]:
 
 
 def months_summary(months: pl.DataFrame, normal_years: str) -> str:
-    """'8 of 12 months warmer than the 1991–2020 normal.' The chart shows the rest (each bar has its number)."""
+    """'8 of 12 months warmer than the 1991–2020 normal'. The chart shows the rest (each bar has its number)."""
     warmer = sum(1 for a in months["anomaly_temperature_mean_c"] if a > 0 and not near_normal(a))
-    return f"{warmer} of {months.height} months warmer than the {normal_years} normal."
+    return f"{warmer} of {months.height} months warmer than the {normal_years} normal"
 
 
 def months_json(months: pl.DataFrame, normal_years: str) -> dict[str, Any]:
@@ -184,5 +184,5 @@ def stripes_json(years: pl.DataFrame) -> dict[str, Any]:
         "first_year": int(number(years["year"].min())),
         "last_year": int(number(years["year"].max())),
         "years": years.height,
-        "summary": f"The {top.height} warmest years are all since {top['year'].min()!s}.",
+        "summary": f"The {top.height} warmest years are all since {top['year'].min()!s}",
     }

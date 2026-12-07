@@ -62,9 +62,9 @@
      share of colder years comes from the export. #}
   {% set pl = day.place %}
   {% if pl.warmer_than_pct is none %}{% set place_text = "" %}
-  {% elif pl.warmer_than_pct == 0 %}{% set place_text = "Today is colder than every year since %d." | format(pl.first_year) %}
-  {% elif pl.warmer_than_pct == 100 %}{% set place_text = "Today is warmer than every year since %d." | format(pl.first_year) %}
-  {% else %}{% set place_text = "Today is warmer than %d %% of the years since %d." | format(pl.warmer_than_pct, pl.first_year) %}{% endif %}
+  {% elif pl.warmer_than_pct == 0 %}{% set place_text = "Today is colder than every year since %d" | format(pl.first_year) %}
+  {% elif pl.warmer_than_pct == 100 %}{% set place_text = "Today is warmer than every year since %d" | format(pl.first_year) %}
+  {% else %}{% set place_text = "Today is warmer than %d %% of the years since %d" | format(pl.warmer_than_pct, pl.first_year) %}{% endif %}
   {% if pl.years %}
   {# The sentence above the chart, as in every section; under it the key of the colours (user, 2026-12-07: an orange
      dot below 0° read as a mistake; the colour is the side of the normal, not of 0°). The chart labels the today line
