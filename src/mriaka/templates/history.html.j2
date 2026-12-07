@@ -1,8 +1,8 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, section_head, chart, legend_key with context %}
+{% from "_macros.html.j2" import page_header, section_head, chart, chart_info, legend_key, provider_link with context %}
 {# The History page: data from site/data/history.json and the charts site/data/charts/history-*.json. One rule for
    every section (user, 2026-12-07): the title with its range of years on the right, one takeaway sentence, the
-   chart. No line under the title; how the numbers are made is on How it works. #}
+   chart. No line under the title; how the numbers are made is in the ⓘ card of each section (chart_info). #}
 {% block title %}{{ site.location }}: history{% endblock %}
 {% block description %}{{ site.location }}: this day in history since 1881, and how far each past day was from the normal.{% endblock %}
 {# The first chart is just below the first screen: start the ECharts download with the HTML, as on 7 days and Months. #}
@@ -16,7 +16,7 @@
 {{ page_header(site.location ~ " · History", history.updated_at, tz, show_updated=false) }}
 
 <section aria-labelledby="day-title" class="section">
-  {{ section_head("day-title", "On this day · " ~ day.title, day.first_year ~ " – " ~ day.last_year) }}
+  {{ section_head("day-title", "On this day · " ~ day.title, day.first_year ~ " – " ~ day.last_year, info="day") }}
   {# One block: a scale from the record low (left) to the record high (right); the normal of the day is a white
      band on it and today's forecast a frame. The positions in % come from the export. The colours are the scale
      tokens of design.css, so they are bright and apart on any block. #}
@@ -76,6 +76,15 @@
   {% endcall %}
   {% endif %}
   {% if day.leap_day %}<p class="note mt-2 px-2 text-pretty">29 February: only {{ day.years }} years.</p>{% endif %}
+  {% call chart_info("day", "On this day") %}
+    <p>The records: the lowest and the highest temperature of {{ day.title }} at the Kyiv station 33345, since
+      {{ day.first_year }}. The wettest: the most rain on this day, at the same station.</p>
+    <p>The normal: the {{ normal_years }} mean of the days around this date (7 before, 7 after), from the station
+      and ERA5, for rain also NASA POWER. Today: the forecast's low and high.</p>
+    <p>The dots: one per year, the day's mean temperature at the station (the middle of its low and high).</p>
+    <p>Data: {{ provider_link("noaa") }} (station 33345), {{ provider_link("open_meteo") }} (ERA5),
+      {{ provider_link("nasa_power") }}.</p>
+  {% endcall %}
 </section>
 
 {# The trend of the days around this calendar day since 1881: the station alone, one dot per year (the mean of the
@@ -83,7 +92,7 @@
 {% set tr = history.day_trend %}
 {% if tr and tr.per_decade_c is not none %}
 <section aria-labelledby="trend-title" class="section">
-  {{ section_head("trend-title", "%d days around %s" | format(tr.days, day.title), tr.first_year ~ " – " ~ tr.last_year) }}
+  {{ section_head("trend-title", "%d days around %s" | format(tr.days, day.title), tr.first_year ~ " – " ~ tr.last_year, info="trend") }}
   <p class="px-2 text-body">{{ tr.summary }}</p>
   {% call chart(tr.chart, "Dot chart: the mean temperature of %s in each year from %d to %d, with its trend line: %s" | format(tr.window, tr.first_year, tr.last_year, tr.summary),
                 "", "h-48") %}
@@ -92,11 +101,19 @@
       {{ legend_key("trend", "border-warm", "line") }}
     </span>
   {% endcall %}
+  {% call chart_info("trend", "%d days around %s" | format(tr.days, day.title)) %}
+    <p>Each dot is one year: the mean temperature of the {{ tr.days }} days around {{ day.title }} at the Kyiv
+      station 33345.</p>
+    <p>{{ tr.days }} days, not one: single days differ too much from year to year, so a trend would hide in the
+      noise. The line is the trend of the years (least squares).</p>
+    <p>Only the station, no model: one series since {{ tr.first_year }}, with no jump where a new source starts.</p>
+    <p>Data: {{ provider_link("noaa") }} (station 33345).</p>
+  {% endcall %}
 </section>
 {% endif %}
 
 <section aria-labelledby="anomaly-title" class="section">
-  {{ section_head("anomaly-title", "Warmer or colder than normal", "to " ~ a.newest_title) }}
+  {{ section_head("anomaly-title", "Warmer or colder than normal", "to " ~ a.newest_title, info="anomaly") }}
   <dl class="grid grid-cols-3 gap-2">
   {% for p in a.periods %}
     {# Left-aligned with the card's own padding, as every card (one rule: content 16 px inside). #}
@@ -108,27 +125,49 @@
   </dl>
   {# No text under the chart: the colours say it (user, 2026-12-05). #}
   {{ chart(a.chart, "Bar chart: how many degrees warmer or colder than normal each day was, the last %d days" | format(a.chart_days)) }}
+  {% call chart_info("anomaly", "Warmer or colder than normal") %}
+    <p>Each bar is one day of the last {{ a.chart_days }}: how far its mean temperature was from the {{ normal_years }}
+      normal of that date. The numbers above: the mean of the same difference over the last
+      {{ a.periods | map(attribute="days") | join(", ") }} days.</p>
+    <p>A day is the mean of the Kyiv station 33345 and ERA5. The archives come a few days late, so the chart ends on
+      {{ a.newest_title }}, not today.</p>
+    <p>Data: {{ provider_link("noaa") }} (station 33345), {{ provider_link("open_meteo") }} (ERA5).</p>
+  {% endcall %}
 </section>
 
 {% if history.cgo.months %}
 {% set c = history.cgo %}
 <section aria-labelledby="months-title" class="section">
-  {{ section_head("months-title", "The last %d months" | format(c.months | length), c.months[0].label ~ " – " ~ c.months[-1].label) }}
+  {{ section_head("months-title", "The last %d months" | format(c.months | length), c.months[0].label ~ " – " ~ c.months[-1].label, info="months") }}
   <p class="px-2 text-body">{{ c.summary }}</p>
-  {# No source line under the chart: ЦГО is linked on the Sources page, as every provider (its terms ask for a link). #}
   {{ chart(c.chart, "How far the mean temperature of each of the last " ~ (c.months | length) ~ " months was from the normal",
            "", "h-48") }}
+  {# The ЦГО terms allow use with a link to the source: it is here and on the Sources page. #}
+  {% call chart_info("months", "The last %d months" | format(c.months | length)) %}
+    <p>Each bar is one month: how far its mean temperature was from the official {{ normal_years }} normal of that
+      month.</p>
+    <p>Data: the official monthly means and normals of the Kyiv station 33345, from the
+      <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>. Downloaded once a month.</p>
+  {% endcall %}
 </section>
 {% endif %}
 
 {% if history.stripes.years %}
 {% set st = history.stripes %}
 <section aria-labelledby="stripes-title" class="section">
-  {{ section_head("stripes-title", "Every year since " ~ st.first_year) }}
+  {{ section_head("stripes-title", "Every year since " ~ st.first_year, info="stripes") }}
   <p class="px-2 text-body">{{ st.summary }}</p>
   {# No text under the chart: the colours say it (user, 2026-12-05). #}
   {{ chart(st.chart, "Warming stripes: one stripe per year from %d to %d, blue = colder and red = warmer than the %s normal" | format(st.first_year, st.last_year, normal_years),
            "", "h-28") }}
+  {% call chart_info("stripes", "Every year since " ~ st.first_year) %}
+    <p>One stripe per year, {{ st.first_year }} to {{ st.last_year }}: blue = colder and red = warmer than the official
+      {{ normal_years }} normal. The darker, the further from it. A gap is a year with no official value.</p>
+    <p>These are the "warming stripes" of the climate scientist Ed Hawkins
+      (<a href="https://showyourstripes.info/">showyourstripes.info</a>).</p>
+    <p>Data: the official year means of the Kyiv station 33345, from the
+      <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>.</p>
+  {% endcall %}
 </section>
 {% endif %}
 {% endblock %}

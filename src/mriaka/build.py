@@ -533,7 +533,16 @@ def site_context(cfg: dict[str, Any]) -> dict[str, Any]:
             for src in cfg["sources"].values()
             if src.get("enabled", True)
         ],
+        # The chart info cards: a provider's name and link, and how many models vote in the forecast.
+        "providers": {p: {"name": v["name"], "home": v["home"]} for p, v in providers.items() if "name" in v},
+        "forecast_models": forecast_models(cfg),
     }
+
+
+def forecast_models(cfg: dict[str, Any]) -> int:
+    """The votes of the forecast (cns_hourly_forecast): every Open-Meteo Forecast model, plus MET Norway when enabled."""
+    sources = cfg["sources"]
+    return len(sources["open_meteo_forecast"]["models"]) + int(sources["met_norway"].get("enabled", True))
 
 
 def render(page: Page, site: dict[str, Any], data: dict[str, Any]) -> str:

@@ -255,7 +255,7 @@ and a Map page.
   the range of its data on the right (on this day: the first and last year of the station for the day; the anomaly:
   "to" the newest observed day; months: their months; not the stripes, whose title says the first year and whose
   chart shows the rest) then one takeaway sentence above the chart, and no line under the title (user, 2026-12-07: the page had about
-  14 lines of small text; how the numbers are made is on How it works). No "updated" time in the header
+  14 lines of small text; how the numbers are made is in the ⓘ card of each section, see «Charts»). No "updated" time in the header
   (the page changes once a day; only the date). Why the records come from the station alone is in
   [data-model.md](data-model.md).
 - **Records block** (user, 2026-12-04, from 5 variants): one card with a scale from the record low (left, 0 %) to the
@@ -290,7 +290,7 @@ and a Map page.
   repeated the chart (user, 2026-12-04).
   The sentence counts only the warmer months ("8 of 12 months warmer than the 1991–2020 normal"): the bars show the
   warmest and the coldest. No source line under the chart (2026-12-07): the ЦГО terms ask for a link to the source,
-  and the Sources page links it, as every provider, from the footer of every page ([sources.md](sources.md)).
+  so it is in the chart's ⓘ card (as for the stripes) and on the Sources page ([sources.md](sources.md)).
 - **Warming stripes** (Ed Hawkins' design, showyourstripes.info): one stripe per year, 1881 to the last full year;
   the 8 classes of ColorBrewer RdBu on a scale of ±2.6 standard deviations of the yearly anomalies (the same as
   showyourstripes.info; ±3.2 °C now); a year without a value has no stripe. One full-height bar series and an
@@ -545,6 +545,17 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
 
 ## Charts
 
+- **Chart info (ⓘ)** (2026-12-07, design canvas round AU, variant AU1): every chart has a small ⓘ after its section
+  title (7 days, whose chart has no title: at the right end of the legend line). A tap opens a card over the page
+  (HTML `popover`, no JavaScript; a tap outside or × closes it) with what the chart shows, how it is made, the
+  sources with links and the number of models, then a link to How it works. So the page keeps one sentence per
+  section and no caption, and the details are one tap away. Macros `info_button`, `chart_info` and the shared shell
+  `popover_card` (also the stale data list) in `_macros.html.j2`; numbers come from the data (`site.forecast_models`
+  from `config.toml`, the Months models from `months.json`), provider links from `config.toml` `[providers]`
+  (`site.providers`). The button is a 44 px tap area around an 18 px icon; negative margins keep the title line's
+  height. The card sits after a colour block, never in it. It opens in the middle of the screen: Tailwind's reset
+  sets `margin: 0`, so the card needs `my-auto` for the browser's centring. One test: every `popovertarget` names a
+  popover on the same page (a wrong id fails silently).
 - **Contract:** `src/mriaka/charts.py` builds ECharts options as Python dicts (`base_option`, `write_chart` →
   `site/data/charts/<name>.json`). The JSON has no JavaScript functions, and the X axis uses categories with labels
   made in Python, so the browser never computes time zones.

@@ -556,11 +556,16 @@ def test_the_big_line_of_the_sun_card_is_the_state_of_the_sky():
     assert lines("2026-12-04T03:00:00+00:00")["arc"] == ("02:46", "13:14")
 
 
-def test_every_id_on_the_now_page_is_unique(site):
+def test_every_id_is_unique_and_every_popover_button_opens_a_card(site):
     # static/now.js finds the card and the parts of the arc by id; a repeated id makes it move the wrong element
-    # (the card and the sun group were both "sun": the sun stayed while the sky under it moved on).
-    ids = re.findall(r'\sid="([^"]+)"', render(page("index.html"), site, DATA))
-    assert len(ids) == len(set(ids)), sorted(i for i in set(ids) if ids.count(i) > 1)
+    # (the card and the sun group were both "sun": the sun stayed while the sky under it moved on). A button whose
+    # popovertarget names no popover (a chart's ⓘ, the stale data icon) does nothing, with no error anywhere.
+    for p in PAGES:
+        html = render(p, site, DATA)
+        ids = re.findall(r'\sid="([^"]+)"', html)
+        assert len(ids) == len(set(ids)), (p.file, sorted(i for i in set(ids) if ids.count(i) > 1))
+        cards = set(re.findall(r'\sid="([^"]+)" popover', html))
+        assert set(re.findall(r'popovertarget="([^"]+)"', html)) <= cards, p.file
 
 
 # A simple normal for the steps: mean 0°, cuts at −4, −2, 2 and 4°.

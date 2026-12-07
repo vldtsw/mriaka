@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, section_head, chart, legend_key, table_head, temperature_range with context %}
+{% from "_macros.html.j2" import page_header, section_head, chart, chart_info, legend_key, provider_link, table_head, temperature_range with context %}
 {# The Months page: data from site/data/months.json and data/charts/months-*.json (export_months.py).
    The texts ("1.2° warmer than normal") come ready from the export; the template only places them. #}
 {% block title %}{{ site.location }}: Months{% endblock %}
@@ -15,7 +15,7 @@
 <section aria-labelledby="outlook-title" class="section">
   {# The summary is the main block of the page (colour blocks: user, 2026-12-05). #}
   <div class="card surface-main">
-    {{ section_head("outlook-title", "Next %d days" | format(o.days), o.range, in_card=true) }}
+    {{ section_head("outlook-title", "Next %d days" | format(o.days), o.range, in_card=true, info="outlook") }}
     <p class="text-body">{{ o.summary }}</p>
   </div>
   {# Only the legend under the chart: no line of which model ends when (user, 2026-12-05). The grey band is "forecast
@@ -27,6 +27,18 @@
       {{ legend_key("normal", "border-muted", "dashed") }}
       {{ legend_key("forecast spread", "bg-line-2", "box") }}
     </span>
+  {% endcall %}
+  {# After the colour card, not in it: a popover inside would take the card's colours. Which model ends when is
+     here, not under the chart (user, 2026-12-05). #}
+  {% call chart_info("outlook", "Next %d days" | format(o.days)) %}
+    <p>The lines: the daily high and low, the mean of {{ o.models | length }} weather-model ensembles
+      ({{ o.models | map(attribute="model") | join(", ") }}). An ensemble runs one model many times with small
+      changes, so it shows what is likely, not one exact day.</p>
+    <p>The grey band is the forecast spread: from the coldest to the warmest run of any model.
+      {% for md in o.models if md.last < o.last %}{% if loop.first %}The models end on different days:{% endif %}
+      {{ md.model }} on {{ md.last | day_label(m.today) }}{{ "," if not loop.last else "; after that fewer models vote." }}{% endfor %}</p>
+    <p>The dashed line is the 1991–2020 normal of each date.</p>
+    <p>Data: {{ provider_link("open_meteo") }}.</p>
   {% endcall %}
 </section>
 
