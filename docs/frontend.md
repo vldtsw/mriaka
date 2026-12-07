@@ -552,7 +552,10 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
 ## Charts
 
 - **Chart info (ⓘ)** (2026-12-07, design canvas round AU, variant AU1): every chart has a small ⓘ after its section
-  title (7 days, whose chart has no title: at the right end of the legend line). A tap opens a card over the page
+  title. The 7 days chart had none, so it got its own title "Hour by hour" at the top of its card, as "Next 44 days"
+  on Months (`chart(..., title=, info=)`; canvas round AW, AW1): it takes ~21 px from the chart, so a phone that
+  scrolled scrolls that much more and the iPhone 17 Pro Max (440×763) now scrolls 13 px; the phone check does not
+  measure the top gap of a chart card with a title. A tap opens a card over the page
   (HTML `popover`, no JavaScript; a tap outside or × closes it) with what the chart shows, how it is made, the
   sources with links and the number of models; no link to How it works (user, 2026-12-07; the footer has it). So the page keeps one sentence per
   section and no caption, and the details are one tap away. Macros `info_button`, `chart_info` and the shared shell

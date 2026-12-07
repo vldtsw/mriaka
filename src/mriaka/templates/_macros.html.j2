@@ -130,8 +130,12 @@
    card without it ends with the x-axis labels, whose box has about 3 px under their baseline: 13 px (measured on the
    pixels, Pixel 7a, 2026-12-05: 16.4 px at the top, 16.4 and 16.0 px at the bottom).
    The card has no margin of its own: inside a `section` the section places it, on 7 days `cls` gives `page-block`. #}
-{% macro chart(name, label, summary="", height="h-64", cls="") -%}
-<figure class="card px-2 pt-4 {{ 'pb-3' if summary or caller is defined else 'pb-[13px]' }} {{ cls }}">
+{# `title` (with its ⓘ card `info`): the chart's own title at the top of its card, for a chart with no section title
+   (7 days: design canvas AW1, user 2026-12-07), as "Next 44 days" on Months. #}
+{% macro chart(name, label, summary="", height="h-64", cls="", title="", info="") -%}
+<figure class="card px-2 {{ 'pt-3' if title else 'pt-4' }} {{ 'pb-3' if summary or caller is defined else 'pb-[13px]' }} {{ cls }}"
+        {%- if title %} aria-labelledby="{{ name }}-title"{% endif %}>
+  {% if title %}<div class="px-2">{{ section_head(name ~ "-title", title, in_card=true, info=info) }}</div>{% endif %}
   <div data-chart="{{ name }}" class="chart {{ height }} w-full contain-size" role="img" aria-label="{{ label }}"></div>
   <script type="application/json" id="chart-{{ name }}">{{ charts[name] | tojson }}</script>
   {# The summary in its own span: a legend after it is then not the first child, so it keeps its 8 px (design.css

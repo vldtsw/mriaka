@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import chance, chart, chart_info, hour_cell, info_key, info_mark, info_button, legend_key, page_header, provider_link, temperature_range with context %}
+{% from "_macros.html.j2" import chance, chart, chart_info, hour_cell, info_key, info_mark, legend_key, page_header, provider_link, temperature_range with context %}
 {% from "_icons.html.j2" import ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The 7 days page: data from site/data/daily.json, the chart from site/data/charts/7-days.json.
@@ -84,14 +84,10 @@
    phone scrolls); the card at most 24rem, so a desktop window gets no huge chart. #}
 {# The legend is HTML under the chart, as on every chart card (user, 2026-12-05), not ECharts' own at the top. Only
    the line and the bars (user, 2026-12-07): no key for the band of the models, the nights or "blue below 0". #}
-{% call chart("7-days", label="Chart: the temperature of every hour of the week, coloured blue below 0° and orange above, with the range of the models, the nights, and the rain or snow of each hour", height="min-h-40 flex-1", cls="page-block flex flex-[35] flex-col max-h-[24rem]") %}
-  {# The chart has no title, so its ⓘ is at the right end of the legend line (it adds no height: one screen). #}
-  <span class="relative block">
-    <span class="legend">
-      {{ legend_key("°C", "[border-image:linear-gradient(90deg,var(--color-cold)_50%,var(--color-warm)_50%)_1]") }}
-      {{ legend_key("precip. mm", "bg-rain/80", "box") }}
-    </span>
-    {{ info_button("7-days", "the hourly chart", "absolute right-0 bottom-0") }}
+{% call chart("7-days", label="Chart: the temperature of every hour of the week, coloured blue below 0° and orange above, with the range of the models, the nights, and the rain or snow of each hour", height="min-h-40 flex-1", cls="page-block flex flex-[35] flex-col max-h-[24rem]", title="Hour by hour", info="7-days") %}
+  <span class="legend">
+    {{ legend_key("°C", "[border-image:linear-gradient(90deg,var(--color-cold)_50%,var(--color-warm)_50%)_1]") }}
+    {{ legend_key("precip. mm", "bg-rain/80", "box") }}
   </span>
 {% endcall %}
 {% call chart_info("7-days", "Hour by hour") %}
