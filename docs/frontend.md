@@ -268,7 +268,8 @@ and a Map page.
   record high (right, 100 %), a cold → warm gradient; the day's normal min … max is a band on it and today's forecast
   (`mart_daily`, the 7 days numbers) a frame. The export computes the positions in % (`scale_part`, a value beyond a
   record stays at the end), so the template only writes `left`/`width`; without a forecast row for today the frame is
-  left out. The wettest day is the last line of the card.
+  left out. The keys under the scale are centred, as under every chart, and the record numbers are `text-lg`
+  (2026-12-07). The wettest day is the last line of the card.
 - **Today among the years** (user, 2026-12-05, from 4 variants): under the card, a dot plot of the calendar day's mean
   temperature ((min + max) / 2, `mart_station_daily`) in every past year with both values, in 1 °C columns that start at
   the day's normal (2026-12-07), so a column is all warm (above the normal) or all cold (below); a vertical accent line at today's forecast mean; a tap on a dot shows

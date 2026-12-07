@@ -25,13 +25,13 @@
     <dl class="flex items-start justify-between gap-3">
       <div class="flex flex-col gap-0.5">
         <dt class="note">Record low</dt>
-        <dd><span class="num text-xl font-semibold {{ day.record_low.value_c | temperature_class }}">{{ day.record_low.value_c | signed }}°</span>
+        <dd><span class="num text-lg font-semibold {{ day.record_low.value_c | temperature_class }}">{{ day.record_low.value_c | signed }}°</span>
           <span class="note">in {{ day.record_low.year }}</span></dd>
       </div>
       <div class="flex flex-col items-end gap-0.5">
         <dt class="note">Record high</dt>
         <dd><span class="note">in {{ day.record_high.year }}</span>
-          <span class="num text-xl font-semibold {{ day.record_high.value_c | temperature_class }}">{{ day.record_high.value_c | signed }}°</span></dd>
+          <span class="num text-lg font-semibold {{ day.record_high.value_c | temperature_class }}">{{ day.record_high.value_c | signed }}°</span></dd>
       </div>
     </dl>
     {% set normal_text = (day.normal_min_c | signed) ~ "° … " ~ (day.normal_max_c | signed) ~ "°" %}
@@ -45,8 +45,9 @@
       {% endif %}
     </div>
     {% endif %}
-    {# The keys of the scale: the legend of a chart, left-aligned under the scale (its margin is the scale's). #}
-    <p class="legend note mt-0 justify-start">
+    {# The keys of the scale: the legend of a chart, centred under the scale as under every chart (user, 2026-12-07;
+       its margin is the scale's). #}
+    <p class="legend note mt-0">
       {% call legend_key("", "bg-scale-normal", "band") %}normal <span class="num">{{ normal_text }}</span>{% endcall %}
       {% if sc.today %}{% call legend_key("", "border-scale-today", "frame") %}today <span class="num">{{ today_text }}</span>{% endcall %}{% endif %}
     </p>
