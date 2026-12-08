@@ -84,8 +84,10 @@ max_retries = 3   # few retries: a small site that asks for light use
 # One request per month. Terms: use is allowed with a link to the source (site footer, docs/sources.md).
 name = "CGO"
 home = "https://cgo-sreznevskyi.kyiv.ua/"
-licence = "Use with a link to the source"
-licence_url = ""
+# No standard licence: the terms are a line in its site footer, so the label links there (design canvas round BO,
+# BO2, user 2026-12-08: "Use with a link to the source" read like an order to the visitor).
+licence = "Terms of use"
+licence_url = "https://cgo-sreznevskyi.kyiv.ua/"
 credit = "Monthly temperature since 1881 and the official 1991-2020 normals: the Central Geophysical Observatory named after Borys Sreznevskyi (Kyiv)."
 timeout_s = 60
 max_retries = 3
