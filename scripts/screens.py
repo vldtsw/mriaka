@@ -202,7 +202,8 @@ async ({ full, width }) => {
     return gaps;
   };
   const offLine = [];
-  for (const card of document.querySelectorAll("main .card, main figure")) {
+  // data-centred: a card whose content is centred on purpose (How it works, the four numbers), so not on the line.
+  for (const card of document.querySelectorAll("main .card:not([data-centred]), main figure")) {
     const label = card.querySelector("[data-chart]")?.dataset.chart ?? name(card);
     const edge = card.getBoundingClientRect().left;
     const chart = (window.__charts || []).find((c) => card.contains(c.getDom()));

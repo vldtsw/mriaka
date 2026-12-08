@@ -37,11 +37,11 @@
 {%- endmacro %}
 
 {# The site in four numbers (user, 2026-12-08, from 5 variants). "~1 min": runs on main took 56–71 s (2026-12-08). #}
-<div class="card surface-main page-block">
-  <dl class="grid grid-cols-4 gap-2">
+<div class="card surface-main page-block" data-centred>
+  <dl class="flex justify-around gap-2">
   {% for value, unit, label in ((site.sources | length, "", "sources"), (20, "min", "between runs"),
                                 ("~1", "min", "per run"), (0, "", "servers")) %}
-    <div class="flex flex-col">
+    <div class="flex flex-col text-center">
       <dd class="num order-1 text-xl text-text">{{ value }}{% if unit %}<span class="text-sm"> {{ unit }}</span>{% endif %}</dd>
       <dt class="order-2 text-xs text-sec">{{ label }}</dt>
     </div>
