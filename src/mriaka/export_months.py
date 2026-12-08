@@ -131,16 +131,47 @@ def model_spans(days: pl.DataFrame) -> list[dict[str, str]]:
 
 
 def outlook_summary(days: pl.DataFrame) -> str:
-    """Two sentences for the 45 days: the range of highs and lows, and the mean difference from the normal."""
+    """The line under the verdict: the range of highs and lows, and the 45 days against today."""
     highs, lows = days["temperature_max_c"], days["temperature_min_c"]
-    anomaly = ((days["anomaly_temperature_min_c"] + days["anomaly_temperature_max_c"]) / 2).mean()
     text = (
         f"Highs {degrees(number(highs.min()))} to {degrees(number(highs.max()))}, "
         f"lows {degrees(number(lows.min()))} to {degrees(number(lows.max()))}."
     )
+    than_today = than_today_text(days)
+    return f"{text} {than_today}." if than_today else text
+
+
+def than_today_text(days: pl.DataFrame) -> str | None:
+    """The mean of the 45 days against today, in whole degrees as on Now: "2° colder than today". Today = the first
+    day of the same ensemble, so both sides come from the same models (user, 2026-12-08: what a reader feels, next to
+    the normal; in winter it says "colder" most days, because the season gets colder: the verdict says if it is
+    unusual)."""
+    mean = (days["temperature_min_c"] + days["temperature_max_c"]) / 2
+    today, all_days = mean[0], mean.mean()
+    if today is None or all_days is None:
+        return None
+    change = round(number(all_days) - number(today))
+    if change == 0:
+        return "About the same as today"
+    return f"{abs(change)}° {'warmer' if change > 0 else 'colder'} than today"
+
+
+# The colour of the 45-day card, as the weather block of Now (build.ANOMALY_STEPS, design.css), but only the three
+# steps of its verdict: Now cuts one day at the 10/30/70/90 % points of 30 years, and a mean of 45 days swings far
+# less, so those cuts would call it usual nearly always (design round BU1, user 2026-12-08).
+OUTLOOK_STEPS = {"usual": "step-usual", "colder": "step-colder", "warmer": "step-warmer"}
+
+
+def outlook_verdict(days: pl.DataFrame) -> tuple[str, str]:
+    """The big line of the 45-day card and its colour class: ("Near normal", "step-usual"), ("1.2° colder than
+    normal", "step-colder"); ("", "") without a normal."""
+    anomaly = ((days["anomaly_temperature_min_c"] + days["anomaly_temperature_max_c"]) / 2).mean()
     if anomaly is None:
-        return text
-    return f"{text} On average {difference_text(number(anomaly), 'the 1991–2020 normal')}."
+        return "", ""
+    value = number(anomaly)
+    text = difference_text(value, "normal")
+    step = "usual" if near_normal(value) else "warmer" if value > 0 else "colder"
+    return text[0].upper() + text[1:], OUTLOOK_STEPS[step]
 
 
 # --- Charts: ECharts options (charts.py) ------------------------------------------------------------------------
@@ -325,6 +356,7 @@ def outlook_json(days: pl.DataFrame) -> dict[str, Any]:
         "days": days.height,
         "range": f"{day_label(days['utc_date'][0])} – {day_label(days['utc_date'][-1])}",
         "summary": outlook_summary(days),
+        **dict(zip(("verdict", "step"), outlook_verdict(days), strict=True)),
         # Until which day each model reaches: data for the JSON; the page does not show it (user, 2026-12-05).
         "models": model_spans(days),
     }

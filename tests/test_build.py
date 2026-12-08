@@ -263,7 +263,9 @@ MONTHS = {
         "last": "2027-01-17",
         "days": 45,
         "range": "4 Dec – 17 Jan",
-        "summary": "Highs −5° to 2°, lows −8° to −1°. On average near the 1991–2020 normal.",
+        "summary": "Highs −5° to 2°, lows −8° to −1°. 2° colder than today.",
+        "verdict": "Near normal",
+        "step": "step-usual",
         "models": [{"model": "EC46", "last": "2027-01-17"}],
     },
     "weeks": [

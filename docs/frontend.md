@@ -273,6 +273,16 @@ and a Map page.
 - One chart (the 45 days) and two tables whose header says the reference, so a cell is only "+1.2°" or "+2 mm"
   (user, 2026-12-04: less text, fewer charts); no SEAS5 bar chart, because it repeated the table.
 - "Near normal" = a rounded difference below 0.5° (our rule, `NEAR_NORMAL_C` in `export_common.py`).
+- **The 45-day card is the coloured header of its chart** (design round BU1, user 2026-12-08: the two looked cut
+  apart): one block, the card's bottom corners and the chart card's top corners square, no gap. The big line and the
+  colour say the 45 days against the normal, in three steps of the Now colours (`step-usual`, `step-colder`,
+  `step-warmer`): Now cuts one day at the 10/30/70/90 % points of 30 years, and a mean of 45 days swings far less, so
+  those cuts would call it usual nearly always. The small line adds the 45 days against today (the user asked for
+  "against now"): whole degrees, today = the first day of the same ensemble. Against today is not the colour,
+  because in winter it says "colder" most days (on 2026-12-08: today −0.9 °C, the 45 days −2.9 °C, while the normal
+  itself falls by 2.6 °C in those 45 days), and the colours mean "against the normal" on Now.
+- The y axis of the 45-day chart is the shortest of the steps 2, 4, 5 and 10 with at most 6 gaps
+  (`temperature_scale`; on 2026-12-08 step 5 made −10.1…1.3 °C an axis of −15…5, half of the plot empty).
 - Every week says its number of models ("3 models", small and muted: not the main information; user, 2026-12-05).
 - Only future days, weeks and months. The legend is HTML, visible without JavaScript, inside the chart card.
 - **How sure, not how wide** (design round BT1, user 2026-12-08): the 45-day chart has no band from the coldest to the

@@ -86,6 +86,15 @@ def test_export_writes_the_page_and_its_charts(cfg):
     assert data["today"] == "2026-12-04"
 
 
+def test_the_outlook_card_says_the_45_days_against_the_normal_and_against_today(cfg):
+    _, data = export(cfg)
+    outlook = data["outlook"]
+    # Days 4-23 Dec (from today): the mean difference from the normal is -2.29 + 10.5 / 10 = -1.24 °C, so a colder
+    # card; the mean of the days, -1.74 °C, is 0.95 above today's -2.69: rounded to 1° warmer.
+    assert (outlook["verdict"], outlook["step"]) == ("1.2° colder than normal", "step-colder")
+    assert outlook["summary"].endswith(". 1° warmer than today.")
+
+
 def test_a_week_has_its_forecast_and_its_normal_on_one_scale_of_all_weeks(cfg):
     _, data = export(cfg)
     first = data["weeks"][0]

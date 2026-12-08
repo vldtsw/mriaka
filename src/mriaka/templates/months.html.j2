@@ -13,15 +13,19 @@
 {{ page_header(site.location ~ " · Months", m.updated_at, tz) }}
 
 <section aria-labelledby="outlook-title" class="section">
-  {# The summary is the main block of the page (colour blocks: user, 2026-12-05). #}
-  <div class="card surface-main">
+  {# The summary is the main block of the page (colour blocks: user, 2026-12-05): a coloured header of the chart card
+     under it, one block with it (design round BU1, user 2026-12-08: the two looked cut apart). Its colour and the big
+     line follow the 45 days against the normal, as on Now; the small line says the ranges and the 45 days against
+     today (export_months.outlook_verdict, outlook_summary). #}
+  <div class="card surface-main {{ o.step }} rounded-b-none">
     {{ section_head("outlook-title", "Next %d days" | format(o.days), o.range, in_card=true, info="outlook") }}
-    <p class="text-body">{{ o.summary }}</p>
+    {% if o.verdict %}<p class="text-xl font-semibold">{{ o.verdict }}</p>{% endif %}
+    <p class="text-body text-pretty">{{ o.summary }}</p>
   </div>
   {# Only the legend under the chart: no line of which model ends when (user, 2026-12-05). Under the plot a strip
      fades as the runs spread (design round BT1, 2026-12-08; it replaced a band from the coldest to the warmest run,
      export_months.outlook_chart). #}
-  {% call chart("months-outlook", "Daily high and low temperature for the next " ~ o.days ~ " days, with the normal, and a strip under it that fades as the model runs disagree", "", "h-64") %}
+  {% call chart("months-outlook", "Daily high and low temperature for the next " ~ o.days ~ " days, with the normal, and a strip under it that fades as the model runs disagree", "", "h-64", "mt-0 rounded-t-none") %}
     <span class="legend">
       {{ legend_key("high", "border-warm") }}
       {{ legend_key("low", "border-cold") }}
