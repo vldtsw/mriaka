@@ -2,10 +2,12 @@ import json
 from datetime import UTC, datetime
 
 import duckdb
+import polars as pl
 import pytest
 
 from mriaka.export_months import (
     export_months,
+    temperature_scale,
     unsureness,
 )
 
@@ -102,3 +104,22 @@ def test_the_how_sure_strip_smooths_the_spread_and_never_gets_surer():
     # day 3 is the mean of 4 days, (15 + 15 + 15 + 35) / 4 = 20 °C, a quarter of the way from 15 to 35.
     spread = [15.0, None, 15.0, 15.0, 15.0, 35.0, 35.0, 35.0, 35.0, 35.0, 15.0, 15.0]
     assert unsureness(spread) == pytest.approx([0, 0, 0, 0.25, 0.4, 0.6, 0.8, 1, 1, 1, 1, 1])
+
+
+@pytest.mark.parametrize(
+    ("low", "high", "scale"),
+    [
+        (-10.1, 1.3, (-12, 4, 4)),  # 2026-12-08: step 5 made it −15 to 5, half of the plot empty
+        (-3.5, 2.2, (-4, 4, 2)),  # a tie of steps 2 and 4: the smaller step, five labels, not three
+    ],
+)
+def test_the_outlook_axis_is_the_shortest_that_fits(low, high, scale):
+    days = pl.DataFrame(
+        {
+            "temperature_min_c": [low],
+            "temperature_max_c": [high],
+            "normal_temperature_min_c": [low / 2],
+            "normal_temperature_max_c": [high / 2],
+        }
+    )
+    assert temperature_scale(days) == scale

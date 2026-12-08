@@ -178,16 +178,17 @@ STRIP_PX, STRIP_GAP_PX = 38, 2
 
 
 def temperature_scale(days: pl.DataFrame) -> tuple[int, int, int]:
-    """The y axis of the 45-day plot: (bottom, top, step) in °C around the four lines, with the smallest step of 2, 5
-    or 10 that needs at most 6 gaps (as ECharts picks its own: about 5)."""
+    """The y axis of the 45-day plot: (bottom, top, step) in °C around the four lines: of the steps 2, 4, 5 and 10
+    with at most 6 gaps (as ECharts picks its own: about 5), the one with the shortest axis, so the least empty
+    space. 4 is there for a range like −10.1 to 1.3 °C (2026-12-08): step 2 needs 7 gaps, and step 5 made the axis
+    −15 to 5, almost half of the plot empty (user, 2026-12-08)."""
     columns = ["temperature_min_c", "temperature_max_c", "normal_temperature_min_c", "normal_temperature_max_c"]
     values = [v for c in columns for v in days[c] if v is not None]
     low, high = min(values), max(values)
-    for step in (2, 5, 10):
-        bottom, top = math.floor(low / step) * step, math.ceil(high / step) * step
-        if (top - bottom) / step <= 6:
-            break
-    return bottom, top, step
+    scales = [(math.floor(low / step) * step, math.ceil(high / step) * step, step) for step in (2, 4, 5, 10)]
+    fitting = [s for s in scales if (s[1] - s[0]) / s[2] <= 6] or scales[-1:]
+    # On a tie the smaller step (min keeps the first): −4 to 4 by 2, not by 4 (three labels only).
+    return min(fitting, key=lambda s: s[1] - s[0])
 
 
 def degree_label(value: int) -> str:
