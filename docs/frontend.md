@@ -356,7 +356,9 @@ and a Map page.
   1.43) and a tap (A55, Pixel 9 Pro XL, Pixel 7a) name the right day. Not checked: Firefox and Safari (a big iPhone
   as an installed app is taller than 839 px and gets a zoom), a two-finger zoom of a chart under the page zoom.
 - **Links are underlined** (WCAG 1.4.1: colour alone must not mark a link), the footer's too (design canvas round BM,
-  BM1, user 2026-12-08: without it they did not look like links); only the menu, with its icons, is not.
+  BM1, user 2026-12-08: without it they did not look like links); only the menu, with its icons, is not. The footer
+  does not link the page that is open: Sources and How it works show their own name as plain text
+  (`aria-current="page"`), as the menu marks its open tab (`page_file`, `build.render`).
 - **Number font:** Space Grotesk (OFL), served from the site (Latin subset, 22 KB, `font-display: swap`, preload), not
   from Google Fonts: one origin, nothing sent to a third party. Text uses the phone's system font.
 - **Units:** °C, mm, pressure in mm Hg (user, 2026-12-06; the data stays in hPa, `build.pressure_text`), wind in m/s. The wind arrow shows where the wind goes (direction "from" + 180°); the text
@@ -469,7 +471,9 @@ and a Map page.
   looked like two sites): every table or list of rows (7 days "Day by day", Months "Week by week" and "Next 6
   months", How it works) has a visible title, 16 px values (`.data-table` and the 7 days rows), rain and snow
   amounts in `text-cold`, and a row of column heads only where a cell cannot say what it is: Months ("(11)" is the
-  normal, "+1.3°" is against usual), not 7 days (its cells say "mm" and "m/s"). On 7 days the new list title and
+  normal, "+1.3°" is against usual), not 7 days (its cells say "mm" and "m/s"). A table of words, not values (How it works:
+  the sources), keeps the 14 px of the text around it (`data-table text-sm`, user 2026-12-08): at 16 px three of the
+  11 names broke into two lines, at 14 px one does. On 7 days the new list title and
   the chart title above its card take 41 px together (phone check, 2026-12-08): the Pixel 7a (both) still fits; the
   Galaxy S24 (360×780) scrolls 37 px, the other small phones 41 px more than before.
 - **One chart card rule** (design canvas round BK, BK1, user 2026-12-08): the title of a chart (`section_head`, with

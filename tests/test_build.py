@@ -336,7 +336,9 @@ def test_every_page_links_the_credits_only_from_the_footer(site):
         footer = html[html.index("<footer") :]
 
         assert not any("open-meteo.com" in header for header in headers), p.file
-        assert '<a href="sources.html">Licences and sources</a>' in footer, p.file
+        # The Sources page does not link itself.
+        link = '<span aria-current="page">' if p.file == "sources.html" else '<a href="sources.html">'
+        assert link + "Licences and sources" in footer, p.file
         assert "open-meteo.com" not in footer, p.file
 
 

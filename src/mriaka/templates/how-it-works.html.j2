@@ -58,7 +58,9 @@
 <section aria-labelledby="sources-title" class="section">
   {{ section_head("sources-title", (site.sources | length) ~ " sources") }}
   <div class="card py-2">
-    <table class="data-table">
+    {# A table of words, not of values: the 14 px of the text around it (an exception to the table rule,
+       user 2026-12-08: at 16 px three names broke into two lines). #}
+    <table class="data-table text-sm">
       {{ table_head(["Source", ("Downloaded", "pl-3 text-right")]) }}
       <tbody>
       {% for s in site.sources %}

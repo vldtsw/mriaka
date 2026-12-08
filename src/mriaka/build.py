@@ -565,7 +565,7 @@ def forecast_models(cfg: dict[str, Any]) -> int:
 def render(page: Page, site: dict[str, Any], data: dict[str, Any]) -> str:
     """`data` = the JSON files of site/data by name: data["daily"], data["now"], and data["charts"][<chart name>]."""
     template = environment().get_template(page.template)
-    return template.render(site=site, page=page.tab, **data)
+    return template.render(site=site, page=page.tab, page_file=page.file, **data)
 
 
 def copy_static(site_root: Path) -> None:

@@ -173,10 +173,11 @@ def test_the_last_12_months_of_the_station(cfg):
     assert (first["mean_text"], first["difference_text"], first["temperature_class"]) == ("0.0°", "−1.0°", "text-cold")
     chart = json.loads(paths[3].read_text())
     assert chart["xAxis"]["data"][:3] == ["Nov\n2025", "Dec", "Jan\n2026"]
-    # Every bar shows its number: above a warm bar, below a cold one (Nov 2025, −1.0°).
+    # Every bar shows its number with one decimal, "−1.0°" and not "−1°" (the JSON value is −1): above a warm bar,
+    # below a cold one (Nov 2025).
     bars = chart["series"][0]
-    assert bars["label"]["formatter"] == "{c}°"
-    assert bars["data"][0]["label"] == {"position": "bottom"} and "label" not in bars["data"][1]
+    assert bars["data"][0]["label"] == {"formatter": "−1.0°", "position": "bottom"}
+    assert "position" not in bars["data"][1]["label"]
 
 
 def test_the_warming_stripes(cfg):
