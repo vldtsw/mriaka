@@ -36,10 +36,18 @@
 </li>
 {%- endmacro %}
 
-{# "about a minute": runs on main took 56–71 s (2026-12-08). #}
-<p class="card surface-main page-block text-base text-pretty text-sec">There is no server behind this site. Every
-  <span class="whitespace-nowrap">20 minutes</span> it wakes up, asks {{ site.sources | length }} weather services what they see and rebuilds itself in
-  about a minute. Free to run.</p>
+{# The site in four numbers (user, 2026-12-08, from 5 variants). "~1 min": runs on main took 56–71 s (2026-12-08). #}
+<div class="card surface-main page-block">
+  <dl class="grid grid-cols-4 gap-2">
+  {% for value, unit, label in ((site.sources | length, "", "sources"), (20, "min", "between runs"),
+                                ("~1", "min", "per run"), (0, "", "servers")) %}
+    <div class="flex flex-col">
+      <dd class="num order-1 text-xl text-text">{{ value }}{% if unit %}<span class="text-sm"> {{ unit }}</span>{% endif %}</dd>
+      <dt class="order-2 text-xs text-sec">{{ label }}</dt>
+    </div>
+  {% endfor %}
+  </dl>
+</div>
 
 <section aria-labelledby="pipeline-title" class="section">
   {{ section_head("pipeline-title", "The pipeline, every 20 minutes") }}
