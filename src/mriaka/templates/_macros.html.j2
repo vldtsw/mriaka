@@ -209,7 +209,7 @@
   {% set icon_html = weather_icon(h.weather_code | weather_icon(h.is_day), ICON_SIZE.row, h.weather_code | weather_label) %}
   {% set pct = h.precipitation_probability_pct %}
   {% if chance_min is none or pct is none or pct < chance_min %}{{ icon_html }}{% else %}
-  <span class="relative flex justify-center">{{ icon_html }}<span class="chance-badge num text-xs leading-none font-semibold"><span class="sr-only">chance of rain or snow </span>{{ pct }}%</span></span>
+  <span class="relative flex justify-center">{{ icon_html }}<span class="chance-badge num leading-none font-semibold"><span class="sr-only">chance of rain or snow </span>{{ pct }}%</span></span>
   {% endif %}
   <span class="num text-base font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
   {% if caller is defined %}{{ caller() }}{% endif %}

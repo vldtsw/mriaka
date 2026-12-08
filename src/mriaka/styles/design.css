@@ -254,19 +254,22 @@
   /* The chance of rain or snow of an hour (Now, from 15 %): an aqua pill on the top right corner of the icon (design
      canvas, round Y1; user, 2026-12-06), so it takes no line of the cell and stays away from the temperature. Its
      parent is the icon's `relative` box (28 px); 14 px to the right of it is the cell's edge. The ring in the
-     cell's colour cuts it off the icon. */
+     cell's colour cuts it off the icon.
+     10 px, 2 px below the icon's top (design canvas, round BL1; user, 2026-12-08): at 12 px and 5 px above the icon
+     it covered the hour. The one text under the 12 px of the type scale: a short number on a pill, not a line. */
   .chance-badge {
     position: absolute;
-    top: -0.3125rem;
-    right: -0.8125rem;
+    top: 0.125rem;
+    right: -0.875rem;
     border-radius: 9999px;
-    padding: 0.0625rem 0.25rem;
+    padding: 0 0.1875rem;
     background: var(--color-rain);
     color: var(--color-bg);
+    font-size: 0.625rem;
     white-space: nowrap;
   }
-  .bg-day .chance-badge { box-shadow: 0 0 0 2px var(--color-day); }
-  .bg-night .chance-badge { box-shadow: 0 0 0 2px var(--color-night); }
+  .bg-day .chance-badge { box-shadow: 0 0 0 1.5px var(--color-day); }
+  .bg-night .chance-badge { box-shadow: 0 0 0 1.5px var(--color-night); }
 
   /* The badges of the Tomorrow card (design canvas AK3 and AM3, user 2026-12-07): warmer than today (a red arrow
      up), colder (a blue arrow down) or rain and snow (blue), and a grey one for "±0°" and "dry". A light tint of
