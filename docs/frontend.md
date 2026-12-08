@@ -16,7 +16,7 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 |---|---|---|
 | **Now** (`index.html`) | Header (Kyiv, the date, and "updated HH:MM" on the right of the date's line, since 2026-12-06); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (time, icon, temperature; no wind since 2026-12-06) with the chance of rain or snow from 15 % (darker cells after sunset); the sun (a small arc with the sun's position; a big line with the state of the sky: "Sunset in …" by day, the moon's or the sunrise's event at night; under it sunrise – sunset or the next sunrise, the day length, the moon's event and the lit %; at night the moon in its phase on the same arc); a "Tomorrow" card (min … max with a badge against today, e.g. a blue "↓ 4°", and a badge with the rain or snow and its chance, e.g. "❄ 0.8 mm · 94%", one line, since 2026-12-07); details in 2 columns (wind with a direction arrow, humidity, pressure in mm Hg with a trend arrow, clouds, rain, the UV index with its level, e.g. "1 · Low", next to the gold sun icon; it replaced the dew point on 2026-12-06) | `mart_now`, `mart_hourly`, `mart_daily` |
 | **7 days** | One phone screen: one line per day (icon with the chance of rain or snow, min, a temperature bar on the week's scale, max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks; under the list an hourly chart of the week (the temperature coloured by degrees with the models' range, the nights, the rain or snow of each hour; since 2026-12-07) | `mart_daily`, `mart_hourly` |
-| **Months** | The 45-day outlook (EC46 + GEFS + GEM) with the spread of all runs; two small tables: weeks as a forecast bar over the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
+| **Months** | The 45-day outlook (EC46 + GEFS + GEM) with a strip that fades as the runs disagree; two small tables: weeks as a forecast bar over the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), the trend of the 15 days around the date since 1881, a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_this_day_by_year`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences on one phone screen (one card, a row per provider); the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
 
@@ -275,6 +275,16 @@ and a Map page.
 - "Near normal" = a rounded difference below 0.5° (our rule, `NEAR_NORMAL_C` in `export_common.py`).
 - Every week says its number of models ("3 models", small and muted: not the main information; user, 2026-12-05).
 - Only future days, weeks and months. The legend is HTML, visible without JavaScript, inside the chart card.
+- **How sure, not how wide** (design round BT1, user 2026-12-08): the 45-day chart has no band from the coldest to the
+  warmest run any more. That band was the minimum of the nights to the maximum of the days of 103 runs (EC46 51,
+  GEFS 31, GEM 21): on 19 Dec it went from −26.6 to +10.9 °C around mean lines of −5.3 and −0.7, it hid the lines,
+  and it read as "it could be −27". Now a thin strip under the plot (`export_months.outlook_chart`, a second ECharts
+  grid on the same days) is full `sec` colour while the spread is at most 15 °C and fades to 12 % from 35 °C (the
+  spread was 10–15 °C in the first days and 30–40 °C after the third week). The spread is smoothed over 5 days (it
+  jumps by up to 10 °C from day to day, and a raw strip flickered) and kept as a running maximum: a forecast does not
+  get surer further ahead. The key: a gradient "sure → unsure". The strip grid gets an invisible y label as wide as
+  the plot's widest, so both start at the same x; for that the plot's y scale (step 2, 5 or 10) is set in Python.
+- The day labels of this chart are "07.12" (user 2026-12-08), not "7 Dec": six weeks of days need short labels.
 
 ### History
 
@@ -484,8 +494,8 @@ and a Map page.
   Galaxy S24 (360×780) scrolls 37 px, the other small phones 41 px more than before.
 - **One chart card rule** (design canvas round BK, BK1, user 2026-12-08): the title of a chart (`section_head`, with
   its ⓘ) stands above the card, never inside it (before: above on History, inside on 7 days); the band of the
-  model spread is one colour (`line_2` at 45 %, `export.py` and `export_months.py`) and has the key "forecast
-  spread" in the legend of every chart that draws it. The gold summary card of Months is not a chart title: it is
+  model spread (7 days only, since Months has the strip) is `line_2` at 45 % (`export.py`) and has the key
+  "forecast spread" in the legend. The gold summary card of Months is not a chart title: it is
   the page's main block and stays.
 
 #### Scales

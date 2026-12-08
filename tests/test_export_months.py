@@ -6,6 +6,7 @@ import pytest
 
 from mriaka.export_months import (
     export_months,
+    unsureness,
 )
 
 LOCATION = {"name": "Kyiv", "timezone": "Europe/Kyiv", "latitude": 50.45, "longitude": 30.52}
@@ -93,3 +94,11 @@ def test_a_week_has_its_forecast_and_its_normal_on_one_scale_of_all_weeks(cfg):
     assert (first["temperature_bar"]["left"], first["temperature_bar"]["width"]) == (45.8, 39.1)
     assert (first["normal_bar"]["left"], first["normal_bar"]["width"]) == (55.1, 34.5)
     assert data["weeks_two_digit_temperatures"] is True  # "−11°" needs the wider columns
+
+
+def test_the_how_sure_strip_smooths_the_spread_and_never_gets_surer():
+    # Spread 15 °C (sure) for 5 days, 35 °C (unsure) for 5, then 15 again. Over 5 days the step becomes a ramp; the
+    # last days stay unsure (a forecast does not get surer further ahead); a missing day is left out, not taken as 0:
+    # day 3 is the mean of 4 days, (15 + 15 + 15 + 35) / 4 = 20 °C, a quarter of the way from 15 to 35.
+    spread = [15.0, None, 15.0, 15.0, 15.0, 35.0, 35.0, 35.0, 35.0, 35.0, 15.0, 15.0]
+    assert unsureness(spread) == pytest.approx([0, 0, 0, 0.25, 0.4, 0.6, 0.8, 1, 1, 1, 1, 1])

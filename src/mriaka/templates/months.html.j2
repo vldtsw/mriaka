@@ -18,14 +18,15 @@
     {{ section_head("outlook-title", "Next %d days" | format(o.days), o.range, in_card=true, info="outlook") }}
     <p class="text-body">{{ o.summary }}</p>
   </div>
-  {# Only the legend under the chart: no line of which model ends when (user, 2026-12-05). The grey band is "forecast
-     spread" (design canvas AS4, user 2026-12-07; "All model runs" did not say it is a range). #}
-  {% call chart("months-outlook", "Daily high and low temperature for the next " ~ o.days ~ " days, with the normal and the forecast spread: the range of all model runs", "", "h-64") %}
+  {# Only the legend under the chart: no line of which model ends when (user, 2026-12-05). Under the plot a strip
+     fades as the runs spread (design round BT1, 2026-12-08; it replaced a band from the coldest to the warmest run,
+     export_months.outlook_chart). #}
+  {% call chart("months-outlook", "Daily high and low temperature for the next " ~ o.days ~ " days, with the normal, and a strip under it that fades as the model runs disagree", "", "h-64") %}
     <span class="legend">
       {{ legend_key("high", "border-warm") }}
       {{ legend_key("low", "border-cold") }}
       {{ legend_key("normal", "border-muted", "dashed") }}
-      {{ legend_key("forecast spread", "bg-line-2", "box") }}
+      {{ legend_key("sure → unsure", "bg-linear-to-r from-sec/90 to-sec/10", "box") }}
     </span>
   {% endcall %}
   {# After the colour card, not in it: a popover inside would take the card's colours. Which model ends when is
@@ -35,7 +36,7 @@
       {% call info_mark("border-warm") %}daily high{% endcall %}
       {% call info_mark("border-cold") %}daily low{% endcall %}
       {% call info_mark("border-muted", "dashed") %}normal, 1991–2020{% endcall %}
-      {% call info_mark("bg-line-2", "box") %}coldest to warmest run{% endcall %}
+      {% call info_mark("bg-linear-to-r from-sec/90 to-sec/10", "box") %}the runs agree … spread{% endcall %}
     {% endcall %}
     {% set ends = o.models | selectattr("last", "lt", o.last) | map(attribute="last") | list %}
     <p>The lines are the mean of {{ o.models | length }} models ({{ o.models | map(attribute="model") | join(", ") }});

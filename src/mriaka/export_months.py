@@ -11,6 +11,7 @@ The texts ("1.2° warmer than normal") are made here, not in the template: one p
 
 from __future__ import annotations
 
+import math
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -149,30 +150,63 @@ def one_decimal(values: pl.Series) -> list[float | None]:
     return [round_or_none(v) for v in values]
 
 
+# The "how sure" strip under the 45-day chart (design round BT1, 2026-12-08). It replaced a band from the coldest to
+# the warmest run: the band reached from −27 to +11 °C on one day, as the minimum of the nights and the maximum of the
+# days of 103 runs, and it hid the lines. The strip shows only how far the runs spread: full colour up to
+# SURE_SPREAD_C, faint from UNSURE_SPREAD_C on. The two limits are read off the live data of 2026-12-08: the spread
+# is 10-15 °C in the first days and 30-40 °C after the third week.
+SURE_SPREAD_C, UNSURE_SPREAD_C = 15.0, 35.0
+SURE_ALPHA, UNSURE_ALPHA = 0.9, 0.12
+
+
+def unsureness(spread: list[float | None]) -> list[float]:
+    """0 (the runs agree) … 1 (they spread) for each day, from the spread of the runs in °C.
+
+    The spread jumps by up to 10 °C from one day to the next, so a strip of the raw values flickers: it is the mean
+    over 5 days (centred, missing days left out), and then the running maximum, because a forecast does not get
+    surer further ahead: once the runs have spread, a later dip is noise."""
+    peak, out = 0.0, []
+    for i in range(len(spread)):
+        window = [w for w in spread[max(0, i - 2) : i + 3] if w is not None]
+        peak = max(peak, sum(window) / len(window) if window else 0.0)
+        out.append(min(max((peak - SURE_SPREAD_C) / (UNSURE_SPREAD_C - SURE_SPREAD_C), 0.0), 1.0))
+    return out
+
+
+# The strip's grid: the bar and the day labels under it (containLabel puts the labels inside), and the gap to the plot.
+STRIP_PX, STRIP_GAP_PX = 38, 2
+
+
+def temperature_scale(days: pl.DataFrame) -> tuple[int, int, int]:
+    """The y axis of the 45-day plot: (bottom, top, step) in °C around the four lines, with the smallest step of 2, 5
+    or 10 that needs at most 6 gaps (as ECharts picks its own: about 5)."""
+    columns = ["temperature_min_c", "temperature_max_c", "normal_temperature_min_c", "normal_temperature_max_c"]
+    values = [v for c in columns for v in days[c] if v is not None]
+    low, high = min(values), max(values)
+    for step in (2, 5, 10):
+        bottom, top = math.floor(low / step) * step, math.ceil(high / step) * step
+        if (top - bottom) / step <= 6:
+            break
+    return bottom, top, step
+
+
+def degree_label(value: int) -> str:
+    """As the y axis writes a tick: "−10°" (the minus sign, not a hyphen)."""
+    return f"{value}°".replace("-", "−")
+
+
+def rgba(hex_colour: str, alpha: float) -> str:
+    r, g, b = (int(hex_colour[i : i + 2], 16) for i in (1, 3, 5))
+    return f"rgba({r},{g},{b},{alpha:.2f})"
+
+
 def outlook_chart(days: pl.DataFrame) -> dict[str, Any]:
-    """45 days: the mean high (warm) and low (cold), the 1991-2020 normal (dashed, muted) and a shade from the
-    coldest to the warmest member of any model. Days with one model only are marked."""
-    labels = [day_label(d) for d in days["utc_date"]]
+    """45 days: the mean high (warm) and low (cold), the 1991-2020 normal (dashed, muted) and, under the plot, a strip
+    that fades as the runs of the models spread. Days with one model only are marked."""
+    labels = [f"{d:%d.%m}" for d in days["utc_date"]]
     low, high = one_decimal(days["temperature_min_c_low"]), one_decimal(days["temperature_max_c_high"])
-    # The shade = two stacked lines: an invisible base at the coldest member, then the width up to the warmest.
-    # stackStrategy "all": the base is below 0 °C, and ECharts would otherwise stack negative and positive apart.
-    width = [None if lo is None or hi is None else round(hi - lo, 1) for lo, hi in zip(low, high, strict=True)]
-    shade = {"type": "line", "stack": "members", "stackStrategy": "all", "symbol": "none", "silent": True}
+    spread = [None if lo is None or hi is None else hi - lo for lo, hi in zip(low, high, strict=True)]
     one_model = [d for d, n in zip(labels, days["sources"], strict=True) if n == 1]
-    band = {
-        **shade,
-        "name": "Forecast spread",
-        "data": width,
-        "lineStyle": {"opacity": 0},
-        "areaStyle": {"color": COLOURS["line_2"], "opacity": 0.45},
-    }
-    if one_model:
-        band["markArea"] = {
-            "silent": True,
-            "itemStyle": {"color": "rgba(255,255,255,0.03)"},
-            "label": {"color": COLOURS["muted"], "position": "insideTop", "fontSize": 12},
-            "data": [[{"name": "1 model", "xAxis": one_model[0]}, {"xAxis": one_model[-1]}]],
-        }
 
     def line(name: str, values: pl.Series, colour: str, dashed: bool = False) -> dict[str, Any]:
         style = {"color": colour, "width": 1 if dashed else 2} | ({"type": "dashed"} if dashed else {})
@@ -185,20 +219,63 @@ def outlook_chart(days: pl.DataFrame) -> dict[str, Any]:
             "itemStyle": {"color": colour},
         }
 
+    high_line = line("High", days["temperature_max_c"], COLOURS["warm"])
+    if one_model:
+        high_line["markArea"] = {
+            "silent": True,
+            "itemStyle": {"color": "rgba(255,255,255,0.03)"},
+            "label": {"color": COLOURS["muted"], "position": "insideTop", "fontSize": 12},
+            "data": [[{"name": "1 model", "xAxis": one_model[0]}, {"xAxis": one_model[-1]}]],
+        }
+    strip = {
+        "type": "bar",
+        "name": "How sure",
+        "xAxisIndex": 1,
+        "yAxisIndex": 1,
+        "silent": True,
+        "barCategoryGap": "0%",
+        "data": [
+            {"value": 1, "itemStyle": {"color": rgba(COLOURS["sec"], SURE_ALPHA - (SURE_ALPHA - UNSURE_ALPHA) * u)}}
+            for u in unsureness(spread)
+        ],
+    }
     option = charts.base_option(
         labels,
         series=[
-            {**shade, "name": "Coldest run", "data": low, "lineStyle": {"opacity": 0}},
-            band,
-            line("High", days["temperature_max_c"], COLOURS["warm"]),
+            high_line,
             line("Low", days["temperature_min_c"], COLOURS["cold"]),
             line("Normal high", days["normal_temperature_max_c"], COLOURS["muted"], dashed=True),
             line("Normal low", days["normal_temperature_min_c"], COLOURS["muted"], dashed=True),
+            strip,
         ],
     )
-    option["yAxis"]["axisLabel"]["formatter"] = "{value}°"
-    # {cN} = the value of series N: the tooltip names only the four lines, not the two series of the shade.
-    option["tooltip"]["formatter"] = "{b}<br/>High {c2}° · normal {c4}°<br/>Low {c3}° · normal {c5}°"
+    # Two grids on one x scale: the plot, and under it the strip with the day labels. containLabel makes room for
+    # the y-axis labels in each grid apart, so the strip gets one invisible label as wide as the plot's widest: then
+    # both start at the same x, and each day of the strip stands under its day of the plot. For that the plot's
+    # labels must be known here, so its scale is set here and not left to ECharts.
+    bottom, top, step = temperature_scale(days)
+    plot_x, plot_y = option["xAxis"], option["yAxis"]
+    plot_y |= {"min": bottom, "max": top, "interval": step}
+    plot_y["axisLabel"]["formatter"] = "{value}°"
+    widest = max((degree_label(t) for t in range(bottom, top + 1, step)), key=len)
+    strip_x = {**plot_x, "gridIndex": 1, "axisLine": {"show": False}}
+    plot_x["axisLabel"] = {"show": False}
+    strip_y = {
+        "type": "value",
+        "gridIndex": 1,
+        "min": 0,
+        "max": 1,
+        "interval": 1,
+        "splitLine": {"show": False},
+        "axisLabel": {"color": "transparent", "formatter": widest},
+    }
+    grid = option["grid"]
+    strip_grid = {k: v for k, v in grid.items() if k != "top"} | {"height": STRIP_PX}
+    option["grid"] = [grid | {"bottom": STRIP_PX + STRIP_GAP_PX}, strip_grid]
+    option["xAxis"], option["yAxis"] = [plot_x, strip_x], [plot_y, strip_y]
+    option["dataZoom"][0]["xAxisIndex"] = [0, 1]  # pinch and drag move the plot and the strip together
+    # {cN} = the value of series N: the tooltip names the four lines, not the strip.
+    option["tooltip"]["formatter"] = "{b}<br/>High {c0}° · normal {c2}°<br/>Low {c1}° · normal {c3}°"
     return option
 
 
