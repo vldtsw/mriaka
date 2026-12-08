@@ -88,7 +88,7 @@
          data-next-sunset="{{ now.sun.next_sunset }}"
          data-day="{{ now.sun.day_length_min | duration }}" data-next-day="{{ now.sun.next_day_length_min | duration }}"
          data-night="{{ now.sun.night_length_min | duration }}" data-last-night="{{ now.sun.last_night_length_min | duration }}"
-         data-moon-events='{{ now.moon.events | tojson }}' data-moon-countdown="{{ moon_countdown_max_min }}" data-tz="{{ tz }}"
+         data-moon-events='{{ now.moon.events | tojson }}' data-moon-countdown="{{ moon_countdown_max_min }}" data-moon-lead="{{ moon_lead_min }}" data-tz="{{ tz }}"
          data-arc="{{ '%g %g %g %g' | format(arc.cx, arc.cy, arc.rx, arc.ry) }}"
          {%- if sky %} data-sky='{{ now.sun.sky | tojson }}'
          style="--day-pos: {{ sky.day_pos }}; --night-pos: {{ sky.night_pos }}; --glow: {{ sky.glow }}"{% endif %}
@@ -143,8 +143,8 @@
       <path class="sun-rays" d="M7.2 0H10M-7.2 0H-10M0 7.2V10M0 -7.2V-10M5.09 5.09L7.07 7.07M-5.09 -5.09L-7.07 -7.07M5.09 -5.09L7.07 -7.07M-5.09 5.09L-7.07 7.07" fill="none" stroke-width="1.7" stroke-linecap="round"/>
       <circle r="5.2" fill="url(#sun-disc)"/>
     </g>
-    <path id="moon-path" d="{% if night and moon.up %}{{ arc_path(moon.x, moon.y) }}{% endif %}" fill="none" class="stroke-sec" stroke-width="2" stroke-linecap="round" opacity=".6"/>
-    <g id="moon" transform="translate({{ moon.x }} {{ moon.y }})" class="{{ 'hidden' if not (night and moon.up) }}">
+    <path id="moon-path" d="{% if lines.arc_of == "moon" and moon.up %}{{ arc_path(moon.x, moon.y) }}{% endif %}" fill="none" class="stroke-sec" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+    <g id="moon" transform="translate({{ moon.x }} {{ moon.y }})" class="{{ 'hidden' if not (lines.arc_of == "moon" and moon.up) }}">
       <circle r="16" fill="url(#moon-glow)"/>
       <circle r="7" class="moon-base"/>
       <circle r="7" class="moon-dark"/>
@@ -161,10 +161,11 @@
     <text id="arc-start" x="0" y="50" text-anchor="start" font-size="11" fill="currentColor" fill-opacity=".8">{{ lines.arc[0] }}</text>
     <text id="arc-end" x="96" y="50" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".8">{{ lines.arc[1] }}</text>
   </svg>
-  {# The big line is the state of the sky (build.sky_lines; user, 2026-12-06): the sun's event by day, the moon's at
-     night when it is up or rises first, else the sunrise. Under it the same line day and night: the length of the day
-     and of the night, each with its picture (design canvas AH4, user 2026-12-06: the day's length alone was odd; a
-     second line in words was "too long or not clear at once"). The times are under the arc. #}
+  {# The big line is the state of the sky (build.sky_lines; user, 2026-12-06): the sun's event by day; at night the
+     event that comes first: the moon's when the arc is the moon's and its event comes before the sunrise, else the
+     sunrise. Under it the same line day and night: the length of the day and of the night, each with its picture
+     (design canvas AH4, user 2026-12-06: the day's length alone was odd; a second line in words was "too long or not
+     clear at once"). The times are under the arc. #}
   {% macro sky_icon(kind, cls="") -%}
   <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" class="mr-1 inline align-[-2px]{{ cls }}"
     {%- if kind == "sun" %} fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="7" cy="7" r="2.6"/><path d="M7 1v1.6M7 11.4V13M1 7h1.6M11.4 7H13M2.8 2.8l1.1 1.1M10.1 10.1l1.1 1.1M2.8 11.2l1.1-1.1M10.1 3.9l1.1-1.1"/>

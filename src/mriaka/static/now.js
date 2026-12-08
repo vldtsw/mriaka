@@ -48,6 +48,8 @@
   // A moon event: a countdown up to the limit, else its clock time (build.moon_when). The sun's: always a countdown.
   const moonCountdown = Number(block.dataset.moonCountdown) * 60000;
   const moonWhen = (time, at) => (time - at <= moonCountdown ? `in ${duration(time - at)}` : `at ${clock.format(time)}`);
+  // At night the moon counts only when its pass begins this long before the sunrise (build.MOON_LEAD_MIN).
+  const moonLead = Number(block.dataset.moonLead) * 60000;
 
   // The point on the arc after `fraction` of the way from the left end (rise) to the right end (set).
   const point = (fraction) => {
@@ -57,20 +59,11 @@
 
   // The moon at a moment (build.moon_state): its event ("Moonset in …" while it is up, else "Moonrise at …"), the
   // time of that event (the set, or the next rise; undefined without one), whether it is up, and the pass the arc
-  // stands for (`rise`, `set`: the current one while it is up, else the next one). At night (`draw`) the moon is also
-  // drawn on the arc between its rise and its set; by day the arc is the sun's.
-  const updateMoon = (at, draw) => {
+  // stands for (`rise`, `set`: the current one while it is up, else the next one).
+  const moonState = (at) => {
     const last = moonEvents.filter((e) => e.time <= at).pop();
     const following = moonEvents.filter((e) => e.time > at);
     const up = last && last.kind === "rise" && following.length && following[0].kind === "set";
-    if (up && draw) {
-      const [x, y] = point((at - last.time) / (following[0].time - last.time));
-      moonPath.setAttribute("d", arcTo(x, y));
-      moon.setAttribute("transform", `translate(${x} ${y})`);
-    } else {
-      moonPath.setAttribute("d", "");
-    }
-    moon.classList.toggle("hidden", !(up && draw));
     if (up) {
       const set = following[0].time;
       return { up: true, event: `Moonset ${moonWhen(set, at)}`, time: set, rise: last.time, set };
@@ -78,6 +71,17 @@
     const rise = following.find((e) => e.kind === "rise")?.time;
     const set = rise && following.find((e) => e.kind === "set" && e.time > rise)?.time;
     return { up: false, event: rise ? `Moonrise ${moonWhen(rise, at)}` : "", time: rise, rise, set };
+  };
+  // The moon on the arc between its rise and its set, only when the arc is the moon's (`draw`), else hidden.
+  const drawMoon = (state, at, draw) => {
+    if (draw) {
+      const [x, y] = point((at - state.rise) / (state.set - state.rise));
+      moonPath.setAttribute("d", arcTo(x, y));
+      moon.setAttribute("transform", `translate(${x} ${y})`);
+    } else {
+      moonPath.setAttribute("d", "");
+    }
+    moon.classList.toggle("hidden", !draw);
   };
 
   // The background: day or night from the last mark at or before the moment, the strips' positions and the night's
@@ -106,7 +110,11 @@
     updateSky(at);
     const day = at >= sunrise && at < sunset;
     stars.forEach((layer) => layer.classList.toggle("hidden", day));
-    const moonNow = updateMoon(at, !day);
+    // At night the coming sunrise; the arc is the moon's when its pass begins early enough before it (build.sky_lines).
+    const next = at < sunrise ? sunrise : nextSunrise;
+    const moonNow = moonState(at);
+    const moonArc = !day && moonNow.rise !== undefined && next - moonNow.rise >= moonLead;
+    drawMoon(moonNow, at, moonArc && moonNow.up);
     // At night the day is the coming one and the night the current one (build.sky_lines).
     const today = day || at < sunrise;
     dayLength.textContent = today ? block.dataset.day : block.dataset.nextDay;
@@ -127,10 +135,9 @@
     path.setAttribute("d", "");
     sky.setAttribute("d", "");
     sun.classList.add("hidden");
-    const next = at < sunrise ? sunrise : nextSunrise;
-    if (moonNow.up || (moonNow.time !== undefined && moonNow.time < next)) {
-      // The arc is the moon's: its event and the times of its pass.
-      head.textContent = moonNow.event;
+    if (moonArc) {
+      // The arc is the moon's: the times of its pass, and the event that comes first (the moon's or the sunrise).
+      head.textContent = moonNow.time !== undefined && moonNow.time < next ? moonNow.event : `Sunrise in ${duration(next - at)}`;
       setArc(moonNow.rise, moonNow.set, "Moon");
     } else {
       head.textContent = `Sunrise in ${duration(next - at)}`;

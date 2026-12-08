@@ -535,8 +535,14 @@ def test_the_big_line_of_the_sun_card_is_the_state_of_the_sky():
         "arc": ("04:00", "13:31"),
         "arc_of": "moon",
     }
-    # At night with the moon up (until 13:31 Kyiv): its set; the sun has not risen yet.
-    assert lines("2026-12-05T03:00:00+00:00")["head"] == "Moonset at 13:31"
+    # At night the big line is the event that comes first: the moon is up until 13:31 Kyiv, the sun rises at 07:41,
+    # so the sunrise; the arc stays the moon's (before, "Moonset at 13:31" hid the sunrise).
+    assert lines("2026-12-05T03:00:00+00:00")["head"] == "Sunrise in 2 h 41 min"
+    # A moon that rises less than an hour before the sun (07:41:42 Kyiv) does not count (8 Dec 2026: moonrise 07:37,
+    # sunrise 07:46, "Moonrise at 07:37" all night); an hour before it does.
+    for rise, arc_of in (("2026-12-05T04:42:00Z", "sun"), ("2026-12-05T04:41:42Z", "moon")):
+        dawn = {**MOON, "events": [{"time": rise, "kind": "rise"}, {"time": "2026-12-05T13:00:00Z", "kind": "set"}]}
+        assert lines("2026-12-04T20:00:00+00:00", moon=dawn)["arc_of"] == arc_of
     # At night with no moon before the sunrise: the sunrise as a countdown, the coming day under the arc.
     late = {**MOON, "events": [e for e in MOON["events"] if e["time"] < "2026-12-05"]}
     assert lines("2026-12-04T20:00:00+00:00", moon=late) == {

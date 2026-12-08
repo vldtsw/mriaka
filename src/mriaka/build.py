@@ -16,7 +16,7 @@ import math
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -108,6 +108,7 @@ def environment() -> Environment:
     env.globals["moon_state"] = moon_state
     env.globals["sky_lines"] = sky_lines
     env.globals["moon_countdown_max_min"] = MOON_COUNTDOWN_MAX_MIN
+    env.globals["moon_lead_min"] = MOON_LEAD_MIN
     env.globals["moon_phase_path"] = moon_phase_path
     env.globals["arc_path"] = arc_path
     env.globals["arc"] = {"cx": ARC_CENTRE[0], "cy": ARC_CENTRE[1], "rx": ARC_RX, "ry": ARC_RY}
@@ -469,33 +470,43 @@ def moon_when(event_time: datetime, at: datetime, timezone: str) -> str:
     return f"at {local_time(event_time.isoformat(), timezone)}"
 
 
+# At night the moon counts only when its pass begins at least this long before the sunrise: a moon that rises just
+# before the sun is lost in the dawn. On 8 Dec 2026 the moon rose at 07:37 and the sun at 07:46, and the card said
+# "Moonrise at 07:37" over an empty arc all night, with no sunrise anywhere.
+MOON_LEAD_MIN = 60
+
+
 def sky_lines(now_sun: dict[str, Any], sun: dict[str, Any], moon: dict[str, Any], timezone: str) -> dict[str, Any]:
     """The text of the sun card (design canvas AH4 + AJ1, user 2026-12-06): the big line (`head`) is the state of the
     sky at the moment; the line under it is the same day and night, the day's length and the night's (`day_min`,
     `night_min`; "odd to see only the day's length"); the times of the arc's two ends stand under them (`arc`).
     `now_sun` is now.json's sun; `sun` and `moon` are sun_state and moon_state at the same moment.
     - By day: "Sunset in 3 h 54 min"; today's day and the coming night; under the arc the sunrise and the sunset.
-    - At night, when the moon is up or rises before the sun: the moon's event ("Moonset in 2 h 10 min",
-      "Moonrise at 06:28"); under the arc the moonrise and the moonset of that pass (the arc is the moon's then; the
-      sun's times there were the user's question on AH4).
+    - At night, when the moon's pass (the current one while it is up, else the next one) begins at least
+      MOON_LEAD_MIN before the sunrise, the arc is the moon's: the moon on it while it is up, and under it the
+      moonrise and the moonset of that pass (the sun's times there were the user's question on AH4). A moon that
+      rises later does not count: the arc stays the sun's, and the moon is not drawn.
     - At night otherwise: "Sunrise in 9 h 20 min"; under the arc the coming day's sunrise and sunset.
+    At night the big line is the event that comes first: the moon's ("Moonset in 2 h 10 min", "Moonrise at 06:28")
+    when the arc is the moon's and its event comes before the sunrise, else the sunrise. A moon that sets after the
+    sunrise stays on the arc under "Sunrise in 2 h 10 min" (before, "Moonset at 11:31" hid the sunrise).
     At night the day is the coming one and the night the current one. A time the data does not have is "".
-    `arc_of` ("sun" or "moon") names the two times for a screen reader (the arc is aria-hidden).
-    static/now.js has the same rule."""
+    `arc_of` ("sun" or "moon") names the two times for a screen reader (the arc is aria-hidden) and says whether the
+    page draws the moon. static/now.js has the same rule."""
     before_sunrise = sun["event_time"] == datetime.fromisoformat(now_sun["sunrise"])
     by_day = sun["fraction"] is not None
     today = by_day or before_sunrise
     sun_arc = (now_sun["sunrise"], now_sun["sunset"]) if today else (now_sun["next_sunrise"], now_sun["next_sunset"])
-    moon_first = not by_day and (
-        moon["up"] or (moon["event_time"] is not None and moon["event_time"] < sun["event_time"])
-    )
-    ends = (moon["rise"], moon["set"]) if moon_first else tuple(datetime.fromisoformat(t) for t in sun_arc)
+    sunrise = sun["event_time"]  # at night: the coming sunrise
+    moon_arc = not by_day and moon["rise"] is not None and moon["rise"] <= sunrise - timedelta(minutes=MOON_LEAD_MIN)
+    moon_head = moon_arc and moon["event_time"] is not None and moon["event_time"] < sunrise
+    ends = (moon["rise"], moon["set"]) if moon_arc else tuple(datetime.fromisoformat(t) for t in sun_arc)
     return {
-        "head": moon["event"] if moon_first else sun["text"],
+        "head": moon["event"] if moon_head else sun["text"],
         "day_min": now_sun["day_length_min"] if today else now_sun["next_day_length_min"],
         "night_min": now_sun["last_night_length_min"] if before_sunrise else now_sun["night_length_min"],
         "arc": tuple(local_time(t.isoformat(), timezone) if t else "" for t in ends),
-        "arc_of": "moon" if moon_first else "sun",
+        "arc_of": "moon" if moon_arc else "sun",
     }
 
 

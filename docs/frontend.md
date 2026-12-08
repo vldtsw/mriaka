@@ -127,8 +127,16 @@ and a Map page.
   | Moment | Big line | Under the arc |
   |---|---|---|
   | Day | "Sunset in 3 h 54 min" | sunrise and sunset, "07:43 … 15:54" |
-  | Night, the moon is up or rises before the sun | "Moonrise at 06:28" | the moon's rise and set, "06:28 … 14:17" |
+  | Night, the moon's pass begins ≥ 1 h before the sunrise | the event that comes first: "Moonrise at 03:40", "Moonset in 2 h 10 min", or "Sunrise in 2 h 10 min" when the moon sets after the sunrise | the moon's rise and set, "03:40 … 13:10" |
   | Night, otherwise | "Sunrise in 9 h 20 min" | the coming day's sunrise and sunset |
+
+  **The moon counts only from an hour before the sunrise, and the big line is the first event** (2026-12-08,
+  `MOON_LEAD_MIN`). Before, any moon that rose before the sun took the card: on 8 Dec the moon rose at 07:37 and
+  the sun at 07:46, so the card said "Moonrise at 07:37" over an empty arc all night, and a moon that set by day
+  (e.g. at 11:31) stood as "Moonset at 11:31" above a sunrise four hours earlier. Counted over the nights of 2027 in
+  Kyiv (astral, a 10-minute step), the sunrise was on the card only 27 % of the night time; half of the time with
+  the moon up, the moon set after the sunrise. Now a moon whose pass begins less than an hour before the sunrise
+  is not drawn and the arc stays the sun's; the moon's event is the big line only when it comes before the sunrise.
 
   Under the big line, day and night alike: the day's and the night's length, each with a picture,
   "☀ 8 h 11 min ☾ 15 h 50 min" (design canvas rounds AE–AJ, user 2026-12-06: AH4 with the times of AJ1). At night
@@ -142,7 +150,7 @@ and a Map page.
 
   The sun's events are always a countdown; the moon's are a countdown up to 3 hours, then the clock time
   (`MOON_COUNTDOWN_MAX_MIN`, given to `now.js` as `data-moon-countdown`): "Moonrise in 14 h 17 min" was hard to read.
-  The moon is drawn on the arc only at night. This replaced the rule "at night the line whose event comes first is on
+  The moon is drawn on the arc only at night, when the arc is the moon's. This replaced the rule "at night the line whose event comes first is on
   top" (`.moon-first`, 2026-12-05): the big line now says what comes first.
 - **Tomorrow is one line** (design canvas AO4, user 2026-12-07): the 28 px icon (the size of the hour cells),
   "Tomorrow" (14 px, not bold), the range and two badges. With two lines (the badges on the second) the card looked
