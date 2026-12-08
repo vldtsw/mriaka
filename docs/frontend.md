@@ -331,7 +331,13 @@ and a Map page.
 - The headers have no date: these pages do not change with the data (user, 2026-12-05).
 - The link to the code is only on How it works, not in the footer and not on Sources (user, 2026-12-05).
 - Sources is one card that takes the free height of the screen (each row gets an equal share, its text in the
-  middle, so no row looks stretched; at most 48rem), with the note at its bottom.
+  middle, so no row looks stretched; at most 50rem). The note "the site shows the mean…" is under the card, not in it
+  (user, 2026-12-08: it is about all the sources, not one more row). CGO has no standard licence, only a line in its
+  site footer: its label is "Terms of use", a link to its site (design round BO2, user 2026-12-08).
+- How it works, "The rules of the mean" (design rounds BP, BR, BS; user 2026-12-08: five long sentences were a wall
+  of text): tiles, two in a row, each with a gold line icon (`ICON_SIZE.detail`), a title and one short line; History
+  is the wide last tile with a timeline of when each source starts (1881 Kyiv weather station, NOAA's "KIEV", WMO
+  33345; 1940 ERA5; 1981 NASA POWER). The longer reasons stay in [data-model.md](data-model.md).
 - Attribution is data, not template text: each `[providers.*]` in `config.toml` has `name`, `home`, `licence`,
   `licence_url`, `credit` and `short`.
 

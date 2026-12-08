@@ -1,5 +1,6 @@
 {% extends "base.html.j2" %}
 {% from "_macros.html.j2" import page_header, section_head, table_head %}
+{% from "_icons.html.j2" import ICON_SIZE %}
 {# How the site is made: the pipeline as an ordered list (the order of the steps is the meaning, so <ol>), the sources
    from config.toml, the rules of the mean, and links to the dbt docs and the workflows. No weather data here, so
    no Open-Meteo link in the header. #}
@@ -78,18 +79,47 @@
 
 <section aria-labelledby="rules-title" class="section">
   {{ section_head("rules-title", "The rules of the mean") }}
-  <ul class="card text-body flex flex-col gap-2">
-    <li><span class="text-text">One model, one vote.</span> Every independent source has the same weight; the pages
-      show the lowest and the highest value next to the mean.</li>
-    <li><span class="text-text">A day is a Kyiv day.</span> The data is stored in UTC and changed to Kyiv time only
-      in dbt, with the 23- and 25-hour days of the clock changes.</li>
-    <li><span class="text-text">History uses what existed.</span> The weather station from 1881, the ERA5
-      reanalysis from 1940, NASA POWER from 1981 (rain and wind only: its winters are about 3 °C colder than the
-      station's, so it would pull the normal down).</li>
-    <li><span class="text-text">Categories are not averaged.</span> The weather icon is the most common one, the wind
-      direction is a circular mean, and rain shows how many models expect it.</li>
-    <li><span class="text-text">Normal = 1991–2020.</span> The mean of the same days of the year (±7 days) over 30
-      years; the difference from it is the anomaly.</li>
+  {# Tiles, two in a row, each with a gold line icon, a title and one short line (design canvas rounds BP, BR4, BS3,
+     user 2026-12-08: five long sentences were a wall of text). History is the wide last tile, with a timeline of
+     when each source starts; its dots stand at their years on a line from 1881 to 2026. The details (NASA's colder
+     winters, the clock-change days) are in docs/data-model.md. #}
+  {% set rules = [
+    ("One model, one vote", "Every source has the same weight.", '<path d="M5 9h14M5 15h14"/>'),
+    ("A day is a Kyiv day", "Stored in UTC, shown in Kyiv time.", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    ("Labels are voted, not averaged", "The most common icon wins; north stays north.", '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>'),
+    ("Normal = <span class=\"whitespace-nowrap\">1991–2020</span>", "The same days of the year, ±7 days.", '<path d="M5 20V11M11 20V5M17 20v-7"/><path d="M2 14h20" stroke-dasharray="2 3"/>'),
+  ] %}
+  {% macro rule_icon(paths) -%}
+  <svg class="text-accent" width="{{ ICON_SIZE.detail }}" height="{{ ICON_SIZE.detail }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ paths | safe }}</svg>
+  {%- endmacro %}
+  <ul class="grid grid-cols-2 gap-2">
+  {% for title, text, paths in rules %}
+    <li class="card flex flex-col gap-1">
+      {{ rule_icon(paths) }}
+      <h3 class="text-base font-semibold">{{ title | safe }}</h3>
+      <p class="text-body">{{ text }}</p>
+    </li>
+  {% endfor %}
+    <li class="card col-span-2 flex flex-col gap-1">
+      {{ rule_icon('<path d="M3 12h18"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>') }}
+      <h3 class="text-base font-semibold">History uses what existed</h3>
+      <p class="text-body">Each source counts from the year it starts.</p>
+      {# left = (year − 1881) / (2026 − 1881); the first label starts at its dot, the last ends at its dot. #}
+      <div class="relative mt-2 mb-1 h-12">
+        <span aria-hidden="true" class="absolute inset-x-0 top-1 h-0.5 bg-line-2"></span>
+        <ol aria-label="When each source starts">
+        {% for left, year, name in ((0, 1881, "Kyiv weather station"), (41, 1940, "ERA5"), (69, 1981, "NASA"), (100, none, "today")) %}
+        <li class="absolute top-0 flex flex-col {{ 'items-start' if left == 0 else 'items-end -translate-x-full' if left == 100 else 'items-center -translate-x-1/2' }}" style="left: {{ left }}%">
+          <span aria-hidden="true" class="size-2.5 rounded-full bg-accent"></span>
+          {# Two lines, the year over the name: on one line the 1881 label ran into "1940 ERA5".
+             "Kyiv weather station": NOAA names it "KIEV", WMO 33345 (ghcnd-stations.txt, 2026-12-08). #}
+          <span class="num mt-1 text-xs text-text">{{ year or "today" }}</span>
+          {% if year %}<span class="whitespace-nowrap text-xs text-sec">{{ name }}</span>{% endif %}
+        </li>
+        {% endfor %}
+        </ol>
+      </div>
+    </li>
   </ul>
 </section>
 
