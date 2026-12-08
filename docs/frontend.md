@@ -331,7 +331,7 @@ and a Map page.
 - The headers have no date: these pages do not change with the data (user, 2026-12-05).
 - The link to the code is only on How it works, not in the footer and not on Sources (user, 2026-12-05).
 - Sources is one card that takes the free height of the screen (each row gets an equal share, its text in the
-  middle, so no row looks stretched; at most 50rem). The note "the site shows the mean…" is under the card, not in it
+  middle, so no row looks stretched; at most 50rem). The note "The site averages these sources and changes nothing else." (round BQ1) is under the card, not in it
   (user, 2026-12-08: it is about all the sources, not one more row). CGO has no standard licence, only a line in its
   site footer: its label is "Terms of use", a link to its site (design round BO2, user 2026-12-08).
 - How it works, "The rules of the mean" (design rounds BP, BR, BS; user 2026-12-08: five long sentences were a wall
