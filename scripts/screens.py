@@ -348,8 +348,10 @@ def report(results: list[Result]) -> bool:
 
 
 async def build() -> None:
-    """The pages (mriaka.build) and the CSS (Tailwind) from the working tree, quietly unless something fails."""
-    for command in (["uv", "run", "--project", str(ROOT), "python", "-m", "mriaka.build"], ["scripts/tailwind.sh"]):
+    """The pages (mriaka.build), the CSS (Tailwind) and the measured numbers of How it works (mriaka.build --measure)
+    from the working tree, quietly unless something fails."""
+    build = ["uv", "run", "--project", str(ROOT), "python", "-m", "mriaka.build"]
+    for command in (build, ["scripts/tailwind.sh"], [*build, "--measure"]):
         process = await asyncio.create_subprocess_exec(
             *command, cwd=ROOT, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT
         )

@@ -53,6 +53,10 @@ jobs:
       DBT_PROJECT_DIR: dbt
       DBT_PROFILES_DIR: dbt
     steps:
+      # How it works shows how long a run takes: from here to the last step (mriaka.build --measure).
+      - name: Note the start of the run
+        run: echo "RUN_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
+
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -124,6 +128,9 @@ jobs:
 
       - name: Build the CSS (Tailwind standalone CLI, pinned and checksum-verified)
         run: scripts/tailwind.sh
+
+      - name: Put the measured numbers into How it works (run time, CSS and site size)
+        run: uv run python -m mriaka.build --measure
 
       - name: Upload the site for GitHub Pages
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

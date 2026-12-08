@@ -1,5 +1,6 @@
 import json
 import re
+import time
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -7,10 +8,13 @@ import pytest
 from jinja2 import UndefinedError
 
 from mriaka.build import (
+    HOW_IT_WORKS,
     PAGES,
     anomaly_step,
     build_site,
     compared_with_today,
+    fill_measures,
+    measure_site,
     moon_state,
     precipitation_badge,
     pressure_text,
@@ -367,6 +371,22 @@ def test_build_site_writes_every_page_and_the_static_files(tmp_path):
     assert (tmp_path / "static" / "fonts" / "space-grotesk-latin.woff2").exists()
     assert (tmp_path / "static" / "now.js").exists()
     assert 'id="chart-history-anomaly"' in (tmp_path / "history.html").read_text()
+
+
+def test_every_measured_number_of_how_it_works_is_filled(site, tmp_path, monkeypatch):
+    # A data-measure key that build.py does not fill would show "…" on the live page, unseen.
+    (tmp_path / "static").mkdir()
+    (tmp_path / "static" / "app.css").write_text("a{color:red}" * 1000)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "index.html").write_bytes(b"x" * 5_000_000)  # the dbt docs do not count in the site size
+    html = render(page(HOW_IT_WORKS), site, DATA)
+    (tmp_path / HOW_IT_WORKS).write_text(fill_measures(html, {"build": "0.2"}))
+    monkeypatch.setenv("RUN_STARTED_AT", str(time.time() - 65))
+
+    measure_site(tmp_path)
+
+    filled = dict(re.findall(r'data-measure="(\w+)">([^<]*)<', (tmp_path / HOW_IT_WORKS).read_text()))
+    assert filled == {"run": "~1", "build": "0.2", "css": "0", "size": "0.0"}
 
 
 @pytest.mark.parametrize(("pct", "text"), [(0, "colder than every year"), (100, "warmer than every year")])

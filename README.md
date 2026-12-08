@@ -157,6 +157,7 @@ uv run dbt docs generate --static          # the docs as one page: dbt/target/st
 uv run python -m mriaka.export
 uv run python -m mriaka.build
 scripts/tailwind.sh                        # downloads the pinned Tailwind CLI once (checksum-verified)
+uv run python -m mriaka.build --measure    # the measured numbers of How it works (CSS and site size)
 uv run python -m http.server -d site
 uv run scripts/screens.py                  # every page on 10 phones: a text report (fits, overflow, errors) + screenshots
 ```

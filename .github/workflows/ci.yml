@@ -84,6 +84,9 @@ jobs:
       - name: Build the CSS (Tailwind)
         run: scripts/tailwind.sh
 
+      - name: Put the measured numbers into How it works (CSS and site size)
+        run: uv run python -m mriaka.build --measure
+
       # The same Playwright version as in the header of scripts/screens.py: each version needs its own browser build,
       # so the version is the cache key. The download of the browser was 23 s of a 72 s job (2026-12-06); from the
       # cache it is restored, and only the system libraries it needs (apt, not cached) are installed on every run.

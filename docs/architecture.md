@@ -21,7 +21,7 @@ Cloudflare Worker (cron 17,37,57 * * * *) --workflow_dispatch--> pipeline.yml (o
   4. dbt source freshness              -> stale sources become warnings on the page
   5. dbt build from zero               -> data/mriaka.duckdb (staging -> normalized -> consensus -> marts + tests)
   6. dbt docs generate --static        -> site/docs/index.html
-  7. export (marts -> JSON), build (Jinja2 -> HTML), Tailwind (CSS)
+  7. export (marts -> JSON), build (Jinja2 -> HTML), Tailwind (CSS), build --measure (How it works numbers)
   8. deploy (second job)               -> GitHub Pages
 ```
 
@@ -149,9 +149,9 @@ branch every 20 minutes: not checked.
 ## GitHub Actions
 
 **`pipeline.yml`**, two jobs:
-- `build` (`contents: write`): check out `main` → check out `data` into `data/raw` (`fetch-depth: 1`) → `uv sync` →
+- `build` (`contents: write`): note the start time (`RUN_STARTED_AT`) → check out `main` → check out `data` into `data/raw` (`fetch-depth: 1`) → `uv sync` →
   `ingest run` → `push_data_branch.sh` → `dbt source freshness` → `dbt build` → `dbt docs generate` → export →
-  build → Tailwind → upload the Pages artifact.
+  build → Tailwind → `build --measure` → upload the Pages artifact.
 - `deploy` (`pages: write`, `id-token: write`): `deploy-pages`. Two jobs, so that only the deploy step has the Pages
   permission (least privilege, as in GitHub's own Pages examples). One job would be ~10 s faster (a code deploy:
   58 s = 38 s build + 10 s deploy + the wait for the second machine), but then the job that downloads the sources
@@ -209,7 +209,7 @@ it.
 [`ci.yml`](../.github/workflows/ci.yml) runs on every pull request and on every push to any branch except `data`
 (`branches: ["**", "!data"]`), with `contents: read` and the same pinned actions. Steps: ruff, ruff format, mypy,
 pytest, sqlfluff, `dbt build` + `dbt docs generate` on a sample, export with a fixed clock (`--now 2026-12-04T09:17`),
-build, Tailwind, and the phone check (`scripts/screens.py --sizes main`, Playwright's own Chromium, restored from
+build, Tailwind, `build --measure`, and the phone check (`scripts/screens.py --sizes main`, Playwright's own Chromium, restored from
 `actions/cache` with the Playwright version as the key: its download was 23 s of a 72 s job on 2026-12-06; the page clock
 fixed by day and at night): the one-screen pages must fit the Pixel 7a, and no page may pass the right edge or log
 an error ([frontend.md](frontend.md#quality-checks)). Added 2026-12-05, after a design change made Now scroll on the

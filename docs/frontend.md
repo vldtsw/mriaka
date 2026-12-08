@@ -348,6 +348,15 @@ and a Map page.
   of text): tiles, two in a row, each with a gold line icon (`ICON_SIZE.detail`), a title and one short line; History
   is the wide last tile with a timeline of when each source starts (1881 Kyiv weather station, NOAA's "KIEV", WMO
   33345; 1940 ERA5; 1981 NASA POWER). The longer reasons stay in [data-model.md](data-model.md).
+- How it works, the top (user, 2026-12-08: the long step texts were hard to read): a gold card with four numbers
+  (sources, minutes between runs, minutes per run, servers; centred, so it is marked `data-centred` and the phone
+  check skips the 16 px line for it) and the five pipeline steps, each with a gold line icon, a short title, one
+  sentence and one fact on the right. **No number on the page is typed in** (user, 2026-12-08): the sources, paces,
+  run interval, first year (the oldest `start_date`) and dbt layers (the folders of `dbt/models`) are counted in
+  `site_context`; the others are measured by the run (`build.py` `MEASURED`): the time to make the pages
+  (`build_site`), and after the CSS (`python -m mriaka.build --measure`, the last pipeline step) the gzipped CSS,
+  the site size without the dbt docs and the run time since the first step of the job (`RUN_STARTED_AT`; "…" in a
+  local build and in CI).
 - Attribution is data, not template text: each `[providers.*]` in `config.toml` has `name`, `home`, `licence`,
   `licence_url`, `credit` and `short`.
 

@@ -1,6 +1,7 @@
 """Build the static site from the JSON files that export.py wrote.
 
     uv run python -m mriaka.build        (then scripts/tailwind.sh builds site/static/app.css)
+    uv run python -m mriaka.build --measure    (after the CSS: the measured numbers of How it works)
 
 Reads site/data/*.json (daily, now, ...) and the chart options site/data/charts/*.json; writes one HTML file per page
 into site/ (each chart's option goes into its page), the service worker site/sw.js, and copies
@@ -10,10 +11,14 @@ src/mriaka/static/ (fonts, scripts, icons, the web app manifest) to site/static/
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import math
+import os
+import re
 import shutil
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -72,6 +77,14 @@ SCHEDULE_TEXT = {
     "daily": "every day",
     "monthly": "every month",
 }
+
+# The numbers on How it works that the run measures, each in an element with data-measure="<key>" (the template shows
+# "…" until then). `build` is filled when the pages are made (build_site); `run`, `css` and `size` after the CSS
+# (`python -m mriaka.build --measure`, the last step of the pipeline), because the CSS exists only then.
+HOW_IT_WORKS = "how-it-works.html"
+MEASURED = re.compile(r'(data-measure="(?P<key>[a-z]+)"[^>]*>)[^<]*')
+# The dbt layers that How it works counts: one folder each (staging, normalized, consensus, marts).
+DBT_MODELS = Path("dbt/models")
 
 
 def environment() -> Environment:
@@ -531,6 +544,7 @@ def site_context(cfg: dict[str, Any]) -> dict[str, Any]:
     """What every page shares: the city, the menu, the credits for every provider whose data is shown, the
     enabled sources (the How it works page), and the page colour for the browser bar (from design.css)."""
     providers = cfg["providers"]
+    enabled = [src for src in cfg["sources"].values() if src.get("enabled", True)]
     return {
         "location": cfg["location"]["name"],
         "theme_colour": COLOURS["bg"],
@@ -545,11 +559,12 @@ def site_context(cfg: dict[str, Any]) -> dict[str, Any]:
             }
             for p in attributed_providers(cfg)
         ],
-        "sources": [
-            {"title": src["title"], "schedule": SCHEDULE_TEXT[src["schedule"]]}
-            for src in cfg["sources"].values()
-            if src.get("enabled", True)
-        ],
+        "sources": [{"title": src["title"], "schedule": SCHEDULE_TEXT[src["schedule"]]} for src in enabled],
+        # How it works counts these, so its numbers follow the code: the run interval, the first year of the raw
+        # data (the oldest start_date of a backfilled source) and the dbt layers.
+        "run_every_minutes": RUN_EVERY_MINUTES,
+        "first_year": min(date.fromisoformat(src["start_date"]).year for src in enabled if "start_date" in src),
+        "dbt_layers": sum(1 for path in DBT_MODELS.iterdir() if path.is_dir()),
         # The chart info cards: a provider's name and link, and how many models vote in the forecast.
         "providers": {p: {"name": v["name"], "home": v["home"]} for p, v in providers.items() if "name" in v},
         "forecast_models": forecast_models(cfg),
@@ -633,6 +648,33 @@ def read_data(site_root: Path) -> dict[str, Any]:
     return read(site_root / "data") | {"charts": read(site_root / "data" / "charts")}
 
 
+def fill_measures(html: str, values: dict[str, str]) -> str:
+    """Put each measured value into its data-measure element; a key without a value keeps its text."""
+    return MEASURED.sub(lambda m: m[1] + values[m["key"]] if m["key"] in values else m[0], html)
+
+
+def measures(site_root: Path, started_at: float | None) -> dict[str, str]:
+    """What the run measures after the CSS: `css` = app.css gzip-compressed in KB (GitHub Pages serves it gzipped:
+    8971 bytes on 2026-12-08, 8994 here), `size` = the whole site in MB without the dbt docs (a separate tool, most of
+    their size is the dbt manifest), `run` = whole minutes since `started_at` (the start of the job; the upload and
+    the deploy, about 20 s, come after it), only in the pipeline."""
+    css = gzip.compress((site_root / "static" / "app.css").read_bytes(), compresslevel=9)
+    files = (p for p in site_root.rglob("*") if p.is_file() and p.relative_to(site_root).parts[0] != "docs")
+    values = {"css": f"{round(len(css) / 1000)}", "size": f"{sum(p.stat().st_size for p in files) / 1e6:.1f}"}
+    if started_at is not None:
+        values["run"] = f"~{max(1, round((time.time() - started_at) / 60))}"
+    return values
+
+
+def measure_site(site_root: Path) -> Path:
+    """`--measure`: fill the numbers of How it works that exist only after the CSS. RUN_STARTED_AT (epoch seconds) is
+    set by the first step of the pipeline; without it (a local build, CI) the run time stays "…"."""
+    page = site_root / HOW_IT_WORKS
+    started = os.environ.get("RUN_STARTED_AT")
+    html = fill_measures(page.read_text("utf-8"), measures(site_root, float(started) if started else None))
+    return atomic_write(page, text_writer(html))
+
+
 def text_writer(text: str) -> Callable[[Path], object]:
     """For atomic_write: write `text` as UTF-8 to its temporary file."""
     return lambda tmp: tmp.write_text(text, "utf-8")
@@ -643,8 +685,12 @@ def build_site(cfg: dict[str, Any]) -> list[Path]:
     data = read_data(site_root)
     site = site_context(cfg)
     written = []
-    for page in PAGES:
-        written.append(atomic_write(site_root / page.file, text_writer(render(page, site, data))))
+    # The time to make every page (How it works shows it), without writing the files and copying the static ones.
+    start = time.perf_counter()
+    pages = [(page, render(page, site, data)) for page in PAGES]
+    took = {"build": f"{max(time.perf_counter() - start, 0.1):.1f}"}
+    for page, html in pages:
+        written.append(atomic_write(site_root / page.file, text_writer(fill_measures(html, took))))
     written.append(atomic_write(site_root / SERVICE_WORKER, text_writer(render_service_worker(code_version()))))
     copy_static(site_root)
     return written
@@ -652,8 +698,15 @@ def build_site(cfg: dict[str, Any]) -> list[Path]:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m mriaka.build", description=__doc__.split("\n")[0])
-    parser.parse_args(argv)
-    for path in build_site(load_config()):
+    parser.add_argument(
+        "--measure", action="store_true", help="after the CSS: put the measured numbers into How it works"
+    )
+    args = parser.parse_args(argv)
+    cfg = load_config()
+    if args.measure:
+        print(f"measured {measure_site(Path(cfg['storage']['site_root']))}")
+        return
+    for path in build_site(cfg):
         print(f"wrote {path}")
 
 
