@@ -256,6 +256,11 @@ and a Map page.
   cells stay equal: without rain or snow it was an empty band in every cell, and its pale blue was the blue of the
   temperatures below 0°. A badge on the bottom corner (X2) seemed to press on the temperature. The cells are now
   12 px lower (no `mb-3`); measured with `screens.py index`: the Pixel 7a and the laptop fit. `tests/test_design.py` checks the badge's contrast and that its colour is not `--color-cold`.
+  Since 2026-12-08 (design canvas, round BL, BL1; user): 10 px digits, a 1.5 px ring, 2 px below the icon's top. At
+  12 px and 5 px above the icon the badge covered the hour above it. 10 px is the only text under the 12 px of the
+  type scale: it is a short number on a pill, not a line of text. Rejected: a plain number without a pill (BL2; "36%"
+  touched the cell's edge), a pill on the bottom corner (BL3, as X2), and a line under the temperature (BL4, BL5:
+  the strip 14 px taller).
 - **Hour blocks:** 8 blocks of 3 hours (00, 03 … 21 Kyiv) in a `<details>` element, no JavaScript. A block shows the
   temperature of its first hour, the rain sum, the most severe code, and day or night at its middle. Today starts
   with the block that contains "now".
