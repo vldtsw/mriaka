@@ -355,7 +355,8 @@ and a Map page.
   and draws the canvas with `devicePixelRatio × zoom`, so it is sharp. Checked in Chromium: the mouse (zoom 1, 1.29,
   1.43) and a tap (A55, Pixel 9 Pro XL, Pixel 7a) name the right day. Not checked: Firefox and Safari (a big iPhone
   as an installed app is taller than 839 px and gets a zoom), a two-finger zoom of a chart under the page zoom.
-- **Links in text are underlined** (WCAG 1.4.1: colour alone must not mark a link); the menu and the footer, which hold only links, are not.
+- **Links are underlined** (WCAG 1.4.1: colour alone must not mark a link), the footer's too (design canvas round BM,
+  BM1, user 2026-12-08: without it they did not look like links); only the menu, with its icons, is not.
 - **Number font:** Space Grotesk (OFL), served from the site (Latin subset, 22 KB, `font-display: swap`, preload), not
   from Google Fonts: one origin, nothing sent to a third party. Text uses the phone's system font.
 - **Units:** °C, mm, pressure in mm Hg (user, 2026-12-06; the data stays in hPa, `build.pressure_text`), wind in m/s. The wind arrow shows where the wind goes (direction "from" + 180°); the text
@@ -365,8 +366,10 @@ and a Map page.
   gap above and below (user, 2026-12-07): on Now, 11 px from the line under the last details row (the row has its
   line again) to the letters, and 11 px from the letters to the menu's top line, measured in pixel rows of the
   Pixel 7a shot (Chromium). The letters sit low in their line box (`my-2` gave 11 and 13 px), so the footer has
-  `mt-2` and `mb-1 pb-0.5` (13 and 13 px until the user asked for about 15 % less). Its links have no underline (user, 2026-12-07): with it, the eye counted the underline as the
-  footer's bottom, 9 px above the menu, and the gap above looked bigger.
+  `mt-2` and `mb-1 pb-0.5` (13 and 13 px until the user asked for about 15 % less). The eye counts a link's
+  underline as the footer's bottom: with the underline and the same margins it sat 9 px above the menu, and the gap
+  above looked bigger (2026-12-07; the underline was cut then). Since the underline came back (2026-12-08, BM1) the
+  bottom has 4 px more, `mb-2 pb-0.5`, so the gap is counted from the underline.
 - **Page header:** 8 px above the title (`pt-2`; 16 px until 2026-12-06, user: too much free space at the top).
 
 ### Colours
