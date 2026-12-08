@@ -1,6 +1,6 @@
 [project]
 name = "mriaka"
-version = "0.20.3"
+version = "0.21.0"
 description = "mriaka - a puddle-sized data lake for Kyiv weather"
 readme = "README.md"
 license = "LicenseRef-Proprietary"
