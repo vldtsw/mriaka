@@ -382,7 +382,8 @@ def hourly_chart(hours: pl.DataFrame, now: datetime, latitude: float, longitude:
                 **band,
                 "name": "temperature_c_range",
                 "data": width,
-                "areaStyle": {"color": COLOURS["sec"], "opacity": 0.1},
+                # The colour of the forecast spread on every chart (design canvas round BK, BK1, user 2026-12-08).
+                "areaStyle": {"color": COLOURS["line_2"], "opacity": 0.45},
             },
             # The tooltip lists the series in this order; `z` decides what is drawn on top.
             {

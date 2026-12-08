@@ -62,9 +62,9 @@
         </th>
         {# The week's mean low and high on a bar, over the band of its normal (temperature_range). The cell takes the
            free width of the table. #}
-        <td class="w-full px-2">{{ temperature_range(w.temperature_min_c, w.temperature_max_c, w.temperature_bar, m.weeks_two_digit_temperatures, "text-sm", w.normal_bar) }}
+        <td class="w-full px-2">{{ temperature_range(w.temperature_min_c, w.temperature_max_c, w.temperature_bar, m.weeks_two_digit_temperatures, "text-base", w.normal_bar) }}
           <span class="sr-only">normal {{ w.normal_temperature_min_c | signed }}° to {{ w.normal_temperature_max_c | signed }}°</span></td>
-        <td class="num whitespace-nowrap text-right text-sec">{{ w.precipitation_text }} <span class="text-muted">({{ w.normal_precipitation_text }})</span></td>
+        <td class="num whitespace-nowrap text-right text-cold">{{ w.precipitation_text }} <span class="text-muted">({{ w.normal_precipitation_text }})</span></td>
       </tr>
     {% endfor %}
     </tbody>
@@ -95,7 +95,7 @@
         <th scope="row" class="h-11 whitespace-nowrap pr-2"><time datetime="{{ s.month[:7] }}">{{ s.label }}</time></th>
         {# The number font only for numbers: "as usual" is a word (value_font). #}
         <td class="{{ s.temperature_text | value_font }} whitespace-nowrap text-center {{ s.temperature_class }}">{{ s.temperature_text }}</td>
-        <td class="{{ s.precipitation_text | value_font }} whitespace-nowrap text-right text-sec">{{ s.precipitation_text }}</td>
+        <td class="{{ s.precipitation_text | value_font }} whitespace-nowrap text-right text-cold">{{ s.precipitation_text }}</td>
       </tr>
     {% endfor %}
     </tbody>
@@ -105,7 +105,7 @@
   {% call info_key() %}
     {% call info_mark(sample="+1.8°", sample_cls="text-warm") %}warmer than usual{% endcall %}
     {% call info_mark(sample="−0.5°", sample_cls="text-cold") %}colder than usual{% endcall %}
-    {% call info_mark(sample="+11", sample_cls="text-sec") %}mm more rain and snow in the month{% endcall %}
+    {% call info_mark(sample="+11", sample_cls="text-cold") %}mm more rain and snow in the month{% endcall %}
   {% endcall %}
   <p>The ECMWF seasonal forecast (SEAS5). "Usual" is the model's own climate, not the 1991–2020 normal.</p>
   <p>Data: {{ provider_link("open_meteo") }}.</p>

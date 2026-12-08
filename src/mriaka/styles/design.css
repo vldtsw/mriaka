@@ -224,8 +224,8 @@
   .data-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: var(--text-sm);
-    line-height: var(--text-sm--line-height);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
   }
   .data-table thead th {
     padding-bottom: 0.25rem;

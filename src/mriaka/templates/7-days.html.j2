@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import chance, chart, chart_info, hour_cell, info_key, info_mark, legend_key, page_header, provider_link, temperature_range with context %}
+{% from "_macros.html.j2" import chance, chart, chart_info, hour_cell, info_key, info_mark, legend_key, page_header, provider_link, section_head, temperature_range with context %}
 {% from "_icons.html.j2" import ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The 7 days page: data from site/data/daily.json, the chart from site/data/charts/7-days.json.
@@ -50,9 +50,11 @@
    information of the page. The hour cells of an opened day stay dark (surface-dark), as on Now.
    The list and the chart share the free height of the page frame about 65 / 35 (user, 2026-12-07): flex 65 and 35,
    and each line grows (flex-1) with its row in the middle, so the lines fill the list on any phone. A line is at
-   least 44 px, the chart at least 10rem: a small phone scrolls. #}
+   least 44 px, the chart at least 10rem: a small phone scrolls. A visible title, as on every table (design canvas
+   round BH, BH4, user 2026-12-08), 12 px from the top as in the cards of Months; no head row: the cells say "mm"
+   and "m/s". #}
 <section aria-labelledby="days-title" class="card surface-second page-block flex flex-[65] flex-col py-1">
-  <h2 id="days-title" class="sr-only">Day by day</h2>
+  <div class="pt-2">{{ section_head("days-title", "Day by day", in_card=true) }}</div>
   <ul class="rows flex flex-1 flex-col">
   {% for day in daily.days %}
     <li class="flex flex-1 flex-col justify-center">
@@ -79,21 +81,26 @@
 
 {# The chart under the list (user, 2026-12-07: the day lines are the main information): every hour of the week
    (export.hourly_chart), so it shows what the lines cannot, the course of each day, the nights and when the rain or
-   snow comes. The card takes 35 % of the free height of the page frame (design.css .page-frame, the list above),
+   snow comes. Its section takes 35 % of the free height of the page frame (design.css .page-frame, the list above),
    so the page ends at the bottom menu on any phone, without an empty band. The chart is at least 10rem high (a small
    phone scrolls); the card at most 24rem, so a desktop window gets no huge chart. #}
-{# The legend is HTML under the chart, as on every chart card (user, 2026-12-05), not ECharts' own at the top. Only
-   the line and the bars (user, 2026-12-07): no key for the band of the models, the nights or "blue below 0". #}
-{% call chart("7-days", label="Chart: the temperature of every hour of the week, coloured blue below 0° and orange above, with the range of the models, the nights, and the rain or snow of each hour", height="min-h-40 flex-1", cls="page-block flex flex-[35] flex-col max-h-[24rem]", title="Hour by hour", info="7-days") %}
-  <span class="legend">
-    {{ legend_key("°C", "[border-image:linear-gradient(90deg,var(--color-cold)_50%,var(--color-warm)_50%)_1]") }}
-    {{ legend_key("precip. mm", "bg-rain/80", "box") }}
-  </span>
-{% endcall %}
+{# The legend is HTML under the chart, as on every chart card (user, 2026-12-05), not ECharts' own at the top: the
+   line, the bars and the forecast spread, as on Months (design canvas round BK, BK1, user 2026-12-08); no key for
+   the nights or "blue below 0". The title stands above the card, as on every chart (BK1). #}
+<section aria-labelledby="7-days-title" class="page-block flex flex-[35] flex-col max-h-[24rem]">
+  {{ section_head("7-days-title", "Hour by hour", info="7-days") }}
+  {% call chart("7-days", label="Chart: the temperature of every hour of the week, coloured blue below 0° and orange above, with the forecast spread of the models, the nights, and the rain or snow of each hour", height="min-h-40 flex-1", cls="flex min-h-0 flex-1 flex-col") %}
+    <span class="legend">
+      {{ legend_key("°C", "[border-image:linear-gradient(90deg,var(--color-cold)_50%,var(--color-warm)_50%)_1]") }}
+      {{ legend_key("precip. mm", "bg-rain/80", "box") }}
+      {{ legend_key("forecast spread", "bg-line-2", "box") }}
+    </span>
+  {% endcall %}
+</section>
 {% call chart_info("7-days", "Hour by hour") %}
   {% call info_key() %}
     {% call info_mark("[border-image:linear-gradient(90deg,var(--color-cold)_50%,var(--color-warm)_50%)_1]") %}temperature: blue below 0°{% endcall %}
-    {% call info_mark("bg-sec/10", "band") %}coldest to warmest model{% endcall %}
+    {% call info_mark("bg-line-2", "box") %}coldest to warmest model{% endcall %}
     {% call info_mark("bg-nav/60", "band") %}night{% endcall %}
     {% call info_mark("bg-rain/80", "box") %}rain or snow, mm an hour{% endcall %}
   {% endcall %}

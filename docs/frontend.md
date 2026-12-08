@@ -454,6 +454,18 @@ and a Map page.
 - **One section title** (2026-12-05): every section title comes from the macro `section_head`
   (`_macros.html.j2`). A section title starts 24 px from the screen edge (`title`), on the line of the page title; a
   card's own title (Months: "Week by week", "Next 6 months") stays inside its card (`in_card`).
+- **One table rule** (design canvas round BH, BH4, user 2026-12-08; before, the 7 days list and the Months tables
+  looked like two sites): every table or list of rows (7 days "Day by day", Months "Week by week" and "Next 6
+  months", How it works) has a visible title, 16 px values (`.data-table` and the 7 days rows), rain and snow
+  amounts in `text-cold`, and a row of column heads only where a cell cannot say what it is: Months ("(11)" is the
+  normal, "+1.3°" is against usual), not 7 days (its cells say "mm" and "m/s"). On 7 days the new list title and
+  the chart title above its card take 41 px together (phone check, 2026-12-08): the Pixel 7a (both) still fits; the
+  Galaxy S24 (360×780) scrolls 37 px, the other small phones 41 px more than before.
+- **One chart card rule** (design canvas round BK, BK1, user 2026-12-08): the title of a chart (`section_head`, with
+  its ⓘ) stands above the card, never inside it (before: above on History, inside on 7 days); the band of the
+  model spread is one colour (`line_2` at 45 %, `export.py` and `export_months.py`) and has the key "forecast
+  spread" in the legend of every chart that draws it. The gold summary card of Months is not a chart title: it is
+  the page's main block and stays.
 
 #### Scales
 
@@ -572,10 +584,8 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
 ## Charts
 
 - **Chart info (ⓘ)** (2026-12-07, design canvas round AU, variant AU1): every chart has a small ⓘ after its section
-  title. The 7 days chart had none, so it got its own title "Hour by hour" at the top of its card, as "Next 44 days"
-  on Months (`chart(..., title=, info=)`; canvas round AW, AW1): it takes ~21 px from the chart, so a phone that
-  scrolled scrolls that much more and the iPhone 17 Pro Max (440×763) now scrolls 13 px; the phone check does not
-  measure the top gap of a chart card with a title. A tap opens a card over the page
+  title. The 7 days chart had none, so it got its own title "Hour by hour" (canvas round AW, AW1), above its card
+  since 2026-12-08 (the chart card rule in [Design system](#design-system)). A tap opens a card over the page
   (HTML `popover`, no JavaScript; a tap outside or × closes it) with what the chart shows, how it is made, the
   sources with links and the number of models; no link to How it works (user, 2026-12-07; the footer has it). So the page keeps one sentence per
   section and no caption, and the details are one tap away. Macros `info_button`, `chart_info` and the shared shell
