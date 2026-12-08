@@ -1,6 +1,7 @@
 """The design system (src/mriaka/styles/design.css): every text colour must be readable on every background it is
 used on, so a new palette that breaks it fails here and not on a phone. A low contrast is hard to see on a
-screenshot, so this is checked by numbers (WCAG 2.x)."""
+screenshot, so this is checked by numbers (WCAG 2.x). And the templates use only the scales of spacing, text and
+corners."""
 
 import itertools
 import re
@@ -169,3 +170,57 @@ def test_chart_colours_come_from_the_design(tokens: dict[str, str]) -> None:
     assert COLOURS["card"] == tokens["card"]
     assert COLOURS["line_2"] == tokens["line-2"]
     assert set(COLOURS) >= {"bg", "card", "line", "line_2", "text", "sec", "muted", "accent", "cold", "warm"}
+
+
+# The scales of the design system (the comments of @theme in design.css): every margin, padding and gap, every text
+# size, weight and corner in the templates comes from them. Without this test the scales drifted twice in one day
+# (2026-12-07: `text-lg`, `gap-1.5`); before it existed: 9 spacing steps, 7 corners, 4 weights and a `text-[11px]`.
+TEMPLATES = DESIGN_CSS.parent.parent / "templates"
+BUILD_PY = DESIGN_CSS.parent.parent / "build.py"
+SPACING = re.compile(r"-?(?:[mp][trblxy]?|gap(?:-[xy])?|space-[xy])-(.+)")
+SPACING_STEPS = {"0", "0.5", "1", "2", "3", "4", "6", "auto", "gutter", "title", "stack", "section"}
+TEXT_SIZES = {"xs", "sm", "base", "lg", "xl", "8xl"}
+WEIGHTS = {"normal", "semibold"}
+CORNERS = {"full", "card", "hero", "chip", "mark", "none"}
+# Geometry, not spacing: each value is measured, and a step of the scale would put the thing off by that much.
+SPACING_EXCEPTIONS = {
+    "pr-[0.05em]": "gives back the letter spacing after the last sign of the big temperature (Now)",
+    "-ml-[0.07em]": "takes back the empty edge of the minus of Space Grotesk, so the temperature is centred (Now)",
+    "pb-[env(safe-area-inset-bottom)]": "the phone's safe area under the bottom menu",
+    "pb-[13px]": "16 px from the baseline of the x-axis labels to the bottom of a chart card (the `chart` macro)",
+}
+
+
+def template_classes() -> set[str]:
+    """Every word that can be a class in the templates (Jinja comments left out) and in the strings of build.py,
+    without its variant prefix (`max-[400px]:gap-x-1` -> `gap-x-1`)."""
+    texts = [re.sub(r"\{#.*?#\}", "", path.read_text(), flags=re.DOTALL) for path in TEMPLATES.glob("*.j2")]
+    texts += re.findall(r'"([^"\n]*)"', BUILD_PY.read_text())
+    return {word.rsplit(":", 1)[-1] for text in texts for word in re.findall(r"[^\s\"'{}]+", text)}
+
+
+def off_scale(classes: set[str]) -> list[str]:
+    """The classes whose spacing, text size, weight or corner is not on the scales of design.css."""
+    rules: tuple[tuple[re.Pattern[str], set[str]], ...] = (
+        (SPACING, SPACING_STEPS),
+        (re.compile(r"text-(\[.*\]|xs|sm|base|lg|\d?xl)"), TEXT_SIZES),
+        (re.compile(r"font-(thin|extralight|light|normal|medium|semibold|bold|extrabold|black)"), WEIGHTS),
+        (re.compile(r"rounded(?:-[trblse]{1,2})?(?:-(.+))?"), CORNERS),
+    )
+    off = []
+    for c in sorted(classes):
+        for pattern, allowed in rules:
+            if found := pattern.fullmatch(c):
+                if found.group(1) not in allowed and c not in SPACING_EXCEPTIONS:
+                    off.append(c)
+                break
+    return off
+
+
+def test_the_templates_keep_the_scales() -> None:
+    classes = template_classes()
+    assert not off_scale(classes), "off the scales of design.css @theme"
+    assert set(SPACING_EXCEPTIONS) <= classes, "an exception that no template uses any more: remove it"
+    # The check itself: what the templates had before the scales (2026-12-05) is refused.
+    before = {"mt-2.5", "gap-[3px]", "text-[11px]", "font-medium", "rounded-2xl", "rounded"}
+    assert off_scale(before) == sorted(before)

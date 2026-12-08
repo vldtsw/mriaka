@@ -424,18 +424,24 @@ and a Map page.
      table in [Scales](#scales)); Tailwind makes `bg-card`, `text-muted`, `mx-gutter`, `rounded-chip` from them, and
      `charts.py` reads the dark colours from the same block (`COLOURS`), so the charts follow a new palette with no
      code change;
-  2. components: `page-frame`, `page-block`, `section`, `card`, `section-title`, `note`, `chart-caption`, `legend`,
-     `rows` (items divided by thin lines), `data-table`, `hour-cell`, and the utilities `num` and `text-body`; the
-     templates write `class="card"`, and Tailwind classes next to it still win (`card py-1`). The shapes that need
-     markup too are macros in `_macros.html.j2`: `page_header`, `section_head`, `chart`, `legend_key`, `hour_cell`,
-     `chance`, `table_head`, `temperature_range`;
+  2. components: `page-frame`, `nav-bar`, `page-block`, `section`, `card`, `section-title`, `note`, `chart-caption`,
+     `legend`, `normal-band`, `rows` (items divided by thin lines), `data-table`, `hour-cell`, `chance-badge`, `pill`
+     (`pill-warm`, `pill-cold`, `pill-plain`), `step-pill`, the drawings of Now (`sky-arc`, `sky-card` with
+     `sky-day`, `sky-night`, `sky-instant`), and the utilities `num` and `text-body`; the templates write
+     `class="card"`, and Tailwind classes next to it still win (`card py-1`). The shapes that need markup too are
+     macros in `_macros.html.j2`: `page_header`, `section_head`, `chart`, `legend_key`, `hour_cell`, `chance`,
+     `table_head`, `temperature_range`, `provider_link`; the popovers: `popover_card` (the shell),
+     `warnings_button` + `warnings_list`, `info_button` + `chart_info` with its key `info_key` + `info_mark`;
   3. variants, named by role and not by colour: `surface-main` (gold → coral), `surface-second` (lavender),
      `surface-third` (paper); `class="card surface-third"`. `surface-dark` brings the page's dark colours back
      inside a light block (it reads them from `--page-*` copies on `:root`, so no colour is written twice).
 
   Graphic tokens `--color-scale-cold/-warm/-normal/-today` colour the record scale of History; each block sets its
   own, so the scale stays bright and its marks stay apart on any background. To restyle the site, edit only
-  `design.css` and run the tests (see "Contrast" in [Colours](#colours)).
+  `design.css` and run the tests (see "Contrast" in [Colours](#colours)). Three parts of the look live elsewhere, on
+  purpose: the icon sizes (`ICON_SIZE` in `templates/_icons.html.j2`, a template needs them as numbers), the chart
+  font sizes (12 and 14 px in `charts.py`, the same steps as the text scale) and the 8 colours of the warming
+  stripes (`STRIPE_COLOURS` in `export_cgo.py`: ColorBrewer RdBu, a data palette that stays the same on any theme).
 - **One page frame** (2026-12-05): every page has the same frame, `.page-frame` (used by
   `base.html.j2`): at least `100svh` minus the bottom menu (`--nav-h`, the only place of that height), a flex column
   whose `main` grows. So the footer is at the bottom of the screen on a short page and right after the content on a
@@ -445,9 +451,6 @@ and a Map page.
   220.5 px block got a 221 px canvas and pushed the 7-days page 1 px past the screen. Measured (Playwright, phone
   emulation, snap Chromium, `scrollHeight`): Now, 7 days and Sources are exactly one screen at 412×839, 412×915,
   390×844 and 1280×1000, and scroll at 360×740 and 360×640 (no free height).
-- **The footer has the same gap above and below** (`my-2`, 8 px; user, 2026-12-06; 12 px until then): the menu
-  (`.nav-bar`) is exactly `--nav-h` high, so the gap below ends at its top line. Measured with `my-3` (2026-12-05):
-  12 px above and 12 px below on every page at 412×839 and 360×640.
 - **One section title** (2026-12-05): every section title comes from the macro `section_head`
   (`_macros.html.j2`). A section title starts 24 px from the screen edge (`title`), on the line of the page title; a
   card's own title (Months: "Week by week", "Next 6 months") stays inside its card (`in_card`).
@@ -458,7 +461,10 @@ The templates use only these values (user, 2026-12-05: "the spacing and the font
 `tests/test_design.py` refuses any other spacing step, text size, weight or corner in the templates and in
 `build.py`, with a short list of measured exceptions (the trim of the big temperature, the safe area, the 13 px
 under a chart's axis labels). Before: 9 spacing steps (2, 4, 6, 8, 10, 12, 14, 16, 20 px), 7 corners, 4 weights and
-a `text-[11px]` that the docs had already forbidden, so a rule without a test had drifted.
+a `text-[11px]` that the docs had already forbidden, so a rule without a test had drifted. It drifted again when
+the test was cut with the design tests on 2026-12-07: the same day brought `text-lg` and `gap-1.5`, so the test is
+back since 2026-12-08 (`text-lg` joined the scale, the key of an ⓘ card took `gap-1`). Positions and sizes (`top-*`,
+`h-*`, a border width) have no scale: the marks of the History record scale are measured to the pixel.
 
 | Scale | Values | Where |
 |---|---|---|
@@ -468,14 +474,14 @@ a `text-[11px]` that the docs had already forbidden, so a rule without a test ha
 | `stack` 8 px | between the blocks of a page, between the parts of a section, a title to its content | `.page-block`, `.section > * + *`; the hour cells have the same `gap-2` |
 | `section` 24 px | between the sections of a long page | `.section` |
 | Corners | `card` 16 px, `hero` 28 px, `chip` 6 px, `mark` 3 px, `full` | cards and hour cells; the weather block; tool tags, the today frame; legend keys, the normal band; pills, dots, bars |
-| Text sizes | 12 `text-xs`, 14 `text-sm`, 16 `text-base`, 20 `text-xl`, 96 `text-8xl` px | the charts too: labels 12 px, tooltip 14 px |
+| Text sizes | 12 `text-xs`, 14 `text-sm`, 16 `text-base`, 18 `text-lg`, 20 `text-xl`, 96 `text-8xl` px | the charts too: labels 12 px, tooltip 14 px; 18 px only for the History records |
 
 So a page has one small gap (8 px) and one big one (24 px). The gap between blocks was 10 px on Now and 12 px
 elsewhere: 12 px everywhere made Now 16 px taller than the Pixel 7a screen (`scripts/screens.py`, 2026-12-05),
 because its blocks had no free height left; 8 px fits, and it is the gap of the hour cells too. A spacing role must
 not be named after a keyword of a static Tailwind class: Tailwind makes `inline-<role>` (a width) from every
 `--spacing-<role>`, so a role named `block` made `inline-block` 8 px wide and squeezed the legend keys (seen on the
-shots; a test checks the names).
+shots).
 
 **The font and the weight come from the role of the text**, not from the place (user, 2026-12-05: the "Next 6
 months" card had two fonts and three weights with no rule: the range in the header in the number font, the same
@@ -496,7 +502,7 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
   80 px (the icon above the temperature on Now; 64 px, then 96 px for a day, 2026-12-05: 96 was too big), `row` 28 px (Next hours, the Tomorrow card since 2026-12-06 (was 40 px), the
   7 days rows and hour cells) and `detail` 20 px (the line icons of the details grid; with their 2 px stroke they
   look about as big as the weather icons). `card` and `row` were 32 and 24 px until the user asked for bigger ones
-  (2026-12-05). Controls (nav tabs, chevron, alert, close) keep their own sizes.
+  (2026-12-05). Controls (nav tabs, chevron, alert, close) and the 12 px icons inside the Tomorrow badges (`.pill`, sized to its 12 px text) keep their own sizes.
 - **"Precip. today" has a rain gauge icon** (user, 2026-12-06, design round AB, from 5 variants): a measuring glass
   with marks, filled to its level, because the row shows an amount in mm. It replaced five rain streaks; an umbrella,
   a cloud with rain and a drop with ripples were the other variants (a single drop is Humidity's).

@@ -3,8 +3,10 @@
    1. Tokens (@theme): every colour, the fonts, the spacing roles, the corners, the rules of the text. Tailwind
       makes classes from them (bg-card, text-muted, mx-gutter, mt-stack, rounded-chip, ...), and charts.py reads the
       dark colours from here for the charts.
-   2. Components (@layer components): the shapes that repeat on the pages: `page-frame`, `page-block`, `section`,
-      `card`, `section-title`, `note`, `chart-caption`, `legend`, `rows`, `data-table`, `hour-cell`. A template
+   2. Components (@layer components): the shapes that repeat on the pages: `page-frame`, `nav-bar`, `page-block`,
+      `section`, `card`, `section-title`, `note`, `chart-caption`, `legend`, `normal-band`, `rows`, `data-table`,
+      `hour-cell`, `chance-badge`, `pill` (`pill-warm`, `pill-cold`, `pill-plain`), `step-pill`, and the drawings of
+      Now: `sky-arc` (the sun and the moon), `sky-card` (`sky-day`, `sky-night`, `sky-instant`). A template
       writes `class="card"`, not a long list of classes, and a change here changes every page. Tailwind classes next
       to them still win (`card py-1` = a card with less padding).
    3. Variants: the colour blocks `surface-main`, `surface-second`, `surface-third`, named by their role, not by
@@ -25,7 +27,7 @@
      12, 16, 24 px), or one of the named roles below (mx-gutter, mt-stack, ...). tests/test_design.py refuses any
      other step (1.5, 2.5, `[13px]`, ...) outside its short list of measured exceptions.
      A role's name must not end a Tailwind class: Tailwind makes `inline-<name>` (a width) and more from it, so a role
-     named "block" made `inline-block` 8 px wide (tests/test_design.py checks the names). */
+     named "block" made `inline-block` 8 px wide. */
   --spacing-gutter: 1rem;    /* the screen edge to a block (card, chart, colour block) */
   --spacing-title: 1.5rem;   /* the screen edge to the text of a page or section title: gutter + 8 px */
   --spacing-stack: 0.5rem;   /* between the blocks of a page and the parts of a section: the 8 px of a title to its
@@ -38,8 +40,8 @@
   --radius-chip: 0.375rem;   /* small framed things: the tool tags of How it works, the today frame of History */
   --radius-mark: 3px;        /* small marks and legend keys: the normal band of History, a box key */
 
-  /* Text: five sizes (Tailwind's text-xs 12, text-sm 14, text-base 16, text-xl 20, text-8xl 96 px) and two weights
-     in the templates, font-normal and font-semibold. The font and the weight come from the role of the text:
+  /* Text: six sizes (Tailwind's text-xs 12, text-sm 14, text-base 16, text-lg 18, text-xl 20, text-8xl 96 px; 18 only
+     for the record numbers of History) and two weights in the templates, font-normal and font-semibold. The font and the weight come from the role of the text:
      a title: the system font, 600 (`section-title`, `font-semibold`);
      a label (a row label, a column head, a date, a year, a range of dates): the system font, 400;
      a value made of digits (a measure, a time as data): `num` (Space Grotesk), 500, its lightest weight (app.css
@@ -161,7 +163,7 @@
   }
   /* The rhythm inside a section, the same on every page: its title, 8 px (the title's own padding, `section_head`),
      the first part, then 8 px between the parts (a card, a chart, a summary). A Tailwind margin on a part still
-     wins (the note under a table keeps `mt-1`). */
+     wins. */
   .section > * + * {
     margin-top: var(--spacing-stack);
   }
@@ -175,7 +177,7 @@
   }
   /* The title of a section or a card ("Next hours", "Week by week"). */
   .section-title {
-    font-size: 14px;
+    font-size: var(--text-sm);
     line-height: 1.5;
     font-weight: 600;
   }

@@ -9,7 +9,7 @@
    so it keeps the dark page colours. #}
 {% macro warnings_button(cls="") -%}
 <button type="button" popovertarget="stale-data" aria-label="Some data is not fresh: show which"
-        class="{{ cls }} flex size-11 cursor-pointer items-center justify-center rounded-full text-warn hover:bg-black/10">
+        class="{{ cls }} flex size-11 cursor-pointer items-center justify-center rounded-full text-warn hover:bg-text/10">
   {{ icon("alert", 22) }}
 </button>
 {%- endmacro %}
@@ -64,7 +64,7 @@
 
 {# The key of an ⓘ card: a list of `info_mark`. #}
 {% macro info_key() -%}
-<ul class="flex flex-col gap-1.5">{{ caller() }}</ul>
+<ul class="flex flex-col gap-1">{{ caller() }}</ul>
 {%- endmacro %}
 
 {# One line of the key: the picture of `legend_key` (the same swatch and kind as on the chart) and the caller's
