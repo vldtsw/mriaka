@@ -142,6 +142,9 @@ and a Map page.
   Kyiv (astral, a 10-minute step), the sunrise was on the card only 27 % of the night time; half of the time with
   the moon up, the moon set after the sunrise. Now a moon whose pass begins less than an hour before the sunrise
   is not drawn and the arc stays the sun's; the moon's event is the big line only when it comes before the sunrise.
+  Then the sunrise is not lost: a small muted line under the big one says "Sunrise in 4 h 44 min" (design canvas
+  BI2, 2026-12-08; a clock time and a larger line were the other variants). The card keeps its height: with this
+  line the 2 px gap above the lengths goes, so the three lines (24 + 16 + 16 px) fit the arc's 57 px.
 
   Under the big line, day and night alike: the day's and the night's length, each with a picture,
   "☀ 8 h 11 min ☾ 15 h 50 min" (design canvas rounds AE–AJ, user 2026-12-06: AH4 with the times of AJ1). At night

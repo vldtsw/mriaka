@@ -21,6 +21,7 @@
   const moonPath = document.getElementById("moon-path");
   // The text of the card (build.sky_lines): the big line, the day's and the night's length, the arc's two times.
   const head = document.getElementById("sky-head");
+  const nextLine = document.getElementById("sky-next");
   const dayLength = document.getElementById("day-length");
   const nightLength = document.getElementById("night-length");
   const arcStart = document.getElementById("arc-start");
@@ -115,6 +116,10 @@
     const moonNow = moonState(at);
     const moonArc = !day && moonNow.rise !== undefined && next - moonNow.rise >= moonLead;
     drawMoon(moonNow, at, moonArc && moonNow.up);
+    // The moon's event as the big line puts the sunrise in the small line under it (build.sky_lines `next`).
+    const sunriseIn = `Sunrise in ${duration(next - at)}`;
+    const moonFirst = moonArc && moonNow.time !== undefined && moonNow.time < next;
+    nextLine.textContent = moonFirst ? sunriseIn : "";
     // At night the day is the coming one and the night the current one (build.sky_lines).
     const today = day || at < sunrise;
     dayLength.textContent = today ? block.dataset.day : block.dataset.nextDay;
@@ -137,10 +142,10 @@
     sun.classList.add("hidden");
     if (moonArc) {
       // The arc is the moon's: the times of its pass, and the event that comes first (the moon's or the sunrise).
-      head.textContent = moonNow.time !== undefined && moonNow.time < next ? moonNow.event : `Sunrise in ${duration(next - at)}`;
+      head.textContent = moonFirst ? moonNow.event : sunriseIn;
       setArc(moonNow.rise, moonNow.set, "Moon");
     } else {
-      head.textContent = `Sunrise in ${duration(next - at)}`;
+      head.textContent = sunriseIn;
       setArc(today ? sunrise : nextSunrise, today ? sunset : nextSunset, "Sun");
     }
   };

@@ -174,10 +174,14 @@
   <div class="sky-lines relative whitespace-nowrap text-xs">
     <svg class="night-stars absolute inset-0 h-full w-full{{ ' hidden' if not night }}" overflow="visible" aria-hidden="true">{{ star_marks(night_stars.text) }}</svg>
     <p id="sky-head" class="num text-base font-semibold">{{ lines.head }}</p>
+    {# Only while the moon's event is the big line: the sunrise under it (design canvas BI2, user 2026-12-08). The card
+       keeps its height: with this line the gap above the lengths goes (24 + 16 + 16 px fit the arc's 57). Empty, it
+       is hidden, and the lengths keep their gap. #}
+    <p id="sky-next" class="num peer text-muted empty:hidden">{{ lines.next }}</p>
     {# The arc is aria-hidden: a screen reader hears its two times here. #}
     {% set body = "Moon" if lines.arc_of == "moon" else "Sun" %}
     <p id="arc-said" class="sr-only">{{ body }}rise {{ lines.arc[0] }}, {{ body | lower }}set {{ lines.arc[1] }}</p>
-    <p class="mt-0.5 text-muted"><span class="sr-only">Day </span>{{ sky_icon("sun") }}<span id="day-length">{{ lines.day_min | duration }}</span><span class="sr-only">, night </span>{{ sky_icon("moon", " ml-3") }}<span id="night-length">{{ lines.night_min | duration }}</span></p>
+    <p class="text-muted peer-empty:mt-0.5"><span class="sr-only">Day </span>{{ sky_icon("sun") }}<span id="day-length">{{ lines.day_min | duration }}</span><span class="sr-only">, night </span>{{ sky_icon("moon", " ml-3") }}<span id="night-length">{{ lines.night_min | duration }}</span></p>
   </div>
   {# The stars beside the text: this layer takes the rest of the card's width, from the text's edge to the card's
      right edge (-ml-4 takes back the flex gap, so the layer never makes the text's place smaller), and the whole

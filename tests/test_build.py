@@ -521,15 +521,17 @@ def test_the_big_line_of_the_sun_card_is_the_state_of_the_sky():
     # By day: the sunset as a countdown; today's day and the coming night (sunset 15:55 → sunrise 07:41).
     assert lines("2026-12-04T09:15:00+00:00") == {
         "head": "Sunset in 4 h 40 min",
+        "next": "",
         "day_min": 495,
         "night_min": 947,
         "arc": ("07:40", "15:55"),
         "arc_of": "sun",
     }
     # At night, the moon rises (04:00 Kyiv) before the sun (07:41): the moon's event, and its pass under the arc;
-    # the day is the coming one, the night the current one.
+    # the day is the coming one, the night the current one; the sunrise as a line of its own, under the moon's event.
     assert lines("2026-12-04T20:00:00+00:00") == {
         "head": "Moonrise at 04:00",
+        "next": "Sunrise in 9 h 41 min",
         "day_min": 493,
         "night_min": 947,
         "arc": ("04:00", "13:31"),
@@ -547,6 +549,7 @@ def test_the_big_line_of_the_sun_card_is_the_state_of_the_sky():
     late = {**MOON, "events": [e for e in MOON["events"] if e["time"] < "2026-12-05"]}
     assert lines("2026-12-04T20:00:00+00:00", moon=late) == {
         "head": "Sunrise in 9 h 41 min",
+        "next": "",
         "day_min": 493,
         "night_min": 947,
         "arc": ("07:41", "15:54"),
@@ -556,6 +559,7 @@ def test_the_big_line_of_the_sun_card_is_the_state_of_the_sky():
     early = lines("2026-12-04T03:00:00+00:00", moon={**MOON, "events": []})
     assert early == {
         "head": "Sunrise in 2 h 40 min",
+        "next": "",
         "day_min": 495,
         "night_min": 945,
         "arc": ("07:40", "15:55"),

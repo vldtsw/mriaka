@@ -492,7 +492,9 @@ def sky_lines(now_sun: dict[str, Any], sun: dict[str, Any], moon: dict[str, Any]
     - At night otherwise: "Sunrise in 9 h 20 min"; under the arc the coming day's sunrise and sunset.
     At night the big line is the event that comes first: the moon's ("Moonset in 2 h 10 min", "Moonrise at 06:28")
     when the arc is the moon's and its event comes before the sunrise, else the sunrise. A moon that sets after the
-    sunrise stays on the arc under "Sunrise in 2 h 10 min" (before, "Moonset at 11:31" hid the sunrise).
+    sunrise stays on the arc under "Sunrise in 2 h 10 min" (before, "Moonset at 11:31" hid the sunrise). When the
+    moon's event is the big line, the sunrise is a small line under it (`next`, design canvas BI2, user 2026-12-08),
+    else `next` is "".
     At night the day is the coming one and the night the current one. A time the data does not have is "".
     `arc_of` ("sun" or "moon") names the two times for a screen reader (the arc is aria-hidden) and says whether the
     page draws the moon. static/now.js has the same rule."""
@@ -506,6 +508,7 @@ def sky_lines(now_sun: dict[str, Any], sun: dict[str, Any], moon: dict[str, Any]
     ends = (moon["rise"], moon["set"]) if moon_arc else tuple(datetime.fromisoformat(t) for t in sun_arc)
     return {
         "head": moon["event"] if moon_head else sun["text"],
+        "next": sun["text"] if moon_head else "",
         "day_min": now_sun["day_length_min"] if today else now_sun["next_day_length_min"],
         "night_min": now_sun["last_night_length_min"] if before_sunrise else now_sun["night_length_min"],
         "arc": tuple(local_time(t.isoformat(), timezone) if t else "" for t in ends),
