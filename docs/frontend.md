@@ -102,10 +102,15 @@ and a Map page.
   side faint, five soft "seas" clipped to the lit part (not a map of the real seas: enough to read as the moon at
   14 px), and a glow of opacity 0.15 + 0.6 × lit share (a thin crescent glows little, a full moon most). The arc is
   decoration (`aria-hidden`), with the times of its two ends under it; a screen reader hears them from a hidden
-  line (`#arc-said`), so the light colours on the lavender card need no contrast rule. The arc's box (`viewBox
-  0 -7 96 57`) starts 7 units above the arc's top, where the rays of the midday sun end, and stops at the times'
-  baseline, so the card centres all that can be drawn: the midday sun is as far from the card's top as the times
-  from its bottom, 8 px on the Pixel 7a (user, 2026-12-07; before, the sun touched the top edge).
+  line (`#arc-said`), so the light colours on the lavender card need no contrast rule.
+  **The arc sits in the middle of the card** (user, 2026-12-08, design canvas BG2, from 4 variants). The box
+  (`viewBox 0 -1 96 57`) has the dashed arc and the times equally far from the card's edges: 14 px above the arc
+  and 14 px under the times (ink, Playwright, Pixel 7a, at 11:45 and 22:00), like the text beside it (~15 px). To
+  make room for the rays of the midday sun without a taller card (the user's rule: the block keeps its size), the
+  arc is 30 units high (`ARC_RY`, 32 before), so the rays end ~4 px under the card's top edge. Before (2026-12-07
+  to 12-08) the box started at the rays' end (`0 -7 96 57`), which kept the midday rays 8 px from the top but left
+  the arc low whenever the sun was low: 18 px above, 8 px under the times. Rejected: a 4 or 6 px taller card (BF),
+  the same box with the full arc (rays 3 px from the edge), shorter rays (BG3).
 - **Stars at night** (user, 2026-12-05, from 5 drawn variants): 12 small dots and 3 four-point sparkles on the
   sun card from sunset to sunrise: dark violet while the card still shows the day strip, light (`#E9EBFA`) after the
   switch to the night strip; two sparkles twinkle (still under "reduce motion"). The moon's dark side is opaque, so a

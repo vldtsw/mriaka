@@ -501,7 +501,7 @@ def test_the_moon_on_the_arc_at_night():
     rise, moonset = datetime.fromisoformat("2026-12-05T02:00:00Z"), datetime.fromisoformat("2026-12-05T11:31:00Z")
     assert (down["rise"], down["set"]) == (rise, moonset)
     up = moon_state(MOON, "2026-12-05T06:45:30Z", "Europe/Kyiv")
-    assert up["up"] and (up["x"], up["y"]) == (48.0, 4.0) and (up["rise"], up["set"]) == (rise, moonset)
+    assert up["up"] and (up["x"], up["y"]) == (48.0, 6.0) and (up["rise"], up["set"]) == (rise, moonset)
     # More than 3 hours ahead: the clock time (13:31 Kyiv); 3 hours or less: a countdown (user, 2026-12-06).
     assert up["event"] == "Moonset at 13:31"
     assert moon_state(MOON, "2026-12-05T08:31:00Z", "Europe/Kyiv")["event"] == "Moonset in 3 h 0 min"
