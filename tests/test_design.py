@@ -184,9 +184,9 @@ WEIGHTS = {"normal", "semibold"}
 CORNERS = {"full", "card", "hero", "chip", "mark", "none"}
 # Geometry, not spacing: each value is measured, and a step of the scale would put the thing off by that much.
 SPACING_EXCEPTIONS = {
+    "py-1.5": "the detail rows of Now on a short screen: 4 px lower in all, room for a longer line on an iPhone app",
     "pr-[0.05em]": "gives back the letter spacing after the last sign of the big temperature (Now)",
     "-ml-[0.07em]": "takes back the empty edge of the minus of Space Grotesk, so the temperature is centred (Now)",
-    "pb-[env(safe-area-inset-bottom)]": "the phone's safe area under the bottom menu",
     "pb-[13px]": "16 px from the baseline of the x-axis labels to the bottom of a chart card (the `chart` macro)",
 }
 

@@ -226,11 +226,12 @@
 
 {% set trend = c.pressure_change_3h_hpa | pressure_trend %}
 {# The details are a list, not a card: their text starts on the line of the section titles (mx-title). Every row,
-   the last one too, has a line under it (user, 2026-12-07); the footer is as far from that line as from the menu. #}
+   the last one too, has a line under it (user, 2026-12-07); the footer is as far from that line as from the menu.
+   On a short screen (design.css `short:`) the rows are 4 px lower, so Now fits an iPhone app (canvas BW1). #}
 <section aria-label="Details" class="mx-title mt-stack">
   <dl class="grid grid-cols-2 gap-x-6">
     {% macro detail(label, value, icon_name, cls="text-muted", style="", icon_label=none) %}
-    <div class="flex items-center gap-2 border-b border-line py-2">
+    <div class="flex items-center gap-2 border-b border-line py-2 short:py-1.5">
       {# A <div> in a <dl> may hold only <dt> and <dd>, so the icon is inside the <dt>. #}
       <dt class="flex items-center gap-2 whitespace-nowrap text-sm text-muted">
         <span class="{{ cls }}">{{ icon(icon_name, ICON_SIZE.detail, label=icon_label, stroke_width=2, style=style) }}</span>{{ label }}</dt>

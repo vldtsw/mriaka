@@ -81,6 +81,11 @@
   --color-scale-today: var(--color-accent);
 }
 
+/* `short:` a screen lower than the Pixel 7a in Chrome (839 px): an iPhone 15/16 as an installed app is 793 px high,
+   34 px of it the home bar, so Now scrolled by 25 px there (2026-12-10). The templates make a few things lower on it
+   (the page header in one line, the detail rows of Now); the Pixel 7a and every taller screen are not changed. */
+@custom-variant short (@media (max-height: 52rem));
+
 @layer base {
   /* The page colours under a second name: a custom property takes its value where it is declared (here, on the
      page), so `surface-dark` can bring them back inside a light block without writing a colour twice. */
@@ -99,6 +104,13 @@
     --page-line-2: var(--color-line-2);
     /* The height of the fixed bottom menu (templates/_nav.html.j2), without the phone's safe area. */
     --nav-h: 4.25rem;
+    /* The phone's home bar under the menu: 34 px on an iPhone, 0 where there is none. scripts/screens.py sets it on
+       its iPhone app row, because Chromium has no safe area. */
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    /* What the menu adds for the home bar: the bar's top 16 px stay under the tabs (user, 2026-12-10: the band under
+       the menu was empty), so the labels end 27 px above the screen's edge, 14 px above the home bar's line. Now
+       fits an iPhone app with it (design.css `short:`). */
+    --nav-under: max(0px, var(--safe-bottom) - 1rem);
   }
   /* --zoom: 1 on a phone, the window height / the Pixel 7a height on a wide window (templates/base.html.j2), so a
      laptop shows the phone layout, bigger. */
@@ -121,7 +133,7 @@
   }
   /* The fixed bottom menu covers the end of the page: the page ends above it. */
   body {
-    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--nav-h) + var(--nav-under));
   }
   :focus-visible {
     outline: 2px solid var(--color-accent);
@@ -140,12 +152,13 @@
   .page-frame {
     display: flex;
     flex-direction: column;
-    min-height: calc(100svh / var(--zoom, 1) - var(--nav-h) - env(safe-area-inset-bottom));
+    min-height: calc(100svh / var(--zoom, 1) - var(--nav-h) - var(--nav-under));
   }
-  /* The bottom menu (templates/_nav.html.j2) is exactly --nav-h high plus the phone's safe area (border-box: the
-     border and the safe-area padding are inside), so the page frame and the body padding match it to the pixel. */
+  /* The bottom menu (templates/_nav.html.j2) is exactly --nav-h high plus --nav-under (border-box: the border and the
+     padding over the home bar are inside), so the page frame and the body padding match it to the pixel. */
   .nav-bar {
-    height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+    height: calc(var(--nav-h) + var(--nav-under));
+    padding-bottom: var(--nav-under);
   }
   .page-frame > main {
     display: flex;

@@ -159,7 +159,7 @@ uv run python -m mriaka.build
 scripts/tailwind.sh                        # downloads the pinned Tailwind CLI once (checksum-verified)
 uv run python -m mriaka.build --measure    # the measured numbers of How it works (CSS and site size)
 uv run python -m http.server -d site
-uv run scripts/screens.py                  # every page on 10 phones: a text report (fits, overflow, errors) + screenshots
+uv run scripts/screens.py                  # every page on 11 phones: a text report (fits, overflow, errors) + screenshots
 ```
 
 Without the full history, run dbt on the CI sample: copy `tests/fixtures/dbt_raw` to `data/raw` and add
@@ -182,7 +182,7 @@ scripts/
   build_echarts.sh, echarts_entry.js # the custom ECharts build (static/vendor/)
   render_icons.sh                    # the PWA icons from static/icons/icon-lavra.svg
   make_dbt_sample.py                 # the raw-data sample for CI
-  screens.py                         # check the built pages on 10 phones (Playwright, Chromium)
+  screens.py                         # check the built pages on 11 phones (Playwright, Chromium)
 src/mriaka/
   config.py                          # load_config(), validate_config()
   ingest/

@@ -2,14 +2,15 @@
 # requires-python = ">=3.12"
 # dependencies = ["playwright==1.65.3", "pillow>=12"]
 # ///
-"""Check the built site (site/) on 10 phones and a laptop: a text report for every page and phone, and one picture per page.
+"""Check the built site (site/) on 11 phones and a laptop: a text report for every page and phone, and one picture per page.
 
     uv run scripts/screens.py [page ...] [--sizes all|main|android|iphone|desktop] [--no-shots] [--full] [--build] [--url URL]
                               [--clock 2026-12-04T12:00+02:00 --clock 2026-12-04T22:00+02:00]
 
 The main phone is the owner's Pixel 7a (in Chrome and as an installed app, rows marked `*`): the design is made for
 it. The one-screen pages (Now, 7 days, Sources) must fit its screen; on the other phones they may scroll, but
-nothing may pass the right edge. A screen bigger than the Pixel 7a (the owner's laptop, a 1920×1080 window, also
+nothing may pass the right edge. Now must also fit an iPhone 16 as an installed app (`MUST_FIT`, checked with the
+main phone). A screen bigger than the Pixel 7a (the owner's laptop, a 1920×1080 window, also
 marked `*`; a tall phone) shows its layout zoomed (templates/base.html.j2), so a one-screen page must fill it like the
 phone: no empty band above the footer, on every size. Every measure below is in the page's own pixels (screen
 pixels / zoom).
@@ -74,6 +75,9 @@ PARALLEL = 8
 CLOCK_PAGES = {"index"}
 ONE_SCREEN = {"index", "7-days", "sources"}  # must fit the main phone's screen (docs/frontend.md)
 MAIN = {"Pixel 7a", "Pixel 7a app", "Laptop"}  # the owner's phone (the design is made for it) and laptop
+# A phone that is not the owner's, but where these pages must fit too (checked with the main phone, `--sizes main`):
+# a common iPhone as an installed app, where Now scrolled by 25 px (user, 2026-12-10).
+MUST_FIT = {"iPhone 16 app": {"index"}}
 PHONE_HEIGHT = 839  # the Pixel 7a screen: a bigger screen is zoomed to it (the same number in templates/base.html.j2)
 
 # (row, label, Playwright preset, viewport override). The main phone comes first.
@@ -84,12 +88,24 @@ PHONES = [
     ("android", "Galaxy A55", "Galaxy A55", None),
     ("android", "Pixel 9 Pro XL", "Pixel 9 Pro XL", None),
     ("android", "Pixel 10", "Pixel 10", None),
+    # Installed as an app: 852 px minus the 59 px status bar = 793 px (the web view, WebKit bug 301994), with the
+    # 34 px home bar at its bottom. Chromium has no safe area, so `home_bar` sets design.css --safe-bottom instead.
+    ("iphone", "iPhone 16 app", "iPhone 16", {"height": 793, "home_bar": 34}),
     ("iphone", "iPhone 17 Pro Max", "iPhone 17 Pro Max", None),
     ("iphone", "iPhone 16 Plus", "iPhone 16 Plus", None),
     ("iphone", "iPhone 17", "iPhone 17", None),
     ("iphone", "iPhone 16e", "iPhone 16e", None),
     ("desktop", "Laptop", "Desktop Chrome", {"width": 1920, "height": 1080}),  # the owner's laptop, a browser window
 ]
+
+# The phone's home bar (an iPhone): design.css reads it from --safe-bottom, set on <html> as soon as it exists.
+HOME_BAR_JS = """
+new MutationObserver((_, watch) => {
+  if (!document.documentElement) return;
+  document.documentElement.style.setProperty("--safe-bottom", "%dpx");
+  watch.disconnect();
+}).observe(document, { childList: true });
+"""
 
 # Runs before the page's scripts: keeps every chart that charts.js makes, so MEASURE_JS can find where ECharts drew
 # the y-axis labels (they are on a canvas, not in the DOM).
@@ -260,9 +276,10 @@ async def check_phone(
     """The pages on one phone at one clock: one browser context, the pages one after another in one tab (a new
     context per page cost ~0.3 s; a navigation in a warm one, with the fonts and CSS in its cache, ~0.05 s)."""
     _, label, preset, view = phone
+    view = dict(view or {})
+    home_bar = view.pop("home_bar", 0)
     device = {k: v for k, v in pw.devices[preset].items() if k not in ("default_browser_type", "device_scale_factor")}
-    if view:
-        device["viewport"] = {**device["viewport"], **view}
+    device["viewport"] = {**device["viewport"], **view}
     width = device["viewport"]["width"]
     size = f"{width}x{device['viewport']['height']}"
     at = clock.strftime("%H:%M") if clock else ""
@@ -276,6 +293,8 @@ async def check_phone(
             page.on("pageerror", lambda e: current[-1].errors.append(f"page error: {str(e)[:120]}"))
             page.on("requestfailed", lambda r: current[-1].errors.append(f"request failed: {r.url.removeprefix(base)}"))
             await page.add_init_script(CAPTURE_JS)
+            if home_bar:
+                await page.add_init_script(HOME_BAR_JS % home_bar)
             if clock:
                 await page.clock.set_fixed_time(clock)
             for page_name in pages:
@@ -332,9 +351,9 @@ def report(results: list[Result]) -> bool:
     phone_w = max(len(f"{r.phone} {r.size} {r.clock}".rstrip()) for r in results)
     for r in results:
         height = "fits" if r.extra <= 0 else f"+{r.extra} px"
-        too_high = r.phone in MAIN and r.page in ONE_SCREEN and r.extra > 0
+        too_high = r.extra > 0 and r.page in (ONE_SCREEN if r.phone in MAIN else MUST_FIT.get(r.phone, set()))
         band = r.page in ONE_SCREEN and r.band > 1
-        problems = ["TOO HIGH for the main phone"] if too_high else []
+        problems = ["TOO HIGH for this phone"] if too_high else []
         problems += [f"EMPTY BAND {r.band} px above the footer"] if band else []
         problems += [f"OVERFLOW {', '.join(r.overflow[:3])}"] if r.overflow else []
         problems += [f"clipped {', '.join(r.clipped[:3])}"] if r.clipped else []
@@ -363,7 +382,7 @@ async def build() -> None:
 
 async def run(args) -> int:
     if args.sizes == "main":
-        phones = [p for p in PHONES if p[1] in MAIN]
+        phones = [p for p in PHONES if p[1] in MAIN or p[1] in MUST_FIT]
     else:
         phones = [p for p in PHONES if args.sizes in ("all", p[0])]
     (WORK / "out").mkdir(parents=True, exist_ok=True)

@@ -768,7 +768,7 @@ The site can be installed on a phone and works offline. Checked on Android with 
 - **Lighthouse** (mobile, local): 99–100 in Performance, Accessibility and Best practices on every page. How to run
   it with snap Chromium: [below](#lighthouse-with-snap-chromium).
 - Phone checks (Firefox Android): pinch zoom on the 7 days chart, screen rotation, speed on mobile internet: all fine.
-- **Phone sizes** (2026-12-05): `uv run scripts/screens.py [page ...]` opens every built page on 10 phones and the
+- **Phone sizes** (2026-12-05): `uv run scripts/screens.py [page ...]` opens every built page on 11 phones and the
   owner's laptop (a 1920×1080 window, zoomed as above; it counts as a main device) and prints
   one line per page and phone: `fits` or how many px the page scrolls, content past the right edge of the screen,
   text cut by `overflow: hidden` or an ellipsis, console errors and failed requests (exit code 1 on an overflow or an
@@ -776,7 +776,7 @@ The site can be installed on a phone and works offline. Checked on Android with 
   size), then saves one screenshot sheet per page;
   `--url` checks the live site.
   - The phones are Playwright device presets, popular models from 2023 on: Pixel 7a (also as an installed app,
-    412×915), Galaxy S24, Galaxy A55, Pixel 9 Pro XL, Pixel 10, iPhone 17 Pro Max, iPhone 16 Plus, iPhone 17,
+    412×915), iPhone 16 as an installed app (below), Galaxy S24, Galaxy A55, Pixel 9 Pro XL, Pixel 10, iPhone 17 Pro Max, iPhone 16 Plus, iPhone 17,
     iPhone 16e (360–480 px wide). A preset's viewport is the part the browser shows: on an iPhone it is 651–763 px
     high, not the 844–956 px of the screen, because Safari's bars take the rest. Phone emulation is needed: a plain
     `chromium --headless --window-size=360,...` lays the page out 500 px wide and only crops the picture.
@@ -784,6 +784,17 @@ The site can be installed on a phone and works offline. Checked on Android with 
     pages must fit it (412×839 in Chrome and 412×915 as an app); on the other phones they may scroll, but nothing
     may pass the right edge. Measured 2026-12-05: 7 days and Sources fit the Pixel 7a; 7 days scrolls on Galaxy S24,
     Pixel 10 and every iPhone (+27 to +156 px).
+  - **Now must also fit an iPhone 16 as an installed app** (user, 2026-12-10: on an iPhone 15/16 app, Now scrolled
+    by 25 px, the footer under the menu). The `iPhone 16 app` row is checked with the main phone (`MUST_FIT`, also in
+    CI and the hook), only for Now: 7 days still scrolls there (+26 px). Its size: the screen is 393×852, the status
+    bar takes 59 px, so the web view is 793 px high (an iPhone 16 Pro app reports `innerHeight` 812 of a 874 px
+    screen, [WebKit bug 301994](https://bugs.webkit.org/show_bug.cgi?id=301994); not measured on a device), with the
+    34 px home bar at its bottom. Chromium has no safe area (`env()` is 0), so the row sets design.css
+    `--safe-bottom` to 34 px instead. Two things make Now fit it (canvas BW1, 2026-12-10), both only on a screen
+    lower than 52rem (832 px, the `short:` variant of design.css; the Pixel 7a in Chrome is 839): the page header in
+    one line ("Kyiv  Mon 7 Dec", −20 px) and the detail rows of Now 4 px lower (−12 px). And on every phone with a
+    home bar, the menu keeps the bar's top 16 px under its tabs (`--nav-under`: the labels end 14 px above the
+    bar's line, −16 px); a phone without one is not changed.
   - **CI runs it** (2026-12-05) on the sample's pages, only on the main phone, by day and at night: a red CI blocks
     the merge into `main` ([architecture.md](architecture.md#ci)). `--clock` fixes the page's clock, because
     `static/now.js` moves Now to the time it is opened (the sun or the moon on the arc, the stars, the order of the lines). The
