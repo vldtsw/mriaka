@@ -103,7 +103,6 @@ def environment() -> Environment:
     env.filters["since"] = since
     env.filters["temperature_class"] = temperature_class
     env.filters["value_font"] = value_font
-    env.filters["hour"] = hour
     env.filters["duration"] = duration
     env.filters["compass"] = compass
     env.filters["pressure_trend"] = pressure_trend
@@ -215,11 +214,6 @@ def anomaly_step(today: dict[str, Any], normal: dict[str, float] | None) -> dict
     degrees = round(anomaly)
     words = "As usual" if degrees == 0 else f"{abs(degrees)}° {'warmer' if degrees > 0 else 'colder'} than usual"
     return {"class": ANOMALY_STEPS[index], "text": words}
-
-
-def hour(iso_utc: str, timezone: str) -> str:
-    """'2026-12-04T14:00:00Z' -> '16' (the Kyiv hour)."""
-    return datetime.fromisoformat(iso_utc).astimezone(ZoneInfo(timezone)).strftime("%H")
 
 
 def duration(minutes: float) -> str:
