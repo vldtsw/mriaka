@@ -89,16 +89,14 @@ jobs:
 
       # The same Playwright version as in the header of scripts/screens.py: each version needs its own browser build,
       # so the version is the cache key. The download of the browser was 23 s of a 72 s job (2026-12-06); from the
-      # cache it is restored, and only the system libraries it needs (apt, not cached) are installed on every run.
+      # cache it is restored. No `playwright install-deps`: the runner image ships its own browsers, so the system
+      # libraries are there already, and the apt step took 16 s of a 75 s job (2026-12-14).
       - name: Restore Chromium from the cache (Playwright)
         id: chromium
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-1.65.3-chromium-${{ runner.os }}
-
-      - name: Install the system libraries of Chromium (Playwright)
-        run: uvx playwright@1.65.3 install-deps chromium
 
       - name: Install Chromium for the phone check (Playwright)
         if: steps.chromium.outputs.cache-hit != 'true'
