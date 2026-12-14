@@ -22,7 +22,7 @@
    icon, between the icon and the temperature, under the last line), so on a tall card the icon is in the middle
    between the top edge and the temperature (user, 2026-12-06; before, both parts as one group in the middle, the
    icon right on the temperature and a big empty space above it). A card without free height looks as before. #}
-<section aria-label="The weather now" class="surface-main {{ step.class if step else '' }} page-block flex max-h-[26rem] flex-1 flex-col justify-center rounded-hero px-6 pt-1 pb-2 text-center">
+<section aria-label="The weather now" data-hero class="surface-main {{ step.class if step else '' }} page-block flex max-h-[26rem] flex-1 flex-col justify-center rounded-hero px-6 pt-1 pb-2 text-center">
   <div class="flex flex-1 flex-col items-center justify-evenly">
   <div class="relative flex justify-center self-stretch">
   {# The stale-data icon: its middle on the middle of the 80 px weather icon (40 px − 4 px − 22 px), its right edge
@@ -243,7 +243,7 @@
 {% set t_day = daily.days | selectattr("date", "equalto", t.date) | first if daily is defined else none %}
 <section aria-label="Tomorrow" class="card surface-third page-block py-0">
   {% if t_day and t_day.hours %}
-  <details class="group">
+  <details class="group" data-tomorrow>
     <summary class="flex cursor-pointer list-none items-center gap-2 py-2 [&::-webkit-details-marker]:hidden">
       {{- line }}
       {{- icon("chevron", 18, cls="-ml-2 mr-1 flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) }}
@@ -255,6 +255,27 @@
   <div class="flex items-center gap-2 py-2">{{ line }}</div>
   {% endif %}
 </section>
+{# The top block takes the free height of the screen (flex-1). An opened Tomorrow took that free height away: the top
+   block shrank, and the card grew up and down, not only down (user, 2026-12-14). So, at the tap that opens it, the top
+   block keeps the height it has as a fixed size; at the tap that closes it, it goes back to the flex share (the page is
+   then as high as before, so it gets the same height). The click comes before the browser opens the <details>, so no
+   frame is drawn with the smaller block. Without JavaScript the card still opens, only with that shift. #}
+<script>
+{
+  const tomorrow = document.querySelector("[data-tomorrow]");
+  const hero = document.querySelector("[data-hero]");
+  tomorrow?.querySelector("summary").addEventListener("click", () => {
+    if (tomorrow.open) {
+      hero.style.flex = hero.style.height = "";
+      return;
+    }
+    // getBoundingClientRect is in screen px; a style is in CSS px: divide by the zoom of a wide window (design.css).
+    const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    hero.style.height = `${hero.getBoundingClientRect().height / zoom}px`;
+    hero.style.flex = "none";
+  });
+}
+</script>
 
 {% set trend = c.pressure_change_3h_hpa | pressure_trend %}
 {# The details are a list, not a card: their text starts on the line of the section titles (mx-title). Every row,
