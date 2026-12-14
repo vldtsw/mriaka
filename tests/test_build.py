@@ -90,7 +90,8 @@ DAILY = {
             "weather_code": 73,
             "sources": 7,
             "source_names": ["ecmwf_ifs025", "gfs_seamless"],
-            "details": "7 models",
+            "sunrise": f"2026-12-{4 + i:02d}T05:41:00Z",
+            "sunset": f"2026-12-{4 + i:02d}T13:55:00Z",
             # Today from the block 12:00 (Kyiv) on; the last day has no hours yet.
             "hours": daily_hours(4 + i, 4 if i == 0 else 0) if i < 7 else [],
         }
@@ -435,11 +436,11 @@ def test_a_chance_of_rain_or_snow_is_shown_only_from_15_percent(site):
     assert re.findall(pattern, cells) == ["60"]
     days = render(page("7-days.html"), site, DATA).split('aria-labelledby="days-title"')[1].split("</section>")[0]
     assert DAILY["probability_min_pct"] == 15
-    hours = re.findall(r"<ol.*?</ol>", days, flags=re.DOTALL)
-    lines = re.sub(r"<ol.*?</ol>", "", days, flags=re.DOTALL)
-    assert re.findall(pattern, lines) == [str(c) for c in CHANCES if c is not None and c >= 15]
+    # The day lines (the badge on the icon; the hours under them have no badge, only digits).
+    assert re.findall(pattern, days) == [str(c) for c in CHANCES if c is not None and c >= 15]
     # The 3-hour blocks of a day too (only the 18:00 block has 40 %, the others none).
-    assert all(re.findall(pattern, ol) == ["40"] for ol in hours)
+    hours = re.findall(r'<div class="curve-panel.*?</ol>', days, flags=re.DOTALL)
+    assert len(hours) == 7 and all(re.findall(r"curve-chance[^>]*>(\d+)%", day) == ["40"] for day in hours)
 
 
 @pytest.mark.parametrize(

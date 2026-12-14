@@ -44,10 +44,10 @@ def block(css: str, selector: str) -> str:
 
 
 def resolve(value: str, tokens: dict[str, str]) -> str:
-    """`#abcdef`, `var(--color-x)` or `var(--page-x)` (the page value of a colour, see :root) to a hex colour."""
+    """`#abcdef` or `var(--color-x)` to a hex colour."""
     value = value.strip()
     if value.startswith("var("):
-        match = re.fullmatch(r"var\(--(?:color|page)-([\w-]+)\)", value)
+        match = re.fullmatch(r"var\(--color-([\w-]+)\)", value)
         assert match, value
         return tokens[match.group(1)]
     return value
@@ -70,16 +70,13 @@ def strip_colours(stops: list[str], samples: int = 8) -> list[str]:
 
 
 def page_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
-    """The page colours, the chance badge of Now's hours and the dark hour cells (`surface-dark`) of 7 days."""
+    """The page colours and the chance badge of Now's hours."""
     for bg, t in itertools.product(("bg", "card", "day", "night"), TEXT_TOKENS):
         yield f"page {t} on {bg}", tokens[t], tokens[bg], WCAG_AA
     yield "chance badge digits", tokens["bg"], tokens["rain"], WCAG_AA
     for cell in ("day", "night"):
         yield f"chance badge on {cell}", tokens["rain"], tokens[cell], WCAG_GRAPHIC
     assert tokens["rain"] != tokens["cold"], "the chance badge has a colour of its own, not the temperature blue"
-    dark = surface_colours(css, "surface-dark")
-    for bg, t in itertools.product(("day", "night", "card"), TEXT_TOKENS):
-        yield f"surface-dark {t} on {bg}", resolve(dark[t], tokens), tokens[bg], WCAG_AA
 
 
 def surface_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
@@ -113,17 +110,25 @@ def surface_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
         if mark:
             yield f"{pill} {mark}", resolve(third[mark], tokens), tinted, WCAG_GRAPHIC
 
-    # The opened Tomorrow card: its text, the chance digits and the curve on its panel and on the night over it.
+    # The hours of a day (macro day_curve) on Now's paper and on the lavender 7 days list: the text, the chance digits
+    # and the curve on the block's panel and on the night over it.
     def ink_share(selector: str) -> float:
         found = re.search(r"color-mix\(in srgb, var\(--color-ink\) (\d+)%", block(css, selector))
-        assert found, selector
-        return int(found.group(1)) / 100
+        return int(found.group(1)) / 100 if found else 0.0  # `background: none`: no panel
 
-    panel = mix(tokens["ink"], tokens["third"], ink_share("curve-panel"))
-    for bg in (panel, mix(tokens["ink"], panel, ink_share("curve-night"))):
-        for t in (*TEXT_TOKENS, "chance"):
-            yield f"Tomorrow hours {t} on {bg}", resolve(third[t], tokens), bg, WCAG_AA
-        yield f"Tomorrow curve on {bg}", resolve(third["mark-cold"], tokens), bg, WCAG_GRAPHIC
+    for surface, prefix in (("surface-third", ""), ("surface-second", "surface-second .")):
+        own = surface_colours(css, surface)
+
+        def token(name: str, own: dict[str, str] = own) -> str:
+            match = re.fullmatch(r"var\(--color-([\w-]+)\)", own[name].strip())
+            return token(match.group(1)) if match and match.group(1) in own else resolve(own[name], tokens)
+
+        block_bg = tokens[surface.removeprefix("surface-")]
+        panel = mix(tokens["ink"], block_bg, ink_share(f"{prefix}curve-panel"))
+        for bg in (panel, mix(tokens["ink"], panel, ink_share(f"{prefix}curve-night"))):
+            for t in (*TEXT_TOKENS, "chance"):
+                yield f"{surface} hours {t} on {bg}", token(t), bg, WCAG_AA
+            yield f"{surface} curve on {bg}", token("curve"), bg, WCAG_GRAPHIC
 
     for surface, bg in (("surface-second", "second"), ("surface-third", "third")):
         own = surface_colours(css, surface)

@@ -1,6 +1,6 @@
 {# Small blocks that several pages share. #}
 {% from "_icons.html.j2" import icon, ICON_SIZE %}
-{% from "_weather_icons.html.j2" import weather_icon %}
+{% from "_weather_icons.html.j2" import CLOUD_UP_ICONS, weather_icon %}
 
 {# A source that failed in the last runs: the site is still built from the others, and Now says so with a small icon
    in the top right corner of its weather block (only Now: user, 2026-12-05; `cls` places it); a tap opens the list
@@ -195,19 +195,67 @@
 
 {# The chance of rain or snow as a badge on the top right corner of a weather icon (design.css .chance-badge), the
    same on Now's hours and on 7 days (its day lines and hours since 2026-12-14, user: "as on Now"). The parent is the
-   icon's `relative` box. `cls`: `in-flow` puts it in its own line (the narrow hours of an opened day on 7 days). #}
-{% macro chance(pct, cls="") -%}
-<span class="chance-badge {{ cls }} num leading-none font-semibold"><span class="sr-only">chance of rain or snow </span>{{ pct }}%</span>
+   icon's `relative` box. #}
+{% macro chance(pct) -%}
+<span class="chance-badge num leading-none font-semibold"><span class="sr-only">chance of rain or snow </span>{{ pct }}%</span>
 {%- endmacro %}
 
 
-{# One hour of a forecast (Now: the next hours; 7 days: the hours of an opened day), design.css .hour-cell: the time,
-   the icon, the temperature, then the call body (Now: the wind; 7 days: the rain or snow). `chance_min`: show the
+{# The hours of a day as columns and a temperature curve (Now: the opened Tomorrow card, design canvas CB3 with the
+   fill of CB2 and sheet CC2; 7 days: an opened day, user 2026-12-14: "as on Tomorrow", in the colour of the list).
+   A column per block with the time, the icon (the clouds on one line: CLOUD_UP_ICONS) and the chance from 15 % as
+   digits (no such line on a dry day); under them the curve: the block's mean in the middle of each column, and the
+   line on to both edges through the real 00:00 and 24:00 (build.temperature_curve; an axis of hours on the block
+   edges looked worse, user 2026-12-14); every value alike (only the coldest and the warmest bold was turned down).
+   The night tinted from the real sunset to the sunrise (build.night_bands). The colours come from the block
+   (design.css «.curve-*»). `day`: a day of daily.json; `next_day`: the day after or none; `key`: makes the
+   gradient's id unique on the page. A screen reader gets the same as a plain list. #}
+{% macro day_curve(day, next_day, label, key, timezone, hour_step, chance_min) -%}
+{% set hours = day.hours %}
+{% set curve = temperature_curve(hours, hour_step, next_day.hours if next_day else none) %}
+{% set wet = hours | map(attribute="precipitation_probability_pct") | reject("none") | select("ge", chance_min) | list %}
+<div class="curve-panel relative mb-2 overflow-hidden rounded-card" aria-hidden="true">
+  {% for band in night_bands(hours, hour_step, day.sunrise, day.sunset) %}
+  <span class="curve-night absolute inset-y-0" style="left: {{ band.left }}%; width: {{ band.width }}%"></span>
+  {% endfor %}
+  <ol class="relative grid auto-cols-fr grid-flow-col pt-1">
+  {% for h in hours %}
+    {% set name = h.weather_code | weather_icon(h.is_day) %}
+    {% set pct = h.precipitation_probability_pct %}
+    <li class="flex flex-col items-center gap-0.5">
+      <span class="note">{{ h.time | local_time(timezone) }}</span>
+      <span class="flex"{% if name not in CLOUD_UP_ICONS %} style="transform: translateY(-15%)"{% endif %}>{{ weather_icon(name, ICON_SIZE.detail) }}</span>
+      {% if wet %}<span class="curve-chance num min-h-3 font-semibold">{% if pct is not none and pct >= chance_min %}{{ pct }}%{% endif %}</span>{% endif %}
+    </li>
+  {% endfor %}
+  </ol>
+  <div class="relative" style="height: {{ curve.height }}px">
+    <svg class="absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 100 {{ curve.height }}" preserveAspectRatio="none">
+      <defs><linearGradient id="curve-fill-{{ key }}" x1="0" y1="0" x2="0" y2="1"><stop class="curve-fill-top" offset="0"/><stop class="curve-fill-bottom" offset="1"/></linearGradient></defs>
+      <path d="{{ curve.area }}" fill="url(#curve-fill-{{ key }})"/>
+      <path class="curve-line" d="{{ curve.line }}" vector-effect="non-scaling-stroke"/>
+    </svg>
+    {% for p in curve.points if not p.edge %}
+    <span class="curve-dot" style="left: {{ p.x }}%; top: {{ p.y }}px"></span>
+    <span class="curve-label num text-sm font-semibold {{ p.class }}" style="left: {{ p.x }}%; top: {{ p.y }}px">{{ p.text }}</span>
+    {% endfor %}
+  </div>
+</div>
+<ol class="sr-only" aria-label="{{ label }}, every {{ hour_step }} hours">
+{% for h in hours %}
+  {% set pct = h.precipitation_probability_pct %}
+  <li>{{ h.time | local_time(timezone) }}: {{ h.weather_code | weather_label }}, {{ h.temperature_c | signed }}°{% if pct is not none and pct >= chance_min %}, chance of rain or snow {{ pct }}%{% endif %}</li>
+{% endfor %}
+</ol>
+{%- endmacro %}
+
+
+{# One hour of a forecast (Now: the next hours), design.css .hour-cell: the time, the icon, the temperature, then
+   the call body (the wind). `chance_min`: show the
    chance of rain or snow from this % as a badge on the icon's corner (Now; design.css .chance-badge), so a cell
-   without it has no empty line. `cls`: more classes (7 days: `surface-dark`, the dark cells inside the lavender
-   list). #}
-{% macro hour_cell(h, time_label, chance_min=none, cls="") -%}
-<li class="hour-cell {{ 'bg-day' if h.is_day else 'bg-night' }} {{ cls }}">
+   without it has no empty line. #}
+{% macro hour_cell(h, time_label, chance_min=none) -%}
+<li class="hour-cell {{ 'bg-day' if h.is_day else 'bg-night' }}">
   <time datetime="{{ h.time }}" class="note">{{ time_label }}</time>
   {% set icon_html = weather_icon(h.weather_code | weather_icon(h.is_day), ICON_SIZE.row, h.weather_code | weather_label) %}
   {% set pct = h.precipitation_probability_pct %}

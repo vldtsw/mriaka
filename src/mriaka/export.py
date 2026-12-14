@@ -37,7 +37,7 @@ from mriaka.export_common import (
 )
 from mriaka.export_history import export_history
 from mriaka.export_months import export_months
-from mriaka.sun import is_daylight, moon_summary, sky_marks, sun_summary
+from mriaka.sun import is_daylight, moon_summary, sky_marks, sun_summary, sun_times
 
 DAYS_AHEAD = 7  # today + 7 days
 # The hours of a day on the 7 days page: one cell per 3 Kyiv hours (00, 03, ... 21), so a day is 8 cells, 4 × 2 on a
@@ -126,10 +126,12 @@ def to_json(
     location: dict[str, Any],
     warnings: list[dict[str, str | None]],
 ) -> dict[str, Any]:
-    """The 7 days page: one entry per Kyiv day, with its hours in blocks of HOUR_STEP hours (`hour_blocks`)."""
+    """The 7 days page: one entry per Kyiv day, with its hours in blocks of HOUR_STEP hours (`hour_blocks`) and its
+    sunrise and sunset (the night tint of the hours, build.night_bands)."""
     # .item() of a one-value frame: Series.min() is typed as any scalar (a date too), which mypy cannot pass as float.
     week_low = float(days.select(pl.col("temperature_min_c").min()).item())
     week_high = float(days.select(pl.col("temperature_max_c").max()).item())
+    suns = {d: sun_times(d, location["latitude"], location["longitude"]) for d in days["kyiv_date"]}
     return {
         "location": location["name"],
         "timezone": location["timezone"],
@@ -164,7 +166,8 @@ def to_json(
                 "weather_code": row["weather_code"],
                 "sources": row["sources"],
                 "source_names": row["source_names"].split(","),
-                "details": details_text(row),
+                "sunrise": to_utc_text(suns[row["kyiv_date"]][0]),
+                "sunset": to_utc_text(suns[row["kyiv_date"]][1]),
                 "hours": hours.get(row["kyiv_date"], []),
             }
             for row in days.iter_rows(named=True)
@@ -174,16 +177,6 @@ def to_json(
 
 def whole_percent(value: float | None) -> int | None:
     return None if value is None else round(value)
-
-
-def details_text(row: dict[str, Any]) -> str:
-    """What an opened day of the 7 days page says before its hours: only how many models make its temperature
-    ('7 models'), or 'Observed' (user, 2026-12-14: the range of the models and the rain votes were too much text;
-    the chance is in the hours now)."""
-    if row["kind"] == "observed":
-        return "Observed"
-    n = row["temperature_sources"]
-    return f"{n} model" if n == 1 else f"{n} models"
 
 
 def hour_blocks(

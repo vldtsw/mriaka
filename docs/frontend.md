@@ -14,8 +14,8 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 
 | Page | Content | Data |
 |---|---|---|
-| **Now** (`index.html`) | Header (Kyiv, the date, and "updated HH:MM" on the right of the date's line, since 2026-12-06); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (time, icon, temperature; no wind since 2026-12-06) with the chance of rain or snow from 15 % (darker cells after sunset); the sun (a small arc with the sun's position; a big line with the state of the sky: "Sunset in …" by day, the moon's or the sunrise's event at night; under it sunrise – sunset or the next sunrise, the day length, the moon's event and the lit %; at night the moon in its phase on the same arc); a "Tomorrow" card (min … max with a badge against today, e.g. a blue "↓ 4°", and a badge with the rain or snow and its chance, e.g. "❄ 0.8 mm · 94%", one line, since 2026-12-07; a tap opens tomorrow's hours on a faint rounded panel, 2 % ink, no line on top (sheet CC2; design canvas CB3 with the fill of CB2): a column per 3 hours with the time, the icon (the clouds on one line: icons without rain or snow are lifted 3.6 units, `CLOUD_UP_ICONS`) and the chance from 15 % as blue digits (`--color-chance`, 5.2:1; on a dry day no such line), the night 2 % more (4 % in all) from the real sunset to the sunrise of that day (`build.night_bands`, from `now.sun.next_sunset` / `next_sunrise`; a block's own `is_day`, taken at its middle, shaded the whole 15:00 column though the sun sets at 15:53 in December; 6 % put the muted times at 4.47:1), and a temperature curve, 52 px high, with an area that fades out downwards: in the middle of each column the block's mean with a dot and its value (all alike: only the coldest and the warmest bold was tried and turned down) (the temperature of the block's first hour stood there 1.5 h late), and the line on to both edges through the real 00:00 and the next day's 00:00, with no dot or value (`build.temperature_curve`: at least 6° high, so a flat day looks flat; an axis of hours on the block edges, "00 … 24", with a point at each block's start was tried and turned down the same day); with an 18 px chevron on the right, its centre 29 px from the card's edge as the weather icon's is 30 px from the left (2026-12-14); its box overlaps the gap before it (`-ml-2`), so the badges still fit one line at 390 px); details in 2 columns (wind with a direction arrow, humidity, pressure in mm Hg with a trend arrow, clouds, rain, the UV index with its level, e.g. "1 · Low", next to the gold sun icon; it replaced the dew point on 2026-12-06) | `mart_now`, `mart_hourly`, `mart_daily` |
-| **7 days** | One phone screen: one line per day (icon with the chance of rain or snow, min, a temperature bar on the week's scale, max, rain, wind); a tap opens the day: the number of models and the hours in 3-hour blocks; under the list an hourly chart of the week (the temperature coloured by degrees with the models' range, the nights, the rain or snow of each hour; since 2026-12-07) | `mart_daily`, `mart_hourly` |
+| **Now** (`index.html`) | Header (Kyiv, the date, and "updated HH:MM" on the right of the date's line, since 2026-12-06); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (time, icon, temperature; no wind since 2026-12-06) with the chance of rain or snow from 15 % (darker cells after sunset); the sun (a small arc with the sun's position; a big line with the state of the sky: "Sunset in …" by day, the moon's or the sunrise's event at night; under it sunrise – sunset or the next sunrise, the day length, the moon's event and the lit %; at night the moon in its phase on the same arc); a "Tomorrow" card (min … max with a badge against today, e.g. a blue "↓ 4°", and a badge with the rain or snow and its chance, e.g. "❄ 0.8 mm · 94%", one line, since 2026-12-07; a tap opens tomorrow's hours on a faint rounded panel, 2 % ink, no line on top (sheet CC2; design canvas CB3 with the fill of CB2): a column per 3 hours with the time, the icon (the clouds on one line: icons without rain or snow are lifted 3.6 units, `CLOUD_UP_ICONS`) and the chance from 15 % as blue digits (`--color-chance`, 5.2:1; on a dry day no such line), the night 2 % more (4 % in all) from the real sunset to the sunrise of that day (`build.night_bands`, from the day's `sunrise` / `sunset` in `daily.json`; a block's own `is_day`, taken at its middle, shaded the whole 15:00 column though the sun sets at 15:53 in December; 6 % put the muted times at 4.47:1), and a temperature curve, 52 px high, with an area that fades out downwards: in the middle of each column the block's mean with a dot and its value (all alike: only the coldest and the warmest bold was tried and turned down) (the temperature of the block's first hour stood there 1.5 h late), and the line on to both edges through the real 00:00 and the next day's 00:00, with no dot or value (`build.temperature_curve`: at least 6° high, so a flat day looks flat; an axis of hours on the block edges, "00 … 24", with a point at each block's start was tried and turned down the same day); with an 18 px chevron on the right, its centre 29 px from the card's edge as the weather icon's is 30 px from the left (2026-12-14); its box overlaps the gap before it (`-ml-2`), so the badges still fit one line at 390 px); details in 2 columns (wind with a direction arrow, humidity, pressure in mm Hg with a trend arrow, clouds, rain, the UV index with its level, e.g. "1 · Low", next to the gold sun icon; it replaced the dew point on 2026-12-06) | `mart_now`, `mart_hourly`, `mart_daily` |
+| **7 days** | One phone screen: one line per day (icon with the chance of rain or snow, min, a temperature bar on the week's scale, max, rain over wind, a chevron); a tap opens the day: its 3-hour blocks and a temperature curve, as on Now's Tomorrow card; under the list an hourly chart of the week (the temperature coloured by degrees with the models' range, the nights, the rain or snow of each hour; since 2026-12-07) | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with a strip that fades as the runs disagree; two small tables: weeks as a forecast bar over the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), the trend of the 15 days around the date since 1881, a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_this_day_by_year`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences on one phone screen (one card, a row per provider); the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
@@ -193,11 +193,13 @@ and a Map page.
 
 ### 7 days
 
-- **One screen** (user, 2026-12-04): a day is one line (min 44 px), and the page has no footnote; the opened day says
-  only "7 models" (`details` in `daily.json`, made by `export.py`; user, 2026-12-14: the models' range and the rain
-  votes were too much text), then its hours as one dark strip, a column per 3-hour block (time, 20 px icon, the
-  chance from 15 % under it, temperature; no mm since 2026-12-14, user; one colour: no day and night columns, user 2026-12-14), not 8 cards (user, 2026-12-14: smaller and
-  plainer). A block's chance is the max of its hours (`hour_blocks`).
+- **One screen** (user, 2026-12-04): a day is one line (min 44 px), and the page has no footnote. An opened day
+  shows its hours as on Now's Tomorrow card (macro `day_curve`, user 2026-12-14): a column per 3-hour block (time,
+  20 px icon, the chance from 15 % under it) and the temperature curve, on the list's own lavender (no panel; the
+  night 3 %: 2 % + 2 % put the muted times at 4.49:1), with the blues of that block (`--color-chance` #2b47b8,
+  `--color-curve` #3558d8: the paper's are 3.74:1 and 2.79:1 on lavender). The next day gives the curve its 24:00;
+  the last day ends in its last column. No number of models any more (user, 2026-12-14; it replaced the dark strip
+  and "7 models" of the same morning). A block's chance is the max of its hours (`hour_blocks`).
   A day line keeps its place when a day opens (user, 2026-12-14): the lines share the free height, and an opened
   day changed that share, so every line shrank and the tapped one jumped 11 px up (Pixel 7a app, 52.6 → 44 px). A
   small script in `7-days.html.j2` fixes every line at its height at the first tap (all measured first, then
@@ -231,9 +233,14 @@ and a Map page.
   same on every line: 28 px, or 36 px ("−10°", measured) when a value of the week shows two digits
   (`two_digit_temperatures` in `daily.json`). The lowest is right-aligned before the bar, the highest left-aligned
   after it. A highest value ≥ 0 keeps an invisible minus in front, so its first digit lines up with the digits of
-  "−4°", not with the minus. Every other column is as wide as its widest text (measured: "Wed 30" 56 px in the
-  16 px label, "12.3 mm" 58, "12 m/s" 42); below 380 px the gaps are 4 px. The line has no chevron: the bar needs
-  the width, and a tap still opens the day.
+  "−4°", not with the minus. Every other column is as wide as its widest text (measured: "Mon 28" 49.5 px in the
+  label, 14 px and 400 since 2026-12-14, user: as "Tomorrow" on Now, the temperatures lead); below 380 px the gaps are 4 px. Rain or snow over the wind in one 52 px column, 12 px, centred,
+  4 px after the max (design sheet CE, CE3, user 2026-12-14): it gives Now's 18 px chevron its place at the end of
+  the line (a tap on a day was not seen, and the hint was only in the ⓘ card) and the bar more width than the two
+  columns did. The two lines are 14 px high, so a line stays 44 px. A day without hours keeps the chevron's place
+  (an invisible one), so its columns stay in line. Turned down in the same sheet: the bar 22 px shorter (CE1),
+  6 px gaps (CE2), the wind without "m/s" (CE4), the chevron on a circle (CE5); before them, in sheet CD, a hint
+  in the head and lines as tiles.
 - **Temperature bar** (user, 2026-12-05, from 3 rounds of variants on the design canvas: R2 layout, C5 colours,
   G5 gradient). It replaced the "…" between min and max. The grey track is the week, from its lowest min to its
   highest max; the coloured part is the day's min … max (`temperature_bar` in `export_common.py`: left and width in %, as
@@ -279,12 +286,14 @@ and a Map page.
   12 px lower (no `mb-3`); measured with `screens.py index`: the Pixel 7a and the laptop fit. `tests/test_design.py` checks the badge's contrast and that its colour is not `--color-cold`.
   Since 2026-12-08 (design canvas, round BL, BL1; user): 10 px digits, a 1.5 px ring, 2 px below the icon's top. At
   12 px and 5 px above the icon the badge covered the hour above it. 10 px is the only text under the 12 px of the
-  type scale: it is a short number on a pill, not a line of text. Rejected: a plain number without a pill (BL2; "36%"
+  type scale (with the chance digits of the hours curve, the same 10 px since 2026-12-14, user): it is a short
+  number, not a line of text. Rejected: a plain number without a pill (BL2; "36%"
   touched the cell's edge), a pill on the bottom corner (BL3, as X2), and a line under the temperature (BL4, BL5:
   the strip 14 px taller).
 - **Hour blocks:** 8 blocks of 3 hours (00, 03 … 21 Kyiv) in a `<details>` element, no JavaScript. A block shows the
   temperature of its first hour (and in `daily.json` also the mean of its hours, `temperature_mean_c`, for the
-  Tomorrow curve on Now), the rain sum, the most severe code, and day or night at its middle. Today starts
+  curve), the rain sum, the most severe code, and day or night at its middle; each day also has its `sunrise` and
+  `sunset` (the night tint of the curve). Today starts
   with the block that contains "now".
 
 ### Months
@@ -466,8 +475,8 @@ and a Map page.
   and the card has the state of the moment from `DOMContentLoaded` on.
 - **Colour blocks on every page** (user, 2026-12-05: "the Now colours on the other pages too"). The first block of a
   page is the main one; charts stay on navy cards, because their colours are made for a dark background.
-  7 days: the day list `surface-second`, today marked only by a bold label (it is not the main information), the
-  hours of an opened day as one `surface-dark` strip. Months: the 45-day summary `surface-main`, Week by week
+  7 days: the day list `surface-second`, today marked only by its label "Today" (no bold since 2026-12-14, user), the
+  hours of an opened day (macro `day_curve`) on the lavender itself. Months: the 45-day summary `surface-main`, Week by week
   `surface-third`, Next 6 months `surface-second`. History: On this day `surface-second` and the 7/30/365-day tiles
   `surface-third`, not the gradient, because on gold and coral the cold and warm colours become ink and the record
   scale needs them; on lavender the scale is a vivid blue → orange, the normal a white band and today an indigo frame (`#2e2696`, the frost numbers of the block; navy until 2026-12-05, user: it looked black)
@@ -493,18 +502,20 @@ and a Map page.
      code change;
   2. components: `page-frame`, `nav-bar`, `page-block`, `section`, `card`, `section-title`, `note`, `chart-caption`,
      `legend`, `normal-band`, `rows` (items divided by thin lines), `data-table`, `hour-cell`, `chance-badge`, `pill`
-     (`pill-warm`, `pill-cold`, `pill-plain`), `step-pill`, the drawings of Now (`sky-arc`, `sky-card` with
+     (`pill-warm`, `pill-cold`, `pill-plain`), `step-pill`, the hours curve of a day (`curve-panel` and its `curve-*`
+     parts), the drawings of Now (`sky-arc`, `sky-card` with
      `sky-day`, `sky-night`, `sky-instant`), and the utilities `num` and `text-body`; the templates write
      `class="card"`, and Tailwind classes next to it still win (`card py-1`). The shapes that need markup too are
-     macros in `_macros.html.j2`: `page_header`, `section_head`, `chart`, `legend_key`, `hour_cell`, `chance`,
-     `table_head`, `temperature_range`, `provider_link`; the popovers: `popover_card` (the shell),
+     macros in `_macros.html.j2`: `page_header`, `section_head`, `chart`, `legend_key`, `hour_cell`, `day_curve` (the hours
+     curve: Now's Tomorrow card and an opened day of 7 days), `chance`, `table_head`, `temperature_range`, `provider_link`; the popovers: `popover_card` (the shell),
      `warnings_button` + `warnings_list`, `info_button` + `chart_info` with its key `info_key` + `info_mark`;
   3. variants, named by role and not by colour: `surface-main` (gold → coral), `surface-second` (lavender),
-     `surface-third` (paper); `class="card surface-third"`. `surface-dark` brings the page's dark colours back
-     inside a light block (it reads them from `--page-*` copies on `:root`, so no colour is written twice).
+     `surface-third` (paper); `class="card surface-third"`.
 
   Graphic tokens `--color-scale-cold/-warm/-normal/-today` colour the record scale of History; each block sets its
-  own, so the scale stays bright and its marks stay apart on any background. To restyle the site, edit only
+  own, so the scale stays bright and its marks stay apart on any background. The same for the hours curve:
+  `--color-chance` (its digits) and `--color-curve` (the line, the dots, the fill); `surface-second` sets darker
+  blues, because the paper's are too light on lavender. To restyle the site, edit only
   `design.css` and run the tests (see "Contrast" in [Colours](#colours)). Three parts of the look live elsewhere, on
   purpose: the icon sizes (`ICON_SIZE` in `templates/_icons.html.j2`, a template needs them as numbers), the chart
   font sizes (12 and 14 px in `charts.py`, the same steps as the text scale) and the 8 colours of the warming

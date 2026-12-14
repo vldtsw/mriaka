@@ -120,7 +120,9 @@ def test_export_writes_today_and_the_next_7_days(cfg):
     today = data["days"][0]  # i = 7: a chance of 19.4 %
     assert (today["precipitation_probability_pct"], today["probability_sources"]) == (19, 6)
     assert data["probability_min_pct"] == 15
-    assert today["details"] == f"{today['temperature_sources']} models"
+    # The sun of each Kyiv day, for the night tint of its hours.
+    sunrise, sunset = (datetime.fromisoformat(today[k]) for k in ("sunrise", "sunset"))
+    assert sunrise < sunset and sunrise.astimezone(ZoneInfo("Europe/Kyiv")).date().isoformat() == today["date"]
     # A block's chance is that of its likeliest hour.
     assert all(isinstance(h["precipitation_probability_pct"], int | None) for h in today["hours"])
 
