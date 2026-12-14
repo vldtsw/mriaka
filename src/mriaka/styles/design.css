@@ -288,6 +288,35 @@
   .surface-second .chance-badge { box-shadow: 0 0 0 1.5px var(--color-second); }
   .chance-badge.in-flow { position: static; box-shadow: none; }
 
+  /* The hours of the opened Tomorrow card on Now (design canvas CB3 with the fill of CB2, user 2026-12-14): the
+     night on a pale tint (4 % in all: at 6 % the muted times fell to 4.47:1), the chance as plain blue digits, and the
+     temperature curve (build.temperature_curve): a line with a pale area under it, a dot and the value at each block.
+     The SVG stretches to the card (preserveAspectRatio="none"), so the dots and the values are HTML, placed by % and
+     px, and keep their shape. The strip is a faint rounded panel, no line on top (sheet CC2, user 2026-12-14): 2 %,
+     and the night 2 % more, about 4 % in all. */
+  .curve-panel { background: color-mix(in srgb, var(--color-ink) 2%, transparent); }
+  .curve-night { background: color-mix(in srgb, var(--color-ink) 2%, transparent); }
+  .curve-chance { color: var(--color-chance); }
+  .curve-line { fill: none; stroke: var(--color-mark-cold); stroke-width: 2px; stroke-linejoin: round; }
+  /* The area under the line fades out downwards (user, 2026-12-14: a flat 12 % fill made the bottom of the card
+     heavy, greyish on the night tint). */
+  .curve-area { fill: url(#curve-fill); }
+  .curve-fill-top { stop-color: var(--color-mark-cold); stop-opacity: 0.2; }
+  .curve-fill-bottom { stop-color: var(--color-mark-cold); stop-opacity: 0; }
+  .curve-dot {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    border-radius: 9999px;
+    background: var(--color-mark-cold);
+    transform: translate(-50%, -50%);
+  }
+  .curve-label {
+    position: absolute;
+    transform: translate(-50%, calc(-100% - 0.25rem));
+    white-space: nowrap;
+  }
+
   /* The badges of the Tomorrow card (design canvas AK3 and AM3, user 2026-12-07): warmer than today (a red arrow
      up), colder (a blue arrow down) or rain and snow (blue), and a grey one for "±0°" and "dry". A light tint of
      the scale colour behind dark text of the same hue; the icon in a stronger shade of it (--color-mark-*, a shape: 3:1). */
@@ -491,6 +520,9 @@
        one (3.3:1); the blue passes as it is. */
     --color-mark-warm: #d94a1c;
     --color-mark-cold: #3f6ff0;
+    /* The chance of rain or snow as text (the opened Tomorrow card): the mark's blue is 4.2:1 on paper, too low for
+       text; this one is 5.2:1, also on the night tint (.curve-night). */
+    --color-chance: #3558d8;
     --color-scale-today: var(--color-bg);
     /* The temperature bar of a Months week: the same four colours as on the lavender 7 days list, each at least
        3:1 on paper too (tests/test_design.py). */

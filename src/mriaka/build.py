@@ -114,6 +114,8 @@ def environment() -> Environment:
     env.filters["weather_label"] = lambda code: weather(code).label
     env.filters["word_beyond_icon"] = word_beyond_icon
     env.filters["weather_icon"] = icon_name
+    env.globals["temperature_curve"] = temperature_curve
+    env.globals["night_bands"] = night_bands
     env.globals["sun_state"] = sun_state
     env.globals["sky_state"] = sky_state
     env.globals["anomaly_step"] = anomaly_step
@@ -299,6 +301,85 @@ def compared_with_today(tomorrow_max_c: float | None, today_max_c: float | None)
         return None
     shown = [int(whole_degrees(v).replace("−", "-")) for v in (tomorrow_max_c, today_max_c)]
     return shown[0] - shown[1]
+
+
+# The temperature curve of the opened Tomorrow card on Now (design canvas CB3 with the fill of CB2, user 2026-12-14).
+# Its box is CURVE_HEIGHT_PX high (52: at 60 a flat day left a wide empty band over the line, user 2026-12-14):
+# CURVE_TOP_PX above the highest point for its label, CURVE_BOTTOM_PX under the lowest for its dot. The curve spans at least CURVE_MIN_SPAN_C, so a flat day looks flat: without it −6 … −4.7 °C
+# filled the whole height like a 9° swing (round CB).
+CURVE_HEIGHT_PX, CURVE_TOP_PX, CURVE_BOTTOM_PX = 52, 20, 8
+CURVE_MIN_SPAN_C = 6.0
+
+
+def temperature_curve(
+    hours: list[dict[str, Any]], hour_step: int, next_day: list[dict[str, Any]] | None = None
+) -> dict[str, Any]:
+    """The curve of a day's temperature under its block columns (user, 2026-12-14): in the middle of each column the
+    block's mean (export.hour_blocks), with a dot and its value; at the two edges the real temperature at 00:00 (the
+    first block's first hour) and at 24:00 (the next day's first block, when it starts where this day ends), with no
+    dot or value, so the line runs to both edges with no made-up value. Before, the line ended in the middle of the
+    first and the last column, and each column showed the temperature of its first hour 1.5 h late.
+
+    Each point: x in % of the width (by time, so a 2- or 4-hour block on a clock-change day keeps its place), y in px
+    from the top, its label and colour, and `edge` (no dot, no label). The SVG paths of the line and of the area under
+    it are in a box of 100 × CURVE_HEIGHT_PX units (drawn with preserveAspectRatio="none", so the width follows the
+    card). The line is a Catmull-Rom curve: it passes through every point and bends only from its neighbours, so it
+    adds no peak the data does not have."""
+    starts = [datetime.fromisoformat(h["time"]) for h in hours]
+    end = starts[-1] + timedelta(hours=hour_step)
+    bounds = [*starts[1:], end]
+
+    def x_of(moment: datetime) -> float:
+        return (moment - starts[0]).total_seconds() / (end - starts[0]).total_seconds() * 100
+
+    timed = [(0.0, hours[0]["temperature_c"], True)]
+    timed += [
+        (x_of(a + (b - a) / 2), h["temperature_mean_c"], False) for a, b, h in zip(starts, bounds, hours, strict=True)
+    ]
+    if next_day and datetime.fromisoformat(next_day[0]["time"]) == end:
+        timed.append((100.0, next_day[0]["temperature_c"], True))
+
+    temps = [t for _, t, _ in timed]
+    low, high = min(temps), max(temps)
+    span = max(high - low, CURVE_MIN_SPAN_C)
+    top = (high + low) / 2 + span / 2
+    usable = CURVE_HEIGHT_PX - CURVE_TOP_PX - CURVE_BOTTOM_PX
+    points = [(x, CURVE_TOP_PX + (top - t) / span * usable) for x, t, _ in timed]
+    line = f"M{points[0][0]:.2f} {points[0][1]:.2f}"
+    for i in range(len(points) - 1):
+        p0, p1, p2 = points[max(i - 1, 0)], points[i], points[i + 1]
+        p3 = points[min(i + 2, len(points) - 1)]
+        c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
+        c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
+        line += f" C{c1[0]:.2f} {c1[1]:.2f} {c2[0]:.2f} {c2[1]:.2f} {p2[0]:.2f} {p2[1]:.2f}"
+    bottom = f" L{points[-1][0]:.2f} {CURVE_HEIGHT_PX} L{points[0][0]:.2f} {CURVE_HEIGHT_PX}Z"
+    return {
+        "height": CURVE_HEIGHT_PX,
+        "line": line,
+        "area": line + bottom,
+        "points": [
+            {"x": round(x, 2), "y": round(y, 1), "text": f"{signed(t)}°", "class": temperature_class(t), "edge": edge}
+            for (x, y), (_, t, edge) in zip(points, timed, strict=True)
+        ],
+    }
+
+
+def night_bands(hours: list[dict[str, Any]], hour_step: int, sunrise: str, sunset: str) -> list[dict[str, Any]]:
+    """The nights of a day's hour strip from the real sunrise and sunset (user, 2026-12-14: "as on 7 days"), each as
+    `left` and `width` in % of the strip (the strip's rounded corners clip them). A block's own
+    `is_day` (at its middle) shaded the whole 15:00 column as night, though the sun sets at 15:53."""
+    start = datetime.fromisoformat(hours[0]["time"])
+    end = datetime.fromisoformat(hours[-1]["time"]) + timedelta(hours=hour_step)
+    total = (end - start).total_seconds()
+
+    def share(moment: datetime) -> float:
+        return min(max((moment - start).total_seconds() / total, 0.0), 1.0) * 100
+
+    bands = []
+    for a, b in ((0.0, share(datetime.fromisoformat(sunrise))), (share(datetime.fromisoformat(sunset)), 100.0)):
+        if b > a:
+            bands.append({"left": round(a, 2), "width": round(b - a, 2)})
+    return bands
 
 
 def wet_hour(next_wet_hour: dict[str, Any] | None, timezone: str, now_code: int | None = None) -> dict[str, str] | None:

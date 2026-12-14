@@ -191,7 +191,8 @@ def hour_blocks(
 ) -> dict[date, list[dict[str, Any]]]:
     """The hours of each Kyiv day in blocks of HOUR_STEP Kyiv hours (00–03, 03–06, ... 21–24), for the 7 days page.
 
-    A block shows the temperature at its first hour (the time the cell shows), the rain or snow of all its hours
+    A block shows the temperature at its first hour (the time the cell shows) and the mean of its hours (the opened
+    Tomorrow card on Now draws it in the middle of the block's column, where it belongs), the rain or snow of all its hours
     (mart_hourly: the hour that starts at `time_utc`), the most severe weather (the highest WMO code, the same rule
     as the daily code), and day or night at its middle. Blocks that ended before `now` are left out (the rest of
     today). Only hours that are in mart_hourly are used, so the last block of the forecast can be shorter.
@@ -208,6 +209,7 @@ def hour_blocks(
             start=pl.col("time_utc").first(),
             end=pl.col("time_utc").last() + pl.duration(hours=1),
             temperature_c=pl.col("temperature_c").first(),
+            temperature_mean_c=pl.col("temperature_c").mean(),
             precipitation_mm=pl.col("precipitation_mm").sum(),
             precipitation_hours=pl.col("precipitation_mm").count(),
             # The chance of rain or snow in the block is at least that of its likeliest hour: the max, not the mean.
@@ -223,6 +225,7 @@ def hour_blocks(
             {
                 "time": to_utc_text(block["start"]),
                 "temperature_c": round(block["temperature_c"], 1),
+                "temperature_mean_c": round(block["temperature_mean_c"], 1),
                 # Polars sums no values to 0: a block without any rain value is unknown, not dry.
                 "precipitation_mm": wet_amount(block["precipitation_mm"]) if block["precipitation_hours"] else None,
                 "precipitation_probability_pct": whole_percent(block["precipitation_probability_pct"]),

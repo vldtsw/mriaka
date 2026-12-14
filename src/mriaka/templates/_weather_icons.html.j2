@@ -14,6 +14,9 @@
 {% set CLOUD = '<path class="stroke-sec wx-float" d="' ~ CLOUD_PATH ~ '"/>' %}
 {% set CLOUD_UP = '<path class="stroke-sec wx-float" d="M5.96 14.9h11.2a4.48 4.48 0 0 0 .67-8.9A6.72 6.72 0 0 0 5.06 7.28 3.92 3.92 0 0 0 5.96 14.9z"/>' %}
 {% set SMALL_CLOUD = '<path class="stroke-sec wx-float" d="' ~ SMALL_CLOUD_PATH ~ '"/>' %}
+{# The icons drawn on CLOUD_UP. A row that lines its clouds up (the opened Tomorrow card on Now, user 2026-12-14:
+   the cloudy icon's cloud sat 3 px lower than the snow icon's) lifts every other icon by those 3.6 units. #}
+{% set CLOUD_UP_ICONS = ["drizzle", "rain", "sleet", "snow", "thunder"] %}
 {# The sun behind a cloud has all 8 rays; the mask (weather_icon_defs) hides the part under the cloud, so a turning
    ray goes under the cloud and comes out again. #}
 {% set WEATHER_PATHS = {

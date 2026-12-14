@@ -1,7 +1,7 @@
 {% extends "base.html.j2" %}
 {% from "_macros.html.j2" import hour_cell, page_header, section_head, warnings_button, warnings_list %}
 {% from "_icons.html.j2" import icon, ICON_SIZE %}
-{% from "_weather_icons.html.j2" import weather_icon %}
+{% from "_weather_icons.html.j2" import CLOUD_UP_ICONS, weather_icon %}
 {# The Now page, design K7 (the colour blocks are the .surface-* variants of styles/design.css): data from site/data/now.json. #}
 {# The page frame (design.css .page-frame) is one screen high; the free height goes to the top block (user,
    2026-12-05: no empty band under the footer). A small screen gets no free height and the page is as before. #}
@@ -211,10 +211,10 @@
    chance from 15 % (as the hours), or a grey "dry". The words stay for a screen reader. #}
 {% set diff = t.temperature_max_c | compared_with_today(today.temperature_max_c) %}
 {% set wet = t.weather_code | precipitation_badge(t.precipitation_mm, t.precipitation_probability_pct, now.probability_min_pct) %}
-<section aria-label="Tomorrow" class="card surface-third page-block flex items-center gap-2 py-2">
+{% set line %}
   <span class="flex-none opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.row) }}</span>
   <span class="whitespace-nowrap text-sm">Tomorrow</span>
-  <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+  <span class="flex flex-1 flex-wrap items-center gap-x-2 gap-y-1">
     <span class="num whitespace-nowrap text-base font-semibold">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
     {%- if diff == 0 %}
     <span class="pill pill-plain num text-xs font-semibold text-sec">±0°<span class="sr-only"> as warm as today</span></span>
@@ -229,6 +229,70 @@
     <span class="pill pill-plain text-xs font-semibold text-sec">dry</span>
     {%- endif %}
   </span>
+{% endset %}
+{# A tap opens tomorrow's hours (user, 2026-12-14), with <details>: no JavaScript. The day comes from daily.json by
+   its date (now.json and daily.json can come from different runs: around midnight daily.json may not have it yet;
+   then the card is the plain line). The whole card is the tap target: the padding is on the <summary>, not on the
+   card. A chevron on the right says it opens (the 7 days lines have none: their bar needs the width).
+   The hours (design canvas CB3 with the fill of CB2, user 2026-12-14), on a faint rounded panel (sheet CC2): a
+   column per block with the time, the icon (the clouds on one line) and the chance from 15 % as blue digits; under
+   them the temperature curve: the block's mean in the middle of each column, and the line on to both edges through
+   the real 00:00 and 24:00 (build.temperature_curve; user, 2026-12-14: an axis of hours on the block edges, "00 …
+   24", looked worse than the hours over the icons); the night on a pale tint from the real sunset to the sunrise (build.night_bands; user, 2026-12-14: "as on 7 days",
+   not a whole column).
+   A screen reader gets the same as a plain list. #}
+{% set t_day = daily.days | selectattr("date", "equalto", t.date) | first if daily is defined else none %}
+<section aria-label="Tomorrow" class="card surface-third page-block py-0">
+  {% if t_day and t_day.hours %}
+  <details class="group">
+    <summary class="flex cursor-pointer list-none items-center gap-2 py-2 [&::-webkit-details-marker]:hidden">
+      {{- line }}
+      {{- icon("chevron", 18, cls="-ml-2 mr-1 flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) }}
+    </summary>
+    {% set hours = t_day.hours %}
+    {% set later = daily.days | selectattr("date", "gt", t.date) | list %}
+    {% set curve = temperature_curve(hours, daily.hour_step, later[0].hours if later else none) %}
+    {% set chance_min = daily.probability_min_pct %}
+    {# A dry day has no line of chances: no empty 16 px band. #}
+    {% set wet = hours | map(attribute="precipitation_probability_pct") | reject("none") | select("ge", chance_min) | list %}
+    <div class="curve-panel relative mb-2 overflow-hidden rounded-card" aria-hidden="true">
+      {% for band in night_bands(hours, daily.hour_step, now.sun.next_sunrise, now.sun.next_sunset) %}
+      <span class="curve-night absolute inset-y-0" style="left: {{ band.left }}%; width: {{ band.width }}%"></span>
+      {% endfor %}
+      <ol class="relative grid auto-cols-fr grid-flow-col pt-1">
+      {% for h in hours %}
+        {% set name = h.weather_code | weather_icon(h.is_day) %}
+        {% set pct = h.precipitation_probability_pct %}
+        <li class="flex flex-col items-center gap-0.5">
+          <span class="note">{{ h.time | local_time(tz) }}</span>
+          <span class="flex"{% if name not in CLOUD_UP_ICONS %} style="transform: translateY(-15%)"{% endif %}>{{ weather_icon(name, ICON_SIZE.detail) }}</span>
+          {% if wet %}<span class="curve-chance num min-h-4 text-xs font-semibold">{% if pct is not none and pct >= chance_min %}{{ pct }}%{% endif %}</span>{% endif %}
+        </li>
+      {% endfor %}
+      </ol>
+      <div class="relative" style="height: {{ curve.height }}px">
+        <svg class="absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 100 {{ curve.height }}" preserveAspectRatio="none">
+          <defs><linearGradient id="curve-fill" x1="0" y1="0" x2="0" y2="1"><stop class="curve-fill-top" offset="0"/><stop class="curve-fill-bottom" offset="1"/></linearGradient></defs>
+          <path class="curve-area" d="{{ curve.area }}"/>
+          <path class="curve-line" d="{{ curve.line }}" vector-effect="non-scaling-stroke"/>
+        </svg>
+        {% for p in curve.points if not p.edge %}
+        <span class="curve-dot" style="left: {{ p.x }}%; top: {{ p.y }}px"></span>
+        {# Every value alike (user, 2026-12-14: only the coldest and the warmest bold was tried and turned down). #}
+        <span class="curve-label num text-sm font-semibold {{ p.class }}" style="left: {{ p.x }}%; top: {{ p.y }}px">{{ p.text }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    <ol class="sr-only" aria-label="Tomorrow, every {{ daily.hour_step }} hours">
+    {% for h in hours %}
+      {% set pct = h.precipitation_probability_pct %}
+      <li>{{ h.time | local_time(tz) }}: {{ h.weather_code | weather_label }}, {{ h.temperature_c | signed }}°{% if pct is not none and pct >= chance_min %}, chance of rain or snow {{ pct }}%{% endif %}</li>
+    {% endfor %}
+    </ol>
+  </details>
+  {% else %}
+  <div class="flex items-center gap-2 py-2">{{ line }}</div>
+  {% endif %}
 </section>
 
 {% set trend = c.pressure_change_3h_hpa | pressure_trend %}

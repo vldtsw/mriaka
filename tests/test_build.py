@@ -8,6 +8,9 @@ import pytest
 from jinja2 import UndefinedError
 
 from mriaka.build import (
+    CURVE_BOTTOM_PX,
+    CURVE_HEIGHT_PX,
+    CURVE_TOP_PX,
     HOW_IT_WORKS,
     PAGES,
     anomaly_step,
@@ -16,6 +19,7 @@ from mriaka.build import (
     fill_measures,
     measure_site,
     moon_state,
+    night_bands,
     precipitation_badge,
     pressure_text,
     render,
@@ -23,6 +27,7 @@ from mriaka.build import (
     sky_lines,
     sky_state,
     sun_state,
+    temperature_curve,
     uv_text,
 )
 from mriaka.charts import base_option
@@ -41,6 +46,7 @@ def daily_hours(day, first_block):
         {
             "time": (start + timedelta(hours=3 * b)).isoformat().replace("+00:00", "Z"),
             "temperature_c": -3.0 + b / 2,
+            "temperature_mean_c": -2.8 + b / 2,
             "precipitation_mm": 0.3 if b == 6 else 0.0,
             "precipitation_probability_pct": 40 if b == 6 else None,
             "weather_code": 71 if b == 6 else 3,
@@ -447,6 +453,43 @@ def test_a_chance_of_rain_or_snow_is_shown_only_from_15_percent(site):
 )
 def test_compared_with_today(tomorrow, today, text):
     assert compared_with_today(tomorrow, today) == text
+
+
+def test_the_tomorrow_nights_start_at_the_real_sunset():
+    bands = night_bands(kyiv_blocks([0.0] * 8), 3, "2026-12-15T05:52:10Z", "2026-12-15T13:53:44Z")
+    # Sunrise 07:52 and sunset 15:53 Kyiv, not the edges of the 06:00 and 15:00 blocks.
+    assert bands == [
+        {"left": 0.0, "width": 32.79},
+        {"left": 66.23, "width": 33.77},
+    ]
+
+
+def kyiv_blocks(temperatures, day=15):
+    """3-hour blocks of a Kyiv day in December (00:00 Kyiv = 22:00 UTC the day before): the temperature at the first
+    hour, and a mean 0.5° above it."""
+    first = datetime(2026, 12, day - 1, 22, tzinfo=UTC)
+    return [
+        {"time": to_utc_text(first + timedelta(hours=3 * i)), "temperature_c": t, "temperature_mean_c": t + 0.5}
+        for i, t in enumerate(temperatures)
+    ]
+
+
+def test_the_tomorrow_curve_runs_to_both_edges_through_real_values():
+    swing = kyiv_blocks([-8.6, -8.0, -7.2, -4.1, 0.1, -0.8, -2.3, -4.4])
+    points = temperature_curve(swing, 3, kyiv_blocks([-5.0], day=16))["points"]
+    # The block's mean in the middle of its column; at 00:00 and 24:00 the real values, with no dot or label.
+    assert [p["x"] for p in points] == [0.0, 6.25, 18.75, 31.25, 43.75, 56.25, 68.75, 81.25, 93.75, 100.0]
+    assert [p["edge"] for p in points] == [True] + [False] * 8 + [True]
+    assert [p["text"] for p in points] == ["−9°", "−8°", "−8°", "−7°", "−4°", "1°", "0°", "−2°", "−4°", "−5°"]
+    # A real swing fills the height: the warmest point on top, the coldest at the bottom.
+    ys = [p["y"] for p in points]
+    assert (ys[5], ys[0]) == (CURVE_TOP_PX, CURVE_HEIGHT_PX - CURVE_BOTTOM_PX)
+    # Without the next day the line ends in the last column.
+    assert temperature_curve(swing, 3)["points"][-1]["x"] == 93.75
+    # −6.0 at 00:00 to a mean of −4.2: 1.8° of a 6° minimum span, so a flat day stays flat.
+    flat = [p["y"] for p in temperature_curve(kyiv_blocks([-6.0, -4.7, -5.4, -6.4]), 3)["points"]]
+    usable = CURVE_HEIGHT_PX - CURVE_TOP_PX - CURVE_BOTTOM_PX
+    assert max(flat) - min(flat) == pytest.approx(1.8 / 6 * usable)
 
 
 @pytest.mark.parametrize(

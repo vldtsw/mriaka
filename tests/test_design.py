@@ -113,6 +113,18 @@ def surface_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
         if mark:
             yield f"{pill} {mark}", resolve(third[mark], tokens), tinted, WCAG_GRAPHIC
 
+    # The opened Tomorrow card: its text, the chance digits and the curve on its panel and on the night over it.
+    def ink_share(selector: str) -> float:
+        found = re.search(r"color-mix\(in srgb, var\(--color-ink\) (\d+)%", block(css, selector))
+        assert found, selector
+        return int(found.group(1)) / 100
+
+    panel = mix(tokens["ink"], tokens["third"], ink_share("curve-panel"))
+    for bg in (panel, mix(tokens["ink"], panel, ink_share("curve-night"))):
+        for t in (*TEXT_TOKENS, "chance"):
+            yield f"Tomorrow hours {t} on {bg}", resolve(third[t], tokens), bg, WCAG_AA
+        yield f"Tomorrow curve on {bg}", resolve(third["mark-cold"], tokens), bg, WCAG_GRAPHIC
+
     for surface, bg in (("surface-second", "second"), ("surface-third", "third")):
         own = surface_colours(css, surface)
 
