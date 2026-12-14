@@ -180,8 +180,11 @@
     <p id="sky-head" class="num text-base font-semibold">{{ lines.head }}</p>
     {# Only while the moon's event is the big line: the sunrise under it (design canvas BI2, user 2026-12-08). The card
        keeps its height: with this line the gap above the lengths goes (24 + 16 + 16 px fit the arc's 57). Empty, it
-       is hidden, and the lengths keep their gap. #}
-    <p id="sky-next" class="num peer text-muted empty:hidden">{{ lines.next }}</p>
+       is hidden, and the lengths keep their gap. Drawn 1.5 px up (a transform: the other lines stay, and the text is
+       not snapped to whole pixels as with `top`), so the empty rows between the letters of the three lines are equal
+       (icons left out): 10.3 and 6.9 px before, 8.8 and 8.4 px now (measured, Pixel 7a app, 2026-12-14; user: equal
+       gaps). #}
+    <p id="sky-next" class="num peer -translate-y-[1.5px] text-muted empty:hidden">{{ lines.next }}</p>
     {# The arc is aria-hidden: a screen reader hears its two times here. #}
     {% set body = "Moon" if lines.arc_of == "moon" else "Sun" %}
     <p id="arc-said" class="sr-only">{{ body }}rise {{ lines.arc[0] }}, {{ body | lower }}set {{ lines.arc[1] }}</p>

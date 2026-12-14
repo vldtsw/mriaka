@@ -147,7 +147,11 @@ and a Map page.
   is not drawn and the arc stays the sun's; the moon's event is the big line only when it comes before the sunrise.
   Then the sunrise is not lost: a small muted line under the big one says "Sunrise in 4 h 44 min" (design canvas
   BI2, 2026-12-08; a clock time and a larger line were the other variants). The card keeps its height: with this
-  line the 2 px gap above the lengths goes, so the three lines (24 + 16 + 16 px) fit the arc's 57 px.
+  line the 2 px gap above the lengths goes, so the three lines (24 + 16 + 16 px) fit the arc's 57 px. The sunrise
+  line is drawn 1.5 px up (`-translate-y-[1.5px]`, the others stay), so the empty rows between the letters of
+  the three lines are equal (user, 2026-12-14; icons and stars left out, a gap counted with the 14 px icons looked
+  wrong): 10.3 and 6.9 px before, 8.8 and 8.4 px now (Pixel 7a app). `relative -top-*` moved the text only in
+  whole steps of about 1.1 px (1 px gave 9.1 / 8.0, 2 px 8.0 / 9.1); a transform is not snapped.
 
   Under the big line, day and night alike: the day's and the night's length, each with a picture,
   "☀ 8 h 11 min ☾ 15 h 50 min" (design canvas rounds AE–AJ, user 2026-12-06: AH4 with the times of AJ1). At night
