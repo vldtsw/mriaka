@@ -214,13 +214,6 @@ HISTORY = {
         "scale": {"normal": {"left": 47.9, "width": 14.4}, "today": {"left": 57.2, "width": 9.8}},
         "place": {"warmer_than_pct": 36, "first_year": 1881, "years": 141},
     },
-    "anomaly": {
-        "chart": "history-anomaly",
-        "newest_date": "2026-12-01",
-        "newest_title": "1 Dec 2026",
-        "chart_days": 365,
-        "periods": [{"days": 30, "anomaly_c": 0.5, "text": "+0.5°", "warmer": True}],
-    },
     "day_trend": {
         "chart": "history-day-trend",
         "days": 15,
@@ -321,7 +314,6 @@ CHARTS = {
     for name in (
         "7-days",
         "months-outlook",
-        "history-anomaly",
         "history-this-day",
         "history-day-trend",
         "history-months",
@@ -380,7 +372,7 @@ def test_build_site_writes_every_page_and_the_static_files(tmp_path):
     assert all(p.read_text().lstrip().startswith("<!DOCTYPE html>") for p in paths if p.suffix == ".html")
     assert (tmp_path / "static" / "fonts" / "space-grotesk-latin.woff2").exists()
     assert (tmp_path / "static" / "now.js").exists()
-    assert 'id="chart-history-anomaly"' in (tmp_path / "history.html").read_text()
+    assert 'id="chart-history-this-day"' in (tmp_path / "history.html").read_text()
 
 
 def test_every_measured_number_of_how_it_works_is_filled(site, tmp_path, monkeypatch):

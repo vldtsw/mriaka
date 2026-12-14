@@ -22,8 +22,6 @@ LOCATION = {"name": "Kyiv", "timezone": "Europe/Kyiv", "latitude": 50.45, "longi
 def cfg(tmp_path):
     """A tiny DuckDB file with the relations export_history.py reads.
 
-    mart_history_daily: 2025-11-01 … 2026-12-01 without 2026-06-15. The mean anomaly is +1.5° (min +1, max +2),
-    and −2.0° (min −3, max −1) on the last 7 days.
     mart_on_this_day: 1 Dec, 4 Dec and 29 Feb.
     mart_station_daily: 4 Dec of 1998 (the record low), 2000 (no temperature), 2008 (the record high), 2023 and
     2024 (the min only).
@@ -36,18 +34,6 @@ def cfg(tmp_path):
     database = tmp_path / "mriaka.duckdb"
     with duckdb.connect(database) as con:
         con.execute("set TimeZone = 'UTC'")
-        con.execute("""
-            create table mart_history_daily as
-            with days as (
-                select cast(range as date) as kyiv_date
-                from range(date '2025-11-01', date '2026-12-02', interval 1 day)
-            )
-            select kyiv_date,
-                   case when kyiv_date >= date '2026-11-25' then -3.0 else 1.0 end as anomaly_temperature_min_c,
-                   case when kyiv_date >= date '2026-11-25' then -1.0 else 2.0 end as anomaly_temperature_max_c
-            from days
-            where kyiv_date <> date '2026-06-15'
-        """)
         con.execute("""
             create table mart_on_this_day as
             select * from (values
@@ -158,7 +144,6 @@ def test_the_last_12_months_of_the_station(cfg):
 
     assert [p.name for p in paths] == [
         "history.json",
-        "history-anomaly.json",
         "history-this-day.json",
         "history-months.json",
         "history-stripes.json",
@@ -171,7 +156,7 @@ def test_the_last_12_months_of_the_station(cfg):
     assert data["cgo"]["summary"] == "10 of 12 months warmer than the 1991–2020 normal"
     first = months[0]
     assert (first["mean_text"], first["difference_text"], first["temperature_class"]) == ("0.0°", "−1.0°", "text-cold")
-    chart = json.loads(paths[3].read_text())
+    chart = json.loads(paths[2].read_text())
     assert chart["xAxis"]["data"][:3] == ["Nov\n2025", "Dec", "Jan\n2026"]
     # Every bar shows its number with one decimal, "−1.0°" and not "−1°" (the JSON value is −1): above a warm bar,
     # below a cold one (Nov 2025).
@@ -183,7 +168,7 @@ def test_the_last_12_months_of_the_station(cfg):
 def test_the_warming_stripes(cfg):
     paths = export_history(cfg, datetime(2026, 12, 4, 12, 0, tzinfo=UTC))
     data = json.loads(paths[0].read_text())
-    chart = json.loads(paths[4].read_text())
+    chart = json.loads(paths[3].read_text())
 
     assert data["stripes"]["summary"] == "The 5 warmest years are all since 1881"
     labels = chart["xAxis"]["data"]
@@ -198,7 +183,7 @@ def test_the_warming_stripes(cfg):
 def test_today_among_the_years(cfg):
     paths = export_history(cfg, datetime(2026, 12, 4, 12, 0, tzinfo=UTC))
     place = json.loads(paths[0].read_text())["on_this_day"]["place"]
-    chart = json.loads(paths[2].read_text())
+    chart = json.loads(paths[1].read_text())
 
     # The years with both values: 1998 (mean −13.72), 2023 (−0.5), 2008 (8.52); not 2000 (none), 2024 (the min only)
     # and not 2023-12-05 (another day). Today's forecast −1 … 2 has the mean 0.5: warmer than 2 of the 3 years.
@@ -219,7 +204,7 @@ def test_without_a_forecast_today_is_not_placed(cfg):
     paths = export_history(cfg, datetime(2026, 12, 1, 12, 0, tzinfo=UTC))
 
     assert json.loads(paths[0].read_text())["on_this_day"]["place"]["warmer_than_pct"] is None
-    assert json.loads(paths[2].read_text())["series"][0]["markLine"] == {"data": []}
+    assert json.loads(paths[1].read_text())["series"][0]["markLine"] == {"data": []}
 
 
 def test_the_trend_of_the_days_around_this_day(cfg):

@@ -17,7 +17,7 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 | **Now** (`index.html`) | Header (Kyiv, the date, and "updated HH:MM" on the right of the date's line, since 2026-12-06); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (time, icon, temperature; no wind since 2026-12-06) with the chance of rain or snow from 15 % (darker cells after sunset); the sun (a small arc with the sun's position; a big line with the state of the sky: "Sunset in …" by day, the moon's or the sunrise's event at night; under it sunrise – sunset or the next sunrise, the day length, the moon's event and the lit %; at night the moon in its phase on the same arc); a "Tomorrow" card (min … max with a badge against today, e.g. a blue "↓ 4°", and a badge with the rain or snow and its chance, e.g. "❄ 0.8 mm · 94%", one line, since 2026-12-07; a tap opens tomorrow's hours on a faint rounded panel, 2 % ink, no line on top (sheet CC2; design canvas CB3 with the fill of CB2): a column per 3 hours with the time, the icon (the clouds on one line: icons without rain or snow are lifted 3.6 units, `CLOUD_UP_ICONS`) and the chance from 15 % as blue digits (`--color-chance`, 5.2:1; on a dry day no such line), the night 2 % more (4 % in all) from the real sunset to the sunrise of that day (`build.night_bands`, from the day's `sunrise` / `sunset` in `daily.json`; a block's own `is_day`, taken at its middle, shaded the whole 15:00 column though the sun sets at 15:53 in December; 6 % put the muted times at 4.47:1), and a temperature curve, 52 px high, with an area that fades out downwards: in the middle of each column the block's mean with a dot and its value (all alike: only the coldest and the warmest bold was tried and turned down) (the temperature of the block's first hour stood there 1.5 h late), and the line on to both edges through the real 00:00 and the next day's 00:00, with no dot or value (`build.temperature_curve`: at least 6° high, so a flat day looks flat; an axis of hours on the block edges, "00 … 24", with a point at each block's start was tried and turned down the same day); with an 18 px chevron on the right, its centre 29 px from the card's edge as the weather icon's is 30 px from the left (2026-12-14); its box overlaps the gap before it (`-ml-2`), so the badges still fit one line at 390 px); details in 2 columns (wind with a direction arrow, humidity, pressure in mm Hg with a trend arrow, clouds, rain, the UV index with its level, e.g. "1 · Low", next to the gold sun icon; it replaced the dew point on 2026-12-06) | `mart_now`, `mart_hourly`, `mart_daily` |
 | **7 days** | One phone screen: one line per day (icon with the chance of rain or snow, min, a temperature bar on the week's scale, max, rain over wind, a chevron); a tap opens the day: its 3-hour blocks and a temperature curve, as on Now's Tomorrow card; under the list an hourly chart of the week (the temperature coloured by degrees with the models' range, the nights, the rain or snow of each hour; since 2026-12-07) | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with a strip that fades as the runs disagree; two small tables: weeks as a forecast bar over the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
-| **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), the trend of the 15 days around the date since 1881, a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_this_day_by_year`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
+| **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), the trend of the 15 days around the date since 1881, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_this_day_by_year`, `mart_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences on one phone screen (one card, a row per provider); the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
 
 Sources and How it works are linked from the footer, not from the bottom menu. The bottom menu has the four main
@@ -327,8 +327,7 @@ and a Map page.
 ### History
 
 - **Text** (user, 2026-12-04: nothing folded, the range next to each block): no `<details>`; each section header has
-  the range of its data on the right (on this day: the first and last year of the station for the day; the anomaly:
-  "to" the newest observed day; months: their months; not the stripes, whose title says the first year and whose
+  the range of its data on the right (on this day: the first and last year of the station for the day; months: their months; not the stripes, whose title says the first year and whose
   chart shows the rest) then one takeaway sentence above the chart, and no line under the title (user, 2026-12-07: the page had about
   14 lines of small text; how the numbers are made is in the ⓘ card of each section, see «Charts»). No "updated" time in the header
   (the page changes once a day; only the date). Why the records come from the station alone is in
@@ -358,10 +357,10 @@ and a Map page.
   `showAllSymbol: true`: on a category axis ECharts hides symbols that would touch, and on a phone it drew only
   every 20th year. A year without a value is a gap; the trend line runs through it. HTML legend: "one year",
   "trend". Without a trend (fewer than 3 years) the section is left out.
-- **Anomaly chart:** the anomaly of the day's mean temperature ((anomaly of min + anomaly of max) / 2), all 365 days
-  at once with no zoom (user, 2026-12-05); one bar series with a colour per bar; no text under it (the colours say
-  it; the stripes neither). The window ends on the last observed
-  day, not today, because the archives are late.
+- **No block of daily anomalies** since 2026-12-14 (user: "not useful"): it had the mean anomaly of the last 7, 30
+  and 365 days and a bar per day of the last year, but it told the story of "The last 12 months" with more noise,
+  and it ended a few days back (the archives are late). The dbt model `mart_history_daily` went with it: nothing
+  else read it.
 - **The last 12 months:** each bar carries its number (above a warm bar, below a cold one); no table, because it only
   repeated the chart (user, 2026-12-04).
   The sentence counts only the warmer months ("8 of 12 months warmer than the 1991–2020 normal"): the bars show the
@@ -539,7 +538,7 @@ and a Map page.
   chart card). A group of small cards is one card with the title and the parts as rows or cells (user, 2026-12-14):
   Now "Next hours" (the cells fill it with 8 px round them, the top 4 px, so Now still fits the Galaxy S24 and the
   iPhone 17 Pro Max; the day cells are `#24365f`, lighter than the card, which has the old day colour), History
-  "Warmer or colder" (the three numbers), How it works "The pipeline" and "The rules of the mean" (rows). No text
+  How it works "The pipeline" and "The rules of the mean" (rows). No text
   of a section stands on the page outside a block.
 - **One table rule** (design canvas round BH, BH4, user 2026-12-08; before, the 7 days list and the Months tables
   looked like two sites): every table or list of rows (7 days "Day by day", Months "Week by week" and "Next 6
