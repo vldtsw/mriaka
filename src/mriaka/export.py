@@ -33,7 +33,6 @@ from mriaka.export_common import (
     temperature_bar,
     to_utc_text,
     two_digit_temperatures,
-    whole_degrees,
     write_json,
 )
 from mriaka.export_history import export_history
@@ -178,25 +177,13 @@ def whole_percent(value: float | None) -> int | None:
 
 
 def details_text(row: dict[str, Any]) -> str:
-    """What an opened day of the 7 days page says before its hours: 'Models: min −8…−5°, max −4…0° · rain or snow
-    in 3 of 5 models'. The row of the day shows only the mean, so this is where the models' range is. Empty when
-    there is nothing to add (one model, a dry day)."""
-    parts = []
+    """What an opened day of the 7 days page says before its hours: only how many models make its temperature
+    ('7 models'), or 'Observed' (user, 2026-12-14: the range of the models and the rain votes were too much text;
+    the chance is in the hours now)."""
     if row["kind"] == "observed":
-        parts.append("observed")
-    lows = row["temperature_min_c_low"], row["temperature_min_c_high"]
-    highs = row["temperature_max_c_low"], row["temperature_max_c_high"]
-    if row["temperature_sources"] > 1 and None not in (*lows, *highs):
-        low, high = ("…".join(whole_degrees(v) for v in pair) + "°" for pair in (lows, highs))
-        parts.append(f"models: min {low}, max {high}")
-    precipitation = round_or_none(row["precipitation_mm"])
-    if precipitation and row["precipitation_sources"]:
-        parts.append(f"rain or snow in {row['wet_sources']} of {row['precipitation_sources']} models")
-    chance = whole_percent(row["precipitation_probability_pct"])
-    if chance and row["probability_sources"]:
-        parts.append(f"chance {chance}% ({row['probability_sources']} models)")
-    text = " · ".join(parts)
-    return text[:1].upper() + text[1:]
+        return "Observed"
+    n = row["temperature_sources"]
+    return f"{n} model" if n == 1 else f"{n} models"
 
 
 def hour_blocks(
@@ -223,6 +210,8 @@ def hour_blocks(
             temperature_c=pl.col("temperature_c").first(),
             precipitation_mm=pl.col("precipitation_mm").sum(),
             precipitation_hours=pl.col("precipitation_mm").count(),
+            # The chance of rain or snow in the block is at least that of its likeliest hour: the max, not the mean.
+            precipitation_probability_pct=pl.col("precipitation_probability_pct").max(),
             weather_code=pl.col("weather_code").max(),
         )
         .filter(pl.col("end") > now)
@@ -236,6 +225,7 @@ def hour_blocks(
                 "temperature_c": round(block["temperature_c"], 1),
                 # Polars sums no values to 0: a block without any rain value is unknown, not dry.
                 "precipitation_mm": wet_amount(block["precipitation_mm"]) if block["precipitation_hours"] else None,
+                "precipitation_probability_pct": whole_percent(block["precipitation_probability_pct"]),
                 "weather_code": block["weather_code"],
                 "is_day": is_daylight(middle, latitude, longitude, block["day"]),
             }

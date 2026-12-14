@@ -15,7 +15,7 @@ The pipeline that produces the data is in [architecture.md](architecture.md).
 | Page | Content | Data |
 |---|---|---|
 | **Now** (`index.html`) | Header (Kyiv, the date, and "updated HH:MM" on the right of the date's line, since 2026-12-06); temperature, icon, "feels like", today's min … max and the next rain; the next 6 hours (time, icon, temperature; no wind since 2026-12-06) with the chance of rain or snow from 15 % (darker cells after sunset); the sun (a small arc with the sun's position; a big line with the state of the sky: "Sunset in …" by day, the moon's or the sunrise's event at night; under it sunrise – sunset or the next sunrise, the day length, the moon's event and the lit %; at night the moon in its phase on the same arc); a "Tomorrow" card (min … max with a badge against today, e.g. a blue "↓ 4°", and a badge with the rain or snow and its chance, e.g. "❄ 0.8 mm · 94%", one line, since 2026-12-07); details in 2 columns (wind with a direction arrow, humidity, pressure in mm Hg with a trend arrow, clouds, rain, the UV index with its level, e.g. "1 · Low", next to the gold sun icon; it replaced the dew point on 2026-12-06) | `mart_now`, `mart_hourly`, `mart_daily` |
-| **7 days** | One phone screen: one line per day (icon with the chance of rain or snow, min, a temperature bar on the week's scale, max, rain, wind); a tap opens the day: the models' range, "rain or snow in N of M models" and the hours in 3-hour blocks; under the list an hourly chart of the week (the temperature coloured by degrees with the models' range, the nights, the rain or snow of each hour; since 2026-12-07) | `mart_daily`, `mart_hourly` |
+| **7 days** | One phone screen: one line per day (icon with the chance of rain or snow, min, a temperature bar on the week's scale, max, rain, wind); a tap opens the day: the number of models and the hours in 3-hour blocks; under the list an hourly chart of the week (the temperature coloured by degrees with the models' range, the nights, the rain or snow of each hour; since 2026-12-07) | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with a strip that fades as the runs disagree; two small tables: weeks as a forecast bar over the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | "On this day" (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot), the trend of the 15 days around the date since 1881, a chart of daily anomalies, the observatory's last 12 months against the official normal (moved from Months on 2026-12-04: it is the past), and warming stripes since 1881 | `mart_on_this_day`, `mart_station_daily`, `mart_this_day_by_year`, `mart_daily`, `mart_history_daily`, `mart_cgo_monthly`, `mart_cgo_yearly` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences on one phone screen (one card, a row per provider); the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
@@ -186,8 +186,18 @@ and a Map page.
 
 ### 7 days
 
-- **One screen** (user, 2026-12-04): a day is one line (min 44 px), and the page has no footnote; the models' range
-  and the rain votes are text in the opened day (`details` in `daily.json`, made by `export.py`). The list and the
+- **One screen** (user, 2026-12-04): a day is one line (min 44 px), and the page has no footnote; the opened day says
+  only "7 models" (`details` in `daily.json`, made by `export.py`; user, 2026-12-14: the models' range and the rain
+  votes were too much text), then its hours as one dark strip, a column per 3-hour block (time, 20 px icon, the
+  chance from 15 % under it, temperature, mm; the night columns darker), not 8 cards (user, 2026-12-14: smaller and
+  plainer). A block's chance is the max of its hours (`hour_blocks`).
+  A day line keeps its place when a day opens (user, 2026-12-14): the lines share the free height, and an opened
+  day changed that share, so every line shrank and the tapped one jumped 11 px up (Pixel 7a app, 52.6 → 44 px). A
+  small script in `7-days.html.j2` fixes every line at its height at the first tap (all measured first, then
+  `flex: none` + the head's `min-height`, in CSS px: divided by the zoom of a wide window) and opens a day itself,
+  keeping only the space above its row. Measured over 8 taps on 3 days (Pixel 7a app and a zoomed 1280×1400
+  window): the tapped row moved 0.0 px, and the heights at the end were those at the start.
+  The chart is 8rem at least on a short screen (`short:`, the iPhone 16 app was 26 px too high, now fits). The list and the
   chart card share the free height of the [page frame](#design-system) about 65 / 35 (user, 2026-12-07: a taller
   list, a lower chart; `flex-[65]` and `flex-[35]`, each day line `flex-1` with its row in the middle), so there is
   no empty band under the footer: the chart at least 10rem (12rem until 2026-12-07), the card at most 24rem (22rem
@@ -246,7 +256,7 @@ and a Map page.
   In the list "dry" has the size, weight and colour of the amounts (user, 2026-12-05: a quieter "dry" stood out).
   The models' range is not shown when there is only one source.
 - **Chance of rain or snow** (user, 2026-12-05): under the day's icon, 12 px `text-xs text-cold`, "42%", only from
-  15 % on (`PROBABILITY_MIN_PCT` in `export.py`); the opened day also says "chance 42% (6 models)". The label is
+  15 % on (`PROBABILITY_MIN_PCT` in `export.py`); the 3-hour blocks of an opened day show it the same way. The label is
   `absolute` under the icon, so the line keeps its 44 px and the page stays one screen; an icon with a label is 6 px
   above the centre (`-translate-y-1.5`), so the label ends ~2 px above the next line; an icon without a label stays
   in the middle of its line, with no empty space under it (user, 2026-12-06). Measured: `screens.py 7-days` gives the same page height as before on all 10
@@ -448,7 +458,7 @@ and a Map page.
 - **Colour blocks on every page** (user, 2026-12-05: "the Now colours on the other pages too"). The first block of a
   page is the main one; charts stay on navy cards, because their colours are made for a dark background.
   7 days: the day list `surface-second`, today marked only by a bold label (it is not the main information), the
-  hours of an opened day as `surface-dark` cells, as on Now. Months: the 45-day summary `surface-main`, Week by week
+  hours of an opened day as one `surface-dark` strip. Months: the 45-day summary `surface-main`, Week by week
   `surface-third`, Next 6 months `surface-second`. History: On this day `surface-second` and the 7/30/365-day tiles
   `surface-third`, not the gradient, because on gold and coral the cold and warm colours become ink and the record
   scale needs them; on lavender the scale is a vivid blue → orange, the normal a white band and today an indigo frame (`#2e2696`, the frost numbers of the block; navy until 2026-12-05, user: it looked black)
@@ -625,7 +635,8 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
   in `charts.py` (16 − 8 px of the card − 3 px). `containLabel` puts the widest label at `grid.left` whatever the
   labels are, and its text starts 3 px further (measured 2026-12-05, Playwright, Pixel 7a: y ranges 10..30, 0..8,
   −30..−10, 100..1500 all gave the same edge; `grid.left` 0, 8, 20 gave 3, 11, 23 px; the cause of the 3 px is not
-  checked). The History tiles ("7 days −2.2°") were centred with 8 px padding; they are left-aligned like every card.
+  checked). The History tiles ("7 days −2.2°") were centred with 8 px padding, then left-aligned like every card; since
+  2026-12-14 (user) they are centred again (`data-centred`, off the line on purpose).
   `scripts/screens.py` checks the line on every card (the leftmost text, icon, swatch or badge) and on the labels of
   every drawn chart, so the pre-commit hook and CI catch a card off the line. Before: chart text and labels at 35 px
   from the screen edge, every other card at 32 px; and until 2026-12-05 `charts.js` measured the labels after the
@@ -645,13 +656,18 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
   height. The card sits after a colour block, never in it. It opens in the middle of the screen: Tailwind's reset
   sets `margin: 0`, so the card needs `my-auto` for the browser's centring. One test: every `popovertarget` names a
   popover on the same page (a wrong id fails silently). The two tables of Months ("Week by week", "Next 6 months")
-  have an ⓘ too since 2026-12-07 (user): what the bar, the normal band and "(norm)" mean, and that SEAS5's "usual"
-  is its own model climate; the notes under the tables are gone.
+  have an ⓘ too since 2026-12-07 (user): what the light normal band means (no key since 2026-12-14), and that SEAS5's "usual"
+  is its own model climate; the notes under the tables are gone. The list "Day by day" of 7 days too since
+  2026-12-14 (user), with no key (the line is plain enough): the number of models, that the wind is the day's
+  mean, and what a tap on a day opens.
 - **The text of an ⓘ card: one rule for every card, also the new ones** (user, 2026-12-07: "shorter and clearer,
   with pictures"):
   1. First a **key**, one mark per line (`info_key` + `info_mark` in `_macros.html.j2`): the mark's picture, the
      same swatch and kind as in the chart's legend (`legend_key`), and what it is in 2–6 words ("daily high",
      "normal, 1991–2020"). A table has no marks: show a value as the table does ("+1.8°" in its colour, `sample`).
+     **The key never repeats the legend under the chart** (user, 2026-12-14): it has only the marks the legend does
+     not show (On this day: the normal band and today's frame); a chart whose legend shows every
+     mark, or whose marks are plain (the nights of 7 days, the bar of Week by week), has no key, and a fact the legend's words leave out (the years of the normal) goes into a sentence.
   2. Then **at most two short sentences**, only for what no picture can say: how it is made (the number of models,
      the station), a limit ("the last days have fewer"). Numbers come from the data, never typed.
   3. Last: **"Data: …"** with the provider links. The long story is on How it works (the footer links it).

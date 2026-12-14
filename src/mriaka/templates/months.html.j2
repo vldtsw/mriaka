@@ -36,15 +36,10 @@
   {# After the colour card, not in it: a popover inside would take the card's colours. Which model ends when is
      here, not under the chart (user, 2026-12-05). #}
   {% call chart_info("outlook", "Next %d days" | format(o.days)) %}
-    {% call info_key() %}
-      {% call info_mark("border-warm") %}daily high{% endcall %}
-      {% call info_mark("border-cold") %}daily low{% endcall %}
-      {% call info_mark("border-muted", "dashed") %}normal, 1991–2020{% endcall %}
-      {% call info_mark("bg-linear-to-r from-sec/90 to-sec/10", "box") %}the runs agree … spread{% endcall %}
-    {% endcall %}
+    {# No key: every mark of the chart is in its legend (user, 2026-12-14). #}
     {% set ends = o.models | selectattr("last", "lt", o.last) | map(attribute="last") | list %}
-    <p>The lines are the mean of {{ o.models | length }} models ({{ o.models | map(attribute="model") | join(", ") }});
-      each runs many times.{% if ends %} From {{ ends | min | day_label(m.today) }} fewer models vote.{% endif %}</p>
+    <p>The lines are the mean of {{ o.models | length }} models ({{ o.models | map(attribute="model") | join(", ") }}),
+      each run many times; the normal is 1991–2020.{% if ends %} From {{ ends | min | day_label(m.today) }} fewer models vote.{% endif %}</p>
     <p>Data: {{ provider_link("open_meteo") }}.</p>
   {% endcall %}
 </section>
@@ -76,13 +71,9 @@
   </table>
 </section>
 {# The explanations of both tables are in their ⓘ cards, not in a note under them (user, 2026-12-07), as on the charts. #}
+{# No key: the bar and "(norm)" are plain enough (user, 2026-12-14); what the light band is, is a sentence. #}
 {% call chart_info("weeks", "Week by week") %}
-  {% call info_key() %}
-    {% call info_mark("[background:linear-gradient(90deg,var(--color-cold)_50%,var(--color-warm)_50%)]", "bar") %}forecast: mean low … high{% endcall %}
-    {% call info_mark("normal-band", "box") %}normal, 1991–2020{% endcall %}
-    {% call info_mark(sample="(11)", sample_cls="text-muted font-normal") %}precip. normal, mm{% endcall %}
-  {% endcall %}
-  <p>"3 models": how many models reach every day of the week. Further left = a colder week.</p>
+  <p>The light band behind a bar is the 1991–2020 normal. "3 models": how many models reach every day of the week.</p>
   <p>Data: {{ provider_link("open_meteo") }}.</p>
 {% endcall %}
 {% endif %}

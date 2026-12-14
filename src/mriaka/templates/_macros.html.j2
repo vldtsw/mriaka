@@ -52,8 +52,9 @@
 {%- endmacro %}
 
 {# The text of every ⓘ card follows one rule (docs/frontend.md «Chart info», user 2026-12-07): first a key, one mark
-   per line (`info_key` + `info_mark`: the mark's picture as on the chart and what it is in a few words), then at
-   most two short sentences for what no picture can say, then "Data: …". #}
+   per line (`info_key` + `info_mark`: the mark's picture as on the chart and what it is in a few words), only for
+   the marks the chart's legend does not show (2026-12-14), then at most two short sentences for what no picture
+   can say, then "Data: …". #}
 {% macro chart_info(id, title) -%}
 {# The text first: in a {% call %} block, caller() would be the block itself. #}
 {% set text = caller() %}

@@ -81,8 +81,6 @@
     {% call info_key() %}
       {% call info_mark("bg-scale-normal", "band") %}normal, {{ normal_years }}{% endcall %}
       {% call info_mark("border-scale-today", "frame") %}today's forecast{% endcall %}
-      {% call info_mark("bg-cold", "dot") %}a year colder than normal{% endcall %}
-      {% call info_mark("bg-warm", "dot") %}a year warmer than normal{% endcall %}
     {% endcall %}
     <p>Records and dots: the Kyiv station 33345 since {{ day.first_year }}. The normal: ±7 days around the date.</p>
     <p>Data: {{ provider_link("noaa") }}, {{ provider_link("open_meteo") }} (ERA5), {{ provider_link("nasa_power") }}.</p>
@@ -104,11 +102,8 @@
     </span>
   {% endcall %}
   {% call chart_info("trend", "%d days around %s" | format(tr.days, day.title)) %}
-    {% call info_key() %}
-      {% call info_mark("bg-sec", "dot") %}one year: mean of the {{ tr.days }} days{% endcall %}
-      {% call info_mark("border-warm") %}trend{% endcall %}
-    {% endcall %}
-    <p>{{ tr.days }} days, not one: a single day is too noisy for a trend. Only the station, since {{ tr.first_year }}.</p>
+    {# No key: the legend under the chart has both marks (user, 2026-12-14). #}
+    <p>A dot is the mean of the {{ tr.days }} days of a year: a single day is too noisy for a trend. Only the station, since {{ tr.first_year }}.</p>
     <p>Data: {{ provider_link("noaa") }} (station 33345).</p>
   {% endcall %}
 </section>
@@ -118,8 +113,8 @@
   {{ section_head("anomaly-title", "Warmer or colder than normal", "to " ~ a.newest_title, info="anomaly") }}
   <dl class="grid grid-cols-3 gap-2">
   {% for p in a.periods %}
-    {# Left-aligned with the card's own padding, as every card (one rule: content 16 px inside). #}
-    <div class="card surface-third flex flex-col gap-0.5 py-2">
+    {# Centred in the card (user, 2026-12-14), so off the 16 px line on purpose (data-centred, scripts/screens.py). #}
+    <div class="card surface-third flex flex-col items-center gap-0.5 py-2 text-center" data-centred>
       <dt class="note">{{ p.days }} days</dt>
       <dd class="num text-xl font-semibold {{ 'text-warm' if p.warmer else 'text-cold' if p.anomaly_c is not none and p.anomaly_c < 0 else 'text-text' }}">{{ p.text }}</dd>
     </div>

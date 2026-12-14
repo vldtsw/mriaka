@@ -120,7 +120,9 @@ def test_export_writes_today_and_the_next_7_days(cfg):
     today = data["days"][0]  # i = 7: a chance of 19.4 %
     assert (today["precipitation_probability_pct"], today["probability_sources"]) == (19, 6)
     assert data["probability_min_pct"] == 15
-    assert today["details"].endswith("rain or snow in 2 of 7 models · chance 19% (6 models)")
+    assert today["details"] == f"{today['temperature_sources']} models"
+    # A block's chance is that of its likeliest hour.
+    assert all(isinstance(h["precipitation_probability_pct"], int | None) for h in today["hours"])
 
 
 def test_the_7_days_chart_shows_every_hour_from_the_current_one(cfg):

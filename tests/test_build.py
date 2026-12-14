@@ -42,6 +42,7 @@ def daily_hours(day, first_block):
             "time": (start + timedelta(hours=3 * b)).isoformat().replace("+00:00", "Z"),
             "temperature_c": -3.0 + b / 2,
             "precipitation_mm": 0.3 if b == 6 else 0.0,
+            "precipitation_probability_pct": 40 if b == 6 else None,
             "weather_code": 71 if b == 6 else 3,
             "is_day": 3 <= b <= 4,
         }
@@ -83,7 +84,7 @@ DAILY = {
             "weather_code": 73,
             "sources": 7,
             "source_names": ["ecmwf_ifs025", "gfs_seamless"],
-            "details": "Models: min −6…−3°, max −1…2° · rain or snow in 3 of 7 models",
+            "details": "7 models",
             # Today from the block 12:00 (Kyiv) on; the last day has no hours yet.
             "hours": daily_hours(4 + i, 4 if i == 0 else 0) if i < 7 else [],
         }
@@ -428,7 +429,11 @@ def test_a_chance_of_rain_or_snow_is_shown_only_from_15_percent(site):
     assert re.findall(pattern, cells) == ["60"]
     days = render(page("7-days.html"), site, DATA).split('aria-labelledby="days-title"')[1].split("</section>")[0]
     assert DAILY["probability_min_pct"] == 15
-    assert re.findall(pattern, days) == [str(c) for c in CHANCES if c is not None and c >= 15]
+    hours = re.findall(r"<ol.*?</ol>", days, flags=re.DOTALL)
+    lines = re.sub(r"<ol.*?</ol>", "", days, flags=re.DOTALL)
+    assert re.findall(pattern, lines) == [str(c) for c in CHANCES if c is not None and c >= 15]
+    # The 3-hour blocks of a day too (only the 18:00 block has 40 %, the others none).
+    assert all(re.findall(pattern, ol) == ["40"] for ol in hours)
 
 
 @pytest.mark.parametrize(
