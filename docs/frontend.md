@@ -536,8 +536,8 @@ and a Map page.
   `head` (and a sentence with `lead`, above the chart; the card then starts with its 12 px). A section of several
   blocks has the title in the first one (History "On this day": in the records scale; the sentence goes into the
   chart card). A group of small cards is one card with the title and the parts as rows or cells (user, 2026-12-14):
-  Now "Next hours" (the cells fill it with 8 px round them, the top 4 px, so Now still fits the Galaxy S24 and the
-  iPhone 17 Pro Max; the day cells are `#24365f`, lighter than the card, which has the old day colour), History
+  Now "Next hours" (8 px at the cells' sides, the top 2 px, the bottom 6 px; 2026-12-14: with the top 4 and the
+  bottom 8 px Now was 3 px too high on the iPhone 16 app with the CI sample; the day cells are `#24365f`, lighter than the card, which has the old day colour), History
   How it works "The pipeline" and "The rules of the mean" (rows). No text
   of a section stands on the page outside a block.
 - **One table rule** (design canvas round BH, BH4, user 2026-12-08; before, the 7 days list and the Months tables

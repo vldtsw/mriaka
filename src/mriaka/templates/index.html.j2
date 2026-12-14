@@ -66,11 +66,11 @@
 {% if now.warnings %}{{ warnings_list(now.warnings, tz, today.date) }}{% endif %}
 
 {# One card with the title and the cells (user, 2026-12-14: every title in its block). The cells fill it as a chart
-   fills its card: 8 px of padding round them, so they keep their width (and Now its height); the title is on the
-   16 px line (px-2 more), the cells' text is centred in them (data-centred, scripts/screens.py). The top is 4 px:
-   with the title's line box, its letters are then about 8 px from the edge, as the cells are at the bottom, and
-   the Galaxy S24 and the iPhone 17 Pro Max still show Now without a scroll. #}
-<section aria-labelledby="hours-title" class="card page-block p-2 pt-1" data-centred>
+   fills its card: 8 px of padding at their sides, so they keep their width; the title is on the 16 px line (px-2
+   more), the cells' text is centred in them (data-centred, scripts/screens.py). The top is 2 px and the bottom 6 px:
+   with the title's line box, its letters are then about 6 px from the edge, as the cells are at the bottom. 4 px
+   less than 4 + 8, so Now still fits the iPhone 16 app on the CI sample (it was 3 px too high). #}
+<section aria-labelledby="hours-title" class="card page-block px-2 pt-0.5 pb-1.5" data-centred>
   {{ section_head("hours-title", "Next hours", cls="px-2") }}
   <ol class="grid grid-cols-6 gap-2">
   {# The chance of rain or snow from 15 %, as on 7 days: a badge on the icon's corner (user, 2026-12-06; before, a
