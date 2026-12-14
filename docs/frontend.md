@@ -383,8 +383,9 @@ and a Map page.
   (user, 2026-12-08: it is about all the sources, not one more row). CGO has no standard licence, only a line in its
   site footer: its label is "Terms of use", a link to its site (design round BO2, user 2026-12-08).
 - How it works, "The rules of the mean" (design rounds BP, BR, BS; user 2026-12-08: five long sentences were a wall
-  of text): tiles, two in a row, each with a gold line icon (`ICON_SIZE.detail`), a title and one short line; History
-  is the wide last tile with a timeline of when each source starts (1881 Kyiv weather station, NOAA's "KIEV", WMO
+  of text): rows of one card, as the pipeline's steps (tiles two in a row until 2026-12-14, when every section
+  became one card with its title), each with a gold line icon (`ICON_SIZE.detail`), a title and one short line;
+  History is the last row, with a timeline across the whole row of when each source starts (1881 Kyiv weather station, NOAA's "KIEV", WMO
   33345; 1940 ERA5; 1981 NASA POWER). The longer reasons stay in [data-model.md](data-model.md).
 - How it works, the top (user, 2026-12-08: the long step texts were hard to read): a gold card with four numbers
   (sources, minutes between runs, minutes per run, servers; centred, so it is marked `data-centred` and the phone
@@ -529,20 +530,28 @@ and a Map page.
   220.5 px block got a 221 px canvas and pushed the 7-days page 1 px past the screen. Measured (Playwright, phone
   emulation, snap Chromium, `scrollHeight`): Now, 7 days and Sources are exactly one screen at 412×839, 412×915,
   390×844 and 1280×1000, and scroll at 360×740 and 360×640 (no free height).
-- **One section title** (2026-12-05): every section title comes from the macro `section_head`
-  (`_macros.html.j2`). A section title starts 24 px from the screen edge (`title`), on the line of the page title; a
-  card's own title (Months: "Week by week", "Next 6 months") stays inside its card (`in_card`).
+- **One section title** (2026-12-05; inside its block since 2026-12-14, user: "all titles of charts and tables in
+  their block, not apart"; before, some stood above the card on the page, some inside, two ways even on 7 days):
+  every section title comes from the macro `section_head` (`_macros.html.j2`) and is inside the first block of its
+  section, on the line of the block's text, 4 px above its first part. A chart card gets it with the `chart` macro's
+  `head` (and a sentence with `lead`, above the chart; the card then starts with its 12 px). A section of several
+  blocks has the title in the first one (History "On this day": in the records scale; the sentence goes into the
+  chart card). A group of small cards is one card with the title and the parts as rows or cells (user, 2026-12-14):
+  Now "Next hours" (the cells fill it with 8 px round them, the top 4 px, so Now still fits the Galaxy S24 and the
+  iPhone 17 Pro Max; the day cells are `#24365f`, lighter than the card, which has the old day colour), History
+  "Warmer or colder" (the three numbers), How it works "The pipeline" and "The rules of the mean" (rows). No text
+  of a section stands on the page outside a block.
 - **One table rule** (design canvas round BH, BH4, user 2026-12-08; before, the 7 days list and the Months tables
   looked like two sites): every table or list of rows (7 days "Day by day", Months "Week by week" and "Next 6
   months", How it works) has a visible title, 16 px values (`.data-table` and the 7 days rows), rain and snow
   amounts in `text-cold`, and a row of column heads only where a cell cannot say what it is: Months ("(11)" is the
   normal, "+1.3°" is against usual), not 7 days (its cells say "mm" and "m/s"). A table of words, not values (How it works:
   the sources), keeps the 14 px of the text around it (`data-table text-sm`, user 2026-12-08): at 16 px three of the
-  11 names broke into two lines, at 14 px one does. On 7 days the new list title and
-  the chart title above its card take 41 px together (phone check, 2026-12-08): the Pixel 7a (both) still fits; the
-  Galaxy S24 (360×780) scrolls 37 px, the other small phones 41 px more than before.
+  11 names broke into two lines, at 14 px one does. On 7 days both titles are in their
+  cards since 2026-12-14: the page is 8 px lower than with the chart title above its card (phone check: iPhone 17
+  +35 px, iPhone 16e +65 px, before +43 and +73; the other phones fit).
 - **One chart card rule** (design canvas round BK, BK1, user 2026-12-08): the title of a chart (`section_head`, with
-  its ⓘ) stands above the card, never inside it (before: above on History, inside on 7 days); the band of the
+  its ⓘ) is inside the card since 2026-12-14 (user; BK1 had put it above the card, never inside); the band of the
   model spread (7 days only, since Months has the strip) is `line_2` at 45 % (`export.py`) and has the key
   "forecast spread" in the legend. The gold summary card of Months is not a chart title: it is
   the page's main block and stays.
@@ -621,8 +630,8 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
   or a fade with a 24 px slide in the direction of the tab (that one needs a `pagereveal` script in `<head>`). The
   variants were shown side by side, with a ×4 slow motion. Firefox supports cross-document transitions only in part
   (caniuse, 2026-12-05).
-- **One style for every chart card** (user, 2026-12-05): the section title stays above the card; inside the card
-  come the chart, then everything that explains it: the summary, the legend (HTML, `legend_key` in `_macros.html.j2`
+- **One style for every chart card** (user, 2026-12-05): inside the card come the title (since 2026-12-14), the
+  chart, then everything that explains it: the summary, the legend (HTML, `legend_key` in `_macros.html.j2`
   + the `legend` class, also on 7 days instead of ECharts' own legend at the top; its labels are lowercase on every
   page, user 2026-12-07: "high", "precip. mm", as on History) and the source. All of it is
   centred (user, 2026-12-05, later the same day; it was left-aligned on the 16 px line before).
@@ -665,8 +674,8 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
 ## Charts
 
 - **Chart info (ⓘ)** (2026-12-07, design canvas round AU, variant AU1): every chart has a small ⓘ after its section
-  title. The 7 days chart had none, so it got its own title "Hour by hour" (canvas round AW, AW1), above its card
-  since 2026-12-08 (the chart card rule in [Design system](#design-system)). A tap opens a card over the page
+  title. The 7 days chart had none, so it got its own title "Hour by hour" (canvas round AW, AW1), in its card
+  (the chart card rule in [Design system](#design-system)). A tap opens a card over the page
   (HTML `popover`, no JavaScript; a tap outside or × closes it) with what the chart shows, how it is made, the
   sources with links and the number of models; no link to How it works (user, 2026-12-07; the footer has it). So the page keeps one sentence per
   section and no caption, and the details are one tap away. Macros `info_button`, `chart_info` and the shared shell

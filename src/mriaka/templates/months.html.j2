@@ -18,7 +18,7 @@
      line follow the 45 days against the normal, as on Now; the small line says the ranges and the 45 days against
      today (export_months.outlook_verdict, outlook_summary). #}
   <div class="card surface-main {{ o.step }} rounded-b-none">
-    {{ section_head("outlook-title", "Next %d days" | format(o.days), o.range, in_card=true, info="outlook") }}
+    {{ section_head("outlook-title", "Next %d days" | format(o.days), o.range, info="outlook") }}
     {% if o.verdict %}<p class="text-xl font-semibold">{{ o.verdict }}</p>{% endif %}
     <p class="text-body text-pretty">{{ o.summary }}</p>
   </div>
@@ -46,7 +46,7 @@
 
 {% if m.weeks %}
 <section aria-labelledby="weeks-title" class="section card surface-third">
-  {{ section_head("weeks-title", "Week by week", in_card=true, info="weeks") }}
+  {{ section_head("weeks-title", "Week by week", info="weeks") }}
   <table class="data-table">
     {# "Precip.", as in Next 6 months and on the other pages; "(norm)", not "(normal)", so the head stays on one line
        (user, 2026-12-05); the cells say "mm". #}
@@ -81,7 +81,7 @@
 {% if m.seasonal.months %}
 {% set first, last = m.seasonal.months[0], m.seasonal.months[-1] %}
 <section aria-labelledby="seasonal-title" class="section card surface-second">
-  {{ section_head("seasonal-title", "Next %d months" | format(m.seasonal.months | length), first.label ~ " – " ~ last.label, in_card=true, info="seasonal") }}
+  {{ section_head("seasonal-title", "Next %d months" | format(m.seasonal.months | length), first.label ~ " – " ~ last.label, info="seasonal") }}
   <table class="data-table">
     {# The temperature column centred (user, 2026-12-05). #}
     {{ table_head(["Month", ("Temperature", "text-center"), ("Precip.", "text-right")]) }}

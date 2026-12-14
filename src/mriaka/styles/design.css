@@ -31,7 +31,7 @@
      A role's name must not end a Tailwind class: Tailwind makes `inline-<name>` (a width) and more from it, so a role
      named "block" made `inline-block` 8 px wide. */
   --spacing-gutter: 1rem;    /* the screen edge to a block (card, chart, colour block) */
-  --spacing-title: 1.5rem;   /* the screen edge to the text of a page or section title: gutter + 8 px */
+  --spacing-title: 1.5rem;   /* the screen edge to the text of the page title: gutter + 8 px */
   --spacing-stack: 0.5rem;   /* between the blocks of a page and the parts of a section: the 8 px of a title to its
                                 content and of the hour cells too, so a page has one small gap and one big one */
   --spacing-section: 1.5rem; /* between the sections of a long page (Months, History, How it works) */
@@ -54,7 +54,7 @@
   /* The dark surfaces: the page, cards, hour cells, the menu. */
   --color-bg: #0f1b33;       /* page (navy) */
   --color-card: #1c2c50;     /* cards, charts */
-  --color-day: #1c2c50;      /* hour cells in daylight */
+  --color-day: #24365f;      /* hour cells in daylight: lighter than the card they stand on (Next hours, 2026-12-14) */
   --color-night: #16223e;    /* hour cells after sunset */
   --color-nav: #0a1326;      /* bottom menu */
   --color-line: #353f54;     /* borders */

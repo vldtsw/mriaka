@@ -213,8 +213,9 @@ async ({ full, width }) => {
     // Between the lowest text ECharts draws (the x-axis labels) and the text under the chart: CAPTION_GAP on every
     // chart (design.css .chart-caption).
     if (caption) gaps.caption = (caption.top - dom.top) / z - b;
-    // A chart with its own title in the card (7 days): the title, not the chart, is at the top, as on Months.
-    if (card.querySelector(".section-head")) delete gaps.top;
+    // A chart with its title or a sentence in the card (macro chart: head, lead): the text, not the chart, is at
+    // the top, as in every card.
+    if (card.querySelector(".section-head, .chart-lead")) delete gaps.top;
     return gaps;
   };
   const offLine = [];

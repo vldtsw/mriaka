@@ -19,7 +19,7 @@
    Short, plain text with one fact per step (user, 2026-12-08: the long text was hard to read); the <ol> keeps the
    order for screen readers, so the icon replaces the number. #}
 {% macro step(icon, title, fact, tools) -%}
-<li class="card flex gap-3">
+<li class="flex gap-3 py-3">
   {{ line_icon(icon, "mt-0.5 shrink-0") }}
   <div class="min-w-0 flex-1">
     <div class="flex items-baseline justify-between gap-2">
@@ -53,9 +53,10 @@
   </dl>
 </div>
 
-<section aria-labelledby="pipeline-title" class="section">
+{# Each section is one card with its title (user, 2026-12-14); the steps and the rules are its rows. #}
+<section aria-labelledby="pipeline-title" class="section card pb-0">
   {{ section_head("pipeline-title", "The pipeline, every " ~ site.run_every_minutes ~ " minutes") }}
-  <ol class="flex flex-col gap-2">
+  <ol class="rows flex flex-col">
   {% call step('<path d="M8 17H7a4 4 0 0 1-.8-7.9A6 6 0 0 1 17.7 9 4 4 0 0 1 17 17h-1"/><path d="M12 11v10M9 18l3 3 3-3"/>',
                "Fetch the weather", (site.sources | map(attribute="schedule") | unique | list | length) ~ " paces", ["Python", "httpx", "Polars"]) %}
     Not everyone every time: “now” each run, the forecast hourly, archives daily or monthly.
@@ -80,9 +81,8 @@
   </ol>
 </section>
 
-<section aria-labelledby="sources-title" class="section">
+<section aria-labelledby="sources-title" class="section card">
   {{ section_head("sources-title", (site.sources | length) ~ " sources") }}
-  <div class="card py-2">
     {# A table of words, not of values: the 14 px of the text around it (an exception to the table rule,
        user 2026-12-08: at 16 px three names broke into two lines). #}
     <table class="data-table text-sm">
@@ -96,15 +96,15 @@
       {% endfor %}
       </tbody>
     </table>
-  </div>
-  <p class="note mt-2 px-2">Each source is stored as it came. A source that is late gives a note on the
+  <p class="note mt-2">Each source is stored as it came. A source that is late gives a note on the
     page; the site is still built from the others. Licences: <a href="sources.html">Licences and sources</a>.</p>
 </section>
 
-<section aria-labelledby="rules-title" class="section">
+<section aria-labelledby="rules-title" class="section card pb-0">
   {{ section_head("rules-title", "The rules of the mean") }}
-  {# Tiles, two in a row, each with a gold line icon, a title and one short line (design canvas rounds BP, BR4, BS3,
-     user 2026-12-08: five long sentences were a wall of text). History is the wide last tile, with a timeline of
+  {# Rows of the card, as the pipeline's: a gold line icon, then a title and one short line (design canvas rounds BP, BR4, BS3,
+     user 2026-12-08: five long sentences were a wall of text; tiles two in a row until 2026-12-14, when the section
+     became one card). History is the last row, with a timeline of
      when each source starts; its dots stand at their years on a line from 1881 to 2026. The details (NASA's colder
      winters, the clock-change days) are in docs/data-model.md. #}
   {% set rules = [
@@ -113,20 +113,25 @@
     ("Labels are voted, not averaged", "The most common icon wins; north stays north.", '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>'),
     ("Normal = <span class=\"whitespace-nowrap\">1991–2020</span>", "The same days of the year, ±7 days.", '<path d="M5 20V11M11 20V5M17 20v-7"/><path d="M2 14h20" stroke-dasharray="2 3"/>'),
   ] %}
-  <ul class="grid grid-cols-2 gap-2">
+  <ul class="rows flex flex-col">
   {% for title, text, paths in rules %}
-    <li class="card flex flex-col gap-1">
-      {{ line_icon(paths) }}
-      <h3 class="text-base font-semibold">{{ title | safe }}</h3>
-      <p class="text-body">{{ text }}</p>
+    <li class="flex gap-3 py-3">
+      {{ line_icon(paths, "mt-0.5 shrink-0") }}
+      <div class="min-w-0 flex-1">
+        <h3 class="text-base font-semibold">{{ title | safe }}</h3>
+        <p class="text-body mt-1">{{ text }}</p>
+      </div>
     </li>
   {% endfor %}
-    <li class="card col-span-2 flex flex-col gap-1">
-      {{ line_icon('<path d="M3 12h18"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>') }}
+    <li class="flex flex-wrap gap-x-3 py-3">
+      {{ line_icon('<path d="M3 12h18"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>', "mt-0.5 shrink-0") }}
+      <div class="min-w-0 flex-1">
       <h3 class="text-base font-semibold">History uses what existed</h3>
-      <p class="text-body">Each source counts from the year it starts.</p>
-      {# left = (year − 1881) / (2026 − 1881); the first label starts at its dot, the last ends at its dot. #}
-      <div class="relative mt-2 mb-1 h-12">
+      <p class="text-body mt-1">Each source counts from the year it starts.</p>
+      </div>
+      {# left = (year − 1881) / (2026 − 1881); the first label starts at its dot, the last ends at its dot. The whole
+         width of the row, under the icon too: in the text column "Kyiv weather station" ran into "ERA5". #}
+      <div class="relative mt-2 mb-1 h-12 basis-full">
         <span aria-hidden="true" class="absolute inset-x-0 top-1 h-0.5 bg-line-2"></span>
         <ol aria-label="When each source starts">
         {% for left, year, name in ((0, 1881, "Kyiv weather station"), (41, 1940, "ERA5"), (69, 1981, "NASA"), (100, none, "today")) %}
@@ -144,9 +149,9 @@
   </ul>
 </section>
 
-<section aria-labelledby="checks-title" class="section">
+<section aria-labelledby="checks-title" class="section card">
   {{ section_head("checks-title", "Checks and code") }}
-  <div class="card text-body">
+  <div class="text-body">
     <p>Every commit runs the Python tests, the linters and the whole dbt project on a sample of real data. Every
       run tests the tables again on all the data before it publishes them.</p>
     <ul class="mt-2 flex flex-col gap-1">

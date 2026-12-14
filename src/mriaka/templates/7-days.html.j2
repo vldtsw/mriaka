@@ -57,7 +57,7 @@
    round BH, BH4, user 2026-12-08), 12 px from the top as in the cards of Months; no head row: the cells say "mm"
    and "m/s". #}
 <section aria-labelledby="days-title" class="card surface-second page-block flex flex-[65] flex-col py-1">
-  <div class="pt-2">{{ section_head("days-title", "Day by day", in_card=true, info="days") }}</div>
+  <div class="pt-2">{{ section_head("days-title", "Day by day", info="days") }}</div>
   <ul class="rows flex flex-1 flex-col" data-days>
   {% for day in daily.days %}
     <li class="flex flex-1 flex-col justify-center">
@@ -145,10 +145,9 @@
    2026-12-14); a smaller phone scrolls. The card is at most 24rem, so a desktop window gets no huge chart. #}
 {# The legend is HTML under the chart, as on every chart card (user, 2026-12-05), not ECharts' own at the top: the
    line, the bars and the forecast spread, as on Months (design canvas round BK, BK1, user 2026-12-08); no key for
-   the nights or "blue below 0". The title stands above the card, as on every chart (BK1). #}
+   the nights or "blue below 0". The title is in the card, as on every block (user, 2026-12-14). #}
 <section aria-labelledby="7-days-title" class="page-block flex flex-[35] flex-col max-h-[24rem]">
-  {{ section_head("7-days-title", "Hour by hour", info="7-days") }}
-  {% call chart("7-days", label="Chart: the temperature of every hour of the week, coloured blue below 0° and orange above, with the forecast spread of the models, the nights, and the rain or snow of each hour", height="min-h-40 short:min-h-32 flex-1", cls="flex min-h-0 flex-1 flex-col") %}
+  {% call chart("7-days", head={"id": "7-days-title", "title": "Hour by hour", "info": "7-days"}, label="Chart: the temperature of every hour of the week, coloured blue below 0° and orange above, with the forecast spread of the models, the nights, and the rain or snow of each hour", height="min-h-40 short:min-h-32 flex-1", cls="flex min-h-0 flex-1 flex-col") %}
     <span class="legend">
       {{ legend_key("°C", "[border-image:linear-gradient(90deg,var(--color-cold)_50%,var(--color-warm)_50%)_1]") }}
       {{ legend_key("precip. mm", "bg-rain/80", "box") }}

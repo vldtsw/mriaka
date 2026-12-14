@@ -82,13 +82,13 @@
 {%- endmacro %}
 
 {# The header of a section: the title on the left, the range of its data on the right (optional), one line of
-   meaning under it (optional). One rule for every page: a section title starts 24 px from the screen edge, on the
-   line of the page title (`page_header`, px-title): the section keeps the 16 px gutter (design.css .section,
-   .page-block), the title 8 px more, and 8 px down to the section's first part. `in_card`: the card's own title
-   (Months: "Week by week"), on the line of the card's text and 4 px above it. The range is a label (dates, years),
-   so it is in the text font, not in the number font. #}
-{% macro section_head(id, title, range="", note="", in_card=false, info="") -%}
-<div class="section-head {{ 'pb-1' if in_card else 'px-2 pb-2' }}">
+   meaning under it (optional). One rule for every page (user, 2026-12-14): the title is inside its block, the first
+   block of its section, on the line of the block's text and 4 px above its first part; a group of small cards is
+   one card with the title in it. Before, a title stood above its block on the page, and only some were inside.
+   `cls`: more classes (a chart card: `px-2`, its padding is 8 px, so the title lines up with the caption). The
+   range is a label (dates, years), so it is in the text font, not in the number font. #}
+{% macro section_head(id, title, range="", note="", info="", cls="") -%}
+<div class="section-head pb-1 {{ cls }}">
   <div class="flex items-baseline justify-between gap-3">
     {% if info %}<div class="flex items-center"><h2 id="{{ id }}" class="section-title">{{ title }}</h2>{{ info_button(info, title) }}</div>
     {% else %}<h2 id="{{ id }}" class="section-title">{{ title }}</h2>{% endif %}
@@ -122,7 +122,8 @@
    without JavaScript (a chart is never the only place where a number is). #}
 {# Every chart card has the same parts (user, 2026-12-05): the chart, then everything that explains it, inside the
    card and left-aligned where the y-axis labels start (`chart-caption`): the summary, the legend (`legend` +
-   `legend_key`), the source. The section title stays above the card, as on every page.
+   `legend_key`), the source. `head`: the section's title in the card, above the chart (a dict of the
+   `section_head` arguments: id, title, range, info); `lead`: a sentence under it, above the chart.
    `height`: the classes of the chart's height; `cls`: more classes for the card (7 days: it takes the free height).
    `contain-size`: the block's size comes only from its classes, never from the canvas ECharts draws in it (the canvas
    has whole pixels, so a block of 220.5 px got a 221 px canvas and pushed the 7-days page 1 px past the screen). #}
@@ -132,11 +133,13 @@
    card without it ends with the x-axis labels, whose box has about 3 px under their baseline: 13 px (measured on the
    pixels, Pixel 7a, 2026-12-05: 16.4 px at the top, 16.4 and 16.0 px at the bottom).
    The card has no margin of its own: a `section` places it.
-   One rule for every chart card (design canvas round BK, BK1, user 2026-12-08): its title (`section_head`, with
-   the ⓘ) stands above the card, never inside it; a band of the model spread has the key "forecast spread" in the
-   legend, in one colour (`line_2`). #}
-{% macro chart(name, label, summary="", height="h-64", cls="") -%}
-<figure class="card px-2 pt-4 {{ 'pb-3' if summary or caller is defined else 'pb-[13px]' }} {{ cls }}">
+   With a head or a lead the card starts with its 12 px, as every card with a title (user, 2026-12-14: the title inside;
+   design round BK1 of 2026-12-08 had it above the card). A band of the model spread has the key "forecast spread"
+   in the legend, in one colour (`line_2`). #}
+{% macro chart(name, label, summary="", height="h-64", cls="", head=none, lead="") -%}
+<figure class="card px-2 {{ 'pt-3' if head or lead else 'pt-4' }} {{ 'pb-3' if summary or caller is defined else 'pb-[13px]' }} {{ cls }}">
+  {% if head %}{{ section_head(head.id, head.title, head.get("range", ""), info=head.get("info", ""), cls="px-2") }}{% endif %}
+  {% if lead %}<p class="chart-lead px-2 pb-3 text-body">{{ lead }}</p>{% endif %}
   <div data-chart="{{ name }}" class="chart {{ height }} w-full contain-size" role="img" aria-label="{{ label }}"></div>
   <script type="application/json" id="chart-{{ name }}">{{ charts[name] | tojson }}</script>
   {# The summary in its own span: a legend after it is then not the first child, so it keeps its 8 px (design.css
