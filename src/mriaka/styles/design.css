@@ -401,7 +401,7 @@
   /* Weather icons in motion (design W7e, user 2026-12-05; templates/_weather_icons.html.j2). Rain and snow fall in
      every icon; only the big icon on Now (`.wx-hero`) also turns its rays, floats its cloud, rocks its moon, drifts
      its fog and flashes its lightning, so the rows of small icons stay calm. Lengths are in the icon's 24-unit box
-     (`transform-box: view-box`): a 3-unit fall is 3.5 px in a 28 px icon. The hero's sun mask floats with its cloud. */
+     (`transform-box: view-box`): a 3-unit fall is 3.5 px in a 28 px icon. The hero's cloud masks float with its cloud. */
   [class*="wx-"] { transform-box: view-box; }
   .wx-drop { animation: wx-drop 1.2s linear infinite; }
   .wx-flake { animation: wx-flake 2.4s linear infinite; }
@@ -414,7 +414,9 @@
   .wx-hero .wx-spin { transform-origin: 12px 12px; animation: sun-rays-turn var(--sun-turn) linear infinite; }
   .wx-hero .wx-spin-small { transform-origin: 8px 8px; animation: sun-rays-turn var(--sun-turn) linear infinite; }
   .wx-hero .wx-rock { transform-origin: 12px 12px; animation: wx-rock 5s ease-in-out infinite alternate; }
-  .wx-hero .wx-rock-small { transform-origin: 7px 7px; animation: wx-rock 5s ease-in-out infinite alternate; }
+  /* The moon behind the small cloud rocks around its lower horn, which stays under the cloud: rocked around its
+     middle, the horn came out beside the cloud as a loose dot (2026-12-14). */
+  .wx-hero .wx-rock-small { transform-origin: 12px 9.5px; animation: wx-rock 5s ease-in-out infinite alternate; }
   .wx-hero .wx-float, .wx-float-mask { animation: wx-float 6s ease-in-out infinite; }
   .wx-hero .wx-fog { animation: wx-drift 3s ease-in-out infinite alternate; }
   .wx-hero .wx-fog-back { animation-direction: alternate-reverse; }

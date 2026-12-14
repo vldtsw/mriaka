@@ -624,7 +624,10 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
   per page in `base.html.j2`) cuts the cloud's shape, 1 unit wider, out of the sun, so a turning ray goes under the
   cloud and comes out again. Before, only the 4 rays outside the cloud were drawn, and a turning sun showed the gap.
   The mask lives in a 0 px `<svg>` (a mask inside `display: none` is not drawn); the hero's mask floats with its
-  cloud.
+  cloud. Since 2026-12-14 every shape behind a cloud is cut this way: the clouds are lines without a fill, so the
+  moon of partly-night showed through its cloud and the top of the lightning crossed the thunder cloud's line (seen
+  on a catalog of all 11 icons, every size, 8 frames of the hero's motion). The hero's moon rocks around its lower
+  horn, which stays under the cloud: rocked around its middle, the horn came out beside the cloud as a loose dot.
 - **No page transition** (user, 2026-12-06, from 4 variants): a click on a nav tab changes the page at once. Not
   chosen: cross-document View Transitions (`@view-transition { navigation: auto; }`) as a fade of 150 ms or 250 ms,
   or a fade with a 24 px slide in the direction of the tab (that one needs a `pagereveal` script in `<head>`). The
