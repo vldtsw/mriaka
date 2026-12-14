@@ -843,10 +843,11 @@ The site can be installed on a phone and works offline. Checked on Android with 
     `static/now.js` moves Now to the time it is opened (the sun or the moon on the arc, the stars, the order of the lines). The
     sample is one data state; live data can still add a line (a warning, a longer rain text).
   - **And before each commit** (user, 2026-12-05: not only after the push): the git hook `scripts/pre-commit`
-    (install once: `ln -sf ../../scripts/pre-commit .git/hooks/pre-commit`) runs the same check, by day and at
-    night, when the commit changes the front end (templates, styles, static files, `build.py`, `charts.py`,
-    `sun.py`, `screens.py`, `tailwind.sh`). It builds from the working tree and the local `site/data`; about 11 s with
-    the build (2026-12-07), in the background while the CI checks of the hook run.
+    (install once: `ln -sf ../../scripts/pre-commit .git/hooks/pre-commit`) runs the same check, on the same
+    sample and clocks as CI, on the staged files, when the commit changes an input of the site
+    ([architecture.md](architecture.md#ci)). Until 2026-12-14 it built from the working tree and the local
+    `site/data`: a commit that made Now 3 px too high for the iPhone 16 app on the sample passed it on local data,
+    and CI went red later ("Every section title inside its block"; the new hook stops that commit).
     A failed check stops the commit (tested: a 40 px bigger gap on Now gave "+129 px TOO HIGH", no commit).
   - The script needs no fixed waits: it turns motion off (`prefers-reduced-motion`, so the charts draw without
     animation) and waits for the fonts and a drawn chart.

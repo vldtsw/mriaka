@@ -228,15 +228,27 @@ A new raw column needs only that source's file again: on 2026-12-05 the forecast
 than a red CI. Until then the hook had only the two checks below, and a push went red on mypy (three type errors in
 `build.py`), which needed a second commit. Now `scripts/pre-commit` copies the index (what the commit holds, not the
 working tree that several sessions share) to `.git/mriaka-ci/tree` and runs there the steps of `ci.yml`: `ruff
-check`, `ruff format --check`, `mypy` and `pytest` on every commit that changes more than `docs/` and `*.md`; also
-`sqlfluff lint` and `dbt build` on the sample when it changes `dbt/`, the sample, `.sqlfluff`, `pyproject.toml` or
-`uv.lock`. Measured: about 7 s, 16 s with `dbt/` (mypy 0.2 s with its cache in `.git/mriaka-ci/`, 3.5 s without).
+check`, `ruff format --check`, `mypy` and `pytest` on every commit that changes more than `docs/` and `*.md`;
+`uv lock --check` (CI's `UV_LOCKED`) when it changes `pyproject.toml` or `uv.lock`; `sqlfluff lint` and `dbt build`
+on the sample when it changes `dbt/`, the sample, `.sqlfluff`, `pyproject.toml` or `uv.lock`; and, when it changes
+an input of the site (`src/mriaka/` except the ingest, `dbt/`, the sample, `config.toml`, `screens.py`,
+`tailwind.sh`), the rest of CI: export with CI's clock, build, Tailwind, `build --measure` and the phone check.
+**The same data and clock as CI** (2026-12-14): until then the phone check ran on the working tree and the local
+`site/data` (files of different days), so a commit that made Now 3 px too high for the iPhone 16 app on the sample
+passed the hook and CI went red on the next push (`scripts/pre-commit --rev 5676459` stops it now). Fast because:
+the sample's database is cached in `.git/mriaka-ci/sample/` per staged `dbt/` + sample + `uv.lock`, so only a commit
+that changes them builds it; sqlfluff runs while dbt builds and pytest while the site is checked; the copy links the
+repository's `.cache/` (the pinned Tailwind binary; without it every commit downloaded it, 8.6 s); mypy keeps its
+cache in `.git/mriaka-ci/` (0.2 s, 3.5 s without). Measured 2026-12-14: Python only 4.6 s, with the site 6.3 s, with
+`dbt/` (or the first commit after a `dbt/` change of another session) 12.5–13.6 s.
 A version commit (only the `version =` lines of `pyproject.toml` and `uv.lock`) runs only `uv lock --check` (2026-12-07):
 its tree is the last commit's, which passed the hook, plus a new number; before, it ran every check and dbt (25.5 s,
-now 0.1 s, measured in a throwaway clone). The phone check runs in the background during the other checks, so a
-front-end commit took 7.5 s instead of 10.1 s.
+now 0.1 s, measured in a throwaway clone).
+`scripts/pre-commit --rev <commit> [--base <commit>]` runs the same checks on a commit that exists already, as if the
+changes since `base` (default: its parent) were one commit: before a push, on the combined commits of several
+sessions, each of which passed the hook alone.
 Tested on a temporary index: a staged type error, a format error, a failing test and a SQL style error each stopped
-the commit. The checks run without the `GIT_*` variables that git gives a hook, because `test_push_data_branch.py`
+the commit (2026-12-07); a dependency added to `pyproject.toml` without `uv.lock` too (2026-12-14). The checks run without the `GIT_*` variables that git gives a hook, because `test_push_data_branch.py`
 runs git in its own temporary repository and would otherwise read the commit's index. CI keeps every step: it is the
 gate of `main`, and it checks what no local hook sees (Dependabot pull requests, a commit made with `--no-verify`).
 

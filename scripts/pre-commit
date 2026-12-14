@@ -5,84 +5,194 @@
 # Install once per clone, from the repository root:  ln -sf ../../scripts/pre-commit .git/hooks/pre-commit
 #
 # 0. The CI checks (every commit that changes more than docs/ and *.md): the steps of .github/workflows/ci.yml on a
-#    copy of the index (what the commit holds; other sessions share the working tree): ruff, ruff format, mypy,
-#    pytest; sqlfluff and dbt build on the sample when the commit changes dbt/. About 7 s, 19 s with dbt/
-#    (measured 2026-12-07). Not on a version commit (only the `version =` lines of pyproject.toml and uv.lock): its
-#    tree is the last commit's, which passed this hook, plus a new number; `uv lock --check` is enough.
+#    copy of the index (what the commit holds; other sessions share the working tree), with the same data and clock:
+#    - ruff, ruff format, mypy, pytest; `uv lock --check` when the commit changes pyproject.toml or uv.lock;
+#    - sqlfluff and dbt build on the sample when it changes dbt/ (sqlfluff runs while dbt builds);
+#    - the site built from the sample (export with CI's fixed clock, build, Tailwind, measure) and the phone check
+#      (scripts/screens.py, the main phones, day and night) when it changes an input of the site: src/mriaka/ (not
+#      the ingest), dbt/, the sample, config.toml, screens.py, tailwind.sh. pytest runs while the site is checked.
+#      The sample's database is cached per staged dbt/ + sample + uv.lock, so a template commit does not rebuild it.
+#    About 5 s for Python only, 7 s with the site, 13 s with dbt/ (measured 2026-12-14). Not on a version commit
+#    (only the `version =` lines of pyproject.toml and uv.lock): its tree is the last commit's, which passed this
+#    hook, plus a new number; `uv lock --check` is enough.
 # 1. The schema check (a commit that changes how the raw data is read or written): the staging views of dbt are
 #    created on the raw data of the `data` branch, the real data of the live site, not the sample of the tests. A
 #    staging model that reads a column the stored files do not have yet fails here (2026-12-05: a deploy failed on
 #    `precipitation_probability`, which the sample had and the `data` branch did not). A new raw column takes two
 #    commits: first the ingest stores it; after a run on main has written it to `data`, staging may read it
 #    (docs/architecture.md). Offline, the check is skipped with a warning.
-# 2. The phone check (a commit that changes the front end): scripts/screens.py on the main phone, by day and at
-#    night, about 11 s with the build. It builds the pages from the working tree and the local site/data (fresh or not,
-#    it is one real data state). It runs in the background while 0 and 1 run: a front-end commit takes about as long
-#    as the slower of them, not the sum.
 #
-# The schema check reads the staged dbt project (what the commit holds); the phone check reads the working tree, so a
-# change that is not staged is checked too. Skip the hook only for a commit that touches neither:
+# Both read the staged files, never the working tree. Skip the hook only for a commit that changes no code:
 # git commit --no-verify.
+#
+# The same checks on commits that exist already (the combined work of several sessions before a push, or an old
+# commit):  scripts/pre-commit --rev <commit> [--base <commit>]   checks the tree of <commit> as if the changes since
+# <base> (default: its parent) were one commit.
 set -euo pipefail
 
-changed="$(git diff --cached --name-only)"
 docs_only='^(docs/.*|.*\.md)$'
 dbt_changed='^(dbt/|tests/fixtures/dbt_raw/|\.sqlfluff$|pyproject\.toml$|uv\.lock$)'
+lock_changed='^(pyproject\.toml|uv\.lock)$'
+site_inputs='^(src/mriaka/|dbt/|tests/fixtures/dbt_raw/|config\.toml$|scripts/(screens\.py|tailwind\.sh)$|pyproject\.toml$|uv\.lock$)'
 schema='^(dbt/(models/staging|macros)/|config\.toml$|src/mriaka/ingest/)'
-front_end='^(src/mriaka/(templates|styles|static)/|src/mriaka/(build|charts|sun)\.py$|scripts/(screens\.py|tailwind\.sh)$)'
+# CI's fixed clock: the sample's current weather is from 2026-12-04 (.github/workflows/ci.yml).
+sample_now='2026-12-04T09:17'
+sample_day='2026-12-04'
 
 # A GUI git client (PyCharm) may not have ~/.local/bin in PATH.
 uv="$(command -v uv || echo "$HOME/.local/bin/uv")"
 repo="$(git rev-parse --show-toplevel)"
+gitdir="$(git rev-parse --absolute-git-dir)"
+work="$gitdir/mriaka-ci"
+tree="$work/tree"
+mkdir -p "$work"
 
-# Only the version number changed: every changed line of the staged diff is a `version = "…"` line.
+rev=""
+base=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --rev) rev="$2"; shift 2 ;;
+        --base) base="$2"; shift 2 ;;
+        *) echo "usage: scripts/pre-commit [--rev <commit> [--base <commit>]]" >&2; exit 2 ;;
+    esac
+done
+
+# The checks started in the background ("pid:log"); on any exit they are waited for, so no browser is left running.
+pending=()
+cleanup() {
+    local entry
+    for entry in "${pending[@]}"; do wait "${entry%%:*}" 2>/dev/null || true; done
+    if [ -n "$rev" ]; then rm -f "$work/rev-index"; fi
+}
+trap cleanup EXIT
+
+if [ -n "$rev" ]; then
+    # A temporary index that holds the tree of <rev>: checkout-index and write-tree below read it.
+    base="${base:-$rev^}"
+    export GIT_INDEX_FILE="$work/rev-index"
+    git read-tree "$rev"
+    diff_args=("$base" "$rev")
+else
+    diff_args=(--cached)
+fi
+changed="$(git diff --name-only "${diff_args[@]}")"
+# Into a variable first, never `grep -q` at the end of a pipe: it can stop early, and with pipefail the SIGPIPE of
+# the command before it would turn a match into "no match".
+site_files="$(grep -vE '^src/mriaka/ingest/' <<<"$changed" || true)"
+
+# Only the version number changed: every changed line of the diff is a `version = "…"` line.
 version_only() {
     ! grep -qvE '^(pyproject\.toml|uv\.lock)$' <<<"$changed" || return 1
-    # Into a variable first: a `grep -q` at the end of a pipe can stop early, and with pipefail the SIGPIPE of the
-    # grep before it would turn "not only the version" into "only the version".
     local lines
-    lines="$(git diff --cached -U0 -- pyproject.toml uv.lock | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) ' || true)"
+    lines="$(git diff "${diff_args[@]}" -U0 -- pyproject.toml uv.lock | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) ' \
+        || true)"
     [ -n "$lines" ] && ! grep -qvE '^[+-]version = "' <<<"$lines"
+}
+
+# One check in the copy of the index. The repository's environment, with the staged package first on the path (it
+# wins over the editable install). Without the variables git gives a hook (GIT_INDEX_FILE, ...): a test that runs git
+# in its own temporary repository (test_push_data_branch.py) would read this commit's index.
+check() {
+    local name="$1" out
+    shift
+    if ! out="$(cd "$tree" && unset GIT_INDEX_FILE GIT_DIR GIT_WORK_TREE GIT_PREFIX GIT_OBJECT_DIRECTORY \
+            && PYTHONPATH="$tree/src" "$@" 2>&1)"; then
+        echo "$out" | tail -40 >&2
+        echo "pre-commit: '$name' failed on the staged files (CI runs it too): the commit is not made" >&2
+        return 1
+    fi
+}
+uvr() { "$uv" run --quiet --project "$repo" "$@"; }
+run() {
+    echo "pre-commit: $1" >&2
+    check "$@" || exit 1
+}
+# A check in the background, for one that needs other files than the next ones; `finish` waits for it.
+start() {
+    local log
+    log="$(mktemp -p "$work" log.XXXXXX)"
+    echo "pre-commit: $1 (in the background)" >&2
+    check "$@" 2>"$log" &
+    pending+=("$!:$log")
+}
+finish() {
+    local entry failed=0
+    for entry in "${pending[@]}"; do
+        wait "${entry%%:*}" || failed=1
+        cat "${entry#*:}" >&2
+        rm -f "${entry#*:}"
+    done
+    pending=()
+    [ "$failed" -eq 0 ] || exit 1
+}
+
+# The sample's database (data/mriaka.duckdb of the copy) for the site: built and tested as in CI when the commit
+# changes dbt/ (or nothing is cached), else taken from the cache of the same staged dbt/, sample and uv.lock (13 MB,
+# a copy; only the newest is kept).
+sample_database() {
+    local wt key cache
+    wt="$(git write-tree)"
+    key="$(git rev-parse "$wt:dbt" "$wt:tests/fixtures/dbt_raw" "$wt:uv.lock" | sha1sum | cut -c1-16)"
+    cache="$work/sample/$key"
+    # The raw files too: the staging models are views on them, which the export reads.
+    mkdir -p "$tree/data"
+    cp -r "$tree/tests/fixtures/dbt_raw" "$tree/data/raw"
+    if [ "$1" = dbt ] || [ ! -f "$cache/mriaka.duckdb" ]; then
+        # As in CI: the sample has 2025-2026 only, so the normals are built on 2025.
+        DBT_PROJECT_DIR=dbt DBT_PROFILES_DIR=dbt run "dbt build on the sample" \
+            uvr dbt build --vars '{normal_first_year: 2025, normal_last_year: 2025}'
+        rm -rf "$work/sample"
+        mkdir -p "$cache"
+        cp "$tree/data/mriaka.duckdb" "$cache/mriaka.duckdb"
+    else
+        cp "$cache/mriaka.duckdb" "$tree/data/mriaka.duckdb"
+    fi
+}
+
+# The steps of ci.yml after dbt: the site from the sample with CI's clock, then the main phones by day and at night.
+site_check() {
+    run "export (the sample, $sample_now)" uvr python -m mriaka.export --now "$sample_now"
+    run "build" uvr python -m mriaka.build
+    run "Tailwind" scripts/tailwind.sh
+    run "build --measure" uvr python -m mriaka.build --measure
+    run "the phone check (main phones, day and night)" "$uv" run --quiet scripts/screens.py --sizes main --no-shots \
+        --clock "${sample_day}T12:00+02:00" --clock "${sample_day}T22:00+02:00" \
+        index 7-days sources months history how-it-works
 }
 
 ci_checks() {
     # One fixed folder, so the mypy cache stays warm (about 0.2 s, 3.5 s cold); a lock, because sessions that share
     # this clone may commit at the same moment. checkout-index reads the index of this commit (also the temporary
     # one of `git commit -- <paths>`).
-    local base tree
-    base="$(git rev-parse --absolute-git-dir)/mriaka-ci"
-    tree="$base/tree"
-    mkdir -p "$base"
-    exec 9>"$base/lock"
+    exec 9>"$work/lock"
     flock 9
     rm -rf "$tree"
     git checkout-index -a -f --prefix="$tree/"
-    # The repository's environment, with the staged package first on the path (it wins over the editable install).
-    # Without the variables git gives a hook (GIT_INDEX_FILE, ...): a test that runs git in its own temporary
-    # repository (test_push_data_branch.py) would read this commit's index.
-    run() {
-        local name="$1" out
-        shift
-        echo "pre-commit: $name" >&2
-        if ! out="$(cd "$tree" && unset GIT_INDEX_FILE GIT_DIR GIT_WORK_TREE GIT_PREFIX GIT_OBJECT_DIRECTORY \
-                && PYTHONPATH="$tree/src" "$uv" run --quiet --project "$repo" "$@" 2>&1)"; then
-            echo "$out" | tail -40 >&2
-            echo "pre-commit: '$name' failed on the staged files (CI runs it too): the commit is not made" >&2
-            exit 1
-        fi
-    }
-    run "ruff" ruff check
-    run "ruff format" ruff format --check
-    run "mypy" mypy --cache-dir "$base/mypy_cache"
-    run "pytest" pytest -q -p no:cacheprovider
-    if grep -qE "$dbt_changed" <<<"$changed"; then
-        run "sqlfluff" sqlfluff lint dbt/models dbt/tests
-        mkdir -p "$tree/data"
-        cp -r "$tree/tests/fixtures/dbt_raw" "$tree/data/raw"
-        # As in CI: the sample has 2025-2026 only, so the normals are built on 2025. Its own database and target.
-        MRIAKA_DUCKDB="$tree/ci.duckdb" DBT_PROJECT_DIR=dbt DBT_PROFILES_DIR=dbt \
-            run "dbt build on the sample" dbt build --vars '{normal_first_year: 2025, normal_last_year: 2025}'
+    # The pinned Tailwind binary of the repository (.cache/tools, 199 MB): without it every commit downloads it.
+    mkdir -p "$repo/.cache"
+    ln -s "$repo/.cache" "$tree/.cache"
+    run "ruff" uvr ruff check
+    run "ruff format" uvr ruff format --check
+    if grep -qE "$lock_changed" <<<"$changed"; then
+        run "uv lock --check" "$uv" lock --check --quiet
     fi
+    run "mypy" uvr mypy --cache-dir "$work/mypy_cache"
+    local dbt=no site=no
+    if grep -qE "$dbt_changed" <<<"$changed"; then dbt=yes; fi
+    if grep -qE "$site_inputs" <<<"$site_files"; then site=yes; fi
+    if [ "$dbt" = yes ]; then
+        start "sqlfluff" uvr sqlfluff lint dbt/models dbt/tests
+        sample_database dbt
+    elif [ "$site" = yes ]; then
+        sample_database cache
+    fi
+    if [ "$site" = yes ]; then
+        start "pytest" uvr pytest -q -p no:cacheprovider
+        site_check
+    else
+        run "pytest" uvr pytest -q -p no:cacheprovider
+    fi
+    finish
     rm -rf "$tree"
 }
 
@@ -93,19 +203,19 @@ schema_check() {
     fi
     # One copy of the raw files per commit of `data` (~23 MiB), kept in .git/ (never committed); an older copy is
     # removed when `data` moves on.
-    local sha cache work
+    local sha cache data
     sha="$(git rev-parse origin/data)"
-    cache="$(git rev-parse --absolute-git-dir)/mriaka-data"
-    work="$cache/$sha"
-    if [ ! -f "$work/.complete" ]; then
+    cache="$gitdir/mriaka-data"
+    data="$cache/$sha"
+    if [ ! -f "$data/.complete" ]; then
         rm -rf "$cache"
-        mkdir -p "$work/data/raw"
-        git archive origin/data | tar -x -C "$work/data/raw"
-        touch "$work/.complete"
+        mkdir -p "$data/data/raw"
+        git archive origin/data | tar -x -C "$data/data/raw"
+        touch "$data/.complete"
     fi
     # The staged dbt project, not the working tree: only the commit goes live, and other sessions that share the
     # working tree may have unstaged models that read a column the data branch does not have yet (2026-12-06).
-    local staged="$work/staged"
+    local staged="$data/staged"
     rm -rf "$staged"
     mkdir -p "$staged"
     git archive "$(git write-tree)" dbt | tar -x -C "$staged"
@@ -113,9 +223,9 @@ schema_check() {
     # dbt reads data/raw relative to the folder it runs in, so it runs in the copy, with its own database and target
     # folder: the local data/mriaka.duckdb and dbt/target are not touched.
     local out
-    if ! out="$(cd "$work" && MRIAKA_DUCKDB="$work/check.duckdb" DBT_PROJECT_DIR="$staged/dbt" \
+    if ! out="$(cd "$data" && MRIAKA_DUCKDB="$data/check.duckdb" DBT_PROJECT_DIR="$staged/dbt" \
             DBT_PROFILES_DIR="$staged/dbt" "$uv" run --quiet --project "$repo" dbt run --select staging \
-            --target-path "$work/target" --log-path "$work/logs" 2>&1)"; then
+            --target-path "$data/target" --log-path "$data/logs" 2>&1)"; then
         echo "$out" | grep -E "Error|error|not found|LINE" >&2 || echo "$out" >&2
         echo "pre-commit: a staging model does not fit the raw data of the live site: the commit is not made." >&2
         echo "  A new raw column: commit the ingest of it first; read it in staging after a run on main has" >&2
@@ -124,44 +234,12 @@ schema_check() {
     fi
 }
 
-phone_check() {
-    if [ ! -d site/data ]; then
-        echo "pre-commit: no site/data: run 'uv run python -m mriaka.export' once; phone check skipped" >&2
-        return 0
-    fi
-    echo "pre-commit: the phone check (Pixel 7a, day and night)" >&2
-    # One run: the script builds the pages and the CSS while the browser starts, and checks Now at both clocks.
-    local day out
-    day="$(TZ=Europe/Kyiv date +%F)"
-    if ! out="$("$uv" run scripts/screens.py --build --sizes main --no-shots --clock "${day}T12:00+02:00" \
-            --clock "${day}T22:00+02:00" index 7-days sources months history how-it-works 2>&1)"; then
-        echo "$out" >&2
-        echo "pre-commit: the phone check failed: the commit is not made" >&2
-        exit 1
-    fi
-}
-
-phone_pid=""
-if grep -qE "$front_end" <<<"$changed"; then
-    phone_log="$(mktemp)"
-    phone_check >"$phone_log" 2>&1 &
-    phone_pid=$!
-    # When a check below fails (exit 1), still wait for the phone check: no browser is left running.
-    trap 'if [ -n "$phone_pid" ]; then wait "$phone_pid" 2>/dev/null || true; fi; rm -f "$phone_log"' EXIT
-fi
 if version_only; then
     echo "pre-commit: a version commit: uv lock --check" >&2
     "$uv" lock --check --quiet
-elif grep -qvE "$docs_only" <<<"$changed"; then
+elif [ -n "$changed" ] && grep -qvE "$docs_only" <<<"$changed"; then
     ci_checks
 fi
 if grep -qE "$schema" <<<"$changed"; then
     schema_check
-fi
-if [ -n "$phone_pid" ]; then
-    status=0
-    wait "$phone_pid" || status=$?
-    phone_pid=""
-    cat "$phone_log" >&2
-    [ "$status" -eq 0 ] || exit 1
 fi
