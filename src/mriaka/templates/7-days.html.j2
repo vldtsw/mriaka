@@ -15,16 +15,16 @@
    macro temperature_range (_macros.html.j2). Each other column is as wide as its widest text (measured: "Wed 30"
    56 px in the 16 px label, "12.3 mm" 58, "12 m/s" 42); below 380 px the gaps are 4 px. #}
 {% macro day_row(day, today) -%}
-<span class="grid grid-cols-[3.5rem_1.75rem_1fr_3.75rem_2.75rem] items-center gap-x-2 max-[380px]:gap-x-1">
+<span class="grid grid-cols-[3.5rem_2.5rem_1fr_3.75rem_2.75rem] items-center gap-x-2 max-[380px]:gap-x-1">
   {# A label: the text font, 400; today 600 (the design system's roles, design.css). #}
   <time datetime="{{ day.date }}" class="whitespace-nowrap text-base {{ 'font-semibold' if day.date == today }}">{{ day.date | day_label(today, short=True) }}</time>
-  {# The chance of rain or snow sits under the icon, out of the flow (absolute): the line keeps its height (the page
-     is one screen) and its centre. With a chance, the icon is 6 px above the centre, so the 12 px label fits above
-     the next line; without one, the icon is in the middle of the line, with no empty space under it (user,
-     2026-12-06). #}
+  {# The chance of rain or snow: Now's badge on the top right corner of the icon (user, 2026-12-14), out of the
+     flow, so the line keeps its height and the icon its centre. The column is 40 px with the icon on its left, so
+     the badge (14 px past the icon) stays clear of the lowest temperature: in a 28 px column it covered "−10°" by
+     6 px (measured, Pixel 7a); now 6 px apart, 2 px on a 360 px phone. #}
   {% set pct = day.precipitation_probability_pct %}
   {% set show_chance = pct is not none and pct >= daily.probability_min_pct %}
-  <span class="relative flex {% if show_chance %}-translate-y-1.5 {% endif %}justify-center">
+  <span class="relative flex w-7 justify-center">
     {%- if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label) }}{% endif %}
     {%- if show_chance %}{{ chance(pct) }}{% endif %}
   </span>
@@ -62,18 +62,18 @@
       <details class="group">
         <summary class="flex min-h-11 cursor-pointer list-none flex-col justify-center py-2 [&::-webkit-details-marker]:hidden">{{ day_row(day, today) }}</summary>
         {# The hours of the day as one dark strip, a column per block (user, 2026-12-14: smaller and plainer than
-           the 8 cards before): the time, the icon, the chance under it as in the day line, the temperature, the mm.
-           A night column is darker, as the nights of the chart. Only the number of models above it. #}
+           the 8 cards before): the time, the icon, the chance in Now's badge under it (a column is too narrow for
+           the corner), the temperature; no mm (user, 2026-12-14). One colour, no day and night columns (user, 2026-12-14). Only the
+           number of models above it. #}
         {% if day.details %}<p class="note pb-1">{{ day.details }}</p>{% endif %}
         <ol class="surface-dark mb-3 grid auto-cols-fr grid-flow-col overflow-hidden rounded-card" aria-label="{{ day.date | day_label(today) }}, every {{ daily.hour_step }} hours">
         {% for h in day.hours %}
           {% set pct = h.precipitation_probability_pct %}
-          <li class="flex flex-col items-center gap-0.5 py-1.5 {{ 'bg-day' if h.is_day else 'bg-night' }}">
+          <li class="flex flex-col items-center gap-0.5 py-1.5">
             <time datetime="{{ h.time }}" class="note">{{ h.time | local_time(tz) }}</time>
             {{ weather_icon(h.weather_code | weather_icon(h.is_day), ICON_SIZE.detail, h.weather_code | weather_label) }}
-            <span class="num min-h-4 text-xs text-cold">{% if pct is not none and pct >= daily.probability_min_pct %}<span class="sr-only">chance of rain or snow </span>{{ pct }}%{% endif %}</span>
+            <span class="flex min-h-4 items-center">{% if pct is not none and pct >= daily.probability_min_pct %}{{ chance(pct, "in-flow") }}{% endif %}</span>
             <span class="num text-sm font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
-            <span class="num min-h-4 text-xs text-cold">{% if h.precipitation_mm %}{{ "%.1f" | format(h.precipitation_mm) }}<span class="sr-only"> mm</span>{% endif %}</span>
           </li>
         {% endfor %}
         </ol>

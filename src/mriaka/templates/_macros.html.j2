@@ -193,10 +193,11 @@
 {%- endmacro %}
 
 
-{# The chance of rain or snow under a weather icon (7 days: a day; Now has a badge, see hour_cell), out of the flow
-   (absolute), so a line keeps its height with or without it; the parent is `relative`. #}
-{% macro chance(pct) -%}
-<span class="num absolute top-full left-1/2 -translate-x-1/2 whitespace-nowrap text-xs leading-none text-cold"><span class="sr-only">chance of rain or snow </span>{{ pct }}%</span>
+{# The chance of rain or snow as a badge on the top right corner of a weather icon (design.css .chance-badge), the
+   same on Now's hours and on 7 days (its day lines and hours since 2026-12-14, user: "as on Now"). The parent is the
+   icon's `relative` box. `cls`: `in-flow` puts it in its own line (the narrow hours of an opened day on 7 days). #}
+{% macro chance(pct, cls="") -%}
+<span class="chance-badge {{ cls }} num leading-none font-semibold"><span class="sr-only">chance of rain or snow </span>{{ pct }}%</span>
 {%- endmacro %}
 
 
@@ -211,7 +212,7 @@
   {% set icon_html = weather_icon(h.weather_code | weather_icon(h.is_day), ICON_SIZE.row, h.weather_code | weather_label) %}
   {% set pct = h.precipitation_probability_pct %}
   {% if chance_min is none or pct is none or pct < chance_min %}{{ icon_html }}{% else %}
-  <span class="relative flex justify-center">{{ icon_html }}<span class="chance-badge num leading-none font-semibold"><span class="sr-only">chance of rain or snow </span>{{ pct }}%</span></span>
+  <span class="relative flex justify-center">{{ icon_html }}{{ chance(pct) }}</span>
   {% endif %}
   <span class="num text-base font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
   {% if caller is defined %}{{ caller() }}{% endif %}

@@ -189,7 +189,7 @@ and a Map page.
 - **One screen** (user, 2026-12-04): a day is one line (min 44 px), and the page has no footnote; the opened day says
   only "7 models" (`details` in `daily.json`, made by `export.py`; user, 2026-12-14: the models' range and the rain
   votes were too much text), then its hours as one dark strip, a column per 3-hour block (time, 20 px icon, the
-  chance from 15 % under it, temperature, mm; the night columns darker), not 8 cards (user, 2026-12-14: smaller and
+  chance from 15 % under it, temperature; no mm since 2026-12-14, user; one colour: no day and night columns, user 2026-12-14), not 8 cards (user, 2026-12-14: smaller and
   plainer). A block's chance is the max of its hours (`hour_blocks`).
   A day line keeps its place when a day opens (user, 2026-12-14): the lines share the free height, and an opened
   day changed that share, so every line shrank and the tapped one jumped 11 px up (Pixel 7a app, 52.6 → 44 px). A
@@ -255,12 +255,13 @@ and a Map page.
 - **Rain on a day:** "in N of M models" counts the models with ≥ 1 mm; a dry day says "dry" and has no "in 0 of M".
   In the list "dry" has the size, weight and colour of the amounts (user, 2026-12-05: a quieter "dry" stood out).
   The models' range is not shown when there is only one source.
-- **Chance of rain or snow** (user, 2026-12-05): under the day's icon, 12 px `text-xs text-cold`, "42%", only from
-  15 % on (`PROBABILITY_MIN_PCT` in `export.py`); the 3-hour blocks of an opened day show it the same way. The label is
-  `absolute` under the icon, so the line keeps its 44 px and the page stays one screen; an icon with a label is 6 px
-  above the centre (`-translate-y-1.5`), so the label ends ~2 px above the next line; an icon without a label stays
-  in the middle of its line, with no empty space under it (user, 2026-12-06). Measured: `screens.py 7-days` gives the same page height as before on all 10
-  phones (fits the Pixel 7a).
+- **Chance of rain or snow** (user, 2026-12-05): under the day's icon, "42%", only from 15 % on
+  (`PROBABILITY_MIN_PCT` in `export.py`). Since 2026-12-14 (user: "as on Now") it is Now's aqua badge on the top right
+  corner of the icon (macro `chance`). In the 28 px icon column it covered "−10°" by 6 px (Pixel 7a) and 10 px
+  (360 px), so the column is 40 px with the icon on its left: 6 px to the temperature, 2 px on a 360 px phone. The
+  3-hour blocks of an opened day show the badge in its own line under the icon
+  (`.in-flow`): a 20 px icon in a 43 px column has no room for the corner. On the lavender list the badge's ring is
+  lavender. The badge is `absolute`, so the line keeps its 44 px and the icon its centre.
   Now's Next hours show it too (2026-12-05): the hour's chance (`mart_hourly.precipitation_probability_pct`, the
   mean of the models that have it, by the same hour as the rain), from the same 15 %. Since 2026-12-06 (design
   canvas, rounds X and Y, Y1; user) it is a badge on the top right corner of the icon: navy 12 px digits on aqua
