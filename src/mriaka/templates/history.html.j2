@@ -77,12 +77,10 @@
     <span class="legend">{{ legend_key("colder than normal", "bg-cold", "dot") }} {{ legend_key("warmer than normal", "bg-warm", "dot") }}</span>
   {% endcall %}
   {% endif %}
+  {# No key: the scale's own legend has the normal and today (user, 2026-12-14). #}
   {% call chart_info("day", "On this day") %}
-    {% call info_key() %}
-      {% call info_mark("bg-scale-normal", "band") %}normal, {{ normal_years }}{% endcall %}
-      {% call info_mark("border-scale-today", "frame") %}today's forecast{% endcall %}
-    {% endcall %}
-    <p>Records and dots: the Kyiv station 33345 since {{ day.first_year }}. The normal: ±7 days around the date.</p>
+    <p>Records and dots: the Kyiv station 33345 since {{ day.first_year }}. The normal: {{ normal_years }}, ±7 days
+      around the date.</p>
     <p>Data: {{ provider_link("noaa") }}, {{ provider_link("open_meteo") }} (ERA5), {{ provider_link("nasa_power") }}.</p>
   {% endcall %}
 </section>
