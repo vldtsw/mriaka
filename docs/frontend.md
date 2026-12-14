@@ -89,6 +89,9 @@ and a Map page.
   sun's by day. While the moon is below the horizon it is not drawn, only "Moonrise at 04:00": a moon that waits at
   the end of the arc looked stuck. Some nights have no moon in the sky; that is true. The phase is drawn: the half
   disc on the lit side and the terminator as a half ellipse; waxing = lit on the right (the northern hemisphere).
+  The picture before the night's length under the big line is the same moon in today's phase (`moon_phase_path`
+  with r 5.5, in the line's colour: the lit part solid, the dark side faint; user, 2026-12-14), so the phase is seen
+  also while the moon is down; it replaced a fixed crescent icon.
   `now.json` carries the events of 4 UTC dates, so `now.js` moves the moon in a page opened hours later; the phase is
   drawn at build time (it changes by less than 1 % an hour). Checked against the US Naval Observatory
   (`aa.usno.navy.mil/api/rstt/oneday`) on 5, 6, 12 and 20 Dec 2026: rise and set to the minute, the lit share within

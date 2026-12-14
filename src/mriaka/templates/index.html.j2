@@ -166,10 +166,14 @@
      sunrise. Under it the same line day and night: the length of the day and of the night, each with its picture
      (design canvas AH4, user 2026-12-06: the day's length alone was odd; a second line in words was "too long or not
      clear at once"). The times are under the arc. #}
+  {# The night's picture is the moon in today's phase (user, 2026-12-14: the phase was seen only while the moon is up),
+     drawn as on the arc (moon_phase_path) in the line's colour: the lit part solid, the dark side faint. #}
   {% macro sky_icon(kind, cls="") -%}
-  <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" class="mr-1 inline align-[-2px]{{ cls }}"
-    {%- if kind == "sun" %} fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="7" cy="7" r="2.6"/><path d="M7 1v1.6M7 11.4V13M1 7h1.6M11.4 7H13M2.8 2.8l1.1 1.1M10.1 10.1l1.1 1.1M2.8 11.2l1.1-1.1M10.1 3.9l1.1-1.1"/>
-    {%- else %} fill="currentColor"><path d="M8.5 1.7A5.5 5.5 0 1 0 12.3 9.2 4.4 4.4 0 0 1 8.5 1.7z"/>{% endif %}</svg>
+  {%- if kind == "sun" %}
+  <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" class="mr-1 inline align-[-2px]{{ cls }}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="7" cy="7" r="2.6"/><path d="M7 1v1.6M7 11.4V13M1 7h1.6M11.4 7H13M2.8 2.8l1.1 1.1M10.1 10.1l1.1 1.1M2.8 11.2l1.1-1.1M10.1 3.9l1.1-1.1"/></svg>
+  {%- else %}
+  <svg viewBox="-7 -7 14 14" width="14" height="14" aria-hidden="true" class="mr-1 inline align-[-2px]{{ cls }}" fill="currentColor"><circle r="5.5" fill-opacity=".25"/><path d="{{ moon_phase_path(now.moon.lit_pct, now.moon.waxing, 5.5) }}"/></svg>
+  {%- endif %}
   {%- endmacro %}
   <div class="sky-lines relative whitespace-nowrap text-xs">
     <svg class="night-stars absolute inset-0 h-full w-full{{ ' hidden' if not night }}" overflow="visible" aria-hidden="true">{{ star_marks(night_stars.text) }}</svg>
