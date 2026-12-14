@@ -202,7 +202,6 @@ CORNERS = {"full", "card", "hero", "chip", "mark", "none"}
 # Geometry, not spacing: each value is measured, and a step of the scale would put the thing off by that much.
 SPACING_EXCEPTIONS = {
     "py-1.5": "the detail rows of Now on a short screen: 4 px lower in all, room for a longer line on an iPhone app",
-    "pb-1.5": "the bottom of Next hours on Now: 4 px lower in all with pt-0.5, so Now fits the iPhone 16 app",
     "pr-[0.05em]": "gives back the letter spacing after the last sign of the big temperature (Now)",
     "-ml-[0.07em]": "takes back the empty edge of the minus of Space Grotesk, so the temperature is centred (Now)",
     "pb-[13px]": "16 px from the baseline of the x-axis labels to the bottom of a chart card (the `chart` macro)",
