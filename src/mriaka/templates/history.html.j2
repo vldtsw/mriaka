@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, section_head, chart, chart_info, info_key, info_mark, legend_key, provider_link with context %}
+{% from "_macros.html.j2" import page_header, section_head, chart, chart_info, legend_key, provider_link with context %}
 {# The History page: data from site/data/history.json and the charts site/data/charts/history-*.json. One rule for
    every section (user, 2026-12-07): the title with its range of years on the right, one takeaway sentence, the
    chart. No line under the title; how the numbers are made is in the ⓘ card of each section (chart_info). #}
@@ -122,11 +122,8 @@
   </div>
   {# No text under the chart: the colours say it (user, 2026-12-05). #}
   {{ chart(a.chart, "Bar chart: how many degrees warmer or colder than normal each day was, the last %d days" | format(a.chart_days)) }}
+  {# No key: up is warmer and down colder, plain enough (user, 2026-12-14). #}
   {% call chart_info("anomaly", "Warmer or colder than normal") %}
-    {% call info_key() %}
-      {% call info_mark("bg-warm", "box") %}a day warmer than normal{% endcall %}
-      {% call info_mark("bg-cold", "box") %}a day colder than normal{% endcall %}
-    {% endcall %}
     <p>The numbers: the mean of the last {{ a.periods | map(attribute="days") | join(", ") }} days. Archives come a
       few days late, so the chart ends on {{ a.newest_title }}.</p>
     <p>Data: {{ provider_link("noaa") }} (station 33345), {{ provider_link("open_meteo") }} (ERA5).</p>
@@ -140,11 +137,8 @@
            "", "h-48", lead=c.summary,
            head={"id": "months-title", "title": "The last %d months" | format(c.months | length), "range": c.months[0].label ~ " – " ~ c.months[-1].label, "info": "months"}) }}
   {# The ЦГО terms allow use with a link to the source: it is here and on the Sources page. #}
+  {# No key: up is warmer and down colder, plain enough (user, 2026-12-14). #}
   {% call chart_info("months", "The last %d months" | format(c.months | length)) %}
-    {% call info_key() %}
-      {% call info_mark("bg-warm", "box") %}a month warmer than normal{% endcall %}
-      {% call info_mark("bg-cold", "box") %}a month colder than normal{% endcall %}
-    {% endcall %}
     <p>Against the official {{ normal_years }} normal of the Kyiv station 33345.</p>
     <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>, once a month.</p>
   {% endcall %}
@@ -157,12 +151,9 @@
   {# No text under the chart: the colours say it (user, 2026-12-05). #}
   {{ chart(st.chart, "Warming stripes: one stripe per year from %d to %d, blue = colder and red = warmer than the %s normal" | format(st.first_year, st.last_year, normal_years),
            "", "h-28", lead=st.summary, head={"id": "stripes-title", "title": "Every year since " ~ st.first_year, "info": "stripes"}) }}
+  {# No key: blue and red are plain enough (user, 2026-12-14). #}
   {% call chart_info("stripes", "Every year since " ~ st.first_year) %}
-    {% call info_key() %}
-      {% call info_mark("bg-cold", "box") %}a year colder than normal{% endcall %}
-      {% call info_mark("bg-warm", "box") %}a year warmer than normal{% endcall %}
-    {% endcall %}
-    <p>The darker, the further from the official {{ normal_years }} normal; a gap: no value. The "warming stripes" of
+    <p>One stripe per year, against the official {{ normal_years }} normal. The "warming stripes" of
       <a href="https://showyourstripes.info/">Ed Hawkins</a>.</p>
     <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>.</p>
   {% endcall %}

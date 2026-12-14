@@ -51,29 +51,15 @@
 </button>
 {%- endmacro %}
 
-{# The text of every ⓘ card follows one rule (docs/frontend.md «Chart info», user 2026-12-07): first a key, one mark
-   per line (`info_key` + `info_mark`: the mark's picture as on the chart and what it is in a few words), only for
-   the marks the chart's legend does not show (2026-12-14), then at most two short sentences for what no picture
-   can say, then "Data: …". #}
+{# The text of every ⓘ card follows one rule (docs/frontend.md «Chart info»): at most two short sentences for what
+   the block does not say itself, then "Data: …". No key of marks since 2026-12-14 (user): the legend under a chart
+   has them, a colour that needs words gets them in a sentence. #}
 {% macro chart_info(id, title) -%}
 {# The text first: in a {% call %} block, caller() would be the block itself. #}
 {% set text = caller() %}
 {% call popover_card("info-" ~ id, title) %}
   <div class="mt-1 flex flex-col gap-2 text-pretty">{{ text }}</div>
 {% endcall %}
-{%- endmacro %}
-
-{# The key of an ⓘ card: a list of `info_mark`. #}
-{% macro info_key() -%}
-<ul class="flex flex-col gap-1">{{ caller() }}</ul>
-{%- endmacro %}
-
-{# One line of the key: the picture of `legend_key` (the same swatch and kind as on the chart) and the caller's
-   words; `sample` instead of a picture: a value as the table shows it ("+1.8°" in its colour). #}
-{% macro info_mark(swatch="", kind="line", sample="", sample_cls="") -%}
-{% set text = caller() %}
-<li>{% if sample %}<span class="inline-flex items-center gap-2"><span class="num w-9 font-semibold {{ sample_cls }}">{{ sample }}</span><span>{{ text }}</span></span>
-  {%- else %}{% call legend_key("", swatch, kind) %}{{ text }}{% endcall %}{% endif %}</li>
 {%- endmacro %}
 
 {# A provider's name as a link to its site (config.toml [providers]). #}

@@ -509,7 +509,7 @@ and a Map page.
      `class="card"`, and Tailwind classes next to it still win (`card py-1`). The shapes that need markup too are
      macros in `_macros.html.j2`: `page_header`, `section_head`, `chart`, `legend_key`, `hour_cell`, `day_curve` (the hours
      curve: Now's Tomorrow card and an opened day of 7 days), `chance`, `table_head`, `temperature_range`, `provider_link`; the popovers: `popover_card` (the shell),
-     `warnings_button` + `warnings_list`, `info_button` + `chart_info` with its key `info_key` + `info_mark`;
+     `warnings_button` + `warnings_list`, `info_button` + `chart_info`;
   3. variants, named by role and not by colour: `surface-main` (gold → coral), `surface-second` (lavender),
      `surface-third` (paper); `class="card surface-third"`.
 
@@ -687,18 +687,16 @@ Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` a
   popover on the same page (a wrong id fails silently). The two tables of Months ("Week by week", "Next 6 months")
   have an ⓘ too since 2026-12-07 (user): what the light normal band means (no key since 2026-12-14), and that SEAS5's "usual"
   is its own model climate; the notes under the tables are gone. The list "Day by day" of 7 days too since
-  2026-12-14 (user), with no key (the line is plain enough): the number of models, that the wind is the day's
-  mean, and what a tap on a day opens.
+  2026-12-14 (user), with no key (the line is plain enough): the number of models and that the wind is the day's
+  mean (what a tap opens: the chevron says it, user 2026-12-14).
 - **The text of an ⓘ card: one rule for every card, also the new ones** (user, 2026-12-07: "shorter and clearer,
   with pictures"):
-  1. First a **key**, one mark per line (`info_key` + `info_mark` in `_macros.html.j2`): the mark's picture, the
-     same swatch and kind as in the chart's legend (`legend_key`), and what it is in 2–6 words ("daily high",
-     "normal, 1991–2020"). A table has no marks: show a value as the table does ("+1.8°" in its colour, `sample`).
-     **The key never repeats the legend under the chart** (user, 2026-12-14): it has only the marks the legend does
-     not show (On this day: the normal band and today's frame); a chart whose legend shows every
-     mark, or whose marks are plain (the nights of 7 days, the bar of Week by week), has no key, and a fact the legend's words leave out (the years of the normal) goes into a sentence.
-  2. Then **at most two short sentences**, only for what no picture can say: how it is made (the number of models,
-     the station), a limit ("the last days have fewer"). Numbers come from the data, never typed.
+  1. **No key of marks** (user, 2026-12-14; a key of pictures, one mark per line, from 2026-12-07): the legend
+     under a chart has the marks, up and down on a bar chart are plain, and a colour that needs words gets them in
+     a sentence (Next 6 months: "each month against the usual"; Every year since says only "one stripe per year,
+     against the official normal": its blue and red are plain, user 2026-12-14). The macros `info_key` and `info_mark` were removed with the last key.
+  2. **At most two short sentences**, only for what the block does not say itself: how it is made (the number of
+     models, the station), a limit ("the last days have fewer"). Numbers come from the data, never typed.
   3. Last: **"Data: …"** with the provider links. The long story is on How it works (the footer links it).
   No sentence repeats the section title or the sentence on the page; plain words, no "least squares".
 - **Contract:** `src/mriaka/charts.py` builds ECharts options as Python dicts (`base_option`, `write_chart` →

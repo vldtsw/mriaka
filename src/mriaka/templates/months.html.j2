@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, section_head, chart, chart_info, info_key, info_mark, legend_key, provider_link, table_head, temperature_range with context %}
+{% from "_macros.html.j2" import page_header, section_head, chart, chart_info, legend_key, provider_link, table_head, temperature_range with context %}
 {# The Months page: data from site/data/months.json and data/charts/months-*.json (export_months.py).
    The texts ("1.2° warmer than normal") come ready from the export; the template only places them. #}
 {% block title %}{{ site.location }}: Months{% endblock %}
@@ -97,13 +97,10 @@
     </tbody>
   </table>
 </section>
+{# No key: what the numbers are against is in the text (user, 2026-12-14). #}
 {% call chart_info("seasonal", "Next %d months" | format(m.seasonal.months | length)) %}
-  {% call info_key() %}
-    {% call info_mark(sample="+1.8°", sample_cls="text-warm") %}warmer than usual{% endcall %}
-    {% call info_mark(sample="−0.5°", sample_cls="text-cold") %}colder than usual{% endcall %}
-    {% call info_mark(sample="+11", sample_cls="text-cold") %}mm more rain and snow in the month{% endcall %}
-  {% endcall %}
-  <p>The ECMWF seasonal forecast (SEAS5). "Usual" is the model's own climate, not the 1991–2020 normal.</p>
+  <p>The ECMWF seasonal forecast (SEAS5): each month against the usual, the model's own climate, not the 1991–2020
+    normal.</p>
   <p>Data: {{ provider_link("open_meteo") }}.</p>
 {% endcall %}
 {% endif %}
