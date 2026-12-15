@@ -54,8 +54,9 @@
   /* The dark surfaces: the page, cards, hour cells, the menu. */
   --color-bg: #0f1b33;       /* page (navy) */
   --color-card: #1c2c50;     /* cards, charts */
-  --color-day: #24365f;      /* hour cells in daylight: lighter than the card they stand on (Next hours, 2026-12-14) */
-  --color-night: #16223e;    /* hour cells after sunset */
+  --color-day: #1c2c50;      /* hour cells in daylight: tiles of the card's colour on the page (round CI5, 2026-12-15;
+                                a lighter cell on a card, #24365f, looked selected) */
+  --color-night: #152443;    /* hour cells after sunset: halfway from the card to the page */
   --color-nav: #0a1326;      /* bottom menu */
   --color-line: #353f54;     /* borders */
   --color-line-2: #525b6c;   /* dashed lines */
@@ -246,14 +247,16 @@
     text-align: left;
   }
   /* One hour of a forecast (Now: the next hours; 7 days: the hours of an opened day): a small rounded cell, its
-     lines centred, darker after sunset (`hour_cell` in _macros.html.j2). */
+     lines centred, darker after sunset (`hour_cell` in _macros.html.j2).
+     88 px high: the hours, the sun card under them and Tomorrow are 88 : 66 : 44 px, 4 : 3 : 2, a step down in
+     the order they matter (round CJ4, user 2026-12-15; before, 80 : 73 : 44). */
   .hour-cell {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 0.125rem;
     border-radius: var(--radius-card);
-    padding: 0.25rem 0;
+    padding: 0.5rem 0;
   }
   /* The chance of rain or snow of an hour (Now, from 15 %): an aqua pill on the top right corner of the icon (design
      canvas, round Y1; user, 2026-12-06), so it takes no line of the cell and stays away from the temperature. Its
@@ -554,7 +557,9 @@
      (--glow). The night is a layer over the day (::before), so the switch in the middle of the blue hour is a 2 s
      fade of that layer: a gradient itself cannot fade. By day the text is ink, at night white: no colour lets both
      reach 4.5:1, so the text turns at one moment too. The stars are dark by day (after sunset), light at night. */
+  /* 66 px high (round CJ4, see .hour-cell): its content is 57 px, centred (`items-center`, `py-1`). */
   .sky-card {
+    min-height: 4.125rem;
     --day-pos: 0.5;
     --night-pos: 0.5;
     --glow: 0;

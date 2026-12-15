@@ -65,10 +65,10 @@
 </section>
 {% if now.warnings %}{{ warnings_list(now.warnings, tz, today.date) }}{% endif %}
 
-{# One card of the cells, 8 px of padding round them, as a chart fills its card; the cells' text is centred in them
-   (data-centred, scripts/screens.py). No visible title (2026-12-14): the hour in every cell says what the row is,
+{# The cells stand on the page as tiles, with no card round them (round CI5, 2026-12-15); the cells' text is centred
+   in them (data-centred, scripts/screens.py). No visible title (2026-12-14): the hour in every cell says what the row is,
    as the place under the temperature says "Today"; a screen reader still hears "Next hours". #}
-<section aria-labelledby="hours-title" class="card page-block p-2" data-centred>
+<section aria-labelledby="hours-title" class="page-block" data-centred>
   <h2 id="hours-title" class="sr-only">Next hours</h2>
   <ol class="grid grid-cols-6 gap-2">
   {# The chance of rain or snow from 15 %, as on 7 days: a badge on the icon's corner (user, 2026-12-06; before, a
@@ -95,7 +95,7 @@
          data-arc="{{ '%g %g %g %g' | format(arc.cx, arc.cy, arc.rx, arc.ry) }}"
          {%- if sky %} data-sky='{{ now.sun.sky | tojson }}'
          style="--day-pos: {{ sky.day_pos }}; --night-pos: {{ sky.night_pos }}; --glow: {{ sky.glow }}"{% endif %}
-         class="card surface-second{{ (' sky-card ' ~ ('sky-night' if sky.night else 'sky-day')) if sky else '' }} sky-instant page-block relative flex items-center gap-4 overflow-hidden py-2">
+         class="card surface-second{{ (' sky-card ' ~ ('sky-night' if sky.night else 'sky-day')) if sky else '' }} sky-instant page-block relative flex items-center gap-4 overflow-hidden py-1">
   {# Stars at night (T3), under the arc and the text; static/now.js hides them by day. No star stands behind a text
      (user, 2026-12-06: one sat on the sunrise time): each layer of stars belongs to the part it keeps clear of
      (build.NIGHT_STARS), so the places are right at build time on every phone, and nothing is hidden in the browser. #}
