@@ -285,8 +285,11 @@ def years_axis(tallest: int) -> dict[str, Any]:
         "name": "years",
         "nameTextStyle": {"color": COLOURS["muted"], "fontSize": 12, "align": "left", "padding": [0, 0, 0, -24]},
         # Not on the 0 of the x axis (a temperature axis runs through 0°, so the name stood in the middle).
-        "axisLine": {"onZero": False},
-        "splitLine": {"lineStyle": {"color": COLOURS["line"]}},
+        "axisLine": {"show": False, "onZero": False},
+        "axisTick": {"show": False},
+        # No line at the top: the axis ends one year above the tallest column, and a line there without a label
+        # looked like a stray frame (user, 2026-12-15).
+        "splitLine": {"showMaxLine": False, "lineStyle": {"color": COLOURS["line"]}},
         "axisLabel": {"color": COLOURS["muted"]},
     }
 
