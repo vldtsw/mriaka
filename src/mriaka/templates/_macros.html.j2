@@ -2,6 +2,17 @@
 {% from "_icons.html.j2" import icon, ICON_SIZE %}
 {% from "_weather_icons.html.j2" import CLOUD_UP_ICONS, weather_icon %}
 
+{# Kyiv on the horizon of Now's weather block (round BZ1/CK2): a hill, a small church, a church with three domes and
+   the Lavra bell tower, in the three colours of the sky (design.css .hero-city). The drawing is 412 units wide, as
+   the Pixel 7a; `slice` keeps its bottom on the block's edge on any width. #}
+{% macro kyiv_skyline() -%}
+<svg class="hero-city" viewBox="0 0 412 110" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+  <g class="city-body"><path d="M0 110V88C40 80 80 78 120 82S220 76 260 78S360 72 412 76V110Z"/><path d="M18 92q7-24 14 0M92 86q8-28 16 0M232 82q7-24 14 0M372 78q7-24 14 0"/><rect x="48" y="70" width="28" height="14"/><rect x="58" y="60" width="8" height="11"/><rect x="150" y="60" width="44" height="24"/><rect x="165" y="46" width="14" height="15"/><rect x="152" y="54" width="8" height="7"/><rect x="184" y="54" width="8" height="7"/><rect x="308" y="40" width="24" height="40"/><rect x="312" y="24" width="16" height="17"/><rect x="315" y="13" width="10" height="12"/></g>
+  <g class="city-domes"><path d="M164 47Q172 30 180 47Z"/><rect x="171.5" y="24" width="1" height="7"/><path d="M151 55Q156 46 161 55Z"/><path d="M183 55Q188 46 193 55Z"/><path d="M315 13Q320 2 325 13Z"/><path d="M57 61Q62 52 67 61Z"/></g>
+  <g class="city-windows"><rect x="158" y="66" width="3" height="6"/><rect x="170" y="66" width="3" height="6"/><rect x="183" y="66" width="3" height="6"/><rect x="318" y="48" width="4" height="7"/><rect x="318" y="30" width="4" height="5"/><rect x="60" y="73" width="3" height="5"/></g>
+</svg>
+{%- endmacro %}
+
 {# A source that failed in the last runs: the site is still built from the others, and Now says so with a small icon
    in the top right corner of its weather block (only Now: user, 2026-12-05; `cls` places it); a tap opens the list
    over the page (the HTML popover: no JavaScript, a tap outside closes it), so the page keeps its height.

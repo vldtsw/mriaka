@@ -14,3 +14,12 @@
   font-display: swap;
   src: url("fonts/space-grotesk-latin.woff2") format("woff2");
 }
+/* The big temperature of Now (design.css .hero-temp): Inter Tight, only weight 200 and only the signs of a
+   temperature (digits, the minus, "°"; 2 KB). */
+@font-face {
+  font-family: "Inter Tight";
+  font-style: normal;
+  font-weight: 200;
+  font-display: swap;
+  src: url("fonts/inter-tight-200-digits.woff2") format("woff2");
+}

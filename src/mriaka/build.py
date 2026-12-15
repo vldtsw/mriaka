@@ -111,6 +111,7 @@ def environment() -> Environment:
     env.filters["precipitation_badge"] = precipitation_badge
     env.filters["wet_hour"] = wet_hour
     env.filters["compared_with_today"] = compared_with_today
+    env.filters["tomorrow_tint"] = tomorrow_tint
     env.filters["weather_label"] = lambda code: weather(code).label
     env.filters["word_beyond_icon"] = word_beyond_icon
     env.filters["weather_icon"] = icon_name
@@ -119,6 +120,7 @@ def environment() -> Environment:
     env.globals["sun_state"] = sun_state
     env.globals["sky_state"] = sky_state
     env.globals["anomaly_step"] = anomaly_step
+    env.globals["weather_sky"] = weather_sky
     env.globals["moon_state"] = moon_state
     env.globals["sky_lines"] = sky_lines
     env.globals["moon_countdown_max_min"] = MOON_COUNTDOWN_MAX_MIN
@@ -196,10 +198,42 @@ def value_font(text: str) -> str:
     return "num" if any(ch.isdigit() for ch in text) else ""
 
 
-# The colour of the weather block of Now: today's mean temperature ((min + max) / 2) against the 1991-2020 normal of the
-# date, in 5 steps cut at the 10/30/70/90 % points of that difference on the same dates of 30 years (mart_normals). A
-# usual day is sand, colder days blue, warmer days gold to coral (the design canvas, round N, scale B; user,
-# 2026-12-05). The classes are in styles/design.css; Tailwind finds the names in this file.
+# The sky of the weather block of Now: the weather now, drawn as the sky over Kyiv (the design canvas, round CK2; user,
+# 2026-12-15): weather icon name (weather_codes.icon_name) -> (the sky's class in styles/design.css, dark sky). A
+# dark sky takes light text (`surface-sky-dark`). At night every sky is dark; the clear and the partly night keep a
+# little blue, the clouds are grey. Tailwind finds the class names in this file.
+WEATHER_SKIES: dict[str, tuple[str, bool]] = {
+    "clear": ("sky-w-clear", False),
+    "partly": ("sky-w-partly", False),
+    "cloudy": ("sky-w-cloudy", False),
+    "fog": ("sky-w-fog", False),
+    "drizzle": ("sky-w-rain", False),
+    "rain": ("sky-w-rain", False),
+    "sleet": ("sky-w-rain", False),
+    "snow": ("sky-w-snow", False),
+    "thunder": ("sky-w-thunder", True),
+    "clear-night": ("sky-w-clear-night", True),
+    "partly-night": ("sky-w-partly-night", True),
+}
+NIGHT_SKIES = {"thunder": "sky-w-thunder-night"}  # any other night icon: the grey night of the clouds
+CLOUDY_NIGHT = "sky-w-cloudy-night"
+
+
+def weather_sky(code: int | None, is_day: bool) -> str:
+    """The classes of Now's weather block for the weather now: "sky-w-snow" or "sky-w-cloudy-night surface-sky-dark"."""
+    name = icon_name(code, is_day)  # "clear-night" and "partly-night" at night, the other names stay
+    if not is_day and not name.endswith("-night"):
+        sky, dark = NIGHT_SKIES.get(name, CLOUDY_NIGHT), True
+    else:
+        sky, dark = WEATHER_SKIES[name]
+    return f"{sky} surface-sky-dark" if dark else sky
+
+
+# The colour of a week of Months and the dot of the pill under Now's temperature: today's mean temperature ((min +
+# max) / 2) against the 1991-2020 normal of the date, in 5 steps cut at the 10/30/70/90 % points of that difference on
+# the same dates of 30 years (mart_normals). A usual day is sand, colder days blue, warmer days gold to coral (the
+# design canvas, round N, scale B; user, 2026-12-05). The classes are in styles/design.css; Tailwind finds the names
+# in this file.
 ANOMALY_STEPS = ("step-much-colder", "step-colder", "step-usual", "step-warmer", "step-much-warmer")
 
 
@@ -301,6 +335,19 @@ def compared_with_today(tomorrow_max_c: float | None, today_max_c: float | None)
         return None
     shown = [int(whole_degrees(v).replace("−", "-")) for v in (tomorrow_max_c, today_max_c)]
     return shown[0] - shown[1]
+
+
+# The Tomorrow card takes a tint when tomorrow is clearly warmer or colder than today (user, 2026-12-15): warm paper
+# from 2° warmer, cold paper from 2° colder, plain paper for a change of 0 or 1° (the same badge "±0°" / "↑ 1°" says a
+# small change). The classes are in styles/design.css; Tailwind finds the names in this file.
+TOMORROW_TINT_MIN_C = 2
+
+
+def tomorrow_tint(diff_c: int | None) -> str:
+    """The tint class of the Tomorrow card from compared_with_today: "tomorrow-warmer", "tomorrow-colder" or ""."""
+    if diff_c is None or abs(diff_c) < TOMORROW_TINT_MIN_C:
+        return ""
+    return "tomorrow-warmer" if diff_c > 0 else "tomorrow-colder"
 
 
 # The temperature curve of the opened Tomorrow card on Now (design canvas CB3 with the fill of CB2, user 2026-12-14).
@@ -672,6 +719,7 @@ SERVICE_WORKER = "sw.js"
 PRECACHE_STATIC = [
     "static/app.css",
     "static/fonts/space-grotesk-latin.woff2",
+    "static/fonts/inter-tight-200-digits.woff2",
     "static/charts.js",
     "static/vendor/echarts.min.js",
     "static/now.js",

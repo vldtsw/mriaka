@@ -11,15 +11,17 @@
       drawings of Now: `sky-arc` (the sun and the moon), `sky-card` (`sky-day`, `sky-night`, `sky-instant`). A template
       writes `class="card"`, not a long list of classes, and a change here changes every page. Tailwind classes next
       to them still win (`card py-1` = a card with less padding).
-   3. Variants: the colour blocks `surface-main`, `surface-second`, `surface-third`, named by their role, not by
-      their colour. A variant sets the colour tokens again for everything inside the block, so the same classes, the
+   3. Variants: the colour blocks `surface-main`, `surface-second`, `surface-third` and Now's sky `surface-sky`,
+      named by their role, not by their colour. A variant sets the colour tokens again for everything inside the block, so the same classes, the
       weather icons and the temperature colours become the block's own colours. Use: `class="card surface-main"`.
       A block also sets its own graphic tokens where the page's are too light on it: `--color-scale-*` (the record
       scale of History), `--color-chance` and `--color-curve` (the hours curve).
 
    To restyle the site, edit only this file, then run the tests: tests/test_design.py checks that every text colour
    has a contrast of at least 4.5:1 (WCAG AA) on every background it is used on (on the gradient: on both ends).
-   Palette K7 (user, 2026-12-05): a navy page, a gold-to-coral main block, a lavender second block, a paper third. */
+   Palette (user): a graphite page (round CK2, 2026-12-15; navy before), the weather block of Now as the sky of the
+   weather now (`surface-sky`, CK2), a gold-to-coral main block, a lavender second block, a paper third (K7,
+   2026-12-05). */
 
 @theme {
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -51,17 +53,18 @@
      the main number of a card or a cell: `num font-semibold`, 600;
      words in a column of values ("as usual", "dry"): the system font, 400. */
 
-  /* The dark surfaces: the page, cards, hour cells, the menu. */
-  --color-bg: #0f1b33;       /* page (navy) */
-  --color-card: #1c2c50;     /* cards, charts */
-  --color-night: #152443;    /* hour cells after sunset: halfway from the card to the page; by day a cell is
-                                `bg-card` (2026-12-15: a lighter cell, #24365f, looked selected) */
-  --color-nav: #0a1326;      /* bottom menu; the nights of the 7 days chart */
-  --color-line: #353f54;     /* borders */
-  --color-line-2: #525b6c;   /* dashed lines */
+  /* The dark surfaces: the page, cards, hour cells, the menu. Graphite, no hue (round CK2, user 2026-12-15: blue
+     only where it means something: cold, rain and snow, the sky of Now's weather block). */
+  --color-bg: #17191d;       /* page (graphite) */
+  --color-card: #25282e;     /* cards, charts */
+  --color-night: #1e2025;    /* hour cells after sunset: halfway from the card to the page; by day a cell is
+                                `bg-card` (2026-12-15: a lighter cell looked selected) */
+  --color-nav: #101114;      /* bottom menu; the nights of the 7 days chart */
+  --color-line: #383b42;     /* borders */
+  --color-line-2: #5a5e66;   /* dashed lines */
   --color-text: #ffffff;     /* main text */
-  --color-sec: #cfd1d6;      /* secondary text */
-  --color-muted: #9da2ab;    /* labels */
+  --color-sec: #d0d2d6;      /* secondary text */
+  --color-muted: #9fa3aa;    /* labels */
   --color-accent: #f2b632;   /* the active menu item, the sun: gold */
   --color-cold: #bfd8ff;     /* temperatures below 0 °C, rain and snow */
   --color-rain: #4fd1e8;     /* the chance badge of Now's hours and the rain bars of the 7 days chart (aqua): apart
@@ -564,8 +567,96 @@
   .step-usual { --color-main-from: #f4ecdd; --color-main-to: #e2d2ba; }
   .step-warmer { --color-main-from: #f8d766; --color-main-to: #f2b632; }
   .step-much-warmer { --color-main-from: #f2b632; --color-main-to: #ff7a59; }
-  /* The pill "3° colder than usual". */
-  .step-pill { background: color-mix(in srgb, var(--color-ink) 10%, transparent); }
+  /* The Tomorrow card of Now: its paper takes a warm or a cold tint when tomorrow is 2° or more warmer or colder than
+     today (build.tomorrow_tint; user, 2026-12-15). The tint replaces the paper colour, so the pills and the opened
+     hours stay on it; the muted text and the chance digits are darker than the paper's (#7b6773 and #3558d8 are only
+     4.5:1 on plain paper). */
+  .tomorrow-warmer { --color-third: #fae3cf; --color-muted: #66525d; --color-chance: #2b47b8; }
+  .tomorrow-colder { --color-third: #dfe8f9; --color-muted: #66525d; --color-chance: #2b47b8; }
+  /* The pill "3° colder than usual": a tint of the block's text colour (ink on a light block, white on a dark sky).
+     On Now its dot has the colour of the step (the pill carries the step's class), so the colder / warmer colour
+     stays now that the block shows the sky. */
+  .step-pill { background: color-mix(in srgb, var(--color-text) 12%, transparent); }
+  .surface-sky .step-pill::before {
+    content: "";
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: 0.375rem;
+    border-radius: 9999px;
+    background: var(--color-main-to);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-ink) 25%, transparent);
+  }
+
+  /* The weather block of Now is the sky of the weather now over a drawing of Kyiv (the design canvas, round CK2;
+     user, 2026-12-15): build.weather_sky picks one `sky-w-*` class from the weather icon and the hour. A sky is two
+     colours, top and bottom; a light sky takes the ink below, a dark one (at night, a thunderstorm) adds
+     `surface-sky-dark`. The city (`hero-city`) takes its colours from the sky: the hill and the walls, the domes, and
+     the windows, lit only at night. tests/test_design.py checks the text on both colours of every sky. */
+  .surface-sky {
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-low) 100%);
+    --color-text: #132032;
+    --color-sec: #1f2d40;
+    --color-muted: #2a394d;
+    --color-accent: #5a1d00;
+    --color-cold: #18318a;
+    --color-warm: #5a1d00;
+    --color-warn: #4a2b00;
+    --color-line: color-mix(in srgb, #132032 15%, transparent);
+    --color-line-2: #6b7685;
+    --city-windows: transparent;
+    color: var(--color-text);
+  }
+  .surface-sky-dark {
+    --color-text: #ffffff;
+    --color-sec: #e4e6ea;
+    --color-muted: #c9ccd2;
+    --color-accent: #ffd36b;
+    --color-cold: #bfd8ff;
+    --color-warm: #ffc7a8;
+    --color-warn: #f5c46b;
+    --color-line: color-mix(in srgb, #ffffff 15%, transparent);
+    --color-line-2: #8a909a;
+    --city-windows: #ffcf6a;
+    color: var(--color-text);
+  }
+  .sky-w-clear { --sky-top: #7fb3e8; --sky-low: #d2e5f6; --city: #4f6784; --city-domes: #d9a441; }
+  .sky-w-partly { --sky-top: #98b6d3; --sky-low: #dbe5ee; --city: #566a82; --city-domes: #c9a050; }
+  .sky-w-cloudy { --sky-top: #a9b1ba; --sky-low: #dcdfe3; --city: #5f6874; --city-domes: #b8995a; }
+  .sky-w-snow { --sky-top: #aab3bd; --sky-low: #e2e5e8; --city: #66707c; --city-domes: #b8995a; }
+  .sky-w-fog { --sky-top: #b9bec4; --sky-low: #e6e8ea; --city: #8b929b; --city-domes: #b8a477; }
+  .sky-w-rain { --sky-top: #a1aab4; --sky-low: #c9ced4; --city: #5a636e; --city-domes: #a88d52; }
+  .sky-w-thunder { --sky-top: #2f3640; --sky-low: #464e5a; --city: #1c2027; --city-domes: #6d5a35; }
+  .sky-w-clear-night { --sky-top: #0f1522; --sky-low: #27314a; --city: #070a12; --city-domes: #6d5a35; }
+  .sky-w-partly-night { --sky-top: #1a1f29; --sky-low: #343c4b; --city: #0b0d10; --city-domes: #6d5a35; }
+  .sky-w-cloudy-night { --sky-top: #1f242b; --sky-low: #3a414b; --city: #0b0d10; --city-domes: #6d5a35; }
+  .sky-w-thunder-night { --sky-top: #15181d; --sky-low: #30353e; --city: #050607; --city-domes: #6d5a35; }
+
+  /* The layout of that block: the city along the bottom edge (its own 84 px under the text), the text above it. The
+     city is first in the block and the text's box is positioned, so the text paints over the city. */
+  .hero-sky { position: relative; overflow: hidden; padding-bottom: 5.25rem; }
+  .hero-sky > div { position: relative; }
+  .hero-city { position: absolute; inset: auto 0 0; display: block; width: 100%; height: auto; }
+  .hero-city .city-body { fill: var(--city); }
+  .hero-city .city-domes { fill: var(--city-domes); }
+  .hero-city .city-windows { fill: var(--city-windows); }
+  /* The temperature: Inter Tight 200, 128 px, tight (app.css @font-face: only the signs of a temperature). The
+     letter spacing also follows the last sign, so the padding gives it back and "−2°" is centred by what is drawn. */
+  .hero-temp {
+    font-family: "Inter Tight", var(--font-num);
+    font-weight: 200;
+    font-size: 8rem;
+    line-height: 0.8;
+    letter-spacing: -0.05em;
+    padding-right: 0.05em;
+    font-variant-numeric: tabular-nums;
+  }
+  /* A `short:` screen (an iPhone app): 21 px lower in all, 112 px digits and 8 px less over the city; with CI's
+     sample day (a rain line under the range) Now was 16 px too high there. */
+  @media (max-height: 52rem) {
+    .hero-sky { padding-bottom: 4.75rem; }
+    .hero-temp { font-size: 7rem; }
+  }
 
   /* The sun card's background follows the hour (the design canvas, rounds P and Q: day P1a, night R5, switch T3;
      user, 2026-12-05). Each strip is a gradient 4 times as wide as the card, and the card shows the quarter around

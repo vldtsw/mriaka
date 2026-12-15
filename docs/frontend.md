@@ -423,7 +423,9 @@ and a Map page.
   does not link the page that is open: Sources and How it works show their own name as plain text
   (`aria-current="page"`), as the menu marks its open tab (`page_file`, `build.render`).
 - **Number font:** Space Grotesk (OFL), served from the site (Latin subset, 22 KB, `font-display: swap`, preload), not
-  from Google Fonts: one origin, nothing sent to a third party. Text uses the phone's system font.
+  from Google Fonts: one origin, nothing sent to a third party. The big temperature of Now: Inter Tight (OFL), only
+  weight 200 and only the signs of a temperature (digits, minus, "°", 2 KB; made with fontTools from the variable
+  font: `instancer` at wght 200, then `subset`). Text uses the phone's system font.
 - **Units:** °C, mm, pressure in mm Hg (user, 2026-12-06; the data stays in hPa, `build.pressure_text`), wind in m/s. The wind arrow shows where the wind goes (direction "from" + 180°); the text
   says where it comes from (NW, 8 points).
 - **Footer:** one line, the links to Sources and How it works. Every provider is credited on Sources; the footer
@@ -439,22 +441,35 @@ and a Map page.
 
 ### Colours
 
-- **Palette K7** (2026-12-05, from 40 palette variants; the earlier charcoal-and-amber palette looked dull): a navy
-  page `#0F1B33` with navy cards `#1C2C50` and a gold accent `#F2B632`, and on Now three light colour blocks: the
-  weather now on a gold-to-coral gradient card (`#F2B632` → `#FF7A59`), the sun on a lavender card (`#CBC8FD`),
-  Tomorrow on a paper card (`#F9F9F7`); the text on them is a dark plum ink `#2A0A1E`.
-- **The weather block takes the colour of today against the normal** (user, 2026-12-05): today's mean
+- **Palette** (user, 2026-12-15): a graphite page `#17191D` with graphite cards `#25282E`, no hue, so blue is left
+  for what it means (cold, rain and snow, the sky). A gold accent `#F2B632`; the colour blocks: the sun on a
+  lavender card (`#CBC8FD`), Tomorrow on a paper card (`#F9F9F7`), the main gold-to-coral block (`#F2B632` →
+  `#FF7A59`) on Months and How it works; the text on them is a dark plum ink `#2A0A1E`.
+- **The weather block of Now is the sky of the weather now** over a drawing of Kyiv (a hill, a small church, a church
+  with three domes, the Lavra bell tower; user, 2026-12-14). `build.weather_sky` maps the weather icon and
+  the hour to one of 11 skies (`.sky-w-*` in `design.css`, two colours each, top and bottom): by day clear blue,
+  partly cloudy blue-grey, cloudy and snow pearl grey, rain a darker grey, fog milky, a thunderstorm dark; at night a
+  dark blue clear sky, a grey cloudy one. A light sky has a dark ink text (`surface-sky`), a dark one white text
+  (`surface-sky-dark`); the city takes three colours from the sky, its windows lit only on a dark sky. The
+  temperature is centred, Inter Tight 200 at 128 px (`.hero-temp`); the weather icon is 22 px, in the line under it
+  (2026-12-15; not over the number: it made the page taller than the Pixel 7a). A test checks every text colour on both colours of every sky the codes can give.
+- **The pill "3° colder than usual" keeps the colour of today against the normal** (user, 2026-12-05): today's mean
   ((min + max) / 2) minus the 1991–2020 normal mean of the date, cut into 5 steps at the 10/30/70/90 % points of that
   difference on the same dates (±7 days) of 30 years (`mart_normals`, see [data-model.md](data-model.md)). Much
   colder `#B4CCFF → #7E9CF2`, colder `#DCE8FF → #A8C2F5`, usual sand `#F4ECDD → #E2D2BA`, warmer
-  `#F8D766 → #F2B632`, much warmer the K7 gold → coral. A baseline of the date, not of the season: a whole winter of
-  blue cards would say nothing. A pill under the temperatures says it in words ("3° colder than usual",
-  "As usual" when the rounded difference is 0). Since 2026-12-06 (user) no date in the words ("than usual" already
-  means today) and no dots of the 5 steps (they said the same as the words and the block's colour). The step sets
-  the two gradient colours (`.step-*` in `design.css`, `build.anomaly_step`); the text colours stay, but for the muted
-  one of the two cold steps (user, 2026-12-06, from 5 drawn variants): the block's wine red `#59232b`, made for gold,
-  read red on blue ("Feels like", the "…"), so colder takes slate blue `#34436B` and much colder `#2C3554` (5.4:1 and
-  4.5:1 at their weakest end). A test checks every text colour of a step and the pill on both ends of every step. Without a normal the block keeps gold → coral, no pill.
+  `#F8D766 → #F2B632`, much warmer the gold → coral of `surface-main`. A baseline of the date, not of the season: a
+  whole winter of blue would say nothing. The step colours a dot in the pill (the pill carries the step's class,
+  2026-12-15) and a week of Months. The words: "3° colder
+  than usual", "As usual" when the rounded difference is 0; no date (user, 2026-12-06). The step sets the two
+  gradient colours (`.step-*` in `design.css`, `build.anomaly_step`); the text colours stay, but for the muted one of
+  the two cold steps (user, 2026-12-06): the block's wine red `#59232b` read red on blue, so colder takes slate blue
+  `#34436B` and much colder `#2C3554`. A test checks every text colour of a step on both ends. Without a normal: no
+  pill.
+- **The Tomorrow card takes a tint of tomorrow against today** (user, 2026-12-15): warm paper `#FAE3CF` when
+  tomorrow's max is 2° or more above today's, cold paper `#DFE8F9` when 2° or more below, plain paper for 0 or 1°
+  (`build.tomorrow_tint`; the badge "↑ 1°" already says a small change). The tint replaces the paper colour, so the
+  badges and the opened hours stay on it; the muted text and the chance digits are darker there (`#66525D`,
+  `#2B47B8`), because the paper's ones are only 4.5:1 on plain paper. A test checks them on both tints.
 - **The sun card's background follows the hour** (user, 2026-12-05). Two gradient strips, each 4 times as wide as
   the card; the card shows the quarter around "now" (`background-size: 400%`, the position from `--day-pos` /
   `--night-pos`). The day strip runs dawn (rose `#E7B9D9`) → sunrise (peach) → golden hour end → midday (lavender
@@ -474,7 +489,7 @@ and a Map page.
   `now.js` held back 0.8 s: before, 52 transitions ran for 2 s after the script (night layer 1 → 0.2 in 1 s); now 0,
   and the card has the state of the moment from `DOMContentLoaded` on.
 - **Colour blocks on every page** (user, 2026-12-05: "the Now colours on the other pages too"). The first block of a
-  page is the main one; charts stay on navy cards, because their colours are made for a dark background.
+  page is the main one; charts stay on the dark cards, because their colours are made for a dark background.
   7 days: the day list `surface-second`, today marked only by its label "Today" (no bold since 2026-12-14, user), the
   hours of an opened day (macro `day_curve`) on the lavender itself. Months: the 45-day summary `surface-main`, Week by week
   `surface-third`, Next 6 months `surface-second`. History: On this day `surface-second` and the 7/30/365-day tiles
@@ -594,13 +609,14 @@ dates in the rows in the text font, "as usual" in the number font):
 | label: a row label, a column head, a date, a year, a range of dates | system | 400 | "Dec 2026", "Month", "1881 – 2025" |
 | value made of digits: a measure, a time as data | `num` (Space Grotesk) | 500 | "+1.3°", "+2 mm", "07:41" |
 | the main number of a card or a cell | `num font-semibold` | 600 | the hour temperatures, the History records |
+| the temperature of Now's weather block | `hero-temp` (Inter Tight) | 200, 128 px | "−2°" |
 | words in a column of values | system | 400 | "as usual", "dry" |
 
 Space Grotesk is served only in 500 and 600 (`app.css` `@font-face`), so `num` alone is 500 and no template needs
 `font-medium`. A cell that holds a number or a word takes its font from `value_font` (`build.py`). Today's label on
 7 days is 600, the other days 400.
 - **Icon sizes** (user, 2026-12-05): one scale, `ICON_SIZE` in `templates/_icons.html.j2`, for every page: `hero`
-  80 px (the icon above the temperature on Now; 64 px, then 96 px for a day, 2026-12-05: 96 was too big), `row` 28 px (Next hours, the Tomorrow card since 2026-12-06 (was 40 px), the
+  22 px (the icon in the line under the temperature on Now since 2026-12-15, round CL4; before, 80 px above it), `row` 28 px (Next hours, the Tomorrow card since 2026-12-06 (was 40 px), the
   7 days rows and hour cells) and `detail` 20 px (the line icons of the details grid; with their 2 px stroke they
   look about as big as the weather icons). `card` and `row` were 32 and 24 px until the user asked for bigger ones
   (2026-12-05). Controls (nav tabs, chevron, alert, close) and the 12 px icons inside the Tomorrow badges (`.pill`, sized to its 12 px text) keep their own sizes.

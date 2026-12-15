@@ -9,8 +9,10 @@ from collections.abc import Iterator
 
 import pytest
 
+from mriaka.build import weather_sky
 from mriaka.charts import DESIGN_CSS, theme_colours
 from mriaka.sun import NIGHT_GLOW
+from mriaka.weather_codes import CODES
 
 WCAG_AA = 4.5  # normal-size text
 WCAG_GRAPHIC = 3.0  # a graphic object, such as an arrow, a badge or a bar (WCAG 1.4.11)
@@ -145,8 +147,8 @@ def surface_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
 
 
 def sky_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
-    """The weather block on each step of today against the normal, and the sun card on its whole strip, also under
-    the night's rose glow at its strongest (sun.NIGHT_GLOW)."""
+    """The main block on each step of today against the normal (a week of Months), Now's weather block on each sky,
+    and the sun card on its whole strip, also under the night's rose glow at its strongest (sun.NIGHT_GLOW)."""
     main = surface_colours(css, "surface-main")
     for step in STEPS:
         own = surface_colours(css, step)
@@ -154,7 +156,32 @@ def sky_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
         for end in (own["main-from"], own["main-to"]):
             for t in TEXT_TOKENS:
                 yield f"{step} {t} on {end}", resolve(text[t], tokens), end, WCAG_AA
-            yield f"{step} pill on {end}", tokens["ink"], mix(tokens["ink"], end, 0.10), WCAG_AA
+
+    # Now's weather block: every sky build.weather_sky can give (a missing class would leave the block without a
+    # background), its text on both colours and on the step pill's tint of that text.
+    light, dark = surface_colours(css, "surface-sky"), surface_colours(css, "surface-sky-dark")
+    for day, code in itertools.product((True, False), CODES):
+        sky, *more = weather_sky(code, day).split()
+        text = light | dark if more else light
+        stops = re.findall(r"--sky-(?:top|low):\s*(#[0-9a-f]{6})", block(css, sky))
+        assert len(stops) == 2, sky
+        for end in stops:
+            for t in TEXT_TOKENS:
+                yield f"{sky} {t} on {end}", resolve(text[t], tokens), end, WCAG_AA
+            yield f"{sky} pill on {end}", text["sec"], mix(text["text"], end, 0.12), WCAG_AA
+
+    # The Tomorrow card on its warm and cold paper: the text, the chance digits of the opened hours (on the 2 % ink
+    # panel and the night over it) and the badges' text on their tints.
+    third = surface_colours(css, "surface-third")
+    for tint in ("tomorrow-warmer", "tomorrow-colder"):
+        own = third | surface_colours(css, tint)
+        paper = own["third"]
+        panel = mix(tokens["ink"], paper, 0.02)
+        for bg, t in itertools.product((paper, panel, mix(tokens["ink"], panel, 0.02)), (*TEXT_TOKENS, "chance")):
+            yield f"{tint} {t} on {bg}", resolve(own[t], tokens), bg, WCAG_AA
+        for word, tint_of, share in (("warm", "scale-warm", 0.16), ("cold", "scale-cold", 0.14), ("sec", "ink", 0.08)):
+            badge = mix(resolve(own.get(tint_of, f"var(--color-{tint_of})"), tokens), paper, share)
+            yield f"{tint} badge {word}", resolve(own[word], tokens), badge, WCAG_AA
 
     for sky, layer in (("sky-day", r"\.sky-card"), ("sky-night", r"\.sky-card::before")):
         rule = re.search(rf"{layer}\s*\{{([^}}]*)\}}", css)
@@ -196,8 +223,6 @@ CORNERS = {"full", "card", "hero", "chip", "mark", "none"}
 # Geometry, not spacing: each value is measured, and a step of the scale would put the thing off by that much.
 SPACING_EXCEPTIONS = {
     "py-1.5": "the detail rows of Now on a short screen: 4 px lower in all, room for a longer line on an iPhone app",
-    "pr-[0.05em]": "gives back the letter spacing after the last sign of the big temperature (Now)",
-    "-ml-[0.07em]": "takes back the empty edge of the minus of Space Grotesk, so the temperature is centred (Now)",
     "pb-[13px]": "16 px from the baseline of the x-axis labels to the bottom of a chart card (the `chart` macro)",
 }
 
