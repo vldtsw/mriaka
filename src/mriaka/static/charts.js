@@ -132,19 +132,24 @@
   const fitSides = (chart) => {
     // Keep the labels that ECharts chose: with an automatic interval, a plot a few px narrower can show other
     // labels (another last date), which moves the right edge again, and the passes never settle (months-outlook).
+    // The interval goes in with the first move of the grid: each setOption lays the whole chart out again (on a
+    // phone 4x slower, 7 days spent 320 ms here with a separate call for the interval and up to 3 passes).
     const xAxis = chart.getModel().getComponent("xAxis", 0)?.axis;
+    let labels;
     if (xAxis?.type === "category" && xAxis.model.get(["axisLabel", "interval"]) === "auto") {
-      chart.setOption({ xAxis: { axisLabel: { interval: xAxis.calculateCategoryInterval() } } });
+      labels = { axisLabel: { interval: xAxis.calculateCategoryInterval() } };
     }
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < 2; pass++) {
       const grid = chart.getOption().grid?.[0];
       const sides = drawnSides(chart);
-      if (!grid || !sides || typeof grid.left !== "number" || typeof grid.right !== "number") return;
+      if (!grid || !sides || typeof grid.left !== "number" || typeof grid.right !== "number") break;
       const left = grid.left + EDGE - sides.left;
       const right = grid.right + EDGE - sides.right;
-      if (Math.abs(left - grid.left) < 0.5 && Math.abs(right - grid.right) < 0.5) return;
-      chart.setOption({ grid: { left, right } });
+      if (Math.abs(left - grid.left) < 0.5 && Math.abs(right - grid.right) < 0.5) break;
+      chart.setOption({ grid: { left, right }, ...(labels && { xAxis: labels }) });
+      labels = undefined;
     }
+    if (labels) chart.setOption({ xAxis: labels });
   };
 
   const draw = async (block) => {
