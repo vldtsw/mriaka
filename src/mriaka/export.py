@@ -270,7 +270,9 @@ def hourly_chart(hours: pl.DataFrame, now: datetime, latitude: float, longitude:
     the end of the last day, so it shows what the day lines cannot: the course of each day, the nights and when the
     rain or snow comes. The temperature line is coloured by degrees, with the range of the models as a faint band
     (an invisible line at `_low` and the width `_high − _low` stacked on it with the area filled; stackStrategy
-    "all": by default ECharts stacks a value only on values of the same sign, which breaks a band below 0 °C); the rain or snow of each hour as bars on a second y axis; the nights
+    "all": by default ECharts stacks a value only on values of the same sign, which breaks a band below 0 °C). The
+    band also keeps the y axis from narrowing to the line: without it a 2° swing looked big. The rain or snow of each
+    hour as bars on a second y axis; the nights
     (sunset to sunrise, `is_daylight` at the middle of the hour) as darker areas.
 
     The x axis is a category axis of Kyiv hours ("Mon 7, 15:00", the tooltip's title), with no labels of its own; a

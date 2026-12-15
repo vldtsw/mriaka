@@ -135,8 +135,6 @@ scale.
   `echarts.common.min.js`). **It has no `title`, no `visualMap` and no scatter series**: a gradient stands in for
   `visualMap` (`export.degree_colours`), and dots are a line series with an invisible line. A new chart type = a new
   part in `echarts_entry.js` and a rebuild. The file is committed with its LICENSE and NOTICE.
-- **The 7 days spread band** also keeps the y axis from narrowing to the line: without it a 2° swing looked big
-  (`export.hourly_chart`).
 - **Chart info (ⓘ)** (2026-12-07): every chart, the Months tables and 7 days "Day by day" have a small ⓘ after
   the section title; a tap opens a card
   over the page (HTML `popover`, no JavaScript) with what the block shows, how it is made and its sources. A test

@@ -455,7 +455,7 @@ def wet_hour(next_wet_hour: dict[str, Any] | None, timezone: str, now_code: int 
 # The small sun arc on the Now page (templates/index.html.j2): an ellipse from (6, 36) over the top (y 6) to (90, 36).
 # The only place of these numbers: the page draws the arc with arc_path() and writes them in `data-arc` for
 # static/now.js. 30 units high (32 until 2026-12-08), so the arc, the midday sun's rays and the times fit the card
-# centred without making it taller (docs/frontend.md «How the sun and the moon look»).
+# centred without making it taller.
 ARC_CENTRE, ARC_RX, ARC_RY = (48.0, 36.0), 42.0, 30.0
 
 
