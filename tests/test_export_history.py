@@ -6,7 +6,7 @@ import polars as pl
 import pytest
 
 from mriaka.charts import COLOURS
-from mriaka.export_cgo import STRIPE_COLOURS, stripe_colour, warmest_years
+from mriaka.export_cgo import STRIPE_COLOURS, rolling_means, stripe_colour, trend_json, warmest_years
 from mriaka.export_history import (
     RAIN_STRIPE_COLOURS,
     export_history,
@@ -70,7 +70,7 @@ def cfg(tmp_path):
         """)
         con.execute("""
             create table mart_cgo_yearly as
-            select *, 9.0 as normal_temperature_mean_c
+            select *, 9.0 + anomaly_temperature_mean_c as temperature_mean_c, 9.0 as normal_temperature_mean_c
             from (values (1881, -3.4), (1882, -1.0), (1884, 0.3), (2024, 2.4), (2025, 1.4))
                 as t(year, anomaly_temperature_mean_c)
         """)
@@ -156,7 +156,7 @@ def test_the_last_12_months_of_the_station(cfg):
         "history-months.json",
         "history-stripes.json",
         "history-rain-stripes.json",
-    ]
+    ]  # no history-trend.json: five ЦГО years are too few for a line
     months = data["cgo"]["months"]
     # The newest month without a mean is skipped: Oct 2025 is too old, Nov 2025 … Oct 2026 are the 12.
     assert [m["label"] for m in (months[0], months[-1])] == ["Nov 2025", "Oct 2026"]
@@ -186,6 +186,21 @@ def test_the_warming_stripes(cfg):
     assert STRIPE_COLOURS.index(stripes[0]["itemStyle"]["color"]) < 4  # 1881, colder than normal: a blue
     assert STRIPE_COLOURS.index(stripes[-2]["itemStyle"]["color"]) >= 4  # 2024, warmer: a red
     assert values[-2:] == [2.4, 1.4]
+
+
+def test_the_trend_of_the_years():
+    # 1950-2025 on two exact lines: +0.1° per 10 years to 1975, +0.7° since 1976; 1981 missing, as at ЦГО.
+    years = [y for y in range(1950, 2026) if y != 1981]
+    means = [7.0 + 0.01 * (y - 1950) if y < 1976 else 7.0 + 0.07 * (y - 1976) for y in years]
+    frame = pl.DataFrame({"year": years, "temperature_mean_c": means, "normal_temperature_mean_c": [8.0] * len(years)})
+
+    assert trend_json(frame)["lead"].endswith(", +0.7° since 1976")
+    assert trend_json(frame.filter(pl.col("year") < 1980))["lead"] == "+0.1° every 10 years since 1950"  # 4 years since
+    rolling = rolling_means(frame)
+    # 1985 takes 1981-1990 without the missing 1981 (9 years, 7.7°); a gap taken as 0° would pull it down.
+    assert rolling[1985 - 1950] == 7.7
+    # 2022 still has 8 years (2018-2025), 2023 only 7: no value.
+    assert rolling[2022 - 1950] is not None and rolling[2023 - 1950] is None
 
 
 def test_today_among_the_years(cfg):

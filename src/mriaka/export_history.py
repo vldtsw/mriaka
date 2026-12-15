@@ -8,8 +8,8 @@ Reads data/mriaka.duckdb (read only) after `dbt build`: mart_on_this_day (the re
 normal of each calendar day), mart_station_daily (the station's days, for "today among the years"), mart_rain_daily
 (the rain of every day, for the rain of this day), mart_climate_yearly (the rain of every year, the hot and ice
 days), mart_cgo_monthly, mart_cgo_yearly and mart_cgo_seasonal. Writes site/data/history.json and the charts
-site/data/charts/history-this-day.json, history-rain-this-day.json, history-months.json, history-stripes.json and
-history-rain-stripes.json.
+site/data/charts/history-this-day.json, history-rain-this-day.json, history-months.json, history-trend.json, history-stripes.json
+and history-rain-stripes.json.
 """
 
 from __future__ import annotations
@@ -538,6 +538,7 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
     normal_years = f"{normal['first_year']}–{normal['last_year']}"
     payload["cgo"] = export_cgo.months_json(months, normal_years)
     payload["stripes"] = export_cgo.stripes_json(years)
+    payload["trend"] = export_cgo.trend_json(years)
     today_mean = mean_or_none(on_this_day["today_min_c"], on_this_day["today_max_c"])
     payload["on_this_day"]["place"] = place_json(means, today_mean)
     record = on_this_day["record_precipitation_mm"]
@@ -559,6 +560,8 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
         written.append(write_chart(site_root, export_cgo.MONTHS_CHART, export_cgo.months_chart(months)))
     if not years.is_empty():
         written.append(write_chart(site_root, export_cgo.STRIPES_CHART, export_cgo.stripes_chart(years)))
+    if payload["trend"]["years"]:
+        written.append(write_chart(site_root, export_cgo.TREND_CHART, export_cgo.trend_chart(years)))
     if payload["rain_stripes"]["years"]:
         rain_chart = export_cgo.stripes_chart(rain_differences, "anomaly_mm", RAIN_STRIPE_COLOURS, " mm", digits=0)
         written.append(write_chart(site_root, RAIN_STRIPES_CHART, rain_chart))

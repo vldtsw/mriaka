@@ -198,6 +198,13 @@ the temperature has 2 votes, not 3.
   the next year's winter. The page compares the first 30 years that have all four seasons with the last 30
   (`export_history.seasons_json`), and the change is the difference of the rounded means, so the two numbers
   under it always add up.
+- **The trend block** (`export_cgo.trend_chart`, the same ЦГО year means): every year and the mean of the 10 years
+  around it, not one straight line: a line over 1881–2025 gives +0.2° per 10 years and hides the speed-up, so the
+  sentence gives the straight trend since 1976 too (+0.7° per 10 years; +0.1° before it). 1976 is the least-squares
+  best split into two straight lines (each split year 1920–2005 tried, 2026-12-15; 1985 fits as well, 1976 was kept).
+  It is a fixed constant (`TREND_BREAK_YEAR`), not found again on each run, so the sentence does not jump when a new
+  year moves the best split. A 10-year mean needs 8 of its years (`ROLLING_MIN_YEARS`): ЦГО has no 1981 and 1991,
+  and the line ends 4-5 years before the last year.
 
 ## Data quality
 

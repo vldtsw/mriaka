@@ -255,6 +255,13 @@ HISTORY = {
             },
         ],
     },
+    "trend": {
+        "chart": "history-trend",
+        "first_year": 1881,
+        "last_year": 2025,
+        "years": 143,
+        "lead": "+0.2° every 10 years since 1881, +0.7° since 1976",
+    },
     "stripes": {
         "chart": "history-stripes",
         "first_year": 1881,
@@ -346,6 +353,7 @@ CHARTS = {
         "history-this-day",
         "history-rain-this-day",
         "history-rain-stripes",
+        "history-trend",
         "history-months",
         "history-stripes",
     )

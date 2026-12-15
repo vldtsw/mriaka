@@ -47,6 +47,7 @@
   /* Text: six sizes (Tailwind's text-xs 12, text-sm 14, text-base 16, text-lg 18, text-xl 20, text-8xl 96 px; 18 only
      for the record numbers of History) and two weights in the templates, font-normal and font-semibold. The font and the weight come from the role of the text:
      a title: the system font, 600 (`section-title`, `font-semibold`);
+     the lead under a title: the system font, 400, 12 px (`text-lead`);
      a label (a row label, a column head, a date, a year, a range of dates): the system font, 400;
      a value made of digits (a measure, a time as data): `num` (Space Grotesk), 500, its lightest weight (app.css
      @font-face has only 500 and 600, so `num` alone is 500);
@@ -708,6 +709,15 @@
 @utility num {
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
+}
+/* The lead of a block: the sentence under its title that says what the chart shows ("8 of 12 months warmer than
+   the normal"). 12 px, smaller than the 14 px title, so the title reads first (user, 2026-12-15: at 14 px the
+   lighter lead looked bigger than the title); the secondary colour; no single word on the last line. */
+@utility text-lead {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  color: var(--color-sec);
+  text-wrap: pretty;
 }
 /* A paragraph of text: 14 px, the secondary colour, no single word on the last line. */
 @utility text-body {

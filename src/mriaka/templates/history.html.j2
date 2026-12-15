@@ -12,9 +12,6 @@
 {% set day = history.on_this_day %}
 {% set n = history.normal %}
 {% set normal_years = n.first_year ~ "–" ~ n.last_year %}
-{# The sentence over the chart of an On this day block: 12 px, smaller than a section's takeaway (user,
-   2026-12-15): it is the second part of its block, under the colour card. #}
-{% set LEAD_SMALL = "text-xs text-sec text-pretty" %}
 {{ page_header(site.location ~ " · History", history.updated_at, tz, show_updated=false) }}
 
 <section aria-labelledby="day-title" class="section">
@@ -69,7 +66,7 @@
   {# The sentence in the chart card, above the chart (user, 2026-12-14: no text outside a block). No legend under it
      (user, 2026-12-15): the chart labels the today line itself. #}
   {{ chart(day.chart, "Dot chart: the mean temperature of %s (the mean of its min and max) in each of %d years since %d, from the coldest to the warmest%s" | format(day.title, pl.years, pl.first_year, ", with a line at today's forecast" if pl.warmer_than_pct is not none else ""),
-                "", "h-32", "mt-0 rounded-t-none", lead=place_text, lead_cls=LEAD_SMALL) }}
+                "", "h-32", "mt-0 rounded-t-none", lead=place_text) }}
   {% endif %}
   {# No key: the scale's own legend has the normal and today (user, 2026-12-14). #}
   {% call chart_info("day", "On this day") %}
@@ -117,7 +114,7 @@
      forecast; the dry years are counted in the card above. #}
   {% if r.wet_years %}
   {{ chart(r.chart, "Dot chart: the rain and snow of %s in each of the %d wet years since %d, from the driest to the wettest%s" | format(day.title, r.wet_years, r.first_year, ", with a line at today's forecast" if r.today_mm is not none and r.today_mm >= r.wet_mm else ""),
-           "", "h-32", "mt-0 rounded-t-none", lead=r.lead, lead_cls=LEAD_SMALL) }}
+           "", "h-32", "mt-0 rounded-t-none", lead=r.lead) }}
   {% endif %}
   {% call chart_info("rain", "On this day · rain and snow") %}
     <p>The station 33345 to 2005; since then its record has gaps, so ERA5. A dry day is under {{ "%g" | format(r.wet_mm) }} mm: ERA5 rarely shows exactly 0.</p>
@@ -141,6 +138,26 @@
 </section>
 {% endif %}
 
+{% if history.trend.years %}
+{% set t = history.trend %}
+{# Every year and the mean of the 10 years around it (design round CP1, user 2026-12-15). #}
+<section aria-labelledby="trend-title" class="section">
+  {% call chart(t.chart, "Line chart: the mean temperature of every year since %d, the mean of every 10 years and the normal" | format(t.first_year),
+                "", "h-48", lead=t.lead,
+                head={"id": "trend-title", "title": "Year by year", "range": "%d – %d" | format(t.first_year, t.last_year), "info": "trend"}) %}
+    <span class="legend">
+      {{ legend_key("a year", "border-line-2") }}
+      {{ legend_key("10-year mean", "border-warm") }}
+      {{ legend_key("normal", "border-muted", "dashed") }}
+    </span>
+  {% endcall %}
+  {% call chart_info("trend", "Year by year") %}
+    <p>The mean temperature of each year and of the 10 years around it, against the official {{ normal_years }} normal.</p>
+    <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>.</p>
+  {% endcall %}
+</section>
+{% endif %}
+
 {% if history.stripes.years %}
 {% set st = history.stripes %}
 {% set rs = history.rain_stripes %}
@@ -150,7 +167,7 @@
   {# 13 px at the bottom: the card ends with the x-axis labels, as a `chart` card without text under it. #}
   <figure class="card px-2 pt-3 pb-[13px]">
     {{ section_head("stripes-title", "Every year since " ~ st.first_year, info="stripes", cls="px-2") }}
-    <p class="chart-lead px-2 pb-3 text-body">{{ st.summary }}</p>
+    <p class="chart-lead px-2 pb-3 text-lead">{{ st.summary }}</p>
     {# Each row's name and its normal, the same way (user, 2026-12-15); the period of the normal and what brown and
        green mean are in the ⓘ card. #}
     <p class="note px-2 pb-1">Temperature, normal of <span class="num">{{ "%.1f" | format(st.normal_c) }}°</span></p>
@@ -175,7 +192,7 @@
 <section aria-labelledby="seasons-title" class="section">
   <div class="card">
     {{ section_head("seasons-title", "Seasons", se.periods[0] ~ " → " ~ se.periods[1], info="seasons") }}
-    <p class="text-body pb-3">{{ se.lead }}</p>
+    <p class="text-lead pb-3">{{ se.lead }}</p>
     <ul class="grid grid-cols-2 gap-2">
       {% for t in se.seasons %}
       <li class="flex flex-col gap-0.5 rounded-card bg-night px-3 py-2">

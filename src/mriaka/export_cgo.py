@@ -1,12 +1,15 @@
-"""The ЦГО (CGO) blocks of the History page: the last 12 months and the warming stripes of the official Kyiv station.
+"""The ЦГО (CGO) blocks of the History page: the last 12 months, the trend and the warming stripes of the official
+Kyiv station.
 
 Reads mart_cgo_monthly and mart_cgo_yearly (read only, through the connection that export_history.py opens) and makes
-the page text and the ECharts options site/data/charts/history-months.json and history-stripes.json. ЦГО is the Central Geophysical Observatory: its monthly means
-are the official record of the station, with the official 1991–2020 normal, so these blocks use it alone.
+the page text and the ECharts options site/data/charts/history-months.json, history-trend.json and
+history-stripes.json. ЦГО is the Central Geophysical Observatory: its monthly means are the official record of the
+station, with the official 1991–2020 normal, so these blocks use it alone.
 """
 
 from __future__ import annotations
 
+import statistics
 from typing import Any
 
 import duckdb
@@ -17,6 +20,7 @@ from mriaka.export_common import degrees, difference_class, near_normal, number,
 
 MONTHS_CHART = "history-months"
 STRIPES_CHART = "history-stripes"
+TREND_CHART = "history-trend"
 LAST_MONTHS = 12
 
 # The warming stripes (Ed Hawkins, showyourstripes.info): one stripe per year, coloured by its difference from the
@@ -26,6 +30,13 @@ STRIPE_COLOURS = ("#2166ac", "#4393c3", "#92c5de", "#d1e5f0", "#fddbc7", "#f4a58
 # showyourstripes.info (2.6); a year beyond it takes the darkest colour.
 STRIPE_SPREAD = 2.6
 WARMEST_YEARS = 10  # the caption says since when the 10 warmest years are (fewer on a tie: warmest_years)
+# The trend block (design round CP1, user 2026-12-15): every year and the mean of the 10 years around it. Its
+# sentence gives the straight trend of all the years and the one since this year: the least-squares best split of the ЦГО year means into two straight
+# lines (splits 1920-2005 tried, 2026-12-15; 1976 and 1985 tie): +0.1° per 10 years before it, +0.7° since.
+TREND_BREAK_YEAR = 1976
+TREND_MIN_YEARS = 10  # a fitted line needs this many years with a mean; fewer, no block (the CI sample has a few)
+ROLLING_YEARS = 10  # the thick line: the mean of the years y-4 … y+5
+ROLLING_MIN_YEARS = 8  # … only with this many of them (ЦГО has no 1981 and 1991; the last years have no +5)
 
 MONTHLY_SCHEMA = {
     "month_start": pl.Date,
@@ -35,7 +46,12 @@ MONTHLY_SCHEMA = {
 }
 
 
-YEARLY_SCHEMA = {"year": pl.Int64, "anomaly_temperature_mean_c": pl.Float64, "normal_temperature_mean_c": pl.Float64}
+YEARLY_SCHEMA = {
+    "year": pl.Int64,
+    "temperature_mean_c": pl.Float64,
+    "anomaly_temperature_mean_c": pl.Float64,
+    "normal_temperature_mean_c": pl.Float64,
+}
 
 
 def read_years(con: duckdb.DuckDBPyConnection) -> pl.DataFrame:
@@ -197,3 +213,96 @@ def stripes_json(years: pl.DataFrame) -> dict[str, Any]:
         "normal_c": round(number(years["normal_temperature_mean_c"].max()), 1),
         "summary": f"The {top.height} warmest years are all since {top['year'].min()!s}",
     }
+
+
+def trend_fit(years: pl.DataFrame, first: int, last: int) -> tuple[float, float] | None:
+    """(slope per year, intercept) of the least-squares line of the year means from `first` to `last`; None with
+    fewer than TREND_MIN_YEARS years (a missing year, as ЦГО's 1981, is left out, not taken as 0)."""
+    part = years.filter(pl.col("year").is_between(first, last) & pl.col("temperature_mean_c").is_not_null())
+    if part.height < TREND_MIN_YEARS:
+        return None
+    return statistics.linear_regression(part["year"].cast(pl.Float64).to_list(), part["temperature_mean_c"].to_list())
+
+
+def per_decade(fit: tuple[float, float]) -> str:
+    """'+0.7°': the change of a fitted line over 10 years."""
+    return degrees(10 * fit[0], 1, plus=True)
+
+
+def rolling_means(years: pl.DataFrame) -> list[float | None]:
+    """The mean of the ROLLING_YEARS years around each year from the first to the last (y-4 … y+5), None with fewer
+    than ROLLING_MIN_YEARS of them: a missing year is left out, not taken as 0."""
+    means = {y: t for y, t in zip(years["year"], years["temperature_mean_c"], strict=True) if t is not None}
+    before = (ROLLING_YEARS - 1) // 2
+    out: list[float | None] = []
+    for year in range(min(means), max(means) + 1):
+        window = [means[y] for y in range(year - before, year - before + ROLLING_YEARS) if y in means]
+        out.append(round(statistics.fmean(window), 2) if len(window) >= ROLLING_MIN_YEARS else None)
+    return out
+
+
+def trend_lead(years: pl.DataFrame) -> str:
+    """'+0.2° every 10 years since 1881, +0.7° since 1976' (user, 2026-12-15): the straight trend of all the years,
+    then the one since TREND_BREAK_YEAR, when it has its TREND_MIN_YEARS years."""
+    first, last = int(number(years["year"].min())), int(number(years["year"].max()))
+    whole = trend_fit(years, first, last)
+    if whole is None:
+        return ""
+    lead = f"{per_decade(whole)} every 10 years since {first}"
+    recent = trend_fit(years, TREND_BREAK_YEAR, last)
+    if recent is not None and first < TREND_BREAK_YEAR:
+        lead += f", {per_decade(recent)} since {TREND_BREAK_YEAR}"
+    return lead
+
+
+def trend_json(years: pl.DataFrame) -> dict[str, Any]:
+    """The block shows with TREND_MIN_YEARS years or more."""
+    if years.filter(pl.col("temperature_mean_c").is_not_null()).height < TREND_MIN_YEARS:
+        return {"chart": TREND_CHART, "years": 0, "lead": ""}
+    return {
+        "chart": TREND_CHART,
+        "first_year": int(number(years["year"].min())),
+        "last_year": int(number(years["year"].max())),
+        "years": years.height,
+        "lead": trend_lead(years),
+    }
+
+
+def trend_chart(years: pl.DataFrame) -> dict[str, Any]:
+    """A thin line of every year (a gap where a year has no mean), the thick line of rolling_means and the official
+    year normal dashed."""
+    means = dict(zip(years["year"], years["temperature_mean_c"], strict=True))
+    span = range(min(means), max(means) + 1)
+    normal = round(number(years["normal_temperature_mean_c"].max()), 1)
+    option = base_option(
+        [str(y) for y in span],
+        dataZoom=[],
+        series=[
+            {
+                "type": "line",
+                "name": "Year",
+                "data": [None if means.get(y) is None else round(means[y], 1) for y in span],
+                "symbol": "none",
+                "lineStyle": {"color": COLOURS["line_2"], "width": 1},
+                "markLine": {
+                    "silent": True,
+                    "symbol": "none",
+                    "lineStyle": {"color": COLOURS["muted"], "type": "dashed", "width": 1},
+                    "label": {"show": False},
+                    "data": [{"yAxis": normal}],
+                },
+            },
+            {
+                "type": "line",
+                "name": "10-year mean",
+                "data": rolling_means(years),
+                "symbol": "none",
+                "smooth": True,
+                "lineStyle": {"color": COLOURS["warm"], "width": 3},
+            },
+        ],
+    )
+    # The first year, every 40th after it and the last.
+    option["xAxis"]["axisLabel"] |= {"interval": 39, "showMaxLabel": True}
+    option["yAxis"] |= {"axisLabel": {"color": COLOURS["muted"], "formatter": "{value}°"}}
+    return option

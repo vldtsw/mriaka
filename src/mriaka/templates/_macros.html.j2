@@ -140,10 +140,10 @@
   <script type="application/json" id="chart-{{ name }}">{{ charts[name] | tojson }}</script>
 {%- endmacro %}
 
-{% macro chart(name, label, summary="", height="h-64", cls="", head=none, lead="", lead_cls="text-body") -%}
+{% macro chart(name, label, summary="", height="h-64", cls="", head=none, lead="") -%}
 <figure class="card px-2 {{ 'pt-3' if head or lead else 'pt-4' }} {{ 'pb-3' if summary or caller is defined else 'pb-[13px]' }} {{ cls }}">
   {% if head %}{{ section_head(head.id, head.title, head.get("range", ""), info=head.get("info", ""), cls="px-2") }}{% endif %}
-  {% if lead %}<p class="chart-lead px-2 pb-3 {{ lead_cls }}">{{ lead }}</p>{% endif %}
+  {% if lead %}<p class="chart-lead px-2 pb-3 text-lead">{{ lead }}</p>{% endif %}
   {{ chart_canvas(name, label, height) }}
   {# The summary in its own span: a legend after it is then not the first child, so it keeps its 8 px (design.css
      .legend); an inline span, so a source that goes on in the caller ("by the <a>…</a>") stays one sentence. #}
