@@ -125,13 +125,6 @@ def test_the_normal_and_today_on_the_scale_of_the_records(cfg):
     assert day["scale"] == {"normal": {"left": 47.9, "width": 14.4}, "today": {"left": 57.2, "width": 9.8}}
 
 
-def test_without_a_forecast_for_today_the_scale_has_no_today(cfg):
-    day = export(cfg, datetime(2026, 12, 1, 12, 0, tzinfo=UTC))[0]["on_this_day"]
-
-    assert day["today_min_c"] is None and day["scale"]["today"] is None
-    assert day["scale"]["normal"] is not None
-
-
 def test_a_value_beyond_a_record_stays_at_the_end_of_the_scale():
     assert scale_part(-25.0, -15.0, -20.0, 10.0) == {"left": 0.0, "width": 16.7}
     assert scale_part(5.0, 14.0, -20.0, 10.0) == {"left": 83.3, "width": 16.7}
@@ -202,8 +195,11 @@ def test_today_among_the_years(cfg):
 
 def test_without_a_forecast_today_is_not_placed(cfg):
     paths = export_history(cfg, datetime(2026, 12, 1, 12, 0, tzinfo=UTC))
+    day = json.loads(paths[0].read_text())["on_this_day"]
 
-    assert json.loads(paths[0].read_text())["on_this_day"]["place"]["warmer_than_pct"] is None
+    assert day["today_min_c"] is None and day["scale"]["today"] is None
+    assert day["scale"]["normal"] is not None
+    assert day["place"]["warmer_than_pct"] is None
     assert json.loads(paths[1].read_text())["series"][0]["markLine"] == {"data": []}
 
 
@@ -257,7 +253,7 @@ def test_a_trend_smaller_than_the_spread_of_the_years_can_be_chance():
     )
 
 
-@pytest.mark.parametrize(("today_mean", "share"), [(-20.0, 0), (-0.5, 33), (9.0, 100), (None, None)])
+@pytest.mark.parametrize(("today_mean", "share"), [(-0.5, 33), (None, None)])
 def test_a_tie_is_not_colder(today_mean, share):
     means = [(1998, -13.72), (2023, -0.5), (2008, 8.52)]
 

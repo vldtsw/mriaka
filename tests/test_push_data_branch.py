@@ -40,18 +40,14 @@ def push(work: Path) -> subprocess.CompletedProcess:
     return subprocess.run(["bash", str(SCRIPT)], cwd=work, check=True, capture_output=True, text=True)
 
 
-def test_the_data_branch_holds_the_raw_files_at_its_root(repo):
+def test_the_data_branch_holds_the_raw_files_and_main_is_not_touched(repo):
     work, remote = repo
+    head, status = git(work, "rev-parse", "HEAD"), git(work, "status", "--porcelain")
     push(work)
     files = git(remote, "ls-tree", "-r", "--name-only", "data").splitlines()
     assert files == ["_runs.json", "source=demo/year=2024/data.parquet"]
     assert git(remote, "rev-list", "--count", "data") == "1"
-
-
-def test_main_the_index_and_the_working_folder_are_not_touched(repo):
-    work, _ = repo
-    head, status = git(work, "rev-parse", "HEAD"), git(work, "status", "--porcelain")
-    push(work)
+    # main, the index and the working folder stay as they were.
     assert git(work, "branch", "--show-current") == "main"
     assert git(work, "rev-parse", "HEAD") == head
     assert git(work, "status", "--porcelain") == status

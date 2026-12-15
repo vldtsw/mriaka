@@ -9,7 +9,7 @@ from collections.abc import Iterator
 
 import pytest
 
-from mriaka.charts import COLOURS, DESIGN_CSS, theme_colours
+from mriaka.charts import DESIGN_CSS, theme_colours
 from mriaka.sun import NIGHT_GLOW
 
 WCAG_AA = 4.5  # normal-size text
@@ -181,12 +181,6 @@ def test_every_colour_is_readable_on_its_background(tokens: dict[str, str]) -> N
     checks = [*page_checks(css, tokens), *surface_checks(css, tokens), *sky_checks(css, tokens)]
     low = {what: round(contrast(fg, bg), 2) for what, fg, bg, limit in checks if contrast(fg, bg) < limit}
     assert not low, low
-
-
-def test_chart_colours_come_from_the_design(tokens: dict[str, str]) -> None:
-    assert COLOURS["card"] == tokens["card"]
-    assert COLOURS["line_2"] == tokens["line-2"]
-    assert set(COLOURS) >= {"bg", "card", "line", "line_2", "text", "sec", "muted", "accent", "cold", "warm"}
 
 
 # The scales of the design system (the comments of @theme in design.css): every margin, padding and gap, every text

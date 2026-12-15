@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 from mriaka.config import load_config
 from mriaka.ingest.runner import load_source
 from mriaka.ingest.sources import ArchiveSource, Source
@@ -18,9 +16,9 @@ ARCHIVES = {"open_meteo_archive", "nasa_power", "noaa_ghcnh"}  # the sources wit
 ENABLED = sorted(name for name, src in CFG["sources"].items() if src.get("enabled", True))
 
 
-@pytest.mark.parametrize("name", ENABLED)
-def test_the_module_keeps_the_contract(name):
-    module = load_source(name)
-    assert isinstance(module, Source), f"sources/{name}.py is missing, or has no NAME or run()"
-    assert module.NAME == name
-    assert isinstance(module, ArchiveSource) == (name in ARCHIVES)
+def test_every_module_keeps_the_contract():
+    for name in ENABLED:
+        module = load_source(name)
+        assert isinstance(module, Source), f"sources/{name}.py is missing, or has no NAME or run()"
+        assert module.NAME == name
+        assert isinstance(module, ArchiveSource) == (name in ARCHIVES), name

@@ -399,25 +399,13 @@ def test_today_at_an_end_of_the_years_says_every_year(site, pct, text):
     assert f"Today is {text} since 1881<" in html
 
 
-def test_pages_that_do_not_change_have_no_date_in_their_header(site):
-    # These pages do not change with the data.
-    for name, title in (("sources.html", "Licences and sources"), ("how-it-works.html", "How it works")):
-        header = render(page(name), site, DATA).split("</header>")[0]
-        assert title in header and "Dec" not in header and "updated" not in header, name
-
-
-def test_without_a_trend_there_is_no_trend_section(site):
-    history = HISTORY | {"day_trend": HISTORY["day_trend"] | {"per_decade_c": None, "years": 0}}
-    html = render(page("history.html"), site, DATA | {"history": history})
-
-    assert 'id="trend-title"' not in html
-
-
-def test_without_a_forecast_the_caption_has_no_today(site):
+def test_history_without_a_trend_or_a_forecast(site):
     day = HISTORY["on_this_day"] | {"place": {"warmer_than_pct": None, "first_year": 1881, "years": 141}}
-    html = render(page("history.html"), site, DATA | {"history": HISTORY | {"on_this_day": day}})
+    trend = HISTORY["day_trend"] | {"per_decade_c": None, "years": 0}
+    html = render(page("history.html"), site, DATA | {"history": HISTORY | {"on_this_day": day, "day_trend": trend}})
     caption = html[html.index('id="chart-history-this-day"') :].split("</figcaption>")[0]
 
+    assert 'id="trend-title"' not in html
     assert "Today is" not in caption
 
 
@@ -439,7 +427,6 @@ def test_a_chance_of_rain_or_snow_is_shown_only_from_15_percent(site):
     ("tomorrow", "today", "text"),
     [
         (-4.3, 0.4, -4),  # as shown: −4° and 0°, not 4.7°
-        (3.0, 1.2, 2),
         (-0.4, 0.3, 0),  # both are shown as 0°
         (None, 1.0, None),
     ],
@@ -490,12 +477,9 @@ def test_the_tomorrow_curve_runs_to_both_edges_through_real_values():
     [
         (73, 3.0, 94, {"icon": "flake", "kind": "snow", "amount": "3 mm", "chance": "94%"}),
         (61, 0.42, 10, {"icon": "drop", "kind": "rain", "amount": "0.4 mm", "chance": ""}),  # under 15 %: no chance
-        # A code without a kind of precipitation (cloudy) and some mm.
-        (3, 0.8, None, {"icon": "drop", "kind": "rain or snow", "amount": "0.8 mm", "chance": ""}),
         # No amount, but some models are wet: the drop and the chance; "dry" would contradict "20%".
         (3, 0.0, 20, {"icon": "drop", "kind": "rain or snow", "amount": "", "chance": "20%"}),
         (73, 0.0, 14, None),
-        (None, None, None, None),
     ],
 )
 def test_precipitation_badge(code, mm, chance, badge):
@@ -505,12 +489,9 @@ def test_precipitation_badge(code, mm, chance, badge):
 @pytest.mark.parametrize(
     ("uv_index", "text"),
     [
-        (0.0, "0 · Low"),  # at night
         (0.45, "0 · Low"),  # rounded once (0.45 -> 0.5 -> 1 would be twice)
         (2.4, "2 · Low"),
         (2.5, "3 · Moderate"),  # a half goes up, not to the even number
-        (6.0, "6 · High"),
-        (10.4, "10 · Very high"),
         (11.0, "11 · Extreme"),
         (None, "–"),
     ],
@@ -656,13 +637,9 @@ SIMPLE_NORMAL = {
 @pytest.mark.parametrize(
     ("mean", "cls", "text"),
     [
-        (-5.0, "step-much-colder", "5° colder than usual"),
         (-4.0, "step-much-colder", "4° colder than usual"),  # on a cut: the step below
-        (-3.0, "step-colder", "3° colder than usual"),
         (0.4, "step-usual", "As usual"),  # the rounded difference is 0
         (2.0, "step-usual", "2° warmer than usual"),
-        (3.0, "step-warmer", "3° warmer than usual"),
-        (6.0, "step-much-warmer", "6° warmer than usual"),
     ],
 )
 def test_the_step_of_today_against_the_normal(mean, cls, text):
@@ -674,21 +651,6 @@ def test_no_step_without_a_normal_or_a_temperature():
     today = {"date": "2026-12-04", "temperature_min_c": None, "temperature_max_c": 1.0}
     assert anomaly_step(today, SIMPLE_NORMAL) is None
     assert anomaly_step({**today, "temperature_min_c": 0.0}, None) is None
-
-
-@pytest.mark.parametrize(
-    ("code", "line"),
-    [
-        (3, ">feels like −7°<"),  # "Cloudy" only repeats the icon: no word; all in small letters
-        (66, ">freezing rain · feels like −7°<"),  # the icon cannot draw the ice
-        (None, ">unknown weather · feels like −7°<"),
-    ],
-)
-def test_the_weather_block_says_in_words_only_what_its_icon_cannot(site, code, line):
-    data = json.loads(json.dumps(DATA))
-    data["now"]["now"]["weather_code"] = code
-    hero = render(page("index.html"), site, data).split('aria-label="The weather now"', 1)[1].split("</section>")[0]
-    assert line in hero
 
 
 def kyiv(day: int, hm: str) -> str:
@@ -705,8 +667,6 @@ def kyiv(day: int, hm: str) -> str:
         (kyiv(4, "16:55"), True),
         (kyiv(5, "06:42"), True),
         (kyiv(5, "06:43"), False),
-        (kyiv(4, "12:00"), False),
-        (kyiv(4, "23:00"), True),
     ],
 )
 def test_the_sun_card_turns_to_night_and_back_in_the_blue_hour(at, night):

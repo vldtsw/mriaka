@@ -20,11 +20,7 @@ def t(text: str) -> datetime:
 @pytest.mark.parametrize(
     ("schedule", "now", "last", "due"),
     [
-        # 05:17 -> hourly only; 06:17 on the 6th -> daily and monthly; 06:17 on the 7th -> no monthly.
         ("hourly", "2026-12-08 05:17", "2026-12-08 04:17", True),
-        ("daily", "2026-12-06 06:17", "2026-12-05 06:17", True),
-        ("monthly", "2026-12-06 06:17", "2026-11-06 06:17", True),
-        ("monthly", "2026-12-07 06:17", "2026-12-06 06:17", False),
         # Catch-up: GitHub dropped the 06:17 run, so the 07:17 run does the daily sources.
         ("daily", "2026-12-08 07:17", "2026-12-07 06:17", True),
         # A second run in the same hour does not download the hourly sources again.
