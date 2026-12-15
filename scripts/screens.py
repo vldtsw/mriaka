@@ -78,7 +78,6 @@ MAIN = {"Pixel 7a", "Pixel 7a app", "Laptop"}  # the owner's phone (the design i
 # A phone that is not the owner's, but where these pages must fit too (checked with the main phone, `--sizes main`):
 # a common iPhone as an installed app, where Now scrolled by 25 px (user, 2026-12-10).
 MUST_FIT = {"iPhone 16 app": {"index"}}
-PHONE_HEIGHT = 839  # the Pixel 7a screen: a bigger screen is zoomed to it (the same number in templates/base.html.j2)
 
 # (row, label, Playwright preset, viewport override). The main phone comes first.
 PHONES = [

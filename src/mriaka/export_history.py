@@ -25,6 +25,7 @@ from mriaka import export_cgo
 from mriaka.charts import COLOURS, base_option, write_chart
 from mriaka.export_common import (
     dbt_var,
+    degrees,
     kyiv_today,
     read_rows,
     read_updated_at,
@@ -122,14 +123,6 @@ def scale_part(low: float | None, high: float | None, record_low: float, record_
     return {"left": round(left, 1), "width": round(max(percent(high) - left, 0.0), 1)}
 
 
-def signed_text(value: float, unit: str = "°") -> str:
-    """+1.4°, −2.3° (a real minus sign), 0.0° (no sign, no '−0.0')."""
-    text = f"{value:+.1f}"
-    if text in ("+0.0", "-0.0"):
-        return f"0.0{unit}"
-    return text.replace("-", "−") + unit
-
-
 def year_means(years: pl.DataFrame, today: date) -> list[tuple[int, float]]:
     """(year, mean temperature of the calendar day) of every past year with both the min and the max, oldest first.
     The mean is the middle of the two (the station has no daily mean). This year is left out:
@@ -177,7 +170,7 @@ def today_place_option(
         data.append(
             {
                 "value": [round(origin + (column + 0.5) * COLUMN_C, 2), heights[column]],
-                "name": f"{year}: {signed_text(mean)}",
+                "name": f"{year}: {degrees(mean, 1, plus=True)}",
                 "itemStyle": {"color": COLOURS["warm" if warm else "cold"]},
             }
         )
@@ -258,7 +251,7 @@ def trend_summary(fit: dict[str, float], first_year: int) -> tuple[str, bool]:
     clear = (low > 0 or high < 0) and per_decade != 0
     if not clear:
         text = (
-            f"Since {first_year}: {signed_text(per_decade)} every 10 years, but the years differ so much "
+            f"Since {first_year}: {degrees(per_decade, 1, plus=True)} every 10 years, but the years differ so much "
             "that this can be chance"
         )
         return text, False
@@ -291,7 +284,7 @@ def day_trend_option(points: list[tuple[int, float]], fit: dict[str, float] | No
     dots = [
         None
         if (mean := by_year.get(year)) is None
-        else {"value": round(mean, 1), "name": f"{year}: {signed_text(mean)}"}
+        else {"value": round(mean, 1), "name": f"{year}: {degrees(mean, 1, plus=True)}"}
         for year in years
     ]
     line = [None if fit is None or year < first else round(fit["intercept"] + fit["slope"] * year, 2) for year in years]

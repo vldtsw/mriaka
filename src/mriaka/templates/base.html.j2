@@ -1,4 +1,3 @@
-{% from "_icons.html.j2" import icon %}
 {% from "_weather_icons.html.j2" import weather_icon_defs %}
 <!DOCTYPE html>
 <html lang="en">
@@ -18,8 +17,7 @@
      the Galaxy A55, Now and 7 days had an empty band above the footer). The page is laid out at most as high and as
      wide as the Pixel 7a screen and then zoomed to the screen (design.css `html { zoom }`): a laptop window to its
      height, a tall phone as far as its width allows. A screen as small as the Pixel 7a or smaller keeps zoom 1.
-     Inline and before the CSS: the first paint already has the zoom. static/charts.js reads --zoom too;
-     scripts/screens.py has the same PHONE_HEIGHT. #}
+     Inline and before the CSS: the first paint already has the zoom. static/charts.js reads --zoom too. #}
   <script>
     (() => {
       const PHONE_WIDTH = 412, PHONE_HEIGHT = 839;  // the Pixel 7a screen, the design is made for it
