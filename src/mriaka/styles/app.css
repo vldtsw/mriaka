@@ -7,6 +7,8 @@
 @source "../templates";
 @source "../build.py";  /* classes that Python filters return, e.g. temperature_class */
 
+/* The number font (design.css `num`): Space Grotesk, Latin subset (22 KB), served from the site, not from Google
+   Fonts, so nothing is sent to a third party. */
 @font-face {
   font-family: "Space Grotesk";
   font-style: normal;

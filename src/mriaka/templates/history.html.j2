@@ -17,7 +17,8 @@
 <section aria-labelledby="day-title" class="section">
   {# One block: a scale from the record low (left) to the record high (right); the normal of the day is a white
      band on it and today's forecast a frame. The positions in % come from the export. The colours are the scale
-     tokens of design.css, so they are bright and apart on any block. #}
+     tokens of design.css, so they are bright and apart on any block. On lavender, not on the gold-to-coral main
+     block: there the cold and warm colours become ink, and the scale needs them. #}
   {% set sc = day.scale %}
   <div class="card surface-second">
     {{ section_head("day-title", "On this day · " ~ day.title, day.first_year ~ " – " ~ day.last_year, info="day") }}

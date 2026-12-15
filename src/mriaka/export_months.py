@@ -158,7 +158,9 @@ def than_today_text(days: pl.DataFrame) -> str | None:
 
 # The colour of the 45-day card, as the weather block of Now (build.ANOMALY_STEPS, design.css), but only the three
 # steps of its verdict: Now cuts one day at the 10/30/70/90 % points of 30 years, and a mean of 45 days swings far
-# less, so those cuts would call it usual nearly always (design round BU1, user 2026-12-08).
+# less, so those cuts would call it usual nearly always (design round BU1, user 2026-12-08). Not against today (that
+# is only the small line, than_today_text): in winter the normal itself falls (by 2.6 °C in the 45 days from
+# 2026-12-08), so the colour would say "colder" on most days.
 OUTLOOK_STEPS = {"usual": "step-usual", "colder": "step-colder", "warmer": "step-warmer"}
 
 
@@ -235,6 +237,7 @@ def rgba(hex_colour: str, alpha: float) -> str:
 def outlook_chart(days: pl.DataFrame) -> dict[str, Any]:
     """45 days: the mean high (warm) and low (cold), the 1991-2020 normal (dashed, muted) and, under the plot, a strip
     that fades as the runs of the models spread. Days with one model only are marked."""
+    # "07.12", not "7 Dec": six weeks of days need short labels (user, 2026-12-08).
     labels = [f"{d:%d.%m}" for d in days["utc_date"]]
     low, high = one_decimal(days["temperature_min_c_low"]), one_decimal(days["temperature_max_c_high"])
     spread = [None if lo is None or hi is None else hi - lo for lo, hi in zip(low, high, strict=True)]
