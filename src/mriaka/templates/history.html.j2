@@ -1,10 +1,10 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, section_head, chart, chart_info, legend_key, provider_link with context %}
+{% from "_macros.html.j2" import page_header, section_head, chart, chart_canvas, chart_info, legend_key, provider_link with context %}
 {# The History page: data from site/data/history.json and the charts site/data/charts/history-*.json. One rule for
    every section (user, 2026-12-07): the title with its range of years on the right, one takeaway sentence, the
    chart. No line under the title; how the numbers are made is in the ⓘ card of each section (chart_info). #}
 {% block title %}{{ site.location }}: history{% endblock %}
-{% block description %}{{ site.location }}: this day in history since 1881, the last 12 months and every year against the normal.{% endblock %}
+{% block description %}{{ site.location }}: this day in history since 1881, its temperature and its rain, then the climate: the last 12 months, every year and the seasons.{% endblock %}
 {# The first chart is just below the first screen: start the ECharts download with the HTML, as on 7 days and Months. #}
 {% block preload %}<link rel="preload" href="static/vendor/echarts.min.js" as="script">{% endblock %}
 {% block main %}
@@ -20,7 +20,8 @@
      tokens of design.css, so they are bright and apart on any block. On lavender, not on the gold-to-coral main
      block: there the cold and warm colours become ink, and the scale needs them. #}
   {% set sc = day.scale %}
-  <div class="card surface-second">
+  {# The colour card and the chart under it are one block, as the first block of Months (user, 2026-12-15). #}
+  <div class="card surface-second rounded-b-none">
     {{ section_head("day-title", "On this day · " ~ day.title, day.first_year ~ " – " ~ day.last_year, info="day") }}
     <dl class="flex items-start justify-between gap-3">
       <div class="flex flex-col gap-0.5">
@@ -51,13 +52,6 @@
       {% call legend_key("", "bg-scale-normal", "band") %}normal <span class="num">{{ normal_text }}</span>{% endcall %}
       {% if sc.today %}{% call legend_key("", "border-scale-today", "frame") %}today <span class="num">{{ today_text }}</span>{% endcall %}{% endif %}
     </p>
-    {% if day.wettest %}
-    <p class="mt-3 flex items-baseline justify-between gap-3 border-t border-line pt-3 text-sm">
-      <span class="text-muted">Wettest</span>
-      <span><span class="num font-semibold text-cold">{{ "%.1f mm" | format(day.wettest.value_mm) }}</span>
-        <span class="text-muted">in {{ day.wettest.year }} · normal {{ "%.1f mm" | format(day.normal_precipitation_mm) }}</span></span>
-    </p>
-    {% endif %}
     {% if day.leap_day %}<p class="note mt-2 text-pretty">29 February: only {{ day.years }} years.</p>{% endif %}
   </div>
   {# Today among the years: one dot per year at the mean temperature of the day, a line at today's forecast; the
@@ -73,7 +67,7 @@
      dot below 0° read as a mistake; the colour is the side of the normal, not of 0°). The chart labels the today line
      itself. #}
   {% call chart(day.chart, "Dot chart: the mean temperature of %s (the mean of its min and max) in each of %d years since %d, from the coldest to the warmest%s" | format(day.title, pl.years, pl.first_year, ", with a line at today's forecast" if pl.warmer_than_pct is not none else ""),
-                "", "h-32", lead=place_text) %}
+                "", "h-32", "mt-0 rounded-t-none", lead=place_text) %}
     <span class="legend">{{ legend_key("colder than normal", "bg-cold", "dot") }} {{ legend_key("warmer than normal", "bg-warm", "dot") }}</span>
   {% endcall %}
   {% endif %}
@@ -85,23 +79,63 @@
   {% endcall %}
 </section>
 
-{# The trend of the days around this calendar day since 1881: the station alone, one dot per year (the mean of the
-   15 days), and the least-squares line. The sentence says when the trend is smaller than the spread of the years. #}
-{% set tr = history.day_trend %}
-{% if tr and tr.per_decade_c is not none %}
-<section aria-labelledby="trend-title" class="section">
-  {% call chart(tr.chart, "Dot chart: the mean temperature of %s in each year from %d to %d, with its trend line: %s" | format(tr.window, tr.first_year, tr.last_year, tr.summary),
-                "", "h-48", lead=tr.summary,
-                head={"id": "trend-title", "title": "%d days around %s" | format(tr.days, day.title), "range": tr.first_year ~ " – " ~ tr.last_year, "info": "trend"}) %}
-    <span class="legend">
-      {{ legend_key("one year", "bg-sec", "dot") }}
-      {{ legend_key("trend", "border-warm", "line") }}
-    </span>
-  {% endcall %}
-  {% call chart_info("trend", "%d days around %s" | format(tr.days, day.title)) %}
-    {# No key: the legend under the chart has both marks (user, 2026-12-14). #}
-    <p>A dot is the mean of the {{ tr.days }} days of a year: a single day is too noisy for a trend. Only the station, since {{ tr.first_year }}.</p>
-    <p>Data: {{ provider_link("noaa") }} (station 33345).</p>
+{# The rain twin of the temperature (round CH1, user 2026-12-15): the same shape, a card with the dry years and the
+   record over a scale from 0 to the record (the middle half of a usual wet day a band, today's forecast a frame),
+   then where today stands among the years. #}
+{% set r = history.rain %}
+{% if r.years %}
+<section aria-labelledby="rain-title" class="section">
+  <div class="card surface-second rounded-b-none">
+    {{ section_head("rain-title", "On this day · rain and snow", r.first_year ~ " – " ~ r.last_year, info="rain") }}
+    <dl class="flex items-start justify-between gap-3">
+      <div class="flex flex-col gap-0.5">
+        <dt class="note">Under {{ "%g" | format(r.wet_mm) }} mm</dt>
+        <dd><span class="num text-lg font-semibold">{{ r.dry_years }} of {{ r.years }}</span> <span class="note">years</span></dd>
+      </div>
+      {% if r.record %}
+      <div class="flex flex-col items-end gap-0.5">
+        <dt class="note">Record</dt>
+        <dd><span class="note">in {{ r.record.year }}</span>
+          <span class="num text-lg font-semibold text-cold">{{ "%.1f" | format(r.record.value_mm) }} mm</span></dd>
+      </div>
+      {% endif %}
+    </dl>
+    {% if r.scale.usual or r.scale.today %}
+    {% set usual_text = r.usual.low_mm ~ " … " ~ r.usual.high_mm ~ " mm" if r.usual else "" %}
+    <div role="img" class="relative mt-3 mb-3 h-2 rounded-full bg-linear-to-r from-line-2 to-scale-cold"
+         aria-label="Scale from 0 to the record{% if r.usual %}: a usual wet day has {{ usual_text }}{% endif %}{% if r.scale.today %}, today's forecast {{ r.today_mm }} mm{% endif %}">
+      {% if r.scale.usual %}<div class="absolute -top-[3px] h-3.5 rounded-mark bg-scale-normal ring-1 ring-line" style="left: {{ r.scale.usual.left }}%; width: {{ r.scale.usual.width }}%"></div>{% endif %}
+      {% if r.scale.today %}<div class="absolute -top-[5px] h-4.5 min-w-2 rounded-chip border-[2.5px] border-scale-today" style="left: {{ r.scale.today.left }}%; width: {{ r.scale.today.width }}%"></div>{% endif %}
+    </div>
+    <p class="legend note mt-0">
+      {% if r.usual %}{% call legend_key("", "bg-scale-normal", "band") %}a usual wet day <span class="num">{{ usual_text }}</span>{% endcall %}{% endif %}
+      {% if r.scale.today %}{% call legend_key("", "border-scale-today", "frame") %}today <span class="num">{{ "%.1f" | format(r.today_mm) }} mm</span>{% endcall %}{% endif %}
+    </p>
+    {% endif %}
+  </div>
+  {# One column per amount, its count of years over it; the column of today's forecast framed. Plain HTML, not a
+     chart: five numbers need no axis or tooltip. The bars are at most 96 px, the height of the tallest. #}
+  <figure class="card mt-0 rounded-t-none px-2 pt-3 pb-3">
+    {% if r.lead %}<p class="chart-lead px-2 pb-3 text-body">{{ r.lead }}</p>{% endif %}
+    <div class="px-2" role="img" aria-label="Columns: the number of years by the rain and snow of {{ day.title }}: {% for c in r.columns %}{{ c.label }} mm in {{ c.years }}{{ ', ' if not loop.last }}{% endfor %}">
+      <div class="flex h-32 gap-1 border-b border-line-2" aria-hidden="true">
+        {% for c in r.columns %}
+        <div class="flex flex-1 flex-col items-center justify-end gap-1">
+          {% if c.today %}<span class="note font-semibold text-accent">today</span>{% endif %}
+          <span class="note num text-sec">{{ c.years }}</span>
+          <span class="w-3/5 rounded-t-mark bg-cold {{ 'outline-2 outline-offset-2 outline-scale-today' if c.today }}" style="height: {{ (c.height_pct * 0.96) | round | int }}px"></span>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="mt-1 flex gap-1" aria-hidden="true">
+        {% for c in r.columns %}<span class="note num flex-1 text-center">{{ c.label }}</span>{% endfor %}
+      </div>
+      <p class="note text-center">mm on {{ day.title }} · a column: the number of years</p>
+    </div>
+  </figure>
+  {% call chart_info("rain", "On this day · rain and snow") %}
+    <p>The station 33345 to 2005; since then its record has gaps, so ERA5. A dry day is under {{ "%g" | format(r.wet_mm) }} mm: ERA5 rarely shows exactly 0.</p>
+    <p>Data: {{ provider_link("noaa") }}, {{ provider_link("open_meteo") }} (ERA5).</p>
   {% endcall %}
 </section>
 {% endif %}
@@ -123,15 +157,53 @@
 
 {% if history.stripes.years %}
 {% set st = history.stripes %}
+{% set rs = history.rain_stripes %}
+{# Two rows of stripes in one card (round CH1, user 2026-12-15): the temperature, then the rain, each with its line
+   of what the colours mean. #}
 <section aria-labelledby="stripes-title" class="section">
-  {# No text under the chart: the colours say it (user, 2026-12-05). #}
-  {{ chart(st.chart, "Warming stripes: one stripe per year from %d to %d, blue = colder and red = warmer than the %s normal" | format(st.first_year, st.last_year, normal_years),
-           "", "h-28", lead=st.summary, head={"id": "stripes-title", "title": "Every year since " ~ st.first_year, "info": "stripes"}) }}
-  {# No key: blue and red are plain enough (user, 2026-12-14). #}
+  {# 13 px at the bottom: the card ends with the x-axis labels, as a `chart` card without text under it. #}
+  <figure class="card px-2 pt-3 pb-[13px]">
+    {{ section_head("stripes-title", "Every year since " ~ st.first_year, info="stripes", cls="px-2") }}
+    <p class="chart-lead px-2 pb-3 text-body">{{ st.summary }}</p>
+    {# Each row's name and its normal, the same way (user, 2026-12-15); the period of the normal and what brown and
+       green mean are in the ⓘ card. #}
+    <p class="note px-2 pb-1">Temperature, normal of <span class="num">{{ "%.1f" | format(st.normal_c) }}°</span></p>
+    {{ chart_canvas(st.chart, "Warming stripes: one stripe per year from %d to %d, blue = colder and red = warmer than the %s normal" | format(st.first_year, st.last_year, normal_years), "h-24") }}
+    {% if rs.years %}
+    <p class="note px-2 pt-3 pb-1">Rain and snow, normal of <span class="num">{{ rs.normal_mm }} mm</span></p>
+    {{ chart_canvas(rs.chart, "Rain stripes: one stripe per year from %d to %d, brown = drier and green = wetter than the %s normal of %d mm" | format(rs.first_year, rs.last_year, normal_years, rs.normal_mm), "h-16") }}
+    {% endif %}
+  </figure>
   {% call chart_info("stripes", "Every year since " ~ st.first_year) %}
-    <p>One stripe per year, against the official {{ normal_years }} normal. The "warming stripes" of
-      <a href="https://showyourstripes.info/">Ed Hawkins</a>.</p>
-    <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>.</p>
+    <p>One stripe per year against the {{ normal_years }} normal: the "warming stripes" of
+      <a href="https://showyourstripes.info/">Ed Hawkins</a>. Rain (brown drier, green wetter): the station to 2005, then ERA5 less its mean excess over the station.</p>
+    <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>, {{ provider_link("noaa") }}, {{ provider_link("open_meteo") }} (ERA5).</p>
+  {% endcall %}
+</section>
+{% endif %}
+
+{# The seasons then and now (round CH2's tiles, user 2026-12-15): each season's change, its two means, and in summer
+   and winter the hot and the frosty days of the same years (the block "Heat and frosts" of CH1 was unclear). #}
+{% set se = history.seasons %}
+{% if se.seasons %}
+<section aria-labelledby="seasons-title" class="section">
+  <div class="card">
+    {{ section_head("seasons-title", "Seasons", se.periods[0] ~ " → " ~ se.periods[1], info="seasons") }}
+    <p class="text-body pb-3">{{ se.lead }}</p>
+    <ul class="grid grid-cols-2 gap-2">
+      {% for t in se.seasons %}
+      <li class="flex flex-col gap-0.5 rounded-card bg-night px-3 py-2">
+        <span class="note">{{ t.name }}</span>
+        <span class="num text-lg font-semibold {{ t.change_class }}">{{ t.change_text }}</span>
+        <span class="note num">{{ t.range_text }}</span>
+        {% if t.days %}<span class="note mt-1">{{ t.days.label }}: <span class="num whitespace-nowrap">{{ t.days.text }}</span></span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% call chart_info("seasons", "Seasons") %}
+    <p>The mean of each season in the first and the last {{ se.period_years }} years; winter is December to February. Hot days have a max of 30° or more, from the station's thermometer.</p>
+    <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>, {{ provider_link("noaa") }} (station 33345).</p>
   {% endcall %}
 </section>
 {% endif %}

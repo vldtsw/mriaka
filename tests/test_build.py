@@ -204,7 +204,6 @@ HISTORY = {
         "normal_precipitation_mm": 1.5,
         "record_high": {"value_c": 12.0, "year": 2008},
         "record_low": {"value_c": -18.4, "year": 1998},
-        "wettest": {"value_mm": 15.1, "year": 1886},
         "first_year": 1881,
         "last_year": 2023,
         "years": 140,
@@ -214,24 +213,56 @@ HISTORY = {
         "scale": {"normal": {"left": 47.9, "width": 14.4}, "today": {"left": 57.2, "width": 9.8}},
         "place": {"warmer_than_pct": 36, "first_year": 1881, "years": 141},
     },
-    "day_trend": {
-        "chart": "history-day-trend",
-        "days": 15,
-        "window": "27 Nov – 11 Dec",
+    "rain": {
         "first_year": 1881,
         "last_year": 2025,
-        "years": 141,
-        "per_decade_c": 0.13,
-        "low_c": -0.03,
-        "high_c": 0.29,
-        "clear": False,
-        "summary": "Since 1881: +0.1° every 10 years, but the years differ so much that this can be chance",
+        "years": 143,
+        "dry_years": 102,
+        "wet_mm": 1.0,
+        "record": {"value_mm": 28.0, "year": 2008},
+        "today_mm": 3.3,
+        "usual": {"low_mm": 2, "high_mm": 6},
+        "scale": {"usual": {"left": 6.4, "width": 15.0}, "today": {"left": 11.8, "width": 0.0}},
+        "columns": [
+            {"label": label, "years": n, "height_pct": round(100 * n / 102), "today": label == "2–5"}
+            for label, n in (("<1", 102), ("1–2", 15), ("2–5", 14), ("5–10", 5), ("10+", 7))
+        ],
+        "lead": "Today's 3.3 mm is more than in 88 % of the years since 1881",
+    },
+    "rain_stripes": {
+        "chart": "history-rain-stripes",
+        "years": 143,
+        "first_year": 1881,
+        "last_year": 2025,
+        "normal_mm": 583,
+    },
+    "seasons": {
+        "periods": ["1882–1911", "1997–2026"],
+        "period_years": 30,
+        "lead": "Every season is 1.9–2.8° warmer than in 1882–1911",
+        "seasons": [
+            {
+                "name": "Winter",
+                "change_text": "+2.8°",
+                "change_class": "text-warm",
+                "range_text": "−4.9° → −2.1°",
+                "days": {"label": "Below 0° all day", "text": "51 → 36 a year"},
+            },
+            {
+                "name": "Spring",
+                "change_text": "+2.7°",
+                "change_class": "text-warm",
+                "range_text": "+7.0° → +9.7°",
+                "days": None,
+            },
+        ],
     },
     "stripes": {
         "chart": "history-stripes",
         "first_year": 1881,
         "last_year": 2025,
         "years": 143,
+        "normal_c": 9.0,
         "summary": "The 9 warmest years are all since 2007",
     },
     "cgo": {
@@ -315,7 +346,7 @@ CHARTS = {
         "7-days",
         "months-outlook",
         "history-this-day",
-        "history-day-trend",
+        "history-rain-stripes",
         "history-months",
         "history-stripes",
     )
@@ -399,14 +430,14 @@ def test_today_at_an_end_of_the_years_says_every_year(site, pct, text):
     assert f"Today is {text} since 1881<" in html
 
 
-def test_history_without_a_trend_or_a_forecast(site):
+def test_history_without_a_forecast(site):
     day = HISTORY["on_this_day"] | {"place": {"warmer_than_pct": None, "first_year": 1881, "years": 141}}
-    trend = HISTORY["day_trend"] | {"per_decade_c": None, "years": 0}
-    html = render(page("history.html"), site, DATA | {"history": HISTORY | {"on_this_day": day, "day_trend": trend}})
+    rain = HISTORY["rain"] | {"today_mm": None, "lead": "", "scale": {"usual": None, "today": None}}
+    html = render(page("history.html"), site, DATA | {"history": HISTORY | {"on_this_day": day, "rain": rain}})
     caption = html[html.index('id="chart-history-this-day"') :].split("</figcaption>")[0]
 
-    assert 'id="trend-title"' not in html
     assert "Today is" not in caption
+    assert "today <span" not in html.split('id="rain-title"')[1].split("</section>")[0]
 
 
 def test_a_chance_of_rain_or_snow_is_shown_only_from_15_percent(site):

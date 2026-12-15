@@ -1,20 +1,21 @@
-"""Export the History page: this calendar day in history (its records, where today stands among all the years, and
-the trend of the 15 days around it since 1881), and the official monthly series of the station (export_cgo.py).
+"""Export the History page: this calendar day in history (its temperature records and where today stands among all
+the years; its rain and snow the same way), then the climate: the official monthly series of the station
+(export_cgo.py), the rain of every year, and the seasons then and now.
 
     uv run python -m mriaka.export_history [--now 2026-12-04T12:20]
 
 Reads data/mriaka.duckdb (read only) after `dbt build`: mart_on_this_day (the records of station 33345 and the
-normal of each calendar day), mart_station_daily (the station's days, for "today among the years"),
-mart_this_day_by_year (the station's mean of the days around each calendar day, per year), mart_cgo_monthly and
-mart_cgo_yearly. Writes site/data/history.json and the charts site/data/charts/history-this-day.json,
-history-months.json, history-stripes.json and history-day-trend.json.
+normal of each calendar day), mart_station_daily (the station's days, for "today among the years"), mart_rain_daily
+(the rain of every day, for the rain of this day), mart_climate_yearly (the rain of every year, the hot and ice
+days), mart_cgo_monthly, mart_cgo_yearly and mart_cgo_seasonal. Writes site/data/history.json and the charts
+site/data/charts/history-this-day.json, history-months.json, history-stripes.json and history-rain-stripes.json.
 """
 
 from __future__ import annotations
 
+import itertools
 import math
-import statistics
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -26,7 +27,9 @@ from mriaka.charts import COLOURS, base_option, write_chart
 from mriaka.export_common import (
     dbt_var,
     degrees,
+    difference_class,
     kyiv_today,
+    number,
     read_rows,
     read_updated_at,
     read_warnings,
@@ -37,14 +40,15 @@ from mriaka.export_common import (
 )
 
 THIS_DAY_CHART = "history-this-day"
-DAY_TREND_CHART = "history-day-trend"
-# The years under the trend chart: the first and the last year at the ends of the plot, as under the warming
-# stripes, and the round years every TREND_LABEL_YEARS between them, but none closer than TREND_END_YEARS to an end
-# (user, 2026-12-05: "2020" centred 4 years before the end stuck out past the plot, so the plot ended 20 px from the
-# card's edge, not 16).
-TREND_LABEL_YEARS = 40
-TREND_END_YEARS = 15
-Z_95 = 1.96  # the 95 % range of the trend: ± 1.96 standard errors (the normal approximation; ~140 years per day)
+RAIN_STRIPES_CHART = "history-rain-stripes"
+# The rain stripes: ColorBrewer BrBG, 8 classes from dry (brown) to wet (green) (www.colorbrewer2.org, Apache-2.0),
+# the twin of the RdBu of the temperature stripes.
+RAIN_STRIPE_COLOURS = ("#8c510a", "#bf812d", "#dfc27d", "#f6e8c3", "#c7eae5", "#80cdc1", "#35978f", "#01665e")
+# The columns of "this day in every year" for rain: under wet_day_mm, then from each of these on (mm). No "0 mm"
+# column: ERA5 drizzles (dbt mart_rain_daily), so "under 1 mm" is the dry one.
+RAIN_EDGES_MM = (2.0, 5.0, 10.0)
+SEASONS = ("winter", "spring", "summer", "autumn")
+SEASON_PERIOD_YEARS = 30  # the Seasons block compares the first 30 years with the last 30
 COLUMN_C = 1.0  # "today among the years": the width of one column of dots, in °C
 
 ON_THIS_DAY_SCHEMA = {
@@ -64,7 +68,11 @@ ON_THIS_DAY_SCHEMA = {
 
 DAY_BY_YEAR_SCHEMA = {"year": pl.Int64, "temperature_min_c": pl.Float64, "temperature_max_c": pl.Float64}
 
-THIS_DAY_BY_YEAR_SCHEMA = {"year": pl.Int64, "temperature_mean_c": pl.Float64}
+RAIN_BY_YEAR_SCHEMA = {"year": pl.Int64, "precipitation_mm": pl.Float64}
+
+SEASON_SCHEMA = {"season_year": pl.Int64, "season": pl.String, "temperature_mean_c": pl.Float64}
+
+SEASON_DAYS_SCHEMA = {"year": pl.Int64, "hot_days": pl.Int64, "ice_days": pl.Int64}
 
 
 def read_on_this_day(con: duckdb.DuckDBPyConnection, day: date) -> dict[str, Any]:
@@ -88,25 +96,59 @@ def read_day_by_year(con: duckdb.DuckDBPyConnection, day: date) -> pl.DataFrame:
     return read_rows(con, sql, DAY_BY_YEAR_SCHEMA, [day.month, day.day])
 
 
-def read_this_day_by_year(con: duckdb.DuckDBPyConnection, day: date) -> list[tuple[int, float]]:
-    """(year, the station's mean temperature of the days around the calendar day of `day`), oldest first. Only the
-    years before this one: this year's window reaches days that have not come yet."""
-    sql = f"""
-        select {", ".join(THIS_DAY_BY_YEAR_SCHEMA)} from mart_this_day_by_year
-        where month = ? and day = ? and year < ?
+def read_rain_by_year(con: duckdb.DuckDBPyConnection, day: date) -> list[tuple[int, float]]:
+    """(year, rain and snow in mm) on the calendar day of `day`, oldest first; only the years before this one."""
+    sql = """
+        select year, precipitation_mm from mart_rain_daily
+        where month(kyiv_date) = ? and day(kyiv_date) = ? and year < ?
         order by year
     """
-    rows = read_rows(con, sql, THIS_DAY_BY_YEAR_SCHEMA, [day.month, day.day, day.year])
-    return [(year, mean) for year, mean in rows.iter_rows()]
+    rows = read_rows(con, sql, RAIN_BY_YEAR_SCHEMA, [day.month, day.day, day.year])
+    return [(year, mm) for year, mm in rows.iter_rows()]
+
+
+def read_usual_wet_day(con: duckdb.DuckDBPyConnection, day: date) -> tuple[float, float] | None:
+    """The middle half (25-75 %) of the wet days (wet_day_mm or more) within ±normal_window_days of the calendar
+    day of `day`, across New Year, in the normal years: "a usual wet day" on the rain scale. None without one."""
+    sql = """
+        with days as (
+            select precipitation_mm, abs(dayofyear(calendar_day) - dayofyear(?::date)) as apart
+            from mart_rain_daily
+            where year between ? and ? and precipitation_mm >= ?
+        )
+        select quantile_cont(precipitation_mm, 0.25), quantile_cont(precipitation_mm, 0.75)
+        from days where least(apart, 366 - apart) <= ?
+    """
+    params = [
+        date(2000, day.month, day.day),
+        dbt_var("normal_first_year"),
+        dbt_var("normal_last_year"),
+        dbt_var("wet_day_mm"),
+        dbt_var("normal_window_days"),
+    ]
+    row = con.execute(sql, params).fetchone()
+    return None if row is None or row[0] is None else (row[0], row[1])
+
+
+def read_rain_years(con: duckdb.DuckDBPyConnection) -> pl.DataFrame:
+    sql = "select year, precipitation_mm from mart_climate_yearly where precipitation_mm is not null order by year"
+    return read_rows(con, sql, RAIN_BY_YEAR_SCHEMA, [])
+
+
+def read_seasons(con: duckdb.DuckDBPyConnection) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """ЦГО's season means, and the station's hot and ice days of each year."""
+    seasons = read_rows(con, f"select {', '.join(SEASON_SCHEMA)} from mart_cgo_seasonal", SEASON_SCHEMA, [])
+    sql = f"select {', '.join(SEASON_DAYS_SCHEMA)} from mart_climate_yearly"
+    return seasons, read_rows(con, sql, SEASON_DAYS_SCHEMA, [])
 
 
 def read_today_forecast(con: duckdb.DuckDBPyConnection, today: date) -> dict[str, float | None]:
-    """Today's lowest and highest temperature from mart_daily (the mean of the models, as on 7 days): the History
-    page puts today on the scale between the records. None when the mart has no row for today."""
-    sql = "select temperature_min_c, temperature_max_c from mart_daily where kyiv_date = ?"
+    """Today's lowest and highest temperature and its rain and snow from mart_daily (the mean of the models, as on
+    7 days): the History page puts today on the scales of the records. None when the mart has no row for today."""
+    sql = "select temperature_min_c, temperature_max_c, precipitation_mm from mart_daily where kyiv_date = ?"
     rows = con.execute(sql, [today]).fetchall()
-    low, high = rows[0] if rows else (None, None)
-    return {"today_min_c": low, "today_max_c": high}
+    low, high, rain = rows[0] if rows else (None, None, None)
+    return {"today_min_c": low, "today_max_c": high, "today_precipitation_mm": rain}
 
 
 def scale_part(low: float | None, high: float | None, record_low: float, record_high: float) -> dict[str, float] | None:
@@ -227,125 +269,135 @@ def today_place_option(
     return option
 
 
-def trend(points: list[tuple[int, float]]) -> dict[str, float] | None:
-    """The least-squares line through (year, value), in °C per year, with the half-width of its 95 % range (Z_95
-    standard errors of the slope). None with fewer than 3 years: no standard error then."""
-    if len(points) < 3:
-        return None
-    years = [float(year) for year, _ in points]
-    values = [value for _, value in points]
-    slope, intercept = statistics.linear_regression(years, values)
-    residuals = sum((value - (intercept + slope * year)) ** 2 for year, value in zip(years, values, strict=True))
-    mean_year = statistics.fmean(years)
-    spread = sum((year - mean_year) ** 2 for year in years)
-    error = math.sqrt(residuals / (len(points) - 2) / spread)
-    return {"slope": slope, "intercept": intercept, "margin": Z_95 * error}
+def rain_column(mm: float, wet_mm: float) -> int:
+    """The column of a day's rain: 0 under wet_mm, then one per edge of RAIN_EDGES_MM passed."""
+    return sum(mm >= edge for edge in (wet_mm, *RAIN_EDGES_MM))
 
 
-def trend_summary(fit: dict[str, float], first_year: int) -> tuple[str, bool]:
-    """One sentence on the trend, and whether it is clear: its 95 % range does not reach zero. A trend smaller than
-    the noise of the years is said to be possibly chance, not hidden: the day varies by several degrees from year
-    to year, and the trend is often a tenth of a degree per decade."""
-    per_decade = round(10 * fit["slope"], 1)
-    low, high = 10 * (fit["slope"] - fit["margin"]), 10 * (fit["slope"] + fit["margin"])
-    clear = (low > 0 or high < 0) and per_decade != 0
-    if not clear:
-        text = (
-            f"Since {first_year}: {degrees(per_decade, 1, plus=True)} every 10 years, but the years differ so much "
-            "that this can be chance"
-        )
-        return text, False
-    word = "Warmer" if per_decade > 0 else "Colder"
-    return f"{word} by {abs(per_decade):.1f}° every 10 years since {first_year}", True
+def rain_labels(wet_mm: float) -> list[str]:
+    """'<1', '1–2', '2–5', '5–10', '10+'."""
+    edges = [f"{edge:g}" for edge in (wet_mm, *RAIN_EDGES_MM)]
+    return [f"<{edges[0]}"] + [f"{a}–{b}" for a, b in itertools.pairwise(edges)] + [f"{edges[-1]}+"]
 
 
-def trend_labels(first: int, last: int) -> list[str]:
-    """The x-axis categories of the trend chart, one per year from `first` to `last`: the year as text where it is
-    labelled, else "" (an option is JSON, so it cannot pick labels with a function). The tooltip reads the dot's own
-    name ("1927: −3.4°"), not the category."""
-
-    def shown(year: int) -> bool:
-        if year in (first, last):
-            return True
-        return year % TREND_LABEL_YEARS == 0 and min(year - first, last - year) >= TREND_END_YEARS
-
-    return [str(year) if shown(year) else "" for year in range(first, last + 1)]
-
-
-def day_trend_option(points: list[tuple[int, float]], fit: dict[str, float] | None) -> dict[str, Any]:
-    """One dot per year at the station's mean of the 15 days around this calendar day, and the trend line. A year
-    without a value is a gap. The labels: trend_labels.
-
-    Dots as in today_place_option: a line series with an invisible line (no scatter in the ECharts build). Each
-    dot's name is its tooltip ("1927: −3.4°")."""
-    by_year = dict(points)
-    first, last = (points[0][0], points[-1][0]) if points else (0, -1)
-    years = range(first, last + 1)
-    dots = [
-        None
-        if (mean := by_year.get(year)) is None
-        else {"value": round(mean, 1), "name": f"{year}: {degrees(mean, 1, plus=True)}"}
-        for year in years
-    ]
-    line = [None if fit is None or year < first else round(fit["intercept"] + fit["slope"] * year, 2) for year in years]
-    option = base_option(
-        trend_labels(first, last),
-        yAxis={
-            "type": "value",
-            "scale": True,
-            "splitLine": {"lineStyle": {"color": COLOURS["line"]}},
-            "axisLabel": {"color": COLOURS["muted"], "formatter": "{value}°"},
-        },
-        series=[
-            {
-                "type": "line",
-                "name": "Years",
-                "data": dots,
-                "lineStyle": {"width": 0},
-                "symbol": "circle",
-                "symbolSize": 4,
-                # Every year: on a category axis ECharts hides symbols that would touch ("auto"), and with ~145
-                # years on a phone it drew only every 20th dot.
-                "showAllSymbol": True,
-                "itemStyle": {"color": COLOURS["sec"]},
-                "emphasis": {"disabled": True},
-            },
-            {
-                "type": "line",
-                "name": "Trend",
-                "data": line,
-                "symbol": "none",
-                "silent": True,
-                "lineStyle": {"color": COLOURS["warm"], "width": 2},
-            },
-        ],
-        dataZoom=[],  # all the years at once, as every History chart
-    )
-    # Every category gets its label, and only the labelled years have text; the first and the last sit inside the
-    # ends of the plot, not centred on them.
-    option["xAxis"]["axisLabel"] |= {"interval": 0, "alignMinLabel": "left", "alignMaxLabel": "right"}
-    option["tooltip"] |= {"trigger": "item", "formatter": "{b}"}
-    return option
+def rain_lead(years: list[tuple[int, float]], today_mm: float | None, wet_mm: float) -> str:
+    """The sentence over the columns: where today's forecast stands among the years. A dry day says how many years
+    were dry too; a wet one, the share of years with less (a tie is not "less")."""
+    if not years or today_mm is None:
+        return ""
+    first = years[0][0]
+    if today_mm < wet_mm:
+        dry = sum(mm < wet_mm for _, mm in years)
+        return f"Under {wet_mm:g} mm today, as in {dry} of {len(years)} years since {first}"
+    share = round(100 * sum(mm < today_mm for _, mm in years) / len(years))
+    if share == 100:
+        return f"Today's {today_mm:.1f} mm is more than in every year since {first}"
+    return f"Today's {today_mm:.1f} mm is more than in {share} % of the years since {first}"
 
 
-def day_trend_json(today: date, points: list[tuple[int, float]], fit: dict[str, float] | None) -> dict[str, Any]:
-    """The text around the trend chart: the window of days, the years and the trend in °C per 10 years."""
-    window = int(dbt_var("normal_window_days"))
-    first_day, last_day = today - timedelta(days=window), today + timedelta(days=window)
-    summary, clear = trend_summary(fit, points[0][0]) if fit else ("", False)
+def rain_json(
+    years: list[tuple[int, float]],
+    record: tuple[float, int] | None,
+    today_mm: float | None,
+    usual: tuple[float, float] | None,
+    wet_mm: float,
+) -> dict[str, Any]:
+    """The rain twin of On this day: the dry years, the record (the station's), a scale from 0 to the record with
+    the middle half of a usual wet day and today's forecast on it, and one column per amount with its count of
+    years (today's column marked). `years`: read_rain_by_year."""
+    counts = [0] * (len(RAIN_EDGES_MM) + 2)
+    for _, mm in years:
+        counts[rain_column(mm, wet_mm)] += 1
+    today_column = None if today_mm is None else rain_column(today_mm, wet_mm)
+    top = max([record[0] if record else 0.0, today_mm or 0.0, usual[1] if usual else 0.0])
+    tallest = max(counts, default=0) or 1
     return {
-        "chart": DAY_TREND_CHART,
-        "days": 2 * window + 1,
-        "window": f"{first_day.day} {first_day:%b} – {last_day.day} {last_day:%b}",
-        "first_year": points[0][0] if points else None,
-        "last_year": points[-1][0] if points else None,
-        "years": len(points),
-        "per_decade_c": None if fit is None else round(10 * fit["slope"], 2),
-        "low_c": None if fit is None else round(10 * (fit["slope"] - fit["margin"]), 2),
-        "high_c": None if fit is None else round(10 * (fit["slope"] + fit["margin"]), 2),
-        "clear": clear,
-        "summary": summary,
+        "first_year": years[0][0] if years else None,
+        "last_year": years[-1][0] if years else None,
+        "years": len(years),
+        "dry_years": sum(mm < wet_mm for _, mm in years),
+        "wet_mm": wet_mm,
+        "record": None if record is None else {"value_mm": round(record[0], 1), "year": record[1]},
+        "today_mm": round_or_none(today_mm),
+        "usual": None if usual is None else {"low_mm": round(usual[0]), "high_mm": round(usual[1])},
+        "scale": {
+            "usual": None if usual is None else scale_part(usual[0], usual[1], 0.0, top),
+            "today": scale_part(today_mm, today_mm, 0.0, top),
+        },
+        "columns": [
+            {"label": label, "years": count, "height_pct": round(100 * count / tallest), "today": i == today_column}
+            for i, (label, count) in enumerate(zip(rain_labels(wet_mm), counts, strict=True))
+        ],
+        "lead": rain_lead(years, today_mm, wet_mm),
     }
+
+
+def rain_stripes_json(years: pl.DataFrame) -> tuple[dict[str, Any], pl.DataFrame]:
+    """The rain of every year against its own normal (the mean of the normal years): the text and the years with
+    their difference in mm for export_cgo.stripes_chart. No stripes without a year in the normal period."""
+    first, last = dbt_var("normal_first_year"), dbt_var("normal_last_year")
+    normal_years = years.filter(pl.col("year").is_between(first, last))
+    if normal_years.is_empty():
+        return {"chart": RAIN_STRIPES_CHART, "years": 0}, years
+    normal = number(normal_years["precipitation_mm"].mean())
+    differences = years.with_columns((pl.col("precipitation_mm") - normal).alias("anomaly_mm"))
+    text = {
+        "chart": RAIN_STRIPES_CHART,
+        "years": years.height,
+        "first_year": int(number(years["year"].min())),
+        "last_year": int(number(years["year"].max())),
+        "normal_mm": round(normal),
+    }
+    return text, differences
+
+
+def period_mean(values: pl.DataFrame, column: str, year: str, period: tuple[int, int]) -> float | None:
+    inside = values.filter(pl.col(year).is_between(*period))[column].drop_nulls()
+    return None if inside.is_empty() else number(inside.mean())
+
+
+def seasons_json(seasons: pl.DataFrame, days: pl.DataFrame) -> dict[str, Any]:
+    """Each season in its first SEASON_PERIOD_YEARS and its last ones (the years with all four seasons), and the
+    change; summer adds its hot days, winter its ice days, in the same periods. The change is the difference of the
+    rounded means, so "+2.7°" always matches "−4.9° → −2.2°". Nothing with fewer years than two periods."""
+    counts = seasons.group_by("season_year").len().filter(pl.col("len") == len(SEASONS))
+    if counts.is_empty():
+        return {"seasons": []}
+    first, last = int(number(counts["season_year"].min())), int(number(counts["season_year"].max()))
+    if last - first + 1 < 2 * SEASON_PERIOD_YEARS:
+        return {"seasons": []}
+    periods = ((first, first + SEASON_PERIOD_YEARS - 1), (last - SEASON_PERIOD_YEARS + 1, last))
+    names = [f"{a}–{b}" for a, b in periods]
+    day_columns = {"summer": ("hot_days", "Hot days, 30° +"), "winter": ("ice_days", "Below 0° all day")}
+    tiles = []
+    for season in SEASONS:
+        rows = seasons.filter(pl.col("season") == season)
+        means = [period_mean(rows, "temperature_mean_c", "season_year", p) for p in periods]
+        if None in means:
+            continue
+        then, now = (round(number(m), 1) for m in means)
+        tile: dict[str, Any] = {
+            "name": season.capitalize(),
+            "change_text": degrees(now - then, 1, plus=True),
+            "change_class": difference_class(now - then),
+            "range_text": f"{degrees(then, 1, plus=True)} → {degrees(now, 1, plus=True)}",
+            "days": None,
+        }
+        if season in day_columns:
+            column, label = day_columns[season]
+            counts_then, counts_now = (period_mean(days, column, "year", p) for p in periods)
+            if counts_then is not None and counts_now is not None:
+                tile["days"] = {"label": label, "text": f"{round(counts_then)} → {round(counts_now)} a year"}
+        tile["change_c"] = round(now - then, 1)
+        tiles.append(tile)
+    changes = [tile.pop("change_c") for tile in tiles]
+    if changes and min(changes) > 0:
+        low, high = f"{min(changes):.1f}", f"{max(changes):.1f}"
+        span = f"{low}°" if low == high else f"{low}–{high}°"
+        lead = f"Every season is {span} warmer than in {names[0]}"
+    else:
+        lead = f"{names[1]} against {names[0]}"
+    return {"periods": names, "period_years": SEASON_PERIOD_YEARS, "lead": lead, "seasons": tiles}
 
 
 def day_title(day: date) -> str:
@@ -367,11 +419,6 @@ def on_this_day_json(day: date, row: dict[str, Any]) -> dict[str, Any]:
         "normal_precipitation_mm": round_or_none(row["normal_precipitation_mm"]),
         "record_high": {"value_c": round_or_none(row["record_high_c"]), "year": row["record_high_year"]},
         "record_low": {"value_c": round_or_none(row["record_low_c"]), "year": row["record_low_year"]},
-        "wettest": (
-            None
-            if row["record_precipitation_mm"] is None
-            else {"value_mm": round_or_none(row["record_precipitation_mm"]), "year": row["record_precipitation_year"]}
-        ),
         "first_year": row["first_year"],
         "last_year": row["last_year"],
         "years": row["years"],
@@ -414,10 +461,13 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
     with duckdb.connect(cfg["storage"]["database"], read_only=True) as con:
         on_this_day = read_on_this_day(con, today) | read_today_forecast(con, today)
         means = year_means(read_day_by_year(con, today), today)
-        around = read_this_day_by_year(con, today)
+        rain_years = read_rain_by_year(con, today)
+        usual_wet_day = read_usual_wet_day(con, today)
         updated_at = read_updated_at(con)
         months = export_cgo.read_last_months(con)
         years = export_cgo.read_years(con)
+        rain_by_year = read_rain_years(con)
+        seasons, season_days = read_seasons(con)
     warnings = read_warnings(Path(cfg["storage"]["freshness"]), cfg["sources"])
     payload = history_json(today, on_this_day, updated_at, location, warnings)
     normal = payload["normal"]
@@ -426,8 +476,16 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
     payload["stripes"] = export_cgo.stripes_json(years)
     today_mean = mean_or_none(on_this_day["today_min_c"], on_this_day["today_max_c"])
     payload["on_this_day"]["place"] = place_json(means, today_mean)
-    fit = trend(around)
-    payload["day_trend"] = day_trend_json(today, around, fit)
+    record = on_this_day["record_precipitation_mm"]
+    payload["rain"] = rain_json(
+        rain_years,
+        None if record is None else (record, on_this_day["record_precipitation_year"]),
+        on_this_day["today_precipitation_mm"],
+        usual_wet_day,
+        float(dbt_var("wet_day_mm")),
+    )
+    payload["rain_stripes"], rain_differences = rain_stripes_json(rain_by_year)
+    payload["seasons"] = seasons_json(seasons, season_days)
     site_root = cfg["storage"]["site_root"]
     normal_mean = mean_or_none(on_this_day["normal_temperature_min_c"], on_this_day["normal_temperature_max_c"])
     this_day = write_chart(site_root, THIS_DAY_CHART, today_place_option(means, today_mean, normal_mean))
@@ -436,7 +494,9 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
         written.append(write_chart(site_root, export_cgo.MONTHS_CHART, export_cgo.months_chart(months)))
     if not years.is_empty():
         written.append(write_chart(site_root, export_cgo.STRIPES_CHART, export_cgo.stripes_chart(years)))
-    written.append(write_chart(site_root, DAY_TREND_CHART, day_trend_option(around, fit)))
+    if payload["rain_stripes"]["years"]:
+        rain_chart = export_cgo.stripes_chart(rain_differences, "anomaly_mm", RAIN_STRIPE_COLOURS, " mm", digits=0)
+        written.append(write_chart(site_root, RAIN_STRIPES_CHART, rain_chart))
     return written
 
 

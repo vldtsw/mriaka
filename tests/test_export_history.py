@@ -8,11 +8,11 @@ import pytest
 from mriaka.charts import COLOURS
 from mriaka.export_cgo import STRIPE_COLOURS, stripe_colour, warmest_years
 from mriaka.export_history import (
+    RAIN_STRIPE_COLOURS,
     export_history,
     place_json,
     scale_part,
-    trend,
-    trend_summary,
+    seasons_json,
 )
 
 LOCATION = {"name": "Kyiv", "timezone": "Europe/Kyiv", "latitude": 50.45, "longitude": 30.52}
@@ -27,9 +27,11 @@ def cfg(tmp_path):
     2024 (the min only).
     mart_cgo_monthly: 14 months from Oct 2025, the newest without a mean yet; anomalies −2° … +10°.
     mart_cgo_yearly: 1881–2025 with only five years, so 1883 and 1885–2023 are gaps.
-    mart_daily: today's forecast for 4 Dec only (−1° … 2°).
-    mart_this_day_by_year: 4 Dec on one exact line, 1 °C warmer each year (1881 −3°, 1882 −2°, 1884 0°; 1883 is a
-    gap), and rows that must not count: 2026 (this year) and 5 Dec.
+    mart_daily: today's forecast for 4 Dec only (−1° … 2°, 3 mm).
+    mart_rain_daily: 4 Dec of 1881 (0 mm), 1995 (0.5), 2000 (1.0), 2005 (4.0), 2010 (10.0) and 2026 (this year, not
+    counted); three wet days near it (1999-12-08 2 mm, 2001-11-30 3 mm) or not (2003-12-20, 16 days away).
+    mart_climate_yearly: the rain of 1990 (500 mm), 1995 (700) and 2000 (600).
+    mart_cgo_seasonal: empty (seasons_json has its own test).
     """
     database = tmp_path / "mriaka.duckdb"
     with duckdb.connect(database) as con:
@@ -68,21 +70,34 @@ def cfg(tmp_path):
         """)
         con.execute("""
             create table mart_cgo_yearly as
-            select * from (values (1881, -3.4), (1882, -1.0), (1884, 0.3), (2024, 2.4), (2025, 1.4))
+            select *, 9.0 as normal_temperature_mean_c
+            from (values (1881, -3.4), (1882, -1.0), (1884, 0.3), (2024, 2.4), (2025, 1.4))
                 as t(year, anomaly_temperature_mean_c)
         """)
         con.execute("""
             create table mart_daily as
             select date '2026-12-04' as kyiv_date, 'forecast' as kind, -1.0::double as temperature_min_c,
-                   2.0::double as temperature_max_c
+                   2.0::double as temperature_max_c, 3.0::double as precipitation_mm
         """)
         con.execute("""
-            create table mart_this_day_by_year as
-            select month, day, year, temperature_mean_c::double as temperature_mean_c
-            from (values (12, 4, 1881, -3.0), (12, 4, 1882, -2.0), (12, 4, 1884, 0.0), (12, 4, 2026, 99.0),
-                         (12, 5, 1883, 99.0))
-                as t(month, day, year, temperature_mean_c)
+            create table mart_rain_daily as
+            select kyiv_date, make_date(2000, month(kyiv_date), day(kyiv_date)) as calendar_day,
+                   year(kyiv_date) as year, precipitation_mm::double as precipitation_mm
+            from (values (date '1881-12-04', 0.0), (date '1995-12-04', 0.5), (date '2000-12-04', 1.0),
+                         (date '2005-12-04', 4.0), (date '2010-12-04', 10.0), (date '2026-12-04', 99.0),
+                         (date '1999-12-08', 2.0), (date '2001-11-30', 3.0), (date '2003-12-20', 50.0))
+                as t(kyiv_date, precipitation_mm)
         """)
+        con.execute("""
+            create table mart_climate_yearly as
+            select year::bigint as year, precipitation_mm::double as precipitation_mm,
+                   null::bigint as hot_days, null::bigint as ice_days
+            from (values (1990, 500.0), (1995, 700.0), (2000, 600.0)) as t(year, precipitation_mm)
+        """)
+        con.execute(
+            "create table mart_cgo_seasonal as select 1900 as season_year, 'winter' as season, 1.0 as temperature_mean_c"
+            " where false"
+        )
         con.execute(
             "create table stg_open_meteo_forecast as select timestamptz '2026-12-04 09:17:03+00' as ingested_at"
         )
@@ -111,7 +126,6 @@ def test_on_this_day_is_the_kyiv_calendar_day(cfg):
     assert day["title"] == "4 December" and day["leap_day"] is False
     assert day["record_high"] == {"value_c": 12.0, "year": 2008}
     assert day["record_low"] == {"value_c": -18.4, "year": 1998}
-    assert day["wettest"] == {"value_mm": 15.1, "year": 1886}
     assert (day["normal_min_c"], day["normal_max_c"], day["normal_precipitation_mm"]) == (-3.8, 0.6, 1.5)
     assert (day["first_year"], day["last_year"], day["years"]) == (1881, 2023, 140)
     assert data["updated_at"] == "2026-12-04T09:17:03Z"
@@ -140,7 +154,7 @@ def test_the_last_12_months_of_the_station(cfg):
         "history-this-day.json",
         "history-months.json",
         "history-stripes.json",
-        "history-day-trend.json",
+        "history-rain-stripes.json",
     ]
     months = data["cgo"]["months"]
     # The newest month without a mean is skipped: Oct 2025 is too old, Nov 2025 … Oct 2026 are the 12.
@@ -203,54 +217,68 @@ def test_without_a_forecast_today_is_not_placed(cfg):
     assert json.loads(paths[1].read_text())["series"][0]["markLine"] == {"data": []}
 
 
-def test_the_trend_of_the_days_around_this_day(cfg):
+def test_the_rain_of_this_day_among_the_years(cfg):
+    rain = export(cfg, datetime(2026, 12, 4, 12, 0, tzinfo=UTC))[0]["rain"]
+
+    # Under 1 mm: 1881 and 1995; 1 mm is already wet. This year (2026) and the other days are not counted.
+    assert (rain["first_year"], rain["last_year"], rain["years"], rain["dry_years"]) == (1881, 2010, 5, 2)
+    assert [(c["label"], c["years"], c["today"]) for c in rain["columns"]] == [
+        ("<1", 2, False),
+        ("1–2", 1, False),
+        ("2–5", 1, True),  # today's 3 mm
+        ("5–10", 0, False),
+        ("10+", 1, False),
+    ]
+    assert rain["lead"] == "Today's 3.0 mm is more than in 60 % of the years since 1881"  # 0, 0.5 and 1 mm
+    # A usual wet day: the middle half of the wet days within ±7 days in 1991–2020 (1, 2, 3, 4 and 10 mm; not 1881,
+    # not the 50 mm 16 days away). The scale ends at the record (15.06 mm, mart_on_this_day).
+    assert rain["usual"] == {"low_mm": 2, "high_mm": 4}
+    assert rain["record"] == {"value_mm": 15.1, "year": 1886}
+    assert rain["scale"] == {"usual": {"left": 13.3, "width": 13.3}, "today": {"left": 19.9, "width": 0.0}}
+
+
+def test_the_rain_stripes_against_their_own_normal(cfg):
     paths = export_history(cfg, datetime(2026, 12, 4, 12, 0, tzinfo=UTC))
-    data = json.loads(paths[0].read_text())["day_trend"]
-    chart = json.loads(paths[-1].read_text())
+    stripes = json.loads(paths[0].read_text())["rain_stripes"]
+    chart = json.loads(paths[4].read_text())
 
-    # An exact line: 1 °C a year = 10 °C per 10 years, with no spread, so the 95 % range is the line itself.
-    assert data == {
-        "chart": "history-day-trend",
-        "days": 15,
-        "window": "27 Nov – 11 Dec",
-        "first_year": 1881,
-        "last_year": 1884,  # not 2026 (this year's window is not complete) and not the 5 Dec row
-        "years": 3,
-        "per_decade_c": 10.0,
-        "low_c": 10.0,
-        "high_c": 10.0,
-        "clear": True,
-        "summary": "Warmer by 10.0° every 10 years since 1881",
-    }
-    assert chart["xAxis"]["data"] == ["1881", "", "", "1884"]  # the first and the last year, at the ends
-    assert {"interval": 0, "alignMinLabel": "left", "alignMaxLabel": "right"}.items() <= chart["xAxis"][
-        "axisLabel"
-    ].items()
-    dots, line = (series["data"] for series in chart["series"])
-    assert dots[2] is None  # 1883 a gap
-    assert [d["name"] for d in (dots[0], dots[3])] == ["1881: −3.0°", "1884: 0.0°"]
-    assert line == [-3.0, -2.0, -1.0, 0.0]  # the trend runs through the gap
-    assert chart["dataZoom"] == [] and chart["tooltip"]["formatter"] == "{b}"
+    # The normal is the mean of the years in 1991–2020 (1995 and 2000), not of all the years.
+    assert stripes["normal_mm"] == 650
+    stripes_data, values = (series["data"] for series in chart["series"])
+    assert (values[0], values[5], values[1]) == (-150, 50, None)  # whole mm; 1991 a gap
+    assert RAIN_STRIPE_COLOURS.index(stripes_data[0]["itemStyle"]["color"]) < 4  # 1990, drier: a brown
+    assert chart["tooltip"]["formatter"] == "{b0}: {c1} mm from normal"
 
 
-def test_without_years_around_the_day_there_is_no_trend(cfg):
-    paths = export_history(cfg, datetime(2026, 12, 1, 12, 0, tzinfo=UTC))
-
-    data = json.loads(paths[0].read_text())["day_trend"]
-    assert (data["years"], data["per_decade_c"], data["summary"]) == (0, None, "")
-    assert trend([(1881, 1.0), (1882, 2.0)]) is None  # 2 years: no standard error
-
-
-def test_a_trend_smaller_than_the_spread_of_the_years_can_be_chance():
-    # Years that swing ±3° around a line that rises 0.01° a year: the slope is 0.1° per 10 years, the range wide.
-    points = [(year, 0.01 * (year - 1900) + (3.0 if year % 2 else -3.0)) for year in range(1900, 2000)]
-    fit = trend(points)
-
-    assert fit is not None and fit["margin"] > abs(fit["slope"])
-    assert trend_summary(fit, 1900) == (
-        "Since 1900: +0.1° every 10 years, but the years differ so much that this can be chance",
-        False,
+def test_the_seasons_then_and_now():
+    years = range(1900, 1960)
+    seasons = pl.DataFrame(
+        [
+            (y, season, (-4.96 if y < 1930 else -2.04) if season == "winter" else 10.0)
+            for y in years
+            for season in ("winter", "spring", "summer", "autumn")
+        ]
+        + [(1960, "winter", 0.0)],  # 1960 has one season only: not a year of the periods
+        schema=["season_year", "season", "temperature_mean_c"],
+        orient="row",
     )
+    days = pl.DataFrame(
+        {
+            "year": list(years),
+            "hot_days": [None if y == 1950 else 10 if y < 1930 else 20 for y in years],  # a gap is skipped, not 0
+            "ice_days": [None] * len(years),
+        }
+    )
+    data = seasons_json(seasons, days)
+
+    assert data["periods"] == ["1900–1929", "1930–1959"]
+    winter, spring, summer, _ = data["seasons"]
+    # The change of the rounded means (−5.0 → −2.0: +3.0), not of the exact ones (+2.9).
+    assert (winter["change_text"], winter["range_text"]) == ("+3.0°", "−5.0° → −2.0°")
+    assert spring["change_class"] == "text-sec" and winter["days"] is None
+    assert summer["days"]["text"] == "10 → 20 a year"
+    assert data["lead"] == "1930–1959 against 1900–1929"  # not every season warmer
+    assert seasons_json(seasons.filter(pl.col("season_year") < 1959), days) == {"seasons": []}  # 59 years
 
 
 @pytest.mark.parametrize(("today_mean", "share"), [(-0.5, 33), (None, None)])

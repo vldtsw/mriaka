@@ -220,9 +220,10 @@ async ({ full, width }) => {
   const offLine = [];
   // data-centred: a card whose content is centred on purpose (How it works, the four numbers), so not on the line.
   for (const card of document.querySelectorAll("main .card:not([data-centred]), main figure")) {
-    const label = card.querySelector("[data-chart]")?.dataset.chart ?? name(card);
+    // A card with two charts (History: the stripes of temperature and rain): the last one ends the card.
+    const label = [...card.querySelectorAll("[data-chart]")].at(-1)?.dataset.chart ?? name(card);
     const edge = card.getBoundingClientRect().left;
-    const chart = (window.__charts || []).find((c) => card.contains(c.getDom()));
+    const chart = (window.__charts || []).filter((c) => card.contains(c.getDom())).at(-1);
     // A chart card whose chart is not drawn yet (far below the screen, without --full) has nothing to check.
     const gaps = chart ? chartGaps(card, chart) ?? {} : card.querySelector("[data-chart]") ? {} : { left: (contentLeft(card) - edge) / z };
     for (const [side, gap] of Object.entries(gaps)) {

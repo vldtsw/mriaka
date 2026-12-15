@@ -35,7 +35,7 @@ MONTHLY_SCHEMA = {
 }
 
 
-YEARLY_SCHEMA = {"year": pl.Int64, "anomaly_temperature_mean_c": pl.Float64}
+YEARLY_SCHEMA = {"year": pl.Int64, "anomaly_temperature_mean_c": pl.Float64, "normal_temperature_mean_c": pl.Float64}
 
 
 def read_years(con: duckdb.DuckDBPyConnection) -> pl.DataFrame:
@@ -109,26 +109,34 @@ def months_json(months: pl.DataFrame, normal_years: str) -> dict[str, Any]:
     }
 
 
-def stripe_colour(anomaly: float, scale: float) -> str:
-    """The class of `anomaly` on a scale from −scale to +scale, cut into len(STRIPE_COLOURS) equal parts."""
-    classes = len(STRIPE_COLOURS)
+def stripe_colour(anomaly: float, scale: float, colours: tuple[str, ...] = STRIPE_COLOURS) -> str:
+    """The class of `anomaly` on a scale from −scale to +scale, cut into len(colours) equal parts."""
+    classes = len(colours)
     index = int((anomaly + scale) / (2 * scale) * classes)
-    return STRIPE_COLOURS[min(max(index, 0), classes - 1)]
+    return colours[min(max(index, 0), classes - 1)]
 
 
-def stripes_chart(years: pl.DataFrame) -> dict[str, Any]:
+def stripes_chart(
+    years: pl.DataFrame,
+    column: str = "anomaly_temperature_mean_c",
+    colours: tuple[str, ...] = STRIPE_COLOURS,
+    unit: str = "°",
+    digits: int = 1,
+) -> dict[str, Any]:
     """One full-height bar per year from the first to the last year, no gaps between bars; a year without a value
     (ЦГО has none for 1981 and 1991) has no bar. The tooltip reads the anomaly from a second, invisible series,
-    because every bar has the same height."""
-    anomalies = dict(zip(years["year"], years["anomaly_temperature_mean_c"], strict=True))
+    because every bar has the same height. The rain stripes of History use it too, with their own colours."""
+    anomalies = dict(zip(years["year"], years[column], strict=True))
     first, last = min(anomalies), max(anomalies)
-    scale = STRIPE_SPREAD * number(years["anomaly_temperature_mean_c"].std())
+    scale = STRIPE_SPREAD * number(years[column].std())
     labels = [str(y) for y in range(first, last + 1)]
     stripes, values = [], []
     for year in range(first, last + 1):
         anomaly = anomalies.get(year)
-        stripes.append(None if anomaly is None else {"value": 1, "itemStyle": {"color": stripe_colour(anomaly, scale)}})
-        values.append(None if anomaly is None else round(anomaly, 1))
+        colour = None if anomaly is None else stripe_colour(anomaly, scale, colours)
+        stripes.append(None if colour is None else {"value": 1, "itemStyle": {"color": colour}})
+        # round(x) for whole units: round(x, 0) is a float, "37.0 mm" in the tooltip.
+        values.append(None if anomaly is None else round(anomaly, digits) if digits else round(anomaly))
     hidden_axis = {"type": "value", "show": False, "min": 0, "max": 1}
     option = base_option(
         labels,
@@ -158,7 +166,7 @@ def stripes_chart(years: pl.DataFrame) -> dict[str, Any]:
         "alignMinLabel": "left",
         "alignMaxLabel": "right",
     }
-    option["tooltip"]["formatter"] = "{b0}: {c1}° from normal"
+    option["tooltip"]["formatter"] = f"{{b0}}: {{c1}}{unit} from normal"
     option["tooltip"]["axisPointer"] = {"type": "none"}
     return option
 
@@ -185,5 +193,7 @@ def stripes_json(years: pl.DataFrame) -> dict[str, Any]:
         "first_year": int(number(years["year"].min())),
         "last_year": int(number(years["year"].max())),
         "years": years.height,
+        # The official year normal, named over the stripes as the rain's normal is (one block, user 2026-12-15).
+        "normal_c": round(number(years["normal_temperature_mean_c"].max()), 1),
         "summary": f"The {top.height} warmest years are all since {top['year'].min()!s}",
     }

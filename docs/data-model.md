@@ -15,7 +15,7 @@ session is `TimeZone: UTC`, because the default zone differs between a laptop an
 | `staging` | view | one `stg_<source>` per raw source (11), seed `met_norway_symbols` | Clear names with units (`temperature_c`, `wind_speed_kmh`), no conversion. Quality rules become columns (GHCNh `temperature_is_valid`, GHCN-Daily `passed_qc`). Every hourly model gives `precipitation_start_utc`. |
 | `normalized` | table | `nrm_hourly`, `nrm_daily_by_model`, `nrm_daily_station`, `nrm_daily_observed`, `nrm_daily_ensemble` | Common units (°C, mm, cm of snow, hPa, %, **m/s**), Kyiv time and Kyiv days, daily values per model and per station, all observed sources in one shape. |
 | `consensus` | table | macro `daily_consensus`; `cns_daily_forecast`, `cns_daily_observed`, `cns_hourly_forecast`, `cns_daily_extended` | The equal mean of the independent votes with its low and high. One macro for forecast and past, so the rules live in one place. |
-| `marts` | table, enforced contract | `mart_now`, `mart_hourly`, `mart_daily`, `mart_normals`, `mart_station_daily`, `mart_on_this_day`, `mart_this_day_by_year`, `mart_cgo_monthly`, `mart_cgo_yearly`, `mart_extended`, `mart_extended_weekly`, `mart_seasonal` | What the pages read. |
+| `marts` | table, enforced contract | `mart_now`, `mart_hourly`, `mart_daily`, `mart_normals`, `mart_station_daily`, `mart_on_this_day`, `mart_rain_daily`, `mart_climate_yearly`, `mart_cgo_monthly`, `mart_cgo_yearly`, `mart_cgo_seasonal`, `mart_extended`, `mart_extended_weekly`, `mart_seasonal` | What the pages read. |
 
 **Why from zero:** each Actions run starts on a clean machine; at this size a full build is simpler and safer than
 a stored database with incremental `merge`. Measured: 107 nodes at the time in 3.38 s inside dbt (`run_results.json`,
@@ -177,41 +177,27 @@ the temperature has 2 votes, not 3.
   143 years 1881–2025; ЦГО gives no year value for 1981 and 1991 (each misses a month), so they are gaps; every year
   value matches the mean of its 12 months within 0.05 °C (rounding at the source). The reference is ЦГО's official
   1991–2020 year normal (9.0 °C).
-- **The trend of the days around this day** (`mart_this_day_by_year`, 2026-12-05): for each calendar day and year,
-  the station's mean over the ±`normal_window_days` window (15 days): (mean min + mean max) / 2, each mean over the
-  days of the window that have it, across New Year (the window of 31 December takes 1–7 January of the next year). The export fits a least-squares line over the years before
-  this one and its 95 % range (±1.96 standard errors of the slope); the page says "can be chance" when that range
-  reaches zero. Decisions, checked on the station data:
-  - **15 days, not one day or a week:** the years spread around the trend line by 4.65 °C for one day, 3.93 °C for
-    7 days and 3.32 °C for 15 days (5 December, GHCN-Daily alone, 1881–2024); 3.52 / 2.44 / 1.92 °C on 15 July. A calendar week
-    (Mon–Sun) moves against the date from year to year, so it is not used.
-  - **The station alone, not station + ERA5:** in the same windows the station is warmer than ERA5 by 0.50 °C
-    (5 Dec), 0.73 °C (15 Jul) and 0.81 °C (15 Mar), 1940–2024, with a steady difference (spread 0.41–0.47 °C, trend
-    of the difference ≈ 0). A mean that adds ERA5 in 1940 would put a false step of −0.25…−0.4 °C into the series
-    and pull the trend down. One series also has no change in the number of votes (1940, 1981) to mark.
-  - **At least 10 days with the min and 7 with the max** (vars `this_day_min_days`, `this_day_min_max_days`); a
-    year with fewer has no row, so it is a gap, not a zero. 1881–1939: 20 282 windows are full, 991 have 10–14
-    days, 145 fewer than 10.
-  - **The min and the max are averaged apart** (2026-12-06), not as the mean of the days that have both. Since
-    2022 NOAA often misses the 12 UTC report, so the day keeps only its min (see the station rules above). The old
-    rule (10 days with both) dropped the recent years: 5 December 2025 has 14 days with the min but 9 with the max,
-    so its chart ended in 2024. Checked 2026-12-06:
-    - **No shift:** the real gaps of 2022–2026 put on the complete years 1991–2021 (the full mean is known): with
-      10+ days with the min and 7–9 with the max, the mean error is −0.01 °C and 95 % of the errors are within
-      1.46 °C (4 016 windows), as with the old rule at 11 days with both (1.45 °C; at 10 days 1.58 °C).
-    - **The days without a max are not proven different:** their min anomaly is +0.36 °C (March–October) and
-      +0.66 °C (November–February) against the other days, less than two standard errors (0.44 and 0.57 °C).
-      ERA5's max on the same days, as a stand-in for the missing station max: the windows that come back would be
-      0.16 °C too cold on average (95 % within 1.42 °C), small against the 3.32 °C spread of the years.
-      The gaps cluster in winter (61 days in November–February, 42 in the other 8 months, 2022–2026), not by
-      weekday.
-    - **Why 7 for the max:** with 10, only 6 windows of 2022–2026 come back; with 7, 141 (55 of the 69 dropped in
-      2025). The windows still missing (2022, 2026) have days with no temperatures at all. Anomalies against the
-      normal of each day instead of plain means: 95 % within 1.43 °C, not worth the extra join.
-    - **The old years barely move:** 1881–2021 gain or lose no row; 163 of 50 998 rows change, by −0.03 °C on
-      average and 0.44 °C at most.
-  - Result on 5 December (`--now 2026-12-05`): 142 years 1881–2025 (2025: 3.54 °C), +0.14 °C per 10 years
-    (95 %: +0.02…+0.27; before: 141 years to 2024, +0.13, 0.00…+0.26).
+- **The rain of a year splices the station and ERA5** (`mart_climate_yearly`, 2026-12-15). The station's PRCP is
+  complete 1881–2005 (365/366 days a year; 1995: 213), then only 43–130 days a year, mostly wet ones (2010s: 78 %
+  of the values ≥ 1 mm, earlier 25–28 %), so its sums after 2005 are far too low. A year with at least
+  `complete_year_days` station values keeps the station; else ERA5 minus its mean excess over the station on the
+  years both are complete (computed in the model, not fixed). Checked 2026-12-14 on 61 common years 1940–2005: ERA5
+  +24 mm a year on average, spread of the difference 80 mm, correlation 0.75. Result: 118 station years, 25 ERA5
+  years, gaps 1884 and 1938 (no complete station year and no ERA5); the 1991–2020 normal is 583 mm.
+- **The rain of this day in every year** (`mart_rain_daily`) uses the same split, the station's day or ERA5's day,
+  without an offset (24 mm a year is 0.07 mm a day). Its columns start at "under 1 mm", not at 0 mm: ERA5 drizzles.
+  On the 23 660 common days of 1940–2005 ERA5 had exactly 0 mm on 44 % of the days and the station on 58 %; under
+  1 mm: 67 % and 73 %. The record of the day stays the station's (`mart_on_this_day`), as for temperature.
+- **Hot and ice days** (`mart_climate_yearly`): a hot day has a station max ≥ 30 °C (June–August), an ice day a max
+  < 0 °C (December of the year before to February). A season counts only when `complete_season_share` (90 %) of its
+  days have a max: since 2022 NOAA often misses the 12 UTC report, and a half winter would show half the ice days.
+  Checked 2026-12-15: hot days 11 → 17 a year, ice days 51 → 36, 1882–1911 → 1997–2026. Not "3 hot days in the
+  1980s → 21 in the 2010s": the 1980s were the lowest decade (3.3; the 1920s–30s had 13.6), so that pair
+  overstates the change.
+- **Seasons** (`mart_cgo_seasonal`): ЦГО's monthly means, a season only with its three months; December belongs to
+  the next year's winter. The page compares the first 30 years that have all four seasons with the last 30
+  (`export_history.seasons_json`), and the change is the difference of the rounded means, so the two numbers
+  under it always add up.
 
 ## Data quality
 

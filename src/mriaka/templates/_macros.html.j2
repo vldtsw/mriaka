@@ -133,12 +133,18 @@
    With a head or a lead the card starts with its 12 px, as every card with a title (user, 2026-12-14: the title inside;
    design round BK1 of 2026-12-08 had it above the card). A band of the model spread has the key "forecast spread"
    in the legend, in one colour (`line_2`). #}
+{# The drawing area of a chart and its option, alone: a card with two charts (History: the stripes of temperature and
+   of rain) puts two of them in one card. #}
+{% macro chart_canvas(name, label, height) -%}
+<div data-chart="{{ name }}" class="chart {{ height }} w-full contain-size" role="img" aria-label="{{ label }}"></div>
+  <script type="application/json" id="chart-{{ name }}">{{ charts[name] | tojson }}</script>
+{%- endmacro %}
+
 {% macro chart(name, label, summary="", height="h-64", cls="", head=none, lead="") -%}
 <figure class="card px-2 {{ 'pt-3' if head or lead else 'pt-4' }} {{ 'pb-3' if summary or caller is defined else 'pb-[13px]' }} {{ cls }}">
   {% if head %}{{ section_head(head.id, head.title, head.get("range", ""), info=head.get("info", ""), cls="px-2") }}{% endif %}
   {% if lead %}<p class="chart-lead px-2 pb-3 text-body">{{ lead }}</p>{% endif %}
-  <div data-chart="{{ name }}" class="chart {{ height }} w-full contain-size" role="img" aria-label="{{ label }}"></div>
-  <script type="application/json" id="chart-{{ name }}">{{ charts[name] | tojson }}</script>
+  {{ chart_canvas(name, label, height) }}
   {# The summary in its own span: a legend after it is then not the first child, so it keeps its 8 px (design.css
      .legend); an inline span, so a source that goes on in the caller ("by the <a>…</a>") stays one sentence. #}
   {% if summary or caller is defined %}<figcaption class="chart-caption note">{% if summary %}<span>{{ summary }}</span>{% endif %}
