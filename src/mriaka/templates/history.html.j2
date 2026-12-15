@@ -12,6 +12,9 @@
 {% set day = history.on_this_day %}
 {% set n = history.normal %}
 {% set normal_years = n.first_year ~ "–" ~ n.last_year %}
+{# The sentence over the chart of an On this day block: 12 px, smaller than a section's takeaway (user,
+   2026-12-15): it is the second part of its block, under the colour card. #}
+{% set LEAD_SMALL = "text-xs text-sec text-pretty" %}
 {{ page_header(site.location ~ " · History", history.updated_at, tz, show_updated=false) }}
 
 <section aria-labelledby="day-title" class="section">
@@ -22,7 +25,8 @@
   {% set sc = day.scale %}
   {# The colour card and the chart under it are one block, as the first block of Months (user, 2026-12-15). #}
   <div class="card surface-second rounded-b-none">
-    {{ section_head("day-title", "On this day · " ~ day.title, day.first_year ~ " – " ~ day.last_year, info="day") }}
+    {# No date in the title: the page header has it (user, 2026-12-15); "temperature" pairs it with the rain block. #}
+    {{ section_head("day-title", "On this day · temperature", day.first_year ~ " – " ~ day.last_year, info="day") }}
     <dl class="flex items-start justify-between gap-3">
       <div class="flex flex-col gap-0.5">
         <dt class="note">Record low</dt>
@@ -58,18 +62,14 @@
      share of colder years comes from the export. #}
   {% set pl = day.place %}
   {% if pl.warmer_than_pct is none %}{% set place_text = "" %}
-  {% elif pl.warmer_than_pct == 0 %}{% set place_text = "Today is colder than every year since %d" | format(pl.first_year) %}
-  {% elif pl.warmer_than_pct == 100 %}{% set place_text = "Today is warmer than every year since %d" | format(pl.first_year) %}
-  {% else %}{% set place_text = "Today is warmer than %d %% of the years since %d" | format(pl.warmer_than_pct, pl.first_year) %}{% endif %}
+  {% elif pl.warmer_than_pct == 0 %}{% set place_text = "Today is colder than this day in every year since %d" | format(pl.first_year) %}
+  {% elif pl.warmer_than_pct == 100 %}{% set place_text = "Today is warmer than this day in every year since %d" | format(pl.first_year) %}
+  {% else %}{% set place_text = "Today is warmer than this day in %d %% of the years since %d" | format(pl.warmer_than_pct, pl.first_year) %}{% endif %}
   {% if pl.years %}
-  {# The sentence in the chart card, above the chart (user, 2026-12-14: no text outside a block); under it the key
-     of the colours (user, 2026-12-07: an orange
-     dot below 0° read as a mistake; the colour is the side of the normal, not of 0°). The chart labels the today line
-     itself. #}
-  {% call chart(day.chart, "Dot chart: the mean temperature of %s (the mean of its min and max) in each of %d years since %d, from the coldest to the warmest%s" | format(day.title, pl.years, pl.first_year, ", with a line at today's forecast" if pl.warmer_than_pct is not none else ""),
-                "", "h-32", "mt-0 rounded-t-none", lead=place_text) %}
-    <span class="legend">{{ legend_key("colder than normal", "bg-cold", "dot") }} {{ legend_key("warmer than normal", "bg-warm", "dot") }}</span>
-  {% endcall %}
+  {# The sentence in the chart card, above the chart (user, 2026-12-14: no text outside a block). No legend under it
+     (user, 2026-12-15): the chart labels the today line itself. #}
+  {{ chart(day.chart, "Dot chart: the mean temperature of %s (the mean of its min and max) in each of %d years since %d, from the coldest to the warmest%s" | format(day.title, pl.years, pl.first_year, ", with a line at today's forecast" if pl.warmer_than_pct is not none else ""),
+                "", "h-32", "mt-0 rounded-t-none", lead=place_text, lead_cls=LEAD_SMALL) }}
   {% endif %}
   {# No key: the scale's own legend has the normal and today (user, 2026-12-14). #}
   {% call chart_info("day", "On this day") %}
@@ -85,7 +85,7 @@
 {% set r = history.rain %}
 {% if r.years %}
 <section aria-labelledby="rain-title" class="section">
-  <div class="card surface-second rounded-b-none">
+  <div class="card surface-second {{ 'rounded-b-none' if r.wet_years }}">
     {{ section_head("rain-title", "On this day · rain and snow", r.first_year ~ " – " ~ r.last_year, info="rain") }}
     <dl class="flex items-start justify-between gap-3">
       <div class="flex flex-col gap-0.5">
@@ -113,26 +113,12 @@
     </p>
     {% endif %}
   </div>
-  {# One column per amount, its count of years over it; the column of today's forecast framed. Plain HTML, not a
-     chart: five numbers need no axis or tooltip. The bars are at most 96 px, the height of the tallest. #}
-  <figure class="card mt-0 rounded-t-none px-2 pt-3 pb-3">
-    {% if r.lead %}<p class="chart-lead px-2 pb-3 text-body">{{ r.lead }}</p>{% endif %}
-    <div class="px-2" role="img" aria-label="Columns: the number of years by the rain and snow of {{ day.title }}: {% for c in r.columns %}{{ c.label }} mm in {{ c.years }}{{ ', ' if not loop.last }}{% endfor %}">
-      <div class="flex h-32 gap-1 border-b border-line-2" aria-hidden="true">
-        {% for c in r.columns %}
-        <div class="flex flex-1 flex-col items-center justify-end gap-1">
-          {% if c.today %}<span class="note font-semibold text-accent">today</span>{% endif %}
-          <span class="note num text-sec">{{ c.years }}</span>
-          <span class="w-3/5 rounded-t-mark bg-cold {{ 'outline-2 outline-offset-2 outline-scale-today' if c.today }}" style="height: {{ (c.height_pct * 0.96) | round | int }}px"></span>
-        </div>
-        {% endfor %}
-      </div>
-      <div class="mt-1 flex gap-1" aria-hidden="true">
-        {% for c in r.columns %}<span class="note num flex-1 text-center">{{ c.label }}</span>{% endfor %}
-      </div>
-      <p class="note text-center">mm on {{ day.title }} · a column: the number of years</p>
-    </div>
-  </figure>
+  {# The twin of the temperature dots (round CO1, user 2026-12-15): one dot per wet year at its mm, a line at today's
+     forecast; the dry years are counted in the card above. #}
+  {% if r.wet_years %}
+  {{ chart(r.chart, "Dot chart: the rain and snow of %s in each of the %d wet years since %d, from the driest to the wettest%s" | format(day.title, r.wet_years, r.first_year, ", with a line at today's forecast" if r.today_mm is not none and r.today_mm >= r.wet_mm else ""),
+           "", "h-32", "mt-0 rounded-t-none", lead=r.lead, lead_cls=LEAD_SMALL) }}
+  {% endif %}
   {% call chart_info("rain", "On this day · rain and snow") %}
     <p>The station 33345 to 2005; since then its record has gaps, so ERA5. A dry day is under {{ "%g" | format(r.wet_mm) }} mm: ERA5 rarely shows exactly 0.</p>
     <p>Data: {{ provider_link("noaa") }}, {{ provider_link("open_meteo") }} (ERA5).</p>

@@ -214,6 +214,7 @@ HISTORY = {
         "place": {"warmer_than_pct": 36, "first_year": 1881, "years": 141},
     },
     "rain": {
+        "chart": "history-rain-this-day",
         "first_year": 1881,
         "last_year": 2025,
         "years": 143,
@@ -223,11 +224,8 @@ HISTORY = {
         "today_mm": 3.3,
         "usual": {"low_mm": 2, "high_mm": 6},
         "scale": {"usual": {"left": 6.4, "width": 15.0}, "today": {"left": 11.8, "width": 0.0}},
-        "columns": [
-            {"label": label, "years": n, "height_pct": round(100 * n / 102), "today": label == "2–5"}
-            for label, n in (("<1", 102), ("1–2", 15), ("2–5", 14), ("5–10", 5), ("10+", 7))
-        ],
-        "lead": "Today's 3.3 mm is more than in 88 % of the years since 1881",
+        "wet_years": 41,
+        "lead": "Today's 3.3 mm is more than on this day in 88 % of the years since 1881",
     },
     "rain_stripes": {
         "chart": "history-rain-stripes",
@@ -346,6 +344,7 @@ CHARTS = {
         "7-days",
         "months-outlook",
         "history-this-day",
+        "history-rain-this-day",
         "history-rain-stripes",
         "history-months",
         "history-stripes",
@@ -422,7 +421,9 @@ def test_every_measured_number_of_how_it_works_is_filled(site, tmp_path, monkeyp
     assert filled == {"run": "~1", "build": "0.2", "css": "0", "size": "0.0"}
 
 
-@pytest.mark.parametrize(("pct", "text"), [(0, "colder than every year"), (100, "warmer than every year")])
+@pytest.mark.parametrize(
+    ("pct", "text"), [(0, "colder than this day in every year"), (100, "warmer than this day in every year")]
+)
 def test_today_at_an_end_of_the_years_says_every_year(site, pct, text):
     day = HISTORY["on_this_day"] | {"place": {"warmer_than_pct": pct, "first_year": 1881, "years": 141}}
     html = render(page("history.html"), site, DATA | {"history": HISTORY | {"on_this_day": day}})

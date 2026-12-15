@@ -152,6 +152,7 @@ def test_the_last_12_months_of_the_station(cfg):
     assert [p.name for p in paths] == [
         "history.json",
         "history-this-day.json",
+        "history-rain-this-day.json",
         "history-months.json",
         "history-stripes.json",
         "history-rain-stripes.json",
@@ -163,7 +164,7 @@ def test_the_last_12_months_of_the_station(cfg):
     assert data["cgo"]["summary"] == "10 of 12 months warmer than the 1991–2020 normal"
     first = months[0]
     assert (first["mean_text"], first["difference_text"], first["temperature_class"]) == ("0.0°", "−1.0°", "text-cold")
-    chart = json.loads(paths[2].read_text())
+    chart = json.loads(paths[3].read_text())
     assert chart["xAxis"]["data"][:3] == ["Nov\n2025", "Dec", "Jan\n2026"]
     # Every bar shows its number with one decimal, "−1.0°" and not "−1°" (the JSON value is −1): above a warm bar,
     # below a cold one (Nov 2025).
@@ -175,7 +176,7 @@ def test_the_last_12_months_of_the_station(cfg):
 def test_the_warming_stripes(cfg):
     paths = export_history(cfg, datetime(2026, 12, 4, 12, 0, tzinfo=UTC))
     data = json.loads(paths[0].read_text())
-    chart = json.loads(paths[3].read_text())
+    chart = json.loads(paths[4].read_text())
 
     assert data["stripes"]["summary"] == "The 5 warmest years are all since 1881"
     labels = chart["xAxis"]["data"]
@@ -218,29 +219,40 @@ def test_without_a_forecast_today_is_not_placed(cfg):
 
 
 def test_the_rain_of_this_day_among_the_years(cfg):
-    rain = export(cfg, datetime(2026, 12, 4, 12, 0, tzinfo=UTC))[0]["rain"]
+    paths = export_history(cfg, datetime(2026, 12, 4, 12, 0, tzinfo=UTC))
+    rain = json.loads(paths[0].read_text())["rain"]
+    chart = json.loads(paths[2].read_text())
 
     # Under 1 mm: 1881 and 1995; 1 mm is already wet. This year (2026) and the other days are not counted.
-    assert (rain["first_year"], rain["last_year"], rain["years"], rain["dry_years"]) == (1881, 2010, 5, 2)
-    assert [(c["label"], c["years"], c["today"]) for c in rain["columns"]] == [
-        ("<1", 2, False),
-        ("1–2", 1, False),
-        ("2–5", 1, True),  # today's 3 mm
-        ("5–10", 0, False),
-        ("10+", 1, False),
-    ]
-    assert rain["lead"] == "Today's 3.0 mm is more than in 60 % of the years since 1881"  # 0, 0.5 and 1 mm
+    assert (rain["first_year"], rain["last_year"], rain["years"], rain["dry_years"], rain["wet_years"]) == (
+        1881,
+        2010,
+        5,
+        2,
+        3,
+    )
+    assert rain["lead"] == "Today's 3.0 mm is more than on this day in 60 % of the years since 1881"  # 0, 0.5 and 1 mm
     # A usual wet day: the middle half of the wet days within ±7 days in 1991–2020 (1, 2, 3, 4 and 10 mm; not 1881,
     # not the 50 mm 16 days away). The scale ends at the record (15.06 mm, mart_on_this_day).
     assert rain["usual"] == {"low_mm": 2, "high_mm": 4}
     assert rain["record"] == {"value_mm": 15.1, "year": 1886}
     assert rain["scale"] == {"usual": {"left": 13.3, "width": 13.3}, "today": {"left": 19.9, "width": 0.0}}
+    # The chart: only the wet years, each in the middle of its log column (1.25 times wider each): 1 mm in column 0
+    # (1.118), 4 mm in 6 (4.265), 10 mm in 10 (10.413); the axis ends at 20 mm, past the last dot, not at 10.
+    (dots,) = chart["series"]
+    assert [(d["name"], d["value"]) for d in dots["data"]] == [
+        ("2000: 1.0 mm", [1.118, 1]),
+        ("2005: 4.0 mm", [4.265, 1]),
+        ("2010: 10.0 mm", [10.413, 1]),
+    ]
+    assert (chart["xAxis"]["type"], chart["xAxis"]["min"], chart["xAxis"]["max"]) == ("log", 1.0, 20)
+    assert dots["markLine"]["data"] == [{"xAxis": 3.0}]
 
 
 def test_the_rain_stripes_against_their_own_normal(cfg):
     paths = export_history(cfg, datetime(2026, 12, 4, 12, 0, tzinfo=UTC))
     stripes = json.loads(paths[0].read_text())["rain_stripes"]
-    chart = json.loads(paths[4].read_text())
+    chart = json.loads(paths[5].read_text())
 
     # The normal is the mean of the years in 1991–2020 (1995 and 2000), not of all the years.
     assert stripes["normal_mm"] == 650

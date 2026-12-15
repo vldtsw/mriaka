@@ -8,12 +8,12 @@ Reads data/mriaka.duckdb (read only) after `dbt build`: mart_on_this_day (the re
 normal of each calendar day), mart_station_daily (the station's days, for "today among the years"), mart_rain_daily
 (the rain of every day, for the rain of this day), mart_climate_yearly (the rain of every year, the hot and ice
 days), mart_cgo_monthly, mart_cgo_yearly and mart_cgo_seasonal. Writes site/data/history.json and the charts
-site/data/charts/history-this-day.json, history-months.json, history-stripes.json and history-rain-stripes.json.
+site/data/charts/history-this-day.json, history-rain-this-day.json, history-months.json, history-stripes.json and
+history-rain-stripes.json.
 """
 
 from __future__ import annotations
 
-import itertools
 import math
 from datetime import date, datetime
 from pathlib import Path
@@ -44,9 +44,12 @@ RAIN_STRIPES_CHART = "history-rain-stripes"
 # The rain stripes: ColorBrewer BrBG, 8 classes from dry (brown) to wet (green) (www.colorbrewer2.org, Apache-2.0),
 # the twin of the RdBu of the temperature stripes.
 RAIN_STRIPE_COLOURS = ("#8c510a", "#bf812d", "#dfc27d", "#f6e8c3", "#c7eae5", "#80cdc1", "#35978f", "#01665e")
-# The columns of "this day in every year" for rain: under wet_day_mm, then from each of these on (mm). No "0 mm"
-# column: ERA5 drizzles (dbt mart_rain_daily), so "under 1 mm" is the dry one.
-RAIN_EDGES_MM = (2.0, 5.0, 10.0)
+RAIN_THIS_DAY_CHART = "history-rain-this-day"
+# "Today among the years" for rain (round CO1, user 2026-12-15): the wet years as dots on a log axis of mm, in
+# columns each this many times as wide as the one before, so 1-5 mm (most wet years) get room and a 28 mm record
+# still fits. The axis ends at the first of RAIN_AXIS_ENDS_MM that holds the wettest year and today.
+RAIN_COLUMN_STEP = 1.25
+RAIN_AXIS_ENDS_MM = (10, 20, 30, 50, 100, 200, 300)
 SEASONS = ("winter", "spring", "summer", "autumn")
 SEASON_PERIOD_YEARS = 30  # the Seasons block compares the first 30 years with the last 30
 COLUMN_C = 1.0  # "today among the years": the width of one column of dots, in °C
@@ -245,7 +248,7 @@ def today_place_option(
                 "showMaxLabel": False,
             },
         },
-        yAxis={"type": "value", "show": False, "min": 0.4, "max": tallest + 0.6},
+        yAxis=years_axis(tallest),
         series=[
             {
                 "type": "line",
@@ -262,22 +265,87 @@ def today_place_option(
         ],
         dataZoom=[],
     )
-    # Room for the "today" label above the line, and no more: the label's top is the top of the chart, so the card's
-    # 16 px are the gap above it, as above the top y-axis label of the other charts.
-    option["grid"]["top"] = 17
+    option["grid"]["top"] = DOTS_TOP
     option["tooltip"] |= {"trigger": "item", "formatter": "{b}"}
     return option
 
 
-def rain_column(mm: float, wet_mm: float) -> int:
-    """The column of a day's rain: 0 under wet_mm, then one per edge of RAIN_EDGES_MM passed."""
-    return sum(mm >= edge for edge in (wet_mm, *RAIN_EDGES_MM))
+# Room above the plot for the axis name "years" and the "today" label of the line.
+DOTS_TOP = 24
 
 
-def rain_labels(wet_mm: float) -> list[str]:
-    """'<1', '1–2', '2–5', '5–10', '10+'."""
-    edges = [f"{edge:g}" for edge in (wet_mm, *RAIN_EDGES_MM)]
-    return [f"<{edges[0]}"] + [f"{a}–{b}" for a, b in itertools.pairwise(edges)] + [f"{edges[-1]}+"]
+def years_axis(tallest: int) -> dict[str, Any]:
+    """The y axis of a dot chart of years: the count of years in a column, named "years" over it (round CO1, user
+    2026-12-15: both On this day charts have it). A few labels only: every 2 up to 8 years, else every 5."""
+    return {
+        "type": "value",
+        "min": 0,
+        "max": tallest + 1,
+        "interval": 2 if tallest <= 8 else 5,
+        "name": "years",
+        "nameTextStyle": {"color": COLOURS["muted"], "fontSize": 12, "align": "left", "padding": [0, 0, 0, -24]},
+        # Not on the 0 of the x axis (a temperature axis runs through 0°, so the name stood in the middle).
+        "axisLine": {"onZero": False},
+        "splitLine": {"lineStyle": {"color": COLOURS["line"]}},
+        "axisLabel": {"color": COLOURS["muted"]},
+    }
+
+
+def rain_place_option(years: list[tuple[int, float]], today_mm: float | None, wet_mm: float) -> dict[str, Any]:
+    """'Today among the years' for rain, the twin of today_place_option: one dot per wet year (wet_mm or more; the
+    dry years are counted in the card above) in log columns of RAIN_COLUMN_STEP, and a line at today's forecast
+    when it is wet. Dots as there: a line series without a line; each dot's name is its tooltip ("2008: 28.0 mm")."""
+    wet = sorted((mm, year) for year, mm in years if mm >= wet_mm)
+    heights: dict[int, int] = {}
+    data = []
+    for mm, year in wet:
+        column = math.floor(math.log(mm / wet_mm, RAIN_COLUMN_STEP))
+        heights[column] = heights.get(column, 0) + 1
+        middle = wet_mm * RAIN_COLUMN_STEP ** (column + 0.5)
+        data.append({"value": [round(middle, 3), heights[column]], "name": f"{year}: {mm:.1f} mm"})
+    tallest = max(heights.values(), default=1)
+    # The dots stand in the middle of their column, up to RAIN_COLUMN_STEP ** 0.5 above their value.
+    wettest = max([d["value"][0] for d in data] + [today_mm or 0.0])
+    end = next((e for e in RAIN_AXIS_ENDS_MM if e >= wettest), RAIN_AXIS_ENDS_MM[-1])
+    line: dict[str, Any] = {"data": []}
+    if today_mm is not None and today_mm >= wet_mm:
+        line = {
+            "silent": True,
+            "symbol": "none",
+            "lineStyle": {"color": COLOURS["accent"], "type": "solid", "width": 2},
+            "label": {"formatter": "today", "position": "end", "color": COLOURS["accent"]},
+            "data": [{"xAxis": round(today_mm, 1)}],
+        }
+    option = base_option(
+        [],
+        xAxis={
+            "type": "log",
+            "min": wet_mm,
+            "max": end,
+            "splitLine": {"show": False},
+            "axisLine": {"lineStyle": {"color": COLOURS["line_2"]}},
+            "axisTick": {"show": False},
+            "axisLabel": {"color": COLOURS["muted"], "formatter": "{value} mm"},
+        },
+        yAxis=years_axis(tallest),
+        series=[
+            {
+                "type": "line",
+                "name": "Years",
+                "data": data,
+                "lineStyle": {"width": 0},
+                "symbol": "circle",
+                "symbolSize": max(3, min(7, 85 // tallest)),
+                "itemStyle": {"color": COLOURS["cold"]},
+                "emphasis": {"disabled": True},
+                "markLine": line,
+            }
+        ],
+        dataZoom=[],
+    )
+    option["grid"]["top"] = DOTS_TOP
+    option["tooltip"] |= {"trigger": "item", "formatter": "{b}"}
+    return option
 
 
 def rain_lead(years: list[tuple[int, float]], today_mm: float | None, wet_mm: float) -> str:
@@ -288,11 +356,11 @@ def rain_lead(years: list[tuple[int, float]], today_mm: float | None, wet_mm: fl
     first = years[0][0]
     if today_mm < wet_mm:
         dry = sum(mm < wet_mm for _, mm in years)
-        return f"Under {wet_mm:g} mm today, as in {dry} of {len(years)} years since {first}"
+        return f"Under {wet_mm:g} mm today, as on this day in {dry} of {len(years)} years since {first}"
     share = round(100 * sum(mm < today_mm for _, mm in years) / len(years))
     if share == 100:
-        return f"Today's {today_mm:.1f} mm is more than in every year since {first}"
-    return f"Today's {today_mm:.1f} mm is more than in {share} % of the years since {first}"
+        return f"Today's {today_mm:.1f} mm is more than on this day in every year since {first}"
+    return f"Today's {today_mm:.1f} mm is more than on this day in {share} % of the years since {first}"
 
 
 def rain_json(
@@ -303,15 +371,11 @@ def rain_json(
     wet_mm: float,
 ) -> dict[str, Any]:
     """The rain twin of On this day: the dry years, the record (the station's), a scale from 0 to the record with
-    the middle half of a usual wet day and today's forecast on it, and one column per amount with its count of
-    years (today's column marked). `years`: read_rain_by_year."""
-    counts = [0] * (len(RAIN_EDGES_MM) + 2)
-    for _, mm in years:
-        counts[rain_column(mm, wet_mm)] += 1
-    today_column = None if today_mm is None else rain_column(today_mm, wet_mm)
+    the middle half of a usual wet day and today's forecast on it; the chart is rain_place_option.
+    `years`: read_rain_by_year."""
     top = max([record[0] if record else 0.0, today_mm or 0.0, usual[1] if usual else 0.0])
-    tallest = max(counts, default=0) or 1
     return {
+        "chart": RAIN_THIS_DAY_CHART,
         "first_year": years[0][0] if years else None,
         "last_year": years[-1][0] if years else None,
         "years": len(years),
@@ -324,10 +388,7 @@ def rain_json(
             "usual": None if usual is None else scale_part(usual[0], usual[1], 0.0, top),
             "today": scale_part(today_mm, today_mm, 0.0, top),
         },
-        "columns": [
-            {"label": label, "years": count, "height_pct": round(100 * count / tallest), "today": i == today_column}
-            for i, (label, count) in enumerate(zip(rain_labels(wet_mm), counts, strict=True))
-        ],
+        "wet_years": sum(mm >= wet_mm for _, mm in years),
         "lead": rain_lead(years, today_mm, wet_mm),
     }
 
@@ -489,7 +550,8 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
     site_root = cfg["storage"]["site_root"]
     normal_mean = mean_or_none(on_this_day["normal_temperature_min_c"], on_this_day["normal_temperature_max_c"])
     this_day = write_chart(site_root, THIS_DAY_CHART, today_place_option(means, today_mean, normal_mean))
-    written = [write_json(cfg, "history", payload), this_day]
+    rain_place = rain_place_option(rain_years, on_this_day["today_precipitation_mm"], float(dbt_var("wet_day_mm")))
+    written = [write_json(cfg, "history", payload), this_day, write_chart(site_root, RAIN_THIS_DAY_CHART, rain_place)]
     if not months.is_empty():
         written.append(write_chart(site_root, export_cgo.MONTHS_CHART, export_cgo.months_chart(months)))
     if not years.is_empty():
