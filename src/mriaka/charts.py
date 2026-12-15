@@ -23,7 +23,7 @@ from typing import Any
 from mriaka.ingest.storage import atomic_write
 
 # The site colours come from the design system (styles/design.css, its @theme block), so the charts follow a new
-# palette with no change here. Series colours: warm = maximum / above normal, cold = minimum / below normal and
+# palette with no change here. Series colours: warm = maximum / above normal, cold = minimum / below normal, rain =
 # precipitation, muted = the normal, accent = a highlight (today, the sun).
 DESIGN_CSS = Path(__file__).parent / "styles" / "design.css"
 

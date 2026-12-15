@@ -54,18 +54,18 @@
   /* The dark surfaces: the page, cards, hour cells, the menu. */
   --color-bg: #0f1b33;       /* page (navy) */
   --color-card: #1c2c50;     /* cards, charts */
-  --color-day: #1c2c50;      /* hour cells in daylight: tiles of the card's colour on the page (round CI5, 2026-12-15;
-                                a lighter cell on a card, #24365f, looked selected) */
-  --color-night: #152443;    /* hour cells after sunset: halfway from the card to the page */
-  --color-nav: #0a1326;      /* bottom menu */
+  --color-night: #152443;    /* hour cells after sunset: halfway from the card to the page; by day a cell is
+                                `bg-card` (2026-12-15: a lighter cell, #24365f, looked selected) */
+  --color-nav: #0a1326;      /* bottom menu; the nights of the 7 days chart */
   --color-line: #353f54;     /* borders */
   --color-line-2: #525b6c;   /* dashed lines */
   --color-text: #ffffff;     /* main text */
   --color-sec: #cfd1d6;      /* secondary text */
   --color-muted: #9da2ab;    /* labels */
-  --color-accent: #f2b632;   /* links, the active menu item, the sun: gold */
+  --color-accent: #f2b632;   /* the active menu item, the sun: gold */
   --color-cold: #bfd8ff;     /* temperatures below 0 °C, rain and snow */
-  --color-rain: #4fd1e8;     /* the chance badge of Now's hours (aqua): apart from the temperature blue */
+  --color-rain: #4fd1e8;     /* the chance badge of Now's hours and the rain bars of the 7 days chart (aqua): apart
+                                from the temperature blue */
   --color-warm: #ffa37a;     /* temperatures of 25 °C and more */
   --color-warn: #f5c46b;     /* the "data is not fresh" note */
 
@@ -135,10 +135,28 @@
 
 @layer components {
   /* Level 2: the components. */
+  /* The line that opens a <details> (Now's Tomorrow card, a day of 7 days): no browser triangle. */
+  .disclosure {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-block: 0.5rem;
+    list-style: none;
+    cursor: pointer;
+  }
+  .disclosure::-webkit-details-marker { display: none; }
+  /* A round button that holds one icon (the warnings, the ⓘ of a title, the close of a popover). */
+  .icon-button {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
   /* The frame of every page (templates/base.html.j2): at least one screen high, the bottom menu not counted, so the
      footer is at the bottom of the screen on a short page and after the content on a long one. A page gives the free
-     height to one block with `flex-1` (Now: the weather block, 7 days: the chart, Sources: the card), capped by
-     `max-h-*`, so a tall window gets no huge block. `svh`: the height with the browser bars shown, so nothing jumps
+     height to its blocks with `flex-*` (Now: the weather block, 7 days: the list and the chart, 65 : 35, Sources: the
+     card), the chart and the cards capped by `max-h-*`, so a tall window gets no huge block. `svh`: the height with the browser bars shown, so nothing jumps
      while the page scrolls. Under the zoom of a wide window (`html` above) 100svh is zoomed too, so it is divided by
      the zoom: the frame is one window high, not 1.3 windows. */
   .page-frame {
@@ -166,7 +184,7 @@
   .section {
     margin: var(--spacing-section) var(--spacing-gutter) 0;
   }
-  /* The rhythm inside a section, the same on every page: its title, 8 px (the title's own padding, `section_head`),
+  /* The rhythm inside a section, the same on every page: its title, 4 px (the title's own padding, `section_head`),
      the first part, then 8 px between the parts (a card, a chart, a summary). A Tailwind margin on a part still
      wins. */
   .section > * + * {
@@ -246,7 +264,7 @@
     font-weight: 400;
     text-align: left;
   }
-  /* One hour of a forecast (Now: the next hours; 7 days: the hours of an opened day): a small rounded cell, its
+  /* One hour of a forecast (Now: the next hours): a small rounded cell, its
      lines centred, darker after sunset (`hour_cell` in _macros.html.j2).
      88 px high: the hours, the sun card under them and Tomorrow are 88 : 66 : 44 px, 4 : 3 : 2, a step down in
      the order they matter (round CJ4, user 2026-12-15; before, 80 : 73 : 44). */
@@ -276,7 +294,7 @@
     font-size: 0.625rem;
     white-space: nowrap;
   }
-  .bg-day .chance-badge { box-shadow: 0 0 0 1.5px var(--color-day); }
+  .bg-card .chance-badge { box-shadow: 0 0 0 1.5px var(--color-card); }
   .bg-night .chance-badge { box-shadow: 0 0 0 1.5px var(--color-night); }
   /* 7 days: the day lines are on the lavender block, so the ring is lavender there. */
   .surface-second .chance-badge { box-shadow: 0 0 0 1.5px var(--color-second); }
@@ -498,7 +516,7 @@
     --color-chance: #2b47b8;          /* 4.9:1, 4.6:1 on the night tint */
     --color-curve: #3558d8;           /* 3.7:1, a line */
     /* The temperature bar of a 7 days line: the frost blue and the warm brown of this block, lighter near 0 °C
-       (the stops in °C: BAR_STOPS_C in export.py). Each is at least 3:1 on lavender (tests/test_design.py). */
+       (the stops in °C: BAR_STOPS_C in export_common.py). Each is at least 3:1 on lavender (tests/test_design.py). */
     --color-bar-cold: var(--color-cold);
     --color-bar-cold-near: #4d47c4;
     --color-bar-warm-near: #a8501f;
@@ -536,7 +554,7 @@
     --color-bar-warm: var(--color-warm);
     color: var(--color-text);
   }
-  /* The weather block of Now takes the colour of today against the normal of the date (build.anomaly_step; the design
+  /* The weather block of Now (and a week of Months) takes the colour of today against the normal of the date (build.anomaly_step; the design
      canvas, round N, scale B; user, 2026-12-05): sand on a usual day, blue on colder days, gold to coral only on
      warmer ones. A step sets the two colours of the `surface-main` gradient; its text colours stay, but for the
      muted one of the cold steps: the wine red #59232b, made for gold, read red on blue, so they take a slate blue

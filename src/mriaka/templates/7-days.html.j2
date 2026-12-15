@@ -65,7 +65,7 @@
       <details class="group">
         {# The chevron of Now's Tomorrow card at the end of the line (round CE, user 2026-12-14: a tap on a day was not
            seen), 8 px after the rain and wind. #}
-        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 [&::-webkit-details-marker]:hidden">
+        <summary class="disclosure min-h-11">
           {{- day_row(day, today) }}
           {{- icon("chevron", 18, cls="mr-1 flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) -}}
         </summary>
@@ -146,7 +146,7 @@
 {# The legend is HTML under the chart, as on every chart card (user, 2026-12-05), not ECharts' own at the top: the
    line, the bars and the forecast spread, as on Months (design canvas round BK, BK1, user 2026-12-08); no key for
    the nights or "blue below 0". The title is in the card, as on every block (user, 2026-12-14). #}
-<section aria-labelledby="7-days-title" class="page-block flex flex-[35] flex-col max-h-[24rem]">
+<section aria-labelledby="7-days-title" class="page-block flex flex-[35] flex-col max-h-96">
   {% call chart("7-days", head={"id": "7-days-title", "title": "Hour by hour", "info": "7-days"}, label="Chart: the temperature of every hour of the week, coloured blue below 0° and orange above, with the forecast spread of the models, the nights, and the rain or snow of each hour", height="min-h-40 short:min-h-32 flex-1", cls="flex min-h-0 flex-1 flex-col") %}
     <span class="legend">
       {{ legend_key("°C", "[border-image:linear-gradient(90deg,var(--color-cold)_50%,var(--color-warm)_50%)_1]") }}

@@ -40,7 +40,7 @@
          aria-label="Scale from the record low {{ day.record_low.value_c | signed }}° to the record high {{ day.record_high.value_c | signed }}°: the normal is {{ normal_text }}{% if sc.today %}, today's forecast {{ today_text }}{% endif %}">
       <div class="absolute -top-[3px] h-3.5 rounded-mark bg-scale-normal ring-1 ring-line" style="left: {{ sc.normal.left }}%; width: {{ sc.normal.width }}%"></div>
       {% if sc.today %}
-      <div class="absolute -top-[5px] h-[18px] min-w-2 rounded-chip border-[2.5px] border-scale-today" style="left: {{ sc.today.left }}%; width: {{ sc.today.width }}%"></div>
+      <div class="absolute -top-[5px] h-4.5 min-w-2 rounded-chip border-[2.5px] border-scale-today" style="left: {{ sc.today.left }}%; width: {{ sc.today.width }}%"></div>
       {% endif %}
     </div>
     {% endif %}

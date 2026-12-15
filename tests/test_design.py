@@ -71,10 +71,10 @@ def strip_colours(stops: list[str], samples: int = 8) -> list[str]:
 
 def page_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
     """The page colours and the chance badge of Now's hours."""
-    for bg, t in itertools.product(("bg", "card", "day", "night"), TEXT_TOKENS):
+    for bg, t in itertools.product(("bg", "card", "night"), TEXT_TOKENS):
         yield f"page {t} on {bg}", tokens[t], tokens[bg], WCAG_AA
     yield "chance badge digits", tokens["bg"], tokens["rain"], WCAG_AA
-    for cell in ("day", "night"):
+    for cell in ("card", "night"):
         yield f"chance badge on {cell}", tokens["rain"], tokens[cell], WCAG_GRAPHIC
     assert tokens["rain"] != tokens["cold"], "the chance badge has a colour of its own, not the temperature blue"
 

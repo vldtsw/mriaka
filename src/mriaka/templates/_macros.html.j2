@@ -9,7 +9,7 @@
    so it keeps the dark page colours. #}
 {% macro warnings_button(cls="") -%}
 <button type="button" popovertarget="stale-data" aria-label="Some data is not fresh: show which"
-        class="{{ cls }} flex size-11 cursor-pointer items-center justify-center rounded-full text-warn hover:bg-text/10">
+        class="{{ cls }} icon-button size-11 rounded-full text-warn hover:bg-text/10">
   {{ icon("alert", 22) }}
 </button>
 {%- endmacro %}
@@ -34,7 +34,7 @@
   <div class="flex items-start justify-between gap-3">
     <p class="font-semibold {{ title_cls }}">{{ title }}</p>
     <button type="button" popovertarget="{{ id }}" popovertargetaction="hide" aria-label="Close"
-            class="-mt-2 -mr-2 flex size-9 shrink-0 cursor-pointer items-center justify-center text-muted">{{ icon("close", 18) }}</button>
+            class="icon-button -mt-2 -mr-2 size-9 text-muted">{{ icon("close", 18) }}</button>
   </div>
   {{ caller() }}
 </div>
@@ -46,7 +46,7 @@
    height. No link to How it works in the card: the footer has it. #}
 {% macro info_button(id, label, cls="") -%}
 <button type="button" popovertarget="info-{{ id }}" aria-label="About this chart: {{ label }}"
-        class="{{ cls }} -my-3 -mr-2 -ml-1 flex size-11 shrink-0 cursor-pointer items-center justify-center text-muted hover:text-text">
+        class="{{ cls }} icon-button -my-3 -mr-2 -ml-1 size-11 text-muted hover:text-text">
   {{ icon("info", 18) }}
 </button>
 {%- endmacro %}
@@ -244,7 +244,7 @@
    chance of rain or snow from this % as a badge on the icon's corner (Now; design.css .chance-badge), so a cell
    without it has no empty line. #}
 {% macro hour_cell(h, time_label, chance_min=none) -%}
-<li class="hour-cell {{ 'bg-day' if h.is_day else 'bg-night' }}">
+<li class="hour-cell {{ 'bg-card' if h.is_day else 'bg-night' }}">
   <time datetime="{{ h.time }}" class="note">{{ time_label }}</time>
   {% set icon_html = weather_icon(h.weather_code | weather_icon(h.is_day), ICON_SIZE.row, h.weather_code | weather_label) %}
   {% set pct = h.precipitation_probability_pct %}
