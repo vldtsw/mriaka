@@ -185,7 +185,7 @@ the temperature has 2 votes, not 3.
   +24 mm a year on average, spread of the difference 80 mm, correlation 0.75. Result: 118 station years, 25 ERA5
   years, gaps 1884 and 1938 (no complete station year and no ERA5); the 1991–2020 normal is 583 mm.
 - **The rain of this day in every year** (`mart_rain_daily`) uses the same split, the station's day or ERA5's day,
-  without an offset (24 mm a year is 0.07 mm a day). Its columns start at "under 1 mm", not at 0 mm: ERA5 drizzles.
+  without an offset (24 mm a year is 0.07 mm a day). A dry day is "under 1 mm", never "0 mm": ERA5 drizzles.
   On the 23 660 common days of 1940–2005 ERA5 had exactly 0 mm on 44 % of the days and the station on 58 %; under
   1 mm: 67 % and 73 %. The record of the day stays the station's (`mart_on_this_day`), as for temperature.
 - **Hot and ice days** (`mart_climate_yearly`): a hot day has a station max ≥ 30 °C (June–August), an ice day a max
