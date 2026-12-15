@@ -35,7 +35,7 @@ forecast, with a long climate archive (back to 1881). There is no server: a sche
 | **Now** | The weather now, the next 6 hours, the sun and the moon, tomorrow |
 | **7 days** | A chart of min / max with the spread of the models, then one line per day; a tap shows the models' range |
 | **Months** | The next 45 days week by week against the normal (EC46, GEFS, GEM), 6 months ahead (SEAS5) |
-| **History** | This day since 1881: records, normal, today's place among the years; recent days; warming stripes |
+| **History** | This day since 1881: records, normal, today's place among the years; warming stripes |
 | **Sources** / **How it works** | Every source with its licence; the pipeline and the rules of the mean |
 
 On a phone the site installs as an app (PWA) and works offline ([front end](docs/frontend.md#pwa)).
@@ -105,11 +105,7 @@ Each one with its reason and evidence in the docs:
 
 ## How the average is calculated
 
-- Every independent source has the same weight; the page shows the min–max range next to the mean.
-- Models that are really one model count once (the ERA5 family; station 33345, which is in three datasets).
-- A day is a Kyiv day (23, 24 or 25 hours), computed per model first, then averaged.
-- NASA POWER votes only for rain and wind: its January nights are ~4 °C too cold for Kyiv.
-
+One independent source = one vote, a Kyiv day per model first, then the mean with the models' range next to it.
 All rules with evidence: [data model](docs/data-model.md#the-rules-of-the-mean).
 
 ## Docs
@@ -174,7 +170,7 @@ source needs an API key.
 ```
 config.toml                          # city, storage, one section per provider and per source
 .github/workflows/pipeline.yml       # the run every 20 min: ingest -> data branch -> dbt -> site -> GitHub Pages
-.github/workflows/ci.yml             # every PR and push: ruff, mypy, pytest, sqlfluff, dbt on the sample
+.github/workflows/ci.yml             # every push: ruff, mypy, pytest, sqlfluff, dbt on the sample
 trigger/worker.js                    # Cloudflare Worker: starts the run via the GitHub API
 scripts/
   push_data_branch.sh                # replace the `data` branch with one commit of data/raw

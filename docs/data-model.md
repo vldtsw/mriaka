@@ -232,17 +232,27 @@ the temperature has 2 votes, not 3.
 ## Tests
 
 - **Data tests** (`not_null`, `unique`, `accepted_values`) and **enforced contracts** on every mart.
-- **Singular tests** (`dbt/tests/`): no missing day since 1940 (the first ERA5 day; earlier days have real gaps), sane
-  values, 366 normals, the official normal, known MET symbols, one row of current weather.
-- **Unit tests** (9) for the rules that are easy to break without notice: both DST changes, the complete 23-hour day,
+- **Singular tests** (`dbt/tests/`, 8): no missing day since 1940 (the first ERA5 day; earlier days have real gaps), sane
+  values, a sane UV index now, 366 normals, the official normal, known MET symbols, one row of current weather, one row
+  per year of this day.
+- **Unit tests** (10) for the rules that are easy to break without notice: both DST changes, the complete 23-hour day,
   the station rule GHCN-Daily → GHCNh, the consensus rules, the 29 February normal, "now" as the mean of current and
-  every model at the time of now, the spread of the daily mean over New Year, the ЦГО year means against the
-  official normal. Unit tests of `mart_normals`
+  every model at the time of now, the spread of the daily mean over New Year, this day by year over New Year and with
+  too few days, the ЦГО year means against the official normal. Unit tests of `mart_normals`
   set their own period (`overrides: vars`), so they do not depend on the vars of the run.
 - **Source freshness** (`dbt source freshness` on `ingested_at`, `warn_after` only): Open-Meteo current 45 minutes
   (it runs every 20 minutes, so two missed runs), MET Norway and the hourly forecast 1 hour, daily 24
   hours, monthly 33 days (run on the 6th; a month ≤ 31 days + 2). A stale source is a warning on the page, never a
   failed run.
+
+**pytest** (110 tests on 2026-12-15; `uv run pytest --collect-only -q` gives the count) keeps only what would reach
+the live site unseen without it: data logic (the mean, time zones, thresholds, rounding, missing data), a contract
+between parts, a bug that was fixed once. There is no test for a design choice (a colour, a gap, a CSS class, the
+order of blocks): the phone check (`scripts/screens.py`) shows those. Two exceptions: the contrast of the design
+colours and the scales of the design system. Kept: one "real answer → table" test per source (fixtures are real API
+answers, HTTP is mocked with `respx`), plus the UTC check, idempotency, the upsert window (and January with two
+years), retry and 400, the "due" rule, the `data` push, the Kyiv day, the Open-Meteo credit, the size of the ECharts
+build and the service-worker run minute = the Worker cron. A parametrized test keeps only its edges.
 
 **dbt unit-test pitfalls found on the way:**
 - All `expect` rows must have the same keys: dbt takes the columns from the first row, and the values of the other

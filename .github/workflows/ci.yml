@@ -11,7 +11,7 @@ name: ci
 on:
   pull_request:
   push:
-    # Every branch (main and the work branches, one per task) except `data`, which holds raw data, not code.
+    # Every branch (main and dev) except `data`, which holds raw data, not code.
     branches: ["**", "!data"]
   workflow_dispatch: # the "Run workflow" button
 

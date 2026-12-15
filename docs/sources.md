@@ -17,8 +17,7 @@ How the sources are combined into one mean is in [data-model.md](data-model.md).
 | Outlook, 6 months | Open-Meteo Seasonal SEAS5 (monthly anomalies) | 1 |
 
 - **No source needs an API key.** Five providers are in use: Open-Meteo, MET Norway, NASA POWER, NOAA NCEI, ЦГО.
-- **One independent model = one vote.** The whole ERA5 family is one vote. The station is one vote, although it
-  appears in three datasets. The KNMI and DMI models on Open-Meteo are probably filled with ECMWF for Kyiv, so they
+- **One independent model = one vote** ([the rules of the mean](data-model.md#the-rules-of-the-mean)). The KNMI and DMI models on Open-Meteo are probably filled with ECMWF for Kyiv, so they
   are not used (not checked).
 - **Not used:** WeatherNext and Ogimet (licence terms, see [below](#evaluated-but-not-used)).
 
