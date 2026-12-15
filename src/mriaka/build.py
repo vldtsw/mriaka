@@ -11,6 +11,7 @@ src/mriaka/static/ (fonts, scripts, icons, the web app manifest) to site/static/
 from __future__ import annotations
 
 import argparse
+import functools
 import gzip
 import hashlib
 import json
@@ -87,7 +88,11 @@ MEASURED = re.compile(r'(data-measure="(?P<key>[a-z]+)"[^>]*>)[^<]*')
 DBT_MODELS = Path("dbt/models")
 
 
+@functools.cache
 def environment() -> Environment:
+    """One environment for every page and the service worker: it keeps the compiled templates, so base.html.j2 and
+    the macro files are compiled once, not once per page (2026-12-15: 43 compiles took 1.24 s of the 1.31 s build).
+    A template changed on disk is still read again (Jinja's `auto_reload` checks the file's time)."""
     # StrictUndefined: a missing JSON field fails the build instead of printing an empty cell.
     env = Environment(
         loader=FileSystemLoader(TEMPLATES),
