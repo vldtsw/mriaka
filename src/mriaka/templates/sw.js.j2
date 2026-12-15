@@ -59,9 +59,11 @@ self.addEventListener("install", (event) => {
   // Every page and the files that every page needs, so the whole site opens offline after one visit.
   // ECharts (about 200 KB gzip) is here too: a tap from Now to a chart page then does not wait for it, and Chromium
   // keeps the compiled code of a script saved during install, so it also starts faster.
-  // cache: "reload" goes to the network: the browser's HTTP cache (max-age=600 on GitHub Pages) could still hold a
-  // file of the old code, and cache first would then keep it until the next change of the code.
-  const requests = PRECACHE.map((url) => new Request(url, { cache: "reload" }));
+  // cache: "no-cache" asks the server whether the browser's copy is current: the HTTP cache (max-age=600 on GitHub
+  // Pages) could still hold a file of the old code, and cache first would then keep it until the next change of the
+  // code. A current copy comes back as a 304 with no body (checked on GitHub Pages, 2026-12-15), so a chart page
+  // that has just loaded ECharts does not download its 200 KB a second time ("reload" did).
+  const requests = PRECACHE.map((url) => new Request(url, { cache: "no-cache" }));
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(requests)));
   self.skipWaiting();
 });
