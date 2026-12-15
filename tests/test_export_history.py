@@ -165,7 +165,6 @@ def test_the_last_12_months_of_the_station(cfg):
     first = months[0]
     assert (first["mean_text"], first["difference_text"], first["temperature_class"]) == ("0.0°", "−1.0°", "text-cold")
     chart = json.loads(paths[3].read_text())
-    assert chart["xAxis"]["data"][:3] == ["Nov\n2025", "Dec", "Jan\n2026"]
     # Every bar shows its number with one decimal, "−1.0°" and not "−1°" (the JSON value is −1): above a warm bar,
     # below a cold one (Nov 2025).
     bars = chart["series"][0]
@@ -303,7 +302,7 @@ def test_the_seasons_then_and_now():
     # The change of the rounded means (−5.0 → −2.0: +3.0), not of the exact ones (+2.9).
     assert (winter["change_text"], winter["range_text"]) == ("+3.0°", "−5.0° → −2.0°")
     assert spring["change_class"] == "text-sec" and winter["days"] is None
-    assert summer["days"]["text"] == "10 → 20 a year"
+    assert summer["days"]["text"] == "10 → 20"
     assert data["lead"] == "1930–1959 against 1900–1929"  # not every season warmer
     assert seasons_json(seasons.filter(pl.col("season_year") < 1959), days) == {"seasons": []}  # 59 years
 

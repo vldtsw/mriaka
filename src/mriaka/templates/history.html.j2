@@ -100,12 +100,12 @@
     {% if r.scale.usual or r.scale.today %}
     {% set usual_text = r.usual.low_mm ~ " … " ~ r.usual.high_mm ~ " mm" if r.usual else "" %}
     <div role="img" class="relative mt-3 mb-3 h-2 rounded-full bg-linear-to-r from-line-2 to-scale-cold"
-         aria-label="Scale from 0 to the record{% if r.usual %}: a usual wet day has {{ usual_text }}{% endif %}{% if r.scale.today %}, today's forecast {{ r.today_mm }} mm{% endif %}">
+         aria-label="Scale from 0 to the record{% if r.usual %}: the normal of a wet day is {{ usual_text }}{% endif %}{% if r.scale.today %}, today's forecast {{ r.today_mm }} mm{% endif %}">
       {% if r.scale.usual %}<div class="absolute -top-[3px] h-3.5 rounded-mark bg-scale-normal ring-1 ring-line" style="left: {{ r.scale.usual.left }}%; width: {{ r.scale.usual.width }}%"></div>{% endif %}
       {% if r.scale.today %}<div class="absolute -top-[5px] h-4.5 min-w-2 rounded-chip border-[2.5px] border-scale-today" style="left: {{ r.scale.today.left }}%; width: {{ r.scale.today.width }}%"></div>{% endif %}
     </div>
     <p class="legend note mt-0">
-      {% if r.usual %}{% call legend_key("", "bg-scale-normal", "band") %}a usual wet day <span class="num">{{ usual_text }}</span>{% endcall %}{% endif %}
+      {% if r.usual %}{% call legend_key("", "bg-scale-normal", "band") %}normal <span class="num">{{ usual_text }}</span>{% endcall %}{% endif %}
       {% if r.scale.today %}{% call legend_key("", "border-scale-today", "frame") %}today <span class="num">{{ "%.1f" | format(r.today_mm) }} mm</span>{% endcall %}{% endif %}
     </p>
     {% endif %}
@@ -199,13 +199,13 @@
         <span class="note">{{ t.name }}</span>
         <span class="num text-lg font-semibold {{ t.change_class }}">{{ t.change_text }}</span>
         <span class="note num">{{ t.range_text }}</span>
-        {% if t.days %}<span class="note mt-1">{{ t.days.label }}: <span class="num whitespace-nowrap">{{ t.days.text }}</span></span>{% endif %}
+        {% if t.days %}<span class="note mt-1"><span class="num whitespace-nowrap">{{ t.days.text }}</span> {{ t.days.label }}</span>{% endif %}
       </li>
       {% endfor %}
     </ul>
   </div>
   {% call chart_info("seasons", "Seasons") %}
-    <p>The mean of each season in the first and the last {{ se.period_years }} years; winter is December to February. Hot days have a max of 30° or more, from the station's thermometer.</p>
+    <p>The mean of each season in the first and the last {{ se.period_years }} years; winter is December to February. The days are a year's count, with a max of 30° or more or below 0° all day, from the station's thermometer.</p>
     <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>, {{ provider_link("noaa") }} (station 33345).</p>
   {% endcall %}
 </section>

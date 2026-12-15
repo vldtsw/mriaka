@@ -244,7 +244,7 @@ HISTORY = {
                 "change_text": "+2.8°",
                 "change_class": "text-warm",
                 "range_text": "−4.9° → −2.1°",
-                "days": {"label": "Below 0° all day", "text": "51 → 36 a year"},
+                "days": {"label": "days below 0°", "text": "51 → 36"},
             },
             {
                 "name": "Spring",

@@ -69,8 +69,9 @@ def read_last_months(con: duckdb.DuckDBPyConnection) -> pl.DataFrame:
 
 
 def month_axis_labels(months: pl.Series) -> list[str]:
-    """'Dec\\n2025', 'Jan\\n2026', 'Feb', ...: the year under the first month and under each January."""
-    return [f"{m:%b}\n{m.year}" if i == 0 or m.month == 1 else f"{m:%b}" for i, m in enumerate(months)]
+    """'Dec', 'Jan', ...: the month only, no year under the first one or under January (user, 2026-12-15: one label
+    had a year and the others not); the block's header names the months with their years."""
+    return [f"{m:%b}" for m in months]
 
 
 def months_chart(months: pl.DataFrame) -> dict[str, Any]:

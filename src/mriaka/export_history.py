@@ -432,7 +432,9 @@ def seasons_json(seasons: pl.DataFrame, days: pl.DataFrame) -> dict[str, Any]:
         return {"seasons": []}
     periods = ((first, first + SEASON_PERIOD_YEARS - 1), (last - SEASON_PERIOD_YEARS + 1, last))
     names = [f"{a}–{b}" for a, b in periods]
-    day_columns = {"summer": ("hot_days", "Hot days, 30° +"), "winter": ("ice_days", "Below 0° all day")}
+    # One short line in the tile, the number first (round CR1, user 2026-12-15); the ⓘ card says "all day" and
+    # "a year".
+    day_columns = {"summer": ("hot_days", "days of 30°+"), "winter": ("ice_days", "days below 0°")}
     tiles = []
     for season in SEASONS:
         rows = seasons.filter(pl.col("season") == season)
@@ -451,7 +453,7 @@ def seasons_json(seasons: pl.DataFrame, days: pl.DataFrame) -> dict[str, Any]:
             column, label = day_columns[season]
             counts_then, counts_now = (period_mean(days, column, "year", p) for p in periods)
             if counts_then is not None and counts_now is not None:
-                tile["days"] = {"label": label, "text": f"{round(counts_then)} → {round(counts_now)} a year"}
+                tile["days"] = {"label": label, "text": f"{round(counts_then)} → {round(counts_now)}"}
         tile["change_c"] = round(now - then, 1)
         tiles.append(tile)
     changes = [tile.pop("change_c") for tile in tiles]
