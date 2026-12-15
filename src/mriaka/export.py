@@ -435,7 +435,7 @@ def read_now(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
 
 def read_normal(con: duckdb.DuckDBPyConnection, day: date) -> dict[str, float] | None:
     """The 1991-2020 normal of a calendar day and the spread of the daily mean around it (mart_normals); None when the
-    mart has no row for it (a database without the normals: the page then shows no "than usual" line)."""
+    mart has no row for it (a database without the normals: the page then shows no "than normal" line)."""
     sql = f"select {', '.join(NORMAL_SCHEMA)} from mart_normals where month = ? and day = ?"
     rows = read_rows(con, sql, NORMAL_SCHEMA, [day.month, day.day])
     return {name: round(value, 2) for name, value in rows.row(0, named=True).items()} if rows.height else None

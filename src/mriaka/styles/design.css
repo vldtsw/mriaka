@@ -557,36 +557,22 @@
     --color-bar-warm: var(--color-warm);
     color: var(--color-text);
   }
-  /* The weather block of Now (and a week of Months) takes the colour of today against the normal of the date (build.anomaly_step; the design
-     canvas, round N, scale B; user, 2026-12-05): sand on a usual day, blue on colder days, gold to coral only on
-     warmer ones. A step sets the two colours of the `surface-main` gradient; its text colours stay, but for the
-     muted one of the cold steps: the wine red #59232b, made for gold, read red on blue, so they take a slate blue
-     (the design canvas, round AD2; user, 2026-12-06). */
-  .step-much-colder { --color-main-from: #b4ccff; --color-main-to: #7e9cf2; --color-muted: #2c3554; }
+  /* The 45-day card of Months takes the colour of its verdict against the normal (export_months.OUTLOOK_STEPS; the
+     design canvas, rounds N and BU1): sand when usual, blue when colder, gold when warmer. A step sets the two colours
+     of the `surface-main` gradient; its text colours stay, but for the muted one of the cold step: the wine red
+     #59232b, made for gold, read red on blue, so it takes a slate blue (round AD2; user, 2026-12-06). */
   .step-colder { --color-main-from: #dce8ff; --color-main-to: #a8c2f5; --color-muted: #34436b; }
   .step-usual { --color-main-from: #f4ecdd; --color-main-to: #e2d2ba; }
   .step-warmer { --color-main-from: #f8d766; --color-main-to: #f2b632; }
-  .step-much-warmer { --color-main-from: #f2b632; --color-main-to: #ff7a59; }
   /* The Tomorrow card of Now: its paper takes a warm or a cold tint when tomorrow is 2° or more warmer or colder than
      today (build.tomorrow_tint; user, 2026-12-15). The tint replaces the paper colour, so the pills and the opened
      hours stay on it; the muted text and the chance digits are darker than the paper's (#7b6773 and #3558d8 are only
      4.5:1 on plain paper). */
   .tomorrow-warmer { --color-third: #fae3cf; --color-muted: #66525d; --color-chance: #2b47b8; }
   .tomorrow-colder { --color-third: #dfe8f9; --color-muted: #66525d; --color-chance: #2b47b8; }
-  /* The pill "3° colder than usual": a tint of the block's text colour (ink on a light block, white on a dark sky).
-     On Now its dot has the colour of the step (the pill carries the step's class), so the colder / warmer colour
-     stays now that the block shows the sky. */
+  /* The pill "3° colder than normal" (build.than_normal): a tint of the block's text colour (ink on a light sky,
+     white on a dark one). Words only, no colour of a step (user, 2026-12-15). */
   .step-pill { background: color-mix(in srgb, var(--color-text) 12%, transparent); }
-  .surface-sky .step-pill::before {
-    content: "";
-    display: inline-block;
-    width: 0.5rem;
-    height: 0.5rem;
-    margin-right: 0.375rem;
-    border-radius: 9999px;
-    background: var(--color-main-to);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-ink) 25%, transparent);
-  }
 
   /* The weather block of Now is the sky of the weather now over a drawing of Kyiv (the design canvas, round CK2;
      user, 2026-12-15): build.weather_sky picks one `sky-w-*` class from the weather icon and the hour. A sky is two

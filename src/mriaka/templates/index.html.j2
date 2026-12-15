@@ -14,7 +14,7 @@
 {% set night = sun.x is none %}
 {% set moon = moon_state(now.moon, c.time, tz) %}
 {% set lines = sky_lines(now.sun, sun, moon, tz) %}
-{% set step = anomaly_step(today, now.normal) %}
+{% set usual = than_normal(today, now.normal) %}
 {% set sky = sky_state(now.sun.sky, c.time) %}
 {{ page_header(now.location, now.updated_at, tz) }}
 
@@ -33,7 +33,7 @@
   <p class="hero-temp">{{ temp_text }}°</p>
   {# The icon, then the weather in words only when the word says more than the icon ("Freezing rain", not "Clear";
      user, 2026-12-06); a screen reader still hears the icon's label. All in small letters, "freezing rain · feels
-     like −9°" (user, 2026-12-07): a note, not a sentence, as "❄ from 06:00" and "1° colder than usual". Small and
+     like −9°" (user, 2026-12-07): a note, not a sentence, as "❄ from 06:00" and "1° colder than normal". Small and
      muted: a note under the temperature, less than today's min … max below it (user, 2026-12-06). #}
   {%- set feels = ("feels like " ~ (c.apparent_temperature_c | signed) ~ "°") if c.apparent_temperature_c is not none else "" %}
   {%- set words = [c.weather_code | word_beyond_icon | lower, feels] | select | join(" · ") %}
@@ -46,9 +46,9 @@
     <span class="num text-xl font-semibold {{ today.temperature_max_c | temperature_class }}">{{ today.temperature_max_c | signed }}°</span>
     {#- The kind as an icon, as on the Tomorrow badge (user, 2026-12-07); a screen reader hears the word. #}
     {%- set wet = today.next_wet_hour | wet_hour(tz, c.weather_code) %}{% if wet %}<span class="whitespace-nowrap text-sm"> · <span class="text-cold">{{ icon(wet.icon, 16, label=wet.kind, stroke_width=2.4, cls="inline-block align-[-3px]") }}</span> {{ wet.text }}</span>{% endif %}</p>
-  {# Today against the normal of the date, in words, with a dot in the step's colour (the step's class on the pill).
-     Plain weight in the secondary colour: a note, not the focus. #}
-  {% if step %}<p class="step-pill {{ step.class }} mt-2 rounded-full px-3 py-0.5 text-sm text-sec">{{ step.text }}</p>{% endif %}
+  {# Today against the normal of the date, in words only (build.than_normal). Plain weight in the secondary colour: a
+     note, not the focus. #}
+  {% if usual %}<p class="step-pill mt-2 rounded-full px-3 py-0.5 text-sm text-sec">{{ usual }}</p>{% endif %}
   </div>
 </section>
 {% if now.warnings %}{{ warnings_list(now.warnings, tz, today.date) }}{% endif %}

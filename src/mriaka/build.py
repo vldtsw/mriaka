@@ -124,7 +124,7 @@ def environment() -> Environment:
     env.globals["night_bands"] = night_bands
     env.globals["sun_state"] = sun_state
     env.globals["sky_state"] = sky_state
-    env.globals["anomaly_step"] = anomaly_step
+    env.globals["than_normal"] = than_normal
     env.globals["weather_sky"] = weather_sky
     env.globals["moon_state"] = moon_state
     env.globals["sky_lines"] = sky_lines
@@ -234,27 +234,22 @@ def weather_sky(code: int | None, is_day: bool) -> str:
     return f"{sky} surface-sky-dark" if dark else sky
 
 
-# The colour of a week of Months and the dot of the pill under Now's temperature: today's mean temperature ((min +
-# max) / 2) against the 1991-2020 normal of the date, in 5 steps cut at the 10/30/70/90 % points of that difference on
-# the same dates of 30 years (mart_normals). A usual day is sand, colder days blue, warmer days gold to coral (the
-# design canvas, round N, scale B; user, 2026-12-05). The classes are in styles/design.css; Tailwind finds the names
-# in this file.
-ANOMALY_STEPS = ("step-much-colder", "step-colder", "step-usual", "step-warmer", "step-much-warmer")
-
-
-def anomaly_step(today: dict[str, Any], normal: dict[str, float] | None) -> dict[str, Any] | None:
-    """The step of today against the normal: its class and the text "3° colder than usual" / "As usual" (no date
-    since 2026-12-06, user: "than usual" already means today). None without a normal or a temperature for today: the
-    block then keeps its plain colours and shows no pill."""
+# The pill under Now's temperature: today's mean temperature ((min + max) / 2) against the 1991-2020 normal of the
+# date. Its words follow the step, not the rounded difference: a day inside the 30-70 % band of the same dates in 30
+# years (mart_normals) is "Near normal" even at -1.7° (user, 2026-12-15: "2° colder than usual" beside the colour of a
+# usual day read as a contradiction; "As usual" was unclear). No colour on the pill since then. The same words as the
+# 45-day card of Months (export_months.outlook_verdict).
+def than_normal(today: dict[str, Any], normal: dict[str, float] | None) -> str | None:
+    """The words of today against the normal: "3° colder than normal" below the 30 % point of 30 years, "3° warmer
+    than normal" above the 70 % point, else "Near normal". None without a normal or a temperature for today: no pill."""
     low, high = today.get("temperature_min_c"), today.get("temperature_max_c")
     if normal is None or low is None or high is None:
         return None
     anomaly = (low + high) / 2 - normal["temperature_mean_c"]
-    cuts = [normal[f"mean_anomaly_p{p}_c"] for p in (10, 30, 70, 90)]
-    index = sum(anomaly > cut for cut in cuts)  # a value on a cut belongs to the step below it
-    degrees = round(anomaly)
-    words = "As usual" if degrees == 0 else f"{abs(degrees)}° {'warmer' if degrees > 0 else 'colder'} than usual"
-    return {"class": ANOMALY_STEPS[index], "text": words}
+    if normal["mean_anomaly_p30_c"] < anomaly <= normal["mean_anomaly_p70_c"]:  # a value on a cut: the step below
+        return "Near normal"
+    degrees = max(1, abs(round(anomaly)))  # an unusual day never reads "0° colder"
+    return f"{degrees}° {'warmer' if anomaly > 0 else 'colder'} than normal"
 
 
 def duration(minutes: float) -> str:

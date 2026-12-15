@@ -87,6 +87,10 @@ Rules that every page follows:
   4.5:1, 3:1 for a shape; a gradient on both ends), and that every variant sets all text colours again. Where no blue
   or orange passes (the gold-to-coral block), the temperatures are ink and the number carries the meaning.
   **Colour is never the only signal:** the number is always next to it.
+- **Now's pill "3° colder than normal" compares today with the normal of the date, not of the season**
+  (`build.than_normal`): a whole winter of "colder" would say nothing. Its words follow the step (the 30 and 70 %
+  points of 30 years), not the rounded difference: −1.67° read "2° colder" beside the colour of a usual day (cut
+  −1.76°, 2026-12-15), so a day inside the band reads "Near normal", and the pill has no colour.
 
 ### Design system
 

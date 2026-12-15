@@ -21,7 +21,7 @@ WCAG_GRAPHIC = 3.0  # a graphic object, such as an arrow, a badge or a bar (WCAG
 SCALE_MARKS_APART = 1.5
 TEXT_TOKENS = ("text", "sec", "muted", "accent", "cold", "warm", "warn")
 SURFACES = ("surface-main", "surface-second", "surface-third")
-STEPS = ("step-much-colder", "step-colder", "step-usual", "step-warmer", "step-much-warmer")
+STEPS = ("step-colder", "step-usual", "step-warmer")
 
 Check = tuple[str, str, str, float]  # what, foreground, background, the lowest ratio
 
@@ -147,7 +147,7 @@ def surface_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
 
 
 def sky_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
-    """The main block on each step of today against the normal (a week of Months), Now's weather block on each sky,
+    """The main block on each step of the 45-day card of Months, Now's weather block on each sky,
     and the sun card on its whole strip, also under the night's rose glow at its strongest (sun.NIGHT_GLOW)."""
     main = surface_colours(css, "surface-main")
     for step in STEPS:

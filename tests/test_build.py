@@ -13,7 +13,6 @@ from mriaka.build import (
     CURVE_TOP_PX,
     HOW_IT_WORKS,
     PAGES,
-    anomaly_step,
     build_site,
     compared_with_today,
     fill_measures,
@@ -28,6 +27,7 @@ from mriaka.build import (
     sky_state,
     sun_state,
     temperature_curve,
+    than_normal,
     uv_text,
 )
 from mriaka.charts import base_option
@@ -627,7 +627,7 @@ def test_every_id_is_unique_and_every_popover_button_opens_a_card(site):
         assert set(re.findall(r'popovertarget="([^"]+)"', html)) <= cards, p.file
 
 
-# A simple normal for the steps: mean 0°, cuts at −4, −2, 2 and 4°.
+# A simple normal for the pill: mean 0°, the usual band from −2 to 2° (the 30 and 70 % points).
 SIMPLE_NORMAL = {
     "temperature_mean_c": 0.0,
     **{f"mean_anomaly_p{p}_c": c for p, c in ((10, -4), (30, -2), (70, 2), (90, 4))},
@@ -635,22 +635,23 @@ SIMPLE_NORMAL = {
 
 
 @pytest.mark.parametrize(
-    ("mean", "cls", "text"),
+    ("mean", "text"),
     [
-        (-4.0, "step-much-colder", "4° colder than usual"),  # on a cut: the step below
-        (0.4, "step-usual", "As usual"),  # the rounded difference is 0
-        (2.0, "step-usual", "2° warmer than usual"),
+        (-2.0, "2° colder than normal"),  # on a cut: the step below
+        (-1.67, "Near normal"),  # rounds to 2°, but inside the usual band (Now on 15 Dec 2026)
+        (2.0, "Near normal"),
+        (2.4, "2° warmer than normal"),
     ],
 )
-def test_the_step_of_today_against_the_normal(mean, cls, text):
+def test_the_words_of_today_against_the_normal_follow_its_step(mean, text):
     today = {"date": "2026-12-04", "temperature_min_c": mean - 3, "temperature_max_c": mean + 3}
-    assert anomaly_step(today, SIMPLE_NORMAL) == {"class": cls, "text": text}
+    assert than_normal(today, SIMPLE_NORMAL) == text
 
 
-def test_no_step_without_a_normal_or_a_temperature():
+def test_no_words_without_a_normal_or_a_temperature():
     today = {"date": "2026-12-04", "temperature_min_c": None, "temperature_max_c": 1.0}
-    assert anomaly_step(today, SIMPLE_NORMAL) is None
-    assert anomaly_step({**today, "temperature_min_c": 0.0}, None) is None
+    assert than_normal(today, SIMPLE_NORMAL) is None
+    assert than_normal({**today, "temperature_min_c": 0.0}, None) is None
 
 
 def kyiv(day: int, hm: str) -> str:
