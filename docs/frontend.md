@@ -272,10 +272,11 @@ and a Map page.
 
 ### Colours
 
-- **Palette** (user, 2026-12-15): a graphite page `#17191D` with graphite cards `#25282E`, no hue, so blue is left
-  for what it means (cold, rain and snow, the sky). A gold accent `#F2B632`; the colour blocks: the sun on a
-  lavender card (`#CBC8FD`), Tomorrow on a paper card (`#F9F9F7`), the main gold-to-coral block (`#F2B632` →
-  `#FF7A59`) on Months and How it works; the text on them is a dark plum ink `#2A0A1E`.
+- **Palette** (user, 2026-12-15): a graphite page `#101113` with graphite cards `#2B2E34` (round CM3: the first pair,
+  `#17191D` and `#25282E`, was too close to see the cards), no hue, so blue is left for what it means (cold, rain and
+  snow, the sky). A gold accent `#F2B632`; the colour blocks: the sun on a lavender card (`#CBC8FD`), Tomorrow on a
+  paper card (`#F9F9F7`), the main gold-to-coral block (`#F2B632` → `#FF7A59`) on Months and How it works; the text on
+  them is a dark plum ink `#2A0A1E`.
 - **The weather block of Now is the sky of the weather now** over a drawing of Kyiv with the Lavra bell tower (user,
   2026-12-14). `build.weather_sky` maps the weather icon and the hour to one of 11 skies (`.sky-w-*`, two colours
   each): by day clear blue, cloudy pearl grey, rain a darker grey, fog milky, a thunderstorm dark; at night a dark
@@ -292,6 +293,11 @@ and a Map page.
   `build.anomaly_step`). The words: "3° colder than usual", "As usual" when the rounded difference is 0 (user,
   2026-12-06). The two cold steps take a slate blue muted text (`#34436B`, `#2C3554`): wine red read red on blue. A
   test checks every text colour of a step on both ends. Without a normal: no pill.
+- **The Tomorrow card takes a tint of tomorrow against today** (user, 2026-12-15): warm paper `#FAE3CF` when
+  tomorrow's max is 2° or more above today's, cold paper `#DFE8F9` when 2° or more below, plain paper for 0 or 1°
+  (`build.tomorrow_tint`; the badge "↑ 1°" already says a small change). The tint replaces the paper colour, so the
+  badges and the opened hours stay on it; the muted text and the chance digits are darker there (`#66525D`,
+  `#2B47B8`), because the paper's ones are only 4.5:1 on plain paper. A test checks them on both tints.
 - **The sun card's background follows the hour** (user, 2026-12-05). Two gradient strips, each 4 times as wide as
   the card; the card shows the quarter around "now" (`background-size: 400%`, `--day-pos` / `--night-pos`). The day
   strip runs dawn (rose `#E7B9D9`) → sunrise (peach) → midday (lavender `#CBC8FD`) → sunset (peach) → dusk (rose);

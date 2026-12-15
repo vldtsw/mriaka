@@ -55,13 +55,13 @@
 
   /* The dark surfaces: the page, cards, hour cells, the menu. Graphite, no hue (round CK2, user 2026-12-15: blue
      only where it means something: cold, rain and snow, the sky of Now's weather block). */
-  --color-bg: #17191d;       /* page (graphite) */
-  --color-card: #25282e;     /* cards, charts */
-  --color-night: #1e2025;    /* hour cells after sunset: halfway from the card to the page; by day a cell is
+  --color-bg: #101113;       /* page (graphite; #17191d until round CM3, 2026-12-15: the cards did not stand out) */
+  --color-card: #2b2e34;     /* cards, charts */
+  --color-night: #202226;    /* hour cells after sunset: halfway from the card to the page; by day a cell is
                                 `bg-card` (2026-12-15: a lighter cell looked selected) */
-  --color-nav: #101114;      /* bottom menu; the nights of the 7 days chart */
-  --color-line: #383b42;     /* borders */
-  --color-line-2: #5a5e66;   /* dashed lines */
+  --color-nav: #0a0b0c;      /* bottom menu; the nights of the 7 days chart */
+  --color-line: #3e4147;     /* borders */
+  --color-line-2: #60646c;   /* dashed lines */
   --color-text: #ffffff;     /* main text */
   --color-sec: #d0d2d6;      /* secondary text */
   --color-muted: #9fa3aa;    /* labels */
