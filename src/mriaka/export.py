@@ -557,6 +557,9 @@ def now_json(
             "events": [{"time": to_utc_text(t), "kind": kind} for t, kind in moon["events"]],
             "lit_pct": moon["lit_pct"],
             "waxing": moon["waxing"],
+            "phase": moon["phase"],
+            "next_full": to_utc_text(moon["next_full"]),
+            "next_new": to_utc_text(moon["next_new"]),
         },
         "tomorrow": {
             "date": tomorrow["kyiv_date"].isoformat(),

@@ -172,18 +172,99 @@ def moon_age(at: datetime) -> float:
     return (start + (end - start) * share) % MOON_CYCLE
 
 
+# The sums of Meeus, "Astronomical Algorithms" (2nd ed.), chapter 49, for the true new and full moon: each term is
+# (coefficient in days, power of E, multipliers of M, M', F, Ω). The 14 planetary terms (each < 0.0004 days) are
+# left out: they move a phase by about a minute at most.
+_NEW_MOON_TERMS = (
+    (-0.40720, 0, 0, 1, 0, 0), (0.17241, 1, 1, 0, 0, 0), (0.01608, 0, 0, 2, 0, 0), (0.01039, 0, 0, 0, 2, 0),
+    (0.00739, 1, -1, 1, 0, 0), (-0.00514, 1, 1, 1, 0, 0), (0.00208, 2, 2, 0, 0, 0), (-0.00111, 0, 0, 1, -2, 0),
+    (-0.00057, 0, 0, 1, 2, 0), (0.00056, 1, 1, 2, 0, 0), (-0.00042, 0, 0, 3, 0, 0), (0.00042, 1, 1, 0, 2, 0),
+    (0.00038, 1, 1, 0, -2, 0), (-0.00024, 1, -1, 2, 0, 0), (-0.00017, 0, 0, 0, 0, 1), (-0.00007, 0, 2, 1, 0, 0),
+    (0.00004, 0, 0, 2, -2, 0), (0.00004, 0, 3, 0, 0, 0), (0.00003, 0, 1, 1, -2, 0), (0.00003, 0, 0, 2, 2, 0),
+    (-0.00003, 0, 1, 1, 2, 0), (0.00003, 0, -1, 1, 2, 0), (-0.00002, 0, -1, 1, -2, 0), (-0.00002, 0, 1, 3, 0, 0),
+    (0.00002, 0, 0, 4, 0, 0),
+)  # fmt: skip
+_FULL_MOON_TERMS = (
+    (-0.40614, 0, 0, 1, 0, 0), (0.17302, 1, 1, 0, 0, 0), (0.01614, 0, 0, 2, 0, 0), (0.01043, 0, 0, 0, 2, 0),
+    (0.00734, 1, -1, 1, 0, 0), (-0.00515, 1, 1, 1, 0, 0), (0.00209, 2, 2, 0, 0, 0), (-0.00111, 0, 0, 1, -2, 0),
+    (-0.00057, 0, 0, 1, 2, 0), (0.00056, 1, 1, 2, 0, 0), (-0.00042, 0, 0, 3, 0, 0), (0.00042, 1, 1, 0, 2, 0),
+    (0.00038, 1, 1, 0, -2, 0), (-0.00024, 1, -1, 2, 0, 0), (-0.00017, 0, 0, 0, 0, 1), (-0.00007, 0, 2, 1, 0, 0),
+    (0.00004, 0, 0, 2, -2, 0), (0.00004, 0, 3, 0, 0, 0), (0.00003, 0, 1, 1, -2, 0), (0.00003, 0, 0, 2, 2, 0),
+    (-0.00003, 0, 1, 1, 2, 0), (0.00003, 0, -1, 1, 2, 0), (-0.00002, 0, -1, 1, -2, 0), (-0.00002, 0, 1, 3, 0, 0),
+    (0.00002, 0, 0, 4, 0, 0),
+)  # fmt: skip
+_J2000 = datetime(2000, 1, 1, 12, tzinfo=UTC)  # Julian day 2451545.0
+# A full or new moon is named on the page from this long before its moment to this long after it.
+MOON_PHASE_NAME_HOURS = 12
+# A quarter is named while the lit share is this close to 50 %: it changes by about 12 % a day there, so this is
+# about the same ±12 hours.
+MOON_QUARTER_LIT_PCT = 6
+
+
+def moon_phase_time(k: float) -> datetime:
+    """The moment of the true new moon (k whole) or full moon (k + 0.5) number k since the new moon of 6 Jan 2000
+    (Meeus, chapter 49). Meeus gives the time in TT; UT is about 70 s earlier, left out (the page shows a date)."""
+    t = k / 1236.85
+    jde = 2451550.09766 + 29.530588861 * k + 0.00015437 * t**2 - 0.000000150 * t**3 + 0.00000000073 * t**4
+    e = 1 - 0.002516 * t - 0.0000074 * t**2
+    m = math.radians(2.5534 + 29.10535670 * k - 0.0000014 * t**2 - 0.00000011 * t**3)
+    m1 = math.radians(201.5643 + 385.81693528 * k + 0.0107582 * t**2 + 0.00001238 * t**3 - 0.000000058 * t**4)
+    f = math.radians(160.7108 + 390.67050284 * k - 0.0016118 * t**2 - 0.00000227 * t**3 + 0.000000011 * t**4)
+    omega = math.radians(124.7746 - 1.56375588 * k + 0.0020672 * t**2 + 0.00000215 * t**3)
+    terms = _FULL_MOON_TERMS if k % 1 else _NEW_MOON_TERMS
+    jde += sum(c * e**pe * math.sin(a * m + b * m1 + g * f + o * omega) for c, pe, a, b, g, o in terms)
+    return _J2000 + timedelta(days=jde - 2451545.0)
+
+
+def moon_phases_around(at: datetime) -> dict[str, datetime]:
+    """The full and new moons just before and just after a moment: `last_new`, `next_new`, `last_full`, `next_full`."""
+    k0 = math.floor((at - _J2000) / timedelta(days=29.530588861)) - 1
+    news = [moon_phase_time(k) for k in range(k0, k0 + 4)]
+    fulls = [moon_phase_time(k + 0.5) for k in range(k0, k0 + 4)]
+    return {
+        "last_new": max(t for t in news if t <= at),
+        "next_new": min(t for t in news if t > at),
+        "last_full": max(t for t in fulls if t <= at),
+        "next_full": min(t for t in fulls if t > at),
+    }
+
+
+def moon_phase_name(at: datetime, lit_pct: int, phases: dict[str, datetime]) -> str:
+    """The phase's name at a moment: "Full moon" or "New moon" within MOON_PHASE_NAME_HOURS of that moment,
+    "First quarter" or "Last quarter" while the lit share is near 50 %, else a waxing or waning crescent or gibbous
+    moon. Waxing = the next full moon comes before the next new moon."""
+    window = timedelta(hours=MOON_PHASE_NAME_HOURS)
+    for kind in ("full", "new"):
+        if min(at - phases[f"last_{kind}"], phases[f"next_{kind}"] - at) <= window:
+            return f"{kind.capitalize()} moon"
+    waxing = phases["next_full"] < phases["next_new"]
+    if abs(lit_pct - 50) <= MOON_QUARTER_LIT_PCT:
+        return "First quarter" if waxing else "Last quarter"
+    return f"{'Waxing' if waxing else 'Waning'} {'crescent' if lit_pct < 50 else 'gibbous'}"
+
+
 def moon_summary(at: datetime, latitude: float, longitude: float) -> dict[str, Any]:
-    """What the Now page shows about the moon at night: the moonrises and moonsets around `at`, the lit share of the
-    disc in % and whether it is waxing (the lit side is on the right, as seen from Kyiv).
+    """What the Now page shows about the moon: the moonrises and moonsets around `at`, the lit share of the disc in %,
+    whether it is waxing (the lit side is on the right, as seen from Kyiv), the phase's name and the next full and
+    new moon.
 
     Checked 2026-12-05 against the US Naval Observatory (aa.usno.navy.mil/api/rstt/oneday, coords 50.45, 30.52):
     moonrise and moonset to the minute on 5, 6, 12 and 20 Dec (e.g. 5 Dec 02:00 and 11:31 UTC); lit at 00:00 UTC
-    11, 6, 11 and 82 % against USNO's 12, 6, 10 and 82 % (the time of day of USNO's figure is not checked)."""
+    11, 6, 11 and 82 % against USNO's 12, 6, 10 and 82 % (the time of day of USNO's figure is not checked).
+    The full and new moons come from Meeus, not from astral's age: astral put the full moon of 24 Dec 2026 at
+    23 Dec 17:00 UTC and the new moon of 7 Jan 2027 at 08:00 UTC, 8 and 12 hours early (USNO
+    aa.usno.navy.mil/api/moon/phases/date: 24 Dec 01:28 and 7 Jan 20:24 UTC), a day off in Kyiv for the full moon.
+    Meeus against that USNO list, the 30 new and full moons of 2026 and 2027 (checked 2026-12-15): at most 2.7 min
+    apart. So `waxing` comes from them too; the lit share stays astral's (checked above)."""
     age = moon_age(at)
-    lit = (1 - math.cos(2 * math.pi * age / MOON_CYCLE)) / 2
+    lit_pct = round((1 - math.cos(2 * math.pi * age / MOON_CYCLE)) / 2 * 100)
+    phases = moon_phases_around(at)
     start = at.astimezone(UTC).date() - timedelta(days=1)
     return {
         "events": moon_events(start, MOON_EVENT_DAYS, latitude, longitude),
-        "lit_pct": round(lit * 100),
-        "waxing": age < MOON_CYCLE / 2,
+        "lit_pct": lit_pct,
+        "waxing": phases["next_full"] < phases["next_new"],
+        "phase": moon_phase_name(at, lit_pct, phases),
+        "next_full": phases["next_full"],
+        "next_new": phases["next_new"],
     }

@@ -19,11 +19,17 @@
   const stars = block.querySelectorAll(".night-stars");
   const moon = document.getElementById("moon");
   const moonPath = document.getElementById("moon-path");
-  // The text of the card (build.sky_lines): the big line, the day's and the night's length, the arc's two times.
+  // The text of the card (build.sky_lines): the big line, the day's length by day, the arc's two times.
   const head = document.getElementById("sky-head");
+  const word = document.getElementById("sky-word");
+  // The big line as word over value: "Sunset" over "in 3 h 53 min" (the template splits it the same way).
+  const setHead = (text) => {
+    const space = text.indexOf(" ");
+    word.textContent = text.slice(0, space);
+    head.textContent = text.slice(space + 1);
+  };
   const nextLine = document.getElementById("sky-next");
-  const dayLength = document.getElementById("day-length");
-  const nightLength = document.getElementById("night-length");
+  const length = document.getElementById("sky-length");
   const arcStart = document.getElementById("arc-start");
   const arcEnd = document.getElementById("arc-end");
   const arcSaid = document.getElementById("arc-said");
@@ -41,6 +47,10 @@
   // The path along the arc from its left end (rise) to (x, y): the same string as build.arc_path.
   const arcTo = (x, y) => `M${CX - RX} ${CY} A ${RX} ${RY} 0 0 1 ${x} ${y}`;
 
+  const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: block.dataset.tz });
+  const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: block.dataset.tz });
+  // How many local dates later `time` is than `at` (build.days_from).
+  const daysFrom = (at, time) => (Date.parse(dayKey.format(time)) - Date.parse(dayKey.format(at))) / 86400000;
   const duration = (ms) => {
     const minutes = Math.floor(ms / 60000);
     const h = Math.floor(minutes / 60), m = minutes % 60;
@@ -51,6 +61,68 @@
   const moonWhen = (time, at) => (time - at <= moonCountdown ? `in ${duration(time - at)}` : `at ${clock.format(time)}`);
   // At night the moon counts only when its pass begins this long before the sunrise (build.MOON_LEAD_MIN).
   const moonLead = Number(block.dataset.moonLead) * 60000;
+  // Beside a time in the opened card: a countdown up to the same limit, "" later today, "tomorrow", then the weekday
+  // (build.event_when).
+  const eventWhen = (time, at) => {
+    if (time - at <= moonCountdown) return `in ${duration(time - at)}`;
+    const days = daysFrom(at, time);
+    return days === 0 ? "" : days === 1 ? "tomorrow" : weekday.format(time);
+  };
+
+  // The 24-hour dial of the opened card (build.DIAL_*, dial_point, dial_arc): 00 at the bottom, 12 at the top.
+  const [DC, DR, DMOON, HAND_IN, HAND_OUT] = block.dataset.dial.split(" ").map(Number);
+  const hoursOf = (time) => {
+    const [h, m] = clock.format(time).split(":").map(Number);
+    return h + m / 60;
+  };
+  const dialPoint = (hours, r) => {
+    const angle = ((hours / 24) * 360 + 180) * (Math.PI / 180);
+    return [Number((DC + r * Math.sin(angle)).toFixed(2)), Number((DC - r * Math.cos(angle)).toFixed(2))];
+  };
+  const dialArc = (start, end, r) => {
+    if (!start || !end) return "";
+    const h1 = hoursOf(start), h2 = hoursOf(end);
+    const [x1, y1] = dialPoint(h1, r), [x2, y2] = dialPoint(h2, r);
+    return `M${x1} ${y1}A${r} ${r} 0 ${(h2 - h1 + 24) % 24 > 12 ? 1 : 0} 1 ${x2} ${y2}`;
+  };
+  const dialDay = document.getElementById("dial-day");
+  const dialMoon = document.getElementById("dial-moon");
+  const hand = document.getElementById("dial-hand");
+  const stat = (key, label, value, when = "") => {
+    const cell = block.querySelector(`[data-stat="${key}"]`);
+    cell.querySelector('[data-k="label"]').textContent = label;
+    cell.querySelector('[data-k="value"]').textContent = value;
+    cell.querySelector('[data-k="when"]').textContent = when;
+  };
+  // The opened card at a moment (build.sky_details): per body the next set and rise in time order, the day (after
+  // the sunset the coming one) and its change, the night, and the dial. The phase stays as built.
+  const updateDetails = (at, moonNow) => {
+    const afterSunset = at >= sunset;
+    const sunEvents = at < sunrise ? [["Rises", sunrise], ["Sets", sunset]]
+      : !afterSunset ? [["Sets", sunset], ["Rises", nextSunrise]] : [["Rises", nextSunrise], ["Sets", nextSunset]];
+    const moonEventsNext = [["Sets", "set"], ["Rises", "rise"]]
+      .map(([verb, kind]) => [verb, moonEvents.find((e) => e.kind === kind && e.time > at)?.time])
+      .filter(([, time]) => time)
+      .sort((a, b) => a[1] - b[1]);
+    for (const [body, list] of [["sun", sunEvents], ["moon", moonEventsNext]]) {
+      for (const i of [0, 1]) {
+        const [verb, time] = list[i] || ["", undefined];
+        stat(`${body}-${i}`, verb, time ? clock.format(time) : "—", time ? eventWhen(time, at) : "");
+      }
+    }
+    const dayStart = afterSunset ? nextSunrise : sunrise;
+    const d = block.dataset;
+    stat("day", daysFrom(at, dayStart) ? "Tomorrow's day" : "Day", afterSunset ? d.nextDay : d.day,
+      afterSunset ? d.nextDayChange : d.dayChange);
+    stat("night", afterSunset || at < sunrise ? "Night" : "Tonight", at >= sunrise ? d.night : d.lastNight);
+    dialDay.setAttribute("d", dialArc(dayStart, afterSunset ? nextSunset : sunset, DR));
+    dialMoon.setAttribute("d", dialArc(moonNow.rise, moonNow.set, DMOON));
+    const [x1, y1] = dialPoint(hoursOf(at), HAND_IN), [x2, y2] = dialPoint(hoursOf(at), HAND_OUT);
+    hand.setAttribute("x1", x1);
+    hand.setAttribute("y1", y1);
+    hand.setAttribute("x2", x2);
+    hand.setAttribute("y2", y2);
+  };
 
   // The point on the arc after `fraction` of the way from the left end (rise) to the right end (set).
   const point = (fraction) => {
@@ -120,10 +192,10 @@
     const sunriseIn = `Sunrise in ${duration(next - at)}`;
     const moonFirst = moonArc && moonNow.time !== undefined && moonNow.time < next;
     nextLine.textContent = moonFirst ? sunriseIn : "";
-    // At night the day is the coming one and the night the current one (build.sky_lines).
+    // By day the day's length; at night nothing (build.sky_lines).
     const today = day || at < sunrise;
-    dayLength.textContent = today ? block.dataset.day : block.dataset.nextDay;
-    nightLength.textContent = at < sunrise ? block.dataset.lastNight : block.dataset.night;
+    length.textContent = day ? `Day ${block.dataset.day}` : "";
+    updateDetails(at, moonNow);
     if (day) {
       const fraction = (at - sunrise) / (sunset - sunrise);
       const [x, y] = point(fraction);
@@ -133,7 +205,7 @@
       sun.classList.remove("hidden");
       // How close the sun is to midday (build.sun_state's `noon`): the sky is pink-orange low and gold high.
       arc.style.setProperty("--noon", (1 - Math.abs(fraction - 0.5) * 2).toFixed(3));
-      head.textContent = `Sunset in ${duration(sunset - at)}`;
+      setHead(`Sunset in ${duration(sunset - at)}`);
       setArc(sunrise, sunset, "Sun");
       return;
     }
@@ -142,10 +214,10 @@
     sun.classList.add("hidden");
     if (moonArc) {
       // The arc is the moon's: the times of its pass, and the event that comes first (the moon's or the sunrise).
-      head.textContent = moonFirst ? moonNow.event : sunriseIn;
+      setHead(moonFirst ? moonNow.event : sunriseIn);
       setArc(moonNow.rise, moonNow.set, "Moon");
     } else {
-      head.textContent = sunriseIn;
+      setHead(sunriseIn);
       setArc(today ? sunrise : nextSunrise, today ? sunset : nextSunset, "Sun");
     }
   };

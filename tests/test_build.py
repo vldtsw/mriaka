@@ -23,6 +23,7 @@ from mriaka.build import (
     pressure_text,
     render,
     site_context,
+    sky_details,
     sky_lines,
     sky_state,
     sun_state,
@@ -133,6 +134,9 @@ MOON = {
     ],
     "lit_pct": 12,
     "waxing": False,
+    "phase": "Waning crescent",
+    "next_full": "2026-12-24T01:28:00Z",
+    "next_new": "2026-12-09T00:52:00Z",
 }
 
 NOW = {
@@ -568,7 +572,11 @@ def test_the_moon_matches_the_naval_observatory():
     moon = moon_summary(datetime(2026, 12, 5, 12, tzinfo=UTC), 50.45, 30.52)
     times = [(t.strftime("%d %H:%M"), kind) for t, kind in moon["events"]]
     assert ("05 02:00", "rise") in times and ("05 11:31", "set") in times
-    assert 8 <= moon["lit_pct"] <= 12 and not moon["waxing"]
+    assert 8 <= moon["lit_pct"] <= 12 and not moon["waxing"] and moon["phase"] == "Waning crescent"
+    # aa.usno.navy.mil/api/moon/phases/date: new moon 9 Dec 00:52, full moon 24 Dec 01:28 UTC (Meeus, not astral's
+    # age: that was 8 and 12 hours off, a day off in Kyiv).
+    for key, usno in (("next_new", "2026-12-09T00:52Z"), ("next_full", "2026-12-24T01:28Z")):
+        assert abs(moon[key] - datetime.fromisoformat(usno)) < timedelta(minutes=3)
 
 
 def test_a_moon_event_that_astral_returns_as_none_is_skipped(monkeypatch):
@@ -599,27 +607,25 @@ def test_the_moon_on_the_arc_at_night():
 
 def test_the_big_line_of_the_sun_card_is_the_state_of_the_sky():
     # User, 2026-12-06: at 16:11 the big line "07:43 – 15:54" was a day that had ended. Now it says what is in the sky;
-    # under it the day's and the night's length, day and night alike (design canvas AH4), and under the arc the
-    # times of its two ends: the sun's, or the moon's when the arc is the moon's (AJ1).
+    # under it by day the day's length (sheet CW1; at night nothing, "too much text"), and under the arc the times of
+    # its two ends: the sun's, or the moon's when the arc is the moon's (AJ1).
     def lines(at: str, sun: dict = SUN, moon: dict = MOON) -> dict:
         return sky_lines(sun, sun_state(sun, at), moon_state(moon, at, "Europe/Kyiv"), "Europe/Kyiv")
 
-    # By day: the sunset as a countdown; today's day and the coming night (sunset 15:55 → sunrise 07:41).
+    # By day: the sunset as a countdown and today's day.
     assert lines("2026-12-04T09:15:00+00:00") == {
         "head": "Sunset in 4 h 40 min",
         "next": "",
-        "day_min": 495,
-        "night_min": 947,
+        "length": "Day 8 h 15 min",
         "arc": ("07:40", "15:55"),
         "arc_of": "sun",
     }
     # At night, the moon rises (04:00 Kyiv) before the sun (07:41): the moon's event, and its pass under the arc;
-    # the day is the coming one, the night the current one; the sunrise as a line of its own, under the moon's event.
+    # the sunrise as a line of its own, under the moon's.
     assert lines("2026-12-04T20:00:00+00:00") == {
         "head": "Moonrise at 04:00",
         "next": "Sunrise in 9 h 41 min",
-        "day_min": 493,
-        "night_min": 947,
+        "length": "",
         "arc": ("04:00", "13:31"),
         "arc_of": "moon",
     }
@@ -636,23 +642,56 @@ def test_the_big_line_of_the_sun_card_is_the_state_of_the_sky():
     assert lines("2026-12-04T20:00:00+00:00", moon=late) == {
         "head": "Sunrise in 9 h 41 min",
         "next": "",
-        "day_min": 493,
-        "night_min": 947,
+        "length": "",
         "arc": ("07:41", "15:54"),
         "arc_of": "sun",
     }
-    # Before the sunrise of the same date the coming day is today, and the night is the one since yesterday's sunset.
     early = lines("2026-12-04T03:00:00+00:00", moon={**MOON, "events": []})
     assert early == {
         "head": "Sunrise in 2 h 40 min",
         "next": "",
-        "day_min": 495,
-        "night_min": 945,
+        "length": "",
         "arc": ("07:40", "15:55"),
         "arc_of": "sun",
     }
     # The moon up before the sunrise (02:46–13:14 Kyiv): its pass, though it sets by day.
     assert lines("2026-12-04T03:00:00+00:00")["arc"] == ("02:46", "13:14")
+
+
+def test_the_opened_sun_card_shows_what_comes_next():
+    # Round CV1 (user, 2026-12-15): per body the next set and rise in time order, with the day beside a time that is
+    # not today; after the sunset the day is the coming one, with its change against today. static/now.js mirrors it.
+    def details(at: str) -> dict:
+        return sky_details(SUN, MOON, at, "Europe/Kyiv")
+
+    noon = details("2026-12-04T10:00:00Z")  # 12:00 Kyiv; sunset 15:55, the moon set at 13:14 and rises at 04:00
+    assert [(e["verb"], e["time"], e["when"]) for e in noon["sun"]] == [
+        ("Sets", "15:55", ""),
+        ("Rises", "07:41", "tomorrow"),
+    ]
+    assert [(e["verb"], e["time"], e["when"]) for e in noon["moon"]] == [
+        ("Sets", "13:14", "in 1 h 14 min"),
+        ("Rises", "04:00", "tomorrow"),
+    ]
+    assert (noon["day"], noon["night"]["label"]) == (
+        {"label": "Day", "value": "8 h 15 min", "change": "−2 min"},
+        "Tonight",
+    )
+    assert noon["next_phase"] == {"label": "New moon", "date": "9 Dec"}
+    # After the sunset: the coming day on the next date, 2 min shorter than today; the current night.
+    evening = details("2026-12-04T18:00:00Z")
+    assert [e["verb"] for e in evening["sun"]] == ["Rises", "Sets"] and evening["sun"][1]["when"] == "tomorrow"
+    assert (evening["day"]["label"], evening["day"]["change"], evening["night"]["label"]) == (
+        "Tomorrow's day",
+        "−2 min",
+        "Night",
+    )
+    # After midnight the coming day is today's: "Day", and its times have no "tomorrow".
+    night = details("2026-12-04T23:00:00Z")
+    assert night["day"]["label"] == "Day" and night["sun"][0] == {"verb": "Rises", "time": "07:41", "when": ""}
+    # The dial: the day 07:41–15:54 as an arc over the top (00 at the bottom), the hand at 01:00 near the bottom.
+    assert night["dial"]["day"].startswith("M") and " 0 0 1 " in night["dial"]["day"]
+    assert night["dial"]["hand"][3] > 75
 
 
 def test_every_id_is_unique_and_every_popover_button_opens_a_card(site):

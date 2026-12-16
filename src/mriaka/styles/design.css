@@ -353,6 +353,24 @@
   .pill-warm svg { color: var(--color-mark-warm); }
   .pill-cold svg { color: var(--color-mark-cold); }
 
+  /* The opened sun card on Now (round CV1, user 2026-12-15): two groups, Sun and Moon, a faint line between them;
+     each title small and in capitals, so the eye goes to the values. In currentColor: the card's text is dark by day
+     and white at night. The dial: a faint ring, the day in gold (the sun's colour, as the accent of the dark pages),
+     the moon's pass a thin arc in the text colour. */
+  .sky-group { padding-block: 0.25rem; }
+  .sky-group + .sky-group { border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+  .sky-group-title {
+    margin-bottom: 0.125rem;
+    color: var(--color-muted);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .dial-ring { stroke: currentColor; stroke-opacity: 0.2; }
+  .dial-day { stroke: #f2b632; }
+  .dial-moon { stroke: currentColor; stroke-opacity: 0.65; }
+  .dial-tick { stroke: currentColor; stroke-opacity: 0.45; }
+
   /* The sun and the moon on the arc of the Now page (the design canvas, round L2: sun S9, moon M8; user,
      2026-12-05). A realistic sun (a white-hot centre, a gold body, an orange edge, a corona) with slowly turning
      rays, and a warm sky under the part of the arc it has passed. The colours of the sky, the rays, the trail and the

@@ -20,7 +20,7 @@ traps.
 
 | Page | Content | Data |
 |---|---|---|
-| **Now** (`index.html`) | The weather now on its sky, today's min … max and the next rain; the next 6 hours; the sun and the moon; Tomorrow (a tap opens its hours); details in 2 columns | `mart_now`, `mart_hourly`, `mart_daily` |
+| **Now** (`index.html`) | The weather now on its sky, today's min … max and the next rain; the next 6 hours; the sun and the moon (a tap opens the next rises and sets, the day and the night, the phase and the next full or new moon, with a 24-hour dial); Tomorrow (a tap opens its hours); details in 2 columns | `mart_now`, `mart_hourly`, `mart_daily` |
 | **7 days** | One phone screen: one line per day (icon with the chance of rain or snow, min, a temperature bar on the week's scale, max, rain over wind, a chevron); a tap opens the day: its 3-hour blocks and a temperature curve, as on Now's Tomorrow card; under the list an hourly chart of the week (the temperature coloured by degrees with the models' range, the nights, the rain or snow of each hour) | `mart_daily`, `mart_hourly` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with a strip that fades as the runs disagree; two small tables: weeks as a forecast bar over the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | This day first: "On this day" for temperature (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot) and its twin for rain and snow (the dry years, the record, a usual wet day and today on a scale, the wet years as dots on a log axis of mm); then the climate: the observatory's last 12 months against the official normal, every year's mean with its 10-year mean, stripes of every year's temperature and rain since 1881, and the seasons of the first and the last 30 years with their hot and ice days | `mart_on_this_day`, `mart_station_daily`, `mart_rain_daily`, `mart_climate_yearly`, `mart_daily`, `mart_cgo_monthly`, `mart_cgo_yearly`, `mart_cgo_seasonal` |
@@ -40,8 +40,8 @@ Rules that every page follows:
 - **Python computes, the browser draws.** Every text, rounding, threshold and position (a bar in %, a star, the
   hours curve, the night bands) comes from the export or `build.py`; a template only places it, and the data is
   inside the page. The one exception is `static/now.js`: it moves Now's sun card to the moment the page is opened
-  (the sun, the moon, "Sunset in …", the background), with the same rules as `build.sun_state`, `moon_state`,
-  `sky_lines` and `sky_state`. **A change to one of them needs the same change in `now.js`.**
+  (the sun, the moon, "Sunset in …", the background, the opened card's times and dial), with the same rules as
+  `build.sun_state`, `moon_state`, `sky_lines`, `sky_details` and `sky_state`. **A change to one of them needs the same change in `now.js`.**
 - **One threshold, one place.** The wet hour (`wet_hour_mm`), the wet day and the normal period are dbt vars that the
   export reads from `dbt_project.yml`, so a page never says "0.1 mm" next to "dry"
   ([data-model.md](data-model.md#the-rules-of-the-mean)). The chance of rain or snow shows from 15 % on every page

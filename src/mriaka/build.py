@@ -128,6 +128,10 @@ def environment() -> Environment:
     env.globals["weather_sky"] = weather_sky
     env.globals["moon_state"] = moon_state
     env.globals["sky_lines"] = sky_lines
+    env.globals["sky_details"] = sky_details
+    env.globals["dial_point"] = dial_point
+    env.filters["signed_minutes"] = signed_minutes
+    env.globals["dial"] = {"c": DIAL_C, "r": DIAL_R, "moon_r": DIAL_MOON_R, "hand": DIAL_HAND}
     env.globals["moon_countdown_max_min"] = MOON_COUNTDOWN_MAX_MIN
     env.globals["moon_lead_min"] = MOON_LEAD_MIN
     env.globals["moon_phase_path"] = moon_phase_path
@@ -616,8 +620,10 @@ MOON_LEAD_MIN = 60
 
 def sky_lines(now_sun: dict[str, Any], sun: dict[str, Any], moon: dict[str, Any], timezone: str) -> dict[str, Any]:
     """The text of the sun card (design canvas AH4 + AJ1, user 2026-12-06): the big line (`head`) is the state of the
-    sky at the moment; the line under it is the same day and night, the day's length and the night's (`day_min`,
-    `night_min`; "odd to see only the day's length"); the times of the arc's two ends stand under them (`arc`).
+    sky at the moment; by day the line under it is the day's length in words (`length`: "Day 8 h 2 min"; sheet CW1,
+    user 2026-12-15: the night as a moon in its phase read as "about the moon"), at night nothing ("too much text":
+    user 2026-12-15, under "Sunrise in 14 h 8 min"; the card opens to the rest, sky_details); the
+    times of the arc's two ends stand under the arc (`arc`).
     `now_sun` is now.json's sun; `sun` and `moon` are sun_state and moon_state at the same moment.
     - By day: "Sunset in 3 h 54 min"; today's day and the coming night; under the arc the sunrise and the sunset.
     - At night, when the moon's pass (the current one while it is up, else the next one) begins at least
@@ -630,7 +636,7 @@ def sky_lines(now_sun: dict[str, Any], sun: dict[str, Any], moon: dict[str, Any]
     sunrise stays on the arc under "Sunrise in 2 h 10 min" (before, "Moonset at 11:31" hid the sunrise). When the
     moon's event is the big line, the sunrise is a small line under it (`next`, design canvas BI2, user 2026-12-08),
     else `next` is "".
-    At night the day is the coming one and the night the current one. A time the data does not have is "".
+    A time the data does not have is "".
     `arc_of` ("sun" or "moon") names the two times for a screen reader (the arc is aria-hidden) and says whether the
     page draws the moon. static/now.js has the same rule."""
     before_sunrise = sun["event_time"] == datetime.fromisoformat(now_sun["sunrise"])
@@ -644,10 +650,116 @@ def sky_lines(now_sun: dict[str, Any], sun: dict[str, Any], moon: dict[str, Any]
     return {
         "head": moon["event"] if moon_head else sun["text"],
         "next": sun["text"] if moon_head else "",
-        "day_min": now_sun["day_length_min"] if today else now_sun["next_day_length_min"],
-        "night_min": now_sun["last_night_length_min"] if before_sunrise else now_sun["night_length_min"],
+        "length": f"Day {duration(now_sun['day_length_min'])}" if by_day else "",
         "arc": tuple(local_time(t.isoformat(), timezone) if t else "" for t in ends),
         "arc_of": "moon" if moon_arc else "sun",
+    }
+
+
+# The 24-hour dial of the opened sun card (round CV1 on CT1, user 2026-12-15): a ring with 00 at the bottom and 12 at
+# the top, the day as a gold arc of it, the moon's time above the horizon as a thin arc inside, a hand at the moment.
+# The only place of these numbers: the page draws the dial with them and writes them in `data-dial` for static/now.js.
+DIAL_C, DIAL_R, DIAL_MOON_R, DIAL_HAND = 44.0, 36.0, 29.0, (11.0, 41.0)
+
+
+def dial_point(hours: float, r: float) -> tuple[float, float]:
+    """The point of the dial at a clock hour (0–24, Kyiv) on radius r: 00 at the bottom, 12 at the top, clockwise."""
+    angle = math.radians(hours / 24 * 360 + 180)
+    return round(DIAL_C + r * math.sin(angle), 2), round(DIAL_C - r * math.cos(angle), 2)
+
+
+def dial_arc(start: datetime | None, end: datetime | None, r: float, timezone: str) -> str:
+    """The SVG arc of the dial from one moment's clock hour to another's ("" without both). static/now.js builds the
+    same string."""
+    if start is None or end is None:
+        return ""
+    h1, h2 = (clock_hours(t, timezone) for t in (start, end))
+    (x1, y1), (x2, y2) = dial_point(h1, r), dial_point(h2, r)
+    large = 1 if (h2 - h1) % 24 > 12 else 0
+    return f"M{x1:g} {y1:g}A{r:g} {r:g} 0 {large} 1 {x2:g} {y2:g}"
+
+
+def clock_hours(moment: datetime, timezone: str) -> float:
+    local = moment.astimezone(ZoneInfo(timezone))
+    return local.hour + local.minute / 60
+
+
+def event_when(moment: datetime, at: datetime, timezone: str) -> str:
+    """When a sun or moon event of the opened card comes, beside its time: "in 2 h 10 min" up to
+    MOON_COUNTDOWN_MAX_MIN ahead, "" later today, "tomorrow", then the weekday ("Thu")."""
+    if moment - at <= timedelta(minutes=MOON_COUNTDOWN_MAX_MIN):
+        return f"in {duration((moment - at).total_seconds() // 60)}"
+    zone = ZoneInfo(timezone)
+    days = days_from(at, moment, zone)
+    return "" if days == 0 else "tomorrow" if days == 1 else f"{moment.astimezone(zone):%a}"
+
+
+def days_from(at: datetime, moment: datetime, zone: ZoneInfo) -> int:
+    """How many local dates later `moment` is than `at`: 0 the same date, 1 the next."""
+    return (moment.astimezone(zone).date() - at.astimezone(zone).date()).days
+
+
+def signed_minutes(minutes: int) -> str:
+    """+1 -> '+1 min', -1 -> '−1 min', 0 -> '±0 min'."""
+    return f"{'+' if minutes > 0 else '−' if minutes < 0 else '±'}{abs(minutes)} min"
+
+
+def sky_details(now_sun: dict[str, Any], now_moon: dict[str, Any], at_iso: str, timezone: str) -> dict[str, Any]:
+    """The opened sun card (round CV1, user 2026-12-15: "at a glance", a word over each value): per body its next
+    set and rise in time order (`sun`, `moon`: [{"verb", "time", "when"}]); the day (the current one, or after the
+    sunset the coming one: "Day", or "Tomorrow's day" while it is on the next date) with its change against the day
+    before; the night ("Tonight" by day, "Night" at night: the current one); the next full or new moon, whichever
+    comes first; the dial's arcs: the day of the `day` stat and the moon's pass (moon_state: the current one, else
+    the next) and its hand. static/now.js has the same rule (the phase and the next full or new moon stay as built:
+    they change by the day)."""
+    at = datetime.fromisoformat(at_iso)
+    zone = ZoneInfo(timezone)
+    sunrise, sunset, next_sunrise, next_sunset = (
+        datetime.fromisoformat(now_sun[k]) for k in ("sunrise", "sunset", "next_sunrise", "next_sunset")
+    )
+    after_sunset = at >= sunset
+
+    def event(verb: str, moment: datetime) -> dict[str, str]:
+        return {
+            "verb": verb,
+            "time": local_time(moment.isoformat(), timezone),
+            "when": event_when(moment, at, timezone),
+        }
+
+    if at < sunrise:
+        sun_events = [event("Rises", sunrise), event("Sets", sunset)]
+    elif not after_sunset:
+        sun_events = [event("Sets", sunset), event("Rises", next_sunrise)]
+    else:
+        sun_events = [event("Rises", next_sunrise), event("Sets", next_sunset)]
+    moon_times = [(datetime.fromisoformat(e["time"]), e["kind"]) for e in now_moon["events"]]
+    moon_next = [next((t for t, kind in moon_times if kind == k and t > at), None) for k in ("set", "rise")]
+    moon_events = sorted((t, "Sets" if k == 0 else "Rises") for k, t in enumerate(moon_next) if t is not None)
+
+    day_start, day_end = (next_sunrise, next_sunset) if after_sunset else (sunrise, sunset)
+    day_min = now_sun["next_day_length_min"] if after_sunset else now_sun["day_length_min"]
+    change = day_min - now_sun["day_length_min"] if after_sunset else now_sun["day_length_change_min"]
+    night_min = now_sun["night_length_min"] if at >= sunrise else now_sun["last_night_length_min"]
+    phase_time, phase_key = min((datetime.fromisoformat(now_moon[k]), k) for k in ("next_full", "next_new"))
+    phase_day = phase_time.astimezone(zone)
+    phase_date = ("today", "tomorrow", f"{phase_day.day} {phase_day:%b}")[min(days_from(at, phase_time, zone), 2)]
+    moon_now = moon_state(now_moon, at_iso, timezone)
+    hand = clock_hours(at, timezone)
+    return {
+        "sun": sun_events,
+        "moon": [event(verb, t) for t, verb in moon_events],
+        "day": {
+            "label": "Tomorrow's day" if days_from(at, day_start, zone) else "Day",
+            "value": duration(day_min),
+            "change": signed_minutes(change),
+        },
+        "night": {"label": "Night" if after_sunset or at < sunrise else "Tonight", "value": duration(night_min)},
+        "next_phase": {"label": "Full moon" if phase_key == "next_full" else "New moon", "date": phase_date},
+        "dial": {
+            "day": dial_arc(day_start, day_end, DIAL_R, timezone),
+            "moon": dial_arc(moon_now["rise"], moon_now["set"], DIAL_MOON_R, timezone),
+            "hand": (*dial_point(hand, DIAL_HAND[0]), *dial_point(hand, DIAL_HAND[1])),
+        },
     }
 
 
