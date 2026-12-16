@@ -22,13 +22,13 @@ forecast, with a long climate archive (back to 1881). There is no server: a sche
 ## What the site shows
 
 <p>
-  <img src="docs/screenshots/now.webp" width="200" alt="Now: the current temperature, the next hours, sunrise and sunset, tomorrow, wind and humidity">
-  <img src="docs/screenshots/7-days.webp" width="200" alt="7 days: a chart of the daily max and min with the spread of the models, then one row per day">
-  <img src="docs/screenshots/months.webp" width="200" alt="Months: the 45-day outlook of three ensemble models against the normal, then week by week">
-  <img src="docs/screenshots/history.webp" width="200" alt="History: the records of this day since 1881 as a scale with the normal and today, today's place among all the years, and the trend of the days around it">
+  <img src="docs/screenshots/now.webp" width="200" alt="Now: the temperature on its sky over the Kyiv skyline, the next hours, the sun card, tomorrow, wind, pressure and humidity">
+  <img src="docs/screenshots/7-days.webp" width="200" alt="7 days: one row per day with a temperature bar, rain and wind, then an hourly chart of the week with the spread of the models">
+  <img src="docs/screenshots/months.webp" width="200" alt="Months: the 45-day outlook against the normal, a daily chart of highs and lows, then week by week">
+  <img src="docs/screenshots/history.webp" width="200" alt="History: the record low and high of this day since 1881 as a scale with the normal and today, today's place among the years, and the same for rain and snow">
 </p>
 
-*Phone screenshots of the four main pages, 5 December 2026.*
+*Phone screenshots of the four main pages, 16 December 2026.*
 
 | Page | Content |
 |---|---|
