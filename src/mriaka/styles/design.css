@@ -5,7 +5,8 @@
       dark colours from here for the charts.
    2. Components (@layer components): the shapes that repeat on the pages: `page-frame`, `nav-bar`, `page-block`,
       `section`, `card`, `section-title`, `note`, `chart-caption`, `legend`, `normal-band`, `rows`, `data-table`,
-      `hour-cell`, `chance-badge`, `pill` (`pill-warm`, `pill-cold`, `pill-plain`), `step-pill`, the hours curve
+      `hour-cell`, `chance-badge`, `pill` (`pill-warm`, `pill-cold`, `pill-plain`), `step-pill`, `range-dot` (a day's
+      "−4° · 0°"; markup: the macro `temperature_pair`), the hours curve
       of a day (`curve-panel` with `curve-night`, `curve-chance`, `curve-line`, `curve-fill-*`, `curve-dot`,
       `curve-label`; markup: the macro `day_curve`, on Now's Tomorrow card and in an opened day of 7 days), and the
       drawings of Now: `sky-arc` (the sun and the moon), `sky-card` (`sky-day`, `sky-night`, `sky-instant`). A template
@@ -352,6 +353,13 @@
   .pill-plain { background: color-mix(in srgb, var(--color-ink) 8%, transparent); padding-left: 0.5rem; }
   .pill-warm svg { color: var(--color-mark-warm); }
   .pill-cold svg { color: var(--color-mark-cold); }
+
+  /* The dot between a day's lowest and highest temperature, "−4° · 0°" (the macro `temperature_pair`; sheet DD1,
+     user 2026-12-16): lighter than the numbers, its gap in em, so it scales with the text size of the pair. */
+  .range-dot {
+    margin-inline: 0.45em;
+    opacity: 0.55;
+  }
 
   /* The opened sun card on Now (round CV1, user 2026-12-15): two groups, Sun and Moon, a faint line between them;
      each title small and in capitals, so the eye goes to the values. In currentColor: the card's text is dark by day

@@ -106,6 +106,11 @@ Rules that every page follows:
   section; a group of small cards is one card), the chart card (`chart`: title, chart, then what explains it, 16 px
   free on every side), the table (`table_head`), the ⓘ card (`chart_info`). A page that needs another shape changes
   the macro, not one page.
+- **A day's range** has two forms: a row of a list with a bar (`temperature_range`: 7 days, Months) and a line of
+  text, "−4° · 0°" (`temperature_pair`: Now's today line and Tomorrow), each number in its temperature colour
+  (sheet DD1, 2026-12-16). Not "…": under a big number the dots sit on the baseline and read as a gap. Not a dash:
+  on a frosty day it stands next to a minus, "−8° – −2°", and reads as a subtraction (sheet DC). Not a colour per
+  role (low blue, high warm): on the rest of the site a colour means the temperature, so "−2°" would look warm.
 - **One line for every card** (user, 2026-12-05): the content of every card starts 16 px inside it, so the texts of
   cards one under another line up. A chart card gets there with 8 px of its own padding plus the chart's
   (`charts.GRID_LEFT`), and `static/charts.js` (`fitSides`) moves the plot after the layout, because ECharts'

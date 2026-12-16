@@ -181,6 +181,14 @@
 
 
 
+{# A day's lowest and highest temperature in a line of text, "−4° · 0°" (Now's today line and Tomorrow); a row of a
+   list with a bar is `temperature_range` above. Each number in its temperature colour, the centred dot (`.range-dot`)
+   between them; why a dot, not "…" or a dash: docs/frontend.md «A day's range». One line of markup, no spaces between
+   the spans: a space would add to the dot's own gap. #}
+{% macro temperature_pair(low, high, size="text-base") -%}
+<span class="num whitespace-nowrap {{ size }} font-semibold"><span class="{{ low | temperature_class }}">{{ low | signed }}°</span><span class="range-dot" aria-hidden="true">·</span><span class="sr-only"> to </span><span class="{{ high | temperature_class }}">{{ high | signed }}°</span></span>
+{%- endmacro %}
+
 {# One key of a legend, in HTML (there before the chart loads, also without JavaScript). `kind`: line, dashed,
    box (an area or bars), bar (a forecast bar of a table), dot, tick (a thin vertical line), band (the normal band of the History scale), frame (its
    today frame); `swatch` is the colour class (border-* for line, dashed and frame, bg-* for the others). The text

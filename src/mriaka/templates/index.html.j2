@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import day_curve, hour_cell, kyiv_skyline, page_header, warnings_button, warnings_list %}
+{% from "_macros.html.j2" import day_curve, hour_cell, kyiv_skyline, page_header, temperature_pair, warnings_button, warnings_list %}
 {% from "_icons.html.j2" import icon, ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The Now page (the colour blocks are the .surface-* variants of styles/design.css): data from site/data/now.json. #}
@@ -42,10 +42,10 @@
      Today's min … max is the second thing to read after the temperature (user, 2026-12-06): the biggest text under
      it; the rain line after it and the pill stay small and plain. #}
   <p class="mt-1 text-muted"><span class="sr-only">Today </span>
-    <span class="num text-xl font-semibold {{ today.temperature_min_c | temperature_class }}">{{ today.temperature_min_c | signed }}°</span> <span class="font-semibold">…</span>
-    <span class="num text-xl font-semibold {{ today.temperature_max_c | temperature_class }}">{{ today.temperature_max_c | signed }}°</span>
-    {#- The kind as an icon, as on the Tomorrow badge (user, 2026-12-07); a screen reader hears the word. #}
-    {%- set wet = today.next_wet_hour | wet_hour(tz, c.weather_code) %}{% if wet %}<span class="whitespace-nowrap text-sm"> · <span class="text-cold">{{ icon(wet.icon, 16, label=wet.kind, stroke_width=2.4, cls="inline-block align-[-3px]") }}</span> {{ wet.text }}</span>{% endif %}</p>
+    {{- temperature_pair(today.temperature_min_c, today.temperature_max_c, "text-xl") }}
+    {#- The kind as an icon, as on the Tomorrow badge (user, 2026-12-07); a screen reader hears the word. Only a gap
+        before it, no " · " (sheet DE2, user 2026-12-16): the range's own dot means "to"; the blue icon parts the note. #}
+    {%- set wet = today.next_wet_hour | wet_hour(tz, c.weather_code) %}{% if wet %}<span class="ml-3 whitespace-nowrap text-sm"><span class="text-cold">{{ icon(wet.icon, 16, label=wet.kind, stroke_width=2.4, cls="inline-block align-[-3px]") }}</span> {{ wet.text }}</span>{% endif %}</p>
   {# Today against the normal of the date, in words only (build.than_normal). Plain weight in the secondary colour: a
      note, not the focus. #}
   {% if usual %}<p class="step-pill mt-2 rounded-full px-3 py-0.5 text-sm text-sec">{{ usual }}</p>{% endif %}
@@ -258,7 +258,7 @@
   <span class="flex-none opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.row) }}</span>
   <span class="whitespace-nowrap text-sm">Tomorrow</span>
   <span class="flex flex-1 flex-wrap items-center gap-x-1 gap-y-1">
-    <span class="num whitespace-nowrap text-base font-semibold">{{ t.temperature_min_c | signed }}° … {{ t.temperature_max_c | signed }}°</span>
+    {{ temperature_pair(t.temperature_min_c, t.temperature_max_c) }}
     {%- if diff == 0 %}
     <span class="pill pill-plain num text-xs font-semibold text-sec">±0°<span class="sr-only"> as warm as today</span></span>
     {%- elif diff is not none %}{% set warmer = diff > 0 %}
