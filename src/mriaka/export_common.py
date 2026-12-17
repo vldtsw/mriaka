@@ -109,10 +109,13 @@ def whole_degrees(value: float) -> str:
 BAR_STOPS_C = (-5.75, -0.75, 0.75, 5.75)
 
 
-def temperature_bar(low: float, high: float, scale_low: float, scale_high: float) -> dict[str, Any]:
+def temperature_bar(
+    low: float, high: float, scale_low: float, scale_high: float, stops_c: tuple[float, ...] = BAR_STOPS_C
+) -> dict[str, Any]:
     """Where one line's min … max sits on the scale of its list (the lowest min = 0 %, the highest max = 100 %): the
-    left edge and the width in %, and where each stop of BAR_STOPS_C falls in % of the line's own bar (below 0 or above
-    100 when the line does not reach it; CSS continues the gradient), so a colour means the same °C on every line."""
+    left edge and the width in %, and where each colour stop (°C, BAR_STOPS_C by default) falls in % of the line's own
+    bar (below 0 or above 100 when the line does not reach it; CSS continues the gradient), so a colour means the same
+    °C on every line. A vertical bar (the columns of 7 days) reads `left` as its bottom."""
     span = scale_high - scale_low
 
     def on_scale(value: float) -> float:
@@ -126,7 +129,7 @@ def temperature_bar(low: float, high: float, scale_low: float, scale_high: float
             return round((on_scale(value) - left) / width * 100, 1)
         return 0.0 if value <= low else 100.0
 
-    return {"left": round(left, 1), "width": round(width, 1), "stops": [on_bar(stop) for stop in BAR_STOPS_C]}
+    return {"left": round(left, 1), "width": round(width, 1), "stops": [on_bar(stop) for stop in stops_c]}
 
 
 def two_digit_temperatures(rows: pl.DataFrame) -> bool:

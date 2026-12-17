@@ -30,10 +30,11 @@ from mriaka.build import (
     temperature_curve,
     than_normal,
     uv_text,
+    week_than_normal,
 )
 from mriaka.charts import base_option
 from mriaka.config import load_config
-from mriaka.export import temperature_bar
+from mriaka.export import COLUMN_STOPS_C, temperature_bar
 from mriaka.export_common import to_utc_text
 from mriaka.sun import moon_events, moon_summary, sky_marks
 
@@ -67,7 +68,7 @@ DAILY = {
     "hour_step": 3,
     "wet_day_mm": 1.0,
     "probability_min_pct": 15,
-    "two_digit_temperatures": False,
+    "zero_pct": 38.3,  # 0 °C on the week −4.6 … 7.4
     "days": [
         {
             "date": f"2026-12-{4 + i:02d}",
@@ -80,7 +81,7 @@ DAILY = {
             "temperature_max_c_high": 1.6 + i,
             "temperature_sources": 7,
             # The week −4.6 … 7.4 (the lowest min, the highest max of these 8 days)
-            "temperature_bar": temperature_bar(-4.6 + i, 0.4 + i, -4.6, 7.4),
+            "temperature_column": temperature_bar(-4.6 + i, 0.4 + i, -4.6, 7.4, COLUMN_STOPS_C),
             "precipitation_mm": 0.0 if i == 2 else 1.0,
             "precipitation_sources": 7,
             "wet_sources": 0 if i == 2 else 3,
@@ -95,6 +96,8 @@ DAILY = {
             "sunset": f"2026-12-{4 + i:02d}T13:55:00Z",
             # Today from the block 12:00 (Kyiv) on; the last day has no hours yet.
             "hours": daily_hours(4 + i, 4 if i == 0 else 0) if i < 7 else [],
+            # Mean −1 °C, a usual day within ±2 °C of it: the days get warmer than normal from the fifth on.
+            "normal": {"temperature_mean_c": -1.0, "mean_anomaly_p30_c": -2.0, "mean_anomaly_p70_c": 2.0},
         }
         for i in range(8)
     ],
@@ -460,7 +463,7 @@ def test_a_chance_of_rain_or_snow_is_shown_only_from_15_percent(site):
     assert re.findall(pattern, cells) == ["60"]
     days = render(page("7-days.html"), site, DATA).split('aria-labelledby="days-title"')[1].split("</section>")[0]
     assert DAILY["probability_min_pct"] == 15
-    # The day lines (the badge on the icon; the hours under them have no badge, only digits).
+    # The day columns (the digits under the icon), then the hours of each day.
     assert re.findall(pattern, days) == [str(c) for c in CHANCES if c is not None and c >= 15]
     # The 3-hour blocks of a day too (only the 18:00 block has 40 %, the others none).
     hours = re.findall(r'<div class="curve-panel.*?</ol>', days, flags=re.DOTALL)
@@ -731,6 +734,30 @@ def test_no_words_without_a_normal_or_a_temperature():
     today = {"date": "2026-12-04", "temperature_min_c": None, "temperature_max_c": 1.0}
     assert than_normal(today, SIMPLE_NORMAL) is None
     assert than_normal({**today, "temperature_min_c": 0.0}, None) is None
+    assert week_than_normal([{**today, "temperature_min_c": 0.0, "normal": None}]) is None
+
+
+@pytest.mark.parametrize(
+    ("means", "text"),
+    [
+        ([3, 5, 8], "Warmer than normal every day, by up to 8°."),
+        ([0, 3, 2.5], "Warmer than normal every day from Fri, by up to 3°."),  # 3 Dec 2026 is a Thursday
+        ([3, 0, 3], "Warmer than normal on 2 of 3 days, by up to 3°."),
+        ([-3, 1, 3], "Warmer than normal on 1 day, colder on 1."),
+        ([-1, 0, 2], "Near normal all week."),
+    ],
+)
+def test_the_line_on_the_week_against_the_normal(means, text):
+    days = [
+        {
+            "date": f"2026-12-{3 + i:02d}",
+            "temperature_min_c": m - 2,
+            "temperature_max_c": m + 2,
+            "normal": SIMPLE_NORMAL,
+        }
+        for i, m in enumerate(means)
+    ]
+    assert week_than_normal(days) == text
 
 
 def kyiv(day: int, hm: str) -> str:

@@ -21,7 +21,7 @@ traps.
 | Page | Content | Data |
 |---|---|---|
 | **Now** (`index.html`) | The weather now on its sky, today's min … max and the next rain; the next 6 hours; the sun and the moon (a tap opens the next rises and sets, the day and the night, the phase and the next full or new moon, with a 24-hour dial); Tomorrow (a tap opens its hours); details in 2 columns | `mart_now`, `mart_hourly`, `mart_daily` |
-| **7 days** | One phone screen: one line per day (icon with the chance of rain or snow, min, a temperature bar on the week's scale, max, rain over wind, a chevron); a tap opens the day: its 3-hour blocks and a temperature curve, as on Now's Tomorrow card; under the list an hourly chart of the week (the temperature coloured by degrees with the models' range, the nights, the rain or snow of each hour) | `mart_daily`, `mart_hourly` |
+| **7 days** | One phone screen: the days as columns (icon, the chance and the amount of rain or snow, a vertical bar from the lowest to the highest on the week's scale with a dashed 0° line, the wind); a tap on a day opens its 3-hour blocks and a temperature curve under the columns, as on Now's Tomorrow card; an hourly chart of the week (the temperature coloured by degrees with the models' range, the nights, the rain or snow of each hour); at the bottom each day against the 1991–2020 normal of its date | `mart_daily`, `mart_hourly`, `mart_normals` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with a strip that fades as the runs disagree; two small tables: weeks as a forecast bar over the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | This day first: "On this day" for temperature (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot) and its twin for rain and snow (the dry years, the record, a usual wet day and today on a scale, the wet years as dots on a log axis of mm); then the climate: the observatory's last 12 months against the official normal, every year's mean with its 10-year mean, stripes of every year's temperature and rain since 1881, and the seasons of the first and the last 30 years with their hot and ice days | `mart_on_this_day`, `mart_station_daily`, `mart_rain_daily`, `mart_climate_yearly`, `mart_daily`, `mart_cgo_monthly`, `mart_cgo_yearly`, `mart_cgo_seasonal` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences on one phone screen (one card, a row per provider); the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
@@ -35,7 +35,8 @@ Rules that every page follows:
   (412×839 in Chrome, 412×915 as an app), by day and at night; Now also fits an iPhone 16 as an installed app
   (2026-12-10). The design is made for that phone; on others a page may scroll, but nothing may pass the right edge.
   A taller screen gives its free height to one block of the page frame (`.page-frame`: `flex-1`, capped by
-  `max-h-*`), so there is never an empty band above the footer. `scripts/screens.py` checks all of it
+  `max-h-*`), or on 7 days to equal gaps between its blocks (`flex-1` spacers; user, 2026-12-17: no stretched block),
+  so there is never an empty band above the footer. `scripts/screens.py` checks all of it
   ([Quality checks](#quality-checks)).
 - **Python computes, the browser draws.** Every text, rounding, threshold and position (a bar in %, a star, the
   hours curve, the night bands) comes from the export or `build.py`; a template only places it, and the data is
@@ -64,8 +65,8 @@ Rules that every page follows:
 - **A bigger screen shows the phone, bigger** (2026-12-05): the page is laid out at most as big as the Pixel 7a and
   drawn bigger with CSS `zoom` (an inline script in `base.html.j2` sets `--zoom` before the first paint). **Under the
   zoom, every measure in pixels must be divided by it:** `design.css` divides `100svh`, `static/charts.js` maps the
-  pointer back to the chart's pixels and draws the canvas with `devicePixelRatio × zoom`, and the tap scripts of Now
-  and 7 days divide `getBoundingClientRect()`. Checked in Chromium. Not checked: Firefox and Safari, a two-finger
+  pointer back to the chart's pixels and draws the canvas with `devicePixelRatio × zoom`, and the tap script of Now
+  divides `getBoundingClientRect()`. Checked in Chromium. Not checked: Firefox and Safari, a two-finger
   zoom of a chart under the page zoom.
 - **Units:** °C, mm, pressure in mm Hg (the data stays in hPa), wind in m/s. The wind arrow shows where the wind
   goes; the text says where it comes from.
@@ -90,7 +91,13 @@ Rules that every page follows:
 - **Now's pill "3° colder than normal" compares today with the normal of the date, not of the season**
   (`build.than_normal`): a whole winter of "colder" would say nothing. Its words follow the step (the 30 and 70 %
   points of 30 years), not the rounded difference: −1.67° read "2° colder" beside the colour of a usual day (cut
-  −1.76°, 2026-12-15), so a day inside the band reads "Near normal", and the pill has no colour.
+  −1.76°, 2026-12-15), so a day inside the band reads "Near normal", and the pill has no colour. 7 days' "Than
+  normal" card uses the same rule for each day (`build.normal_step`): a grey pill inside the band, warm or cold
+  outside it.
+- **The 7 days bars are much lighter near 0 °C than 3:1 allows** (sheet DM2, 2026-12-17): the near-0 colours of
+  `.surface-second` are 2.0:1 and 1.65:1 on lavender, so 1° and 7° look different; the values stand at the bar's
+  ends, and `tests/test_design.py` checks only the full colours there. The stops in °C are `export.COLUMN_STOPS_C`
+  (full from ±8 °C, a step at 0 °C); Months' bars keep `BAR_STOPS_C` and their own 3:1 colours.
 
 ### Design system
 
@@ -106,7 +113,7 @@ Rules that every page follows:
   section; a group of small cards is one card), the chart card (`chart`: title, chart, then what explains it, 16 px
   free on every side), the table (`table_head`), the ⓘ card (`chart_info`). A page that needs another shape changes
   the macro, not one page.
-- **A day's range** has two forms: a row of a list with a bar (`temperature_range`: 7 days, Months) and a line of
+- **A day's range** has two forms: a row of a list with a bar (`temperature_range`: Months) and a line of
   text, "−4° · 0°" (`temperature_pair`: Now's today line and Tomorrow), each number in its temperature colour
   (sheet DD1, 2026-12-16). Not "…": under a big number the dots sit on the baseline and read as a gap. Not a dash:
   on a frosty day it stands next to a minus, "−8° – −2°", and reads as a subtraction (sheet DC). Not a colour per

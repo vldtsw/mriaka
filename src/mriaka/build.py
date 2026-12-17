@@ -125,6 +125,8 @@ def environment() -> Environment:
     env.globals["sun_state"] = sun_state
     env.globals["sky_state"] = sky_state
     env.globals["than_normal"] = than_normal
+    env.globals["normal_step"] = normal_step
+    env.globals["week_than_normal"] = week_than_normal
     env.globals["weather_sky"] = weather_sky
     env.globals["moon_state"] = moon_state
     env.globals["sky_lines"] = sky_lines
@@ -246,14 +248,54 @@ def weather_sky(code: int | None, is_day: bool) -> str:
 def than_normal(today: dict[str, Any], normal: dict[str, float] | None) -> str | None:
     """The words of today against the normal: "3° colder than normal" below the 30 % point of 30 years, "3° warmer
     than normal" above the 70 % point, else "Near normal". None without a normal or a temperature for today: no pill."""
-    low, high = today.get("temperature_min_c"), today.get("temperature_max_c")
+    step = normal_step(today, normal)
+    if step is None:
+        return None
+    if step["kind"] == "near":
+        return "Near normal"
+    return f"{abs(step['degrees'])}° {'warmer' if step['kind'] == 'warm' else 'colder'} than normal"
+
+
+def normal_step(day: dict[str, Any], normal: dict[str, float] | None) -> dict[str, Any] | None:
+    """A day's mean ((min + max) / 2) against the normal of its date: `kind` "near" inside the 30-70 % band of the
+    same dates in 30 years, else "warm" or "cold"; `degrees` the signed whole difference, at least ±1 for an unusual
+    day (never "0° colder"). None without a normal or a temperature."""
+    low, high = day.get("temperature_min_c"), day.get("temperature_max_c")
     if normal is None or low is None or high is None:
         return None
     anomaly = (low + high) / 2 - normal["temperature_mean_c"]
     if normal["mean_anomaly_p30_c"] < anomaly <= normal["mean_anomaly_p70_c"]:  # a value on a cut: the step below
-        return "Near normal"
-    degrees = max(1, abs(round(anomaly)))  # an unusual day never reads "0° colder"
-    return f"{degrees}° {'warmer' if anomaly > 0 else 'colder'} than normal"
+        return {"kind": "near", "degrees": round(anomaly)}
+    degrees = max(1, abs(round(anomaly)))
+    return {"kind": "warm" if anomaly > 0 else "cold", "degrees": degrees if anomaly > 0 else -degrees}
+
+
+def week_than_normal(days: list[dict[str, Any]]) -> str | None:
+    """The line over the days of 7 days' "Than normal" card: which days are unusual and by how much at most, e.g.
+    "Warmer than normal every day from Thu, by up to 8°." None when no day has a normal."""
+    steps = [(date.fromisoformat(d["date"]), normal_step(d, d.get("normal"))) for d in days]
+    known = [(day, step) for day, step in steps if step]
+    if not known:
+        return None
+    warm = [i for i, (_, step) in enumerate(known) if step["kind"] == "warm"]
+    cold = [i for i, (_, step) in enumerate(known) if step["kind"] == "cold"]
+    if not warm and not cold:
+        return "Near normal all week."
+    if warm and cold:
+        return f"Warmer than normal on {plural(len(warm), 'day')}, colder on {len(cold)}."
+    unusual, word = (warm, "Warmer") if warm else (cold, "Colder")
+    most = max(abs(known[i][1]["degrees"]) for i in unusual)
+    if len(unusual) == len(known):
+        when = "every day"
+    elif unusual == list(range(unusual[0], len(known))):  # from one day to the end of the week
+        when = f"every day from {known[unusual[0]][0]:%a}"
+    else:
+        when = f"on {len(unusual)} of {len(known)} days"
+    return f"{word} than normal {when}, by up to {most}°."
+
+
+def plural(count: int, word: str) -> str:
+    return f"{count} {word}{'' if count == 1 else 's'}"
 
 
 def duration(minutes: float) -> str:

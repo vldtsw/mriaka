@@ -337,6 +337,59 @@
     white-space: nowrap;
   }
 
+  /* The days of 7 days as columns (design canvas DI2 with the 0° line of DI1, user 2026-12-17; markup: the macro
+     day_column of 7-days.html.j2). The plot has 20 px over and under its scale for the values; on the scale (the
+     week, from its lowest to its highest) the faint track of the whole week, the day's bar and a dashed line at 0 °C.
+     The values sit at the bar's ends: placed by `bottom` in %, moved by their own height, so they keep their size. */
+  .day-col {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    border-radius: 0.625rem;
+    padding-block: 0.25rem;
+  }
+  .day-col[aria-expanded="true"] { background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
+  /* The amount under the chance, as small as its digits (.curve-chance), in the block's frost blue. */
+  .day-amount { color: var(--color-cold); font-size: 0.625rem; line-height: 0.75rem; white-space: nowrap; }
+  .day-plot { position: relative; align-self: stretch; height: 7.5rem; margin-block: 0.125rem; }
+  .day-scale { position: absolute; inset: 1.25rem 0; }
+  .day-track,
+  .day-bar {
+    position: absolute;
+    left: 50%;
+    width: 0.625rem;
+    margin-left: -0.3125rem;
+    border-radius: 9999px;
+  }
+  .day-track { inset-block: 0; background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
+  .day-bar { min-height: 0.375rem; }
+  .day-zero { position: absolute; inset-inline: 0; border-top: 1px dashed var(--color-line-2); }
+  /* "0°" at the line's left end, on the block's colour so the dashes stop before it. */
+  .day-zero > span {
+    position: absolute;
+    left: 0;
+    top: -0.5rem;
+    padding-right: 0.125rem;
+    background: var(--color-second);
+    color: var(--color-muted);
+    font-size: 0.625rem;
+    line-height: 1rem;
+  }
+  .day-high,
+  .day-low {
+    position: absolute;
+    left: 50%;
+    font-size: var(--text-sm);
+    line-height: 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .day-high { transform: translate(-50%, -0.25rem); }
+  .day-low { transform: translate(-50%, calc(100% + 0.25rem)); }
+  /* The pills of "Than normal" carry no icon: the same padding on both sides. */
+  .normal-pill { padding-inline: 0.375rem; }
+
   /* The badges of the Tomorrow card (design canvas AK3 and AM3, user 2026-12-07): warmer than today (a red arrow
      up), colder (a blue arrow down) or rain and snow (blue), and a grey one for "±0°" and "dry". A light tint of
      the scale colour behind dark text of the same hue; the icon in a stronger shade of it (--color-mark-*, a shape: 3:1). */
@@ -546,11 +599,13 @@
        the chance digits 3.74:1). */
     --color-chance: #2b47b8;          /* 4.9:1, 4.6:1 on the night tint */
     --color-curve: #3558d8;           /* 3.7:1, a line */
-    /* The temperature bar of a 7 days line: the frost blue and the warm brown of this block, lighter near 0 °C
-       (the stops in °C: BAR_STOPS_C in export_common.py). Each is at least 3:1 on lavender (tests/test_design.py). */
+    /* The bar of a 7 days column: the frost blue and the warm brown of this block in full from ±8 °C, much lighter
+       near 0 °C (the stops in °C: export.COLUMN_STOPS_C; sheet DM2 with a lighter warm, user 2026-12-17). The full
+       colours are at least 3:1 on lavender; the near ones 2.0:1 and 1.65:1 on purpose: the values stand at the bar's
+       ends (tests/test_design.py checks only the full ones here). */
     --color-bar-cold: var(--color-cold);
-    --color-bar-cold-near: #4d47c4;
-    --color-bar-warm-near: #a8501f;
+    --color-bar-cold-near: #8586eb;
+    --color-bar-warm-near: #dd8c62;
     --color-bar-warm: var(--color-warm);
     color: var(--color-text);
   }

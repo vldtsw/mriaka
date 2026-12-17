@@ -143,6 +143,10 @@ def surface_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
         bars = {name: resolve(in_block(value), tokens) for name, value in own.items() if name.startswith("bar-")}
         assert len(bars) == 4, bars
         for name, colour in bars.items():
+            # The 7 days columns are much lighter near 0 °C on purpose (design.css .surface-second): the values stand
+            # at the bar's ends.
+            if surface == "surface-second" and name.endswith("-near"):
+                continue
             yield f"{surface} {name}", colour, tokens[bg], WCAG_GRAPHIC
 
 

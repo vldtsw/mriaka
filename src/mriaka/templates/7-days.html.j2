@@ -1,132 +1,82 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import chance, chart, chart_info, day_curve, legend_key, page_header, provider_link, section_head, temperature_range with context %}
-{% from "_icons.html.j2" import icon, ICON_SIZE %}
+{% from "_macros.html.j2" import chart, chart_info, day_curve, legend_key, page_header, provider_link, section_head with context %}
+{% from "_icons.html.j2" import ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The 7 days page: data from site/data/daily.json, the chart from site/data/charts/7-days.json.
-   The whole page fits one phone screen: one line per day. A day opens on tap with <details>: its hours as columns
-   and a temperature curve (macro day_curve, as on Now's Tomorrow card). #}
+   The whole page fits one phone screen: the days as columns, the hourly chart, the days against the normal. A tap on
+   a day opens its hours under the columns (macro day_curve, as on Now's Tomorrow card). #}
 {% block title %}{{ site.location }}: 7 days{% endblock %}
 {% block description %}{{ site.location }}: the next 7 days, the mean of several weather models.{% endblock %}
 {# The chart is on the first screen: start the ECharts download with the HTML, not after the page has loaded. #}
 {% block preload %}<link rel="preload" href="static/vendor/echarts.min.js" as="script">{% endblock %}
 
-{# One line of a day: label, icon, min — bar — max, then rain or snow over the wind (design canvas round R2-C5, G5;
-   user, 2026-12-05; the two in one column since round CE, CE3, user 2026-12-14: it gives the chevron its place and
-   the bar more width). min — bar — max is the macro temperature_range (_macros.html.j2). Each other column is as wide
-   as its widest text (measured: "Mon 28" 49.5 px in the 14 px label); rain and wind are 12 px, centred, 4 px after the
-   max (user: closer to the temperatures); below 380 px the gaps are 4 px. #}
-{% macro day_row(day, today) -%}
-<span class="grid min-w-0 flex-1 grid-cols-[3.125rem_2.5rem_1fr_3.25rem] items-center gap-x-2 max-[380px]:gap-x-1">
-  {# A label: the text font, 14 px, 400, today too (user, 2026-12-14: as "Tomorrow" on Now; the temperatures lead). #}
-  <time datetime="{{ day.date }}" class="whitespace-nowrap text-sm">{{ day.date | day_label(today, short=True) }}</time>
-  {# The chance of rain or snow: Now's badge on the top right corner of the icon (user, 2026-12-14), out of the
-     flow, so the line keeps its height and the icon its centre. The column is 40 px with the icon on its left, so
-     the badge (14 px past the icon) stays clear of the lowest temperature: in a 28 px column it covered "−10°" by
-     6 px (measured, Pixel 7a); now 6 px apart, 2 px on a 360 px phone. #}
-  {% set pct = day.precipitation_probability_pct %}
-  {% set show_chance = pct is not none and pct >= daily.probability_min_pct %}
-  <span class="relative flex w-7 justify-center">
-    {%- if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label) }}{% endif %}
-    {%- if show_chance %}{{ chance(pct) }}{% endif %}
-  </span>
-  {{ temperature_range(day.temperature_min_c, day.temperature_max_c, day.temperature_bar, daily.two_digit_temperatures, "text-base") }}
-  <span class="-ml-1 flex flex-col items-center text-xs leading-3.5 max-[380px]:ml-0">
-  {% if day.precipitation_mm is none %}
-    <span class="text-muted">–</span>
-  {% elif day.precipitation_mm %}
-    <span class="num whitespace-nowrap text-cold">{{ "%.1f" | format(day.precipitation_mm) }} mm</span>
-  {% else %}
-    {# The colour of the amounts (user, 2026-12-05: a quieter "dry" stood out); a word, so the text font. #}
-    <span class="text-cold">dry</span>
-  {% endif %}
-    <span class="num whitespace-nowrap text-sec">{% if day.wind_speed_ms is not none %}{{ "%.0f" | format(day.wind_speed_ms) }}<span class="text-muted"> m/s</span>{% else %}–{% endif %}<span class="sr-only"> wind</span></span>
-  </span>
-</span>
+{# One day as a column (design canvas DI2 with the 0° line of DI1, sheet DM2; user 2026-12-17: the week's course
+   reads left to right): the day and its date, the icon, the chance of rain or snow from probability_min_pct and the
+   amount under it; then the bar of the day's lowest to highest on the week's scale (export: temperature_column, the
+   colours by degrees) with the values at its ends; the wind under it. The parts: design.css «.day-*». #}
+{% macro day_column(day, today, zero_pct, first) -%}
+{% set label = day.date | day_label(today, short=True) %}
+{% set pct = day.precipitation_probability_pct %}
+{% set c = day.temperature_column %}
+<span class="text-xs text-sec">{{ label.split(" ")[0] }}</span>
+<time datetime="{{ day.date }}" class="num text-sm font-semibold">{{ day.date[8:] | int }}</time>
+<span class="mt-0.5 flex">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label) }}{% endif %}</span>
+<span class="curve-chance num min-h-3 font-semibold">{% if pct is not none and pct >= daily.probability_min_pct %}<span class="sr-only">chance of rain or snow </span>{{ pct }}%{% endif %}</span>
+<span class="day-amount num min-h-3">{% if day.precipitation_mm %}{{ "%.1f" | format(day.precipitation_mm) }} mm{% endif %}</span>
+<span class="day-plot"><span class="day-scale">
+  <span class="day-track"></span>
+  {% if zero_pct is not none %}<span class="day-zero" style="bottom: {{ zero_pct }}%">{% if first %}<span aria-hidden="true">0°</span>{% endif %}</span>{% endif %}
+  <span class="day-bar" style="bottom: {{ c.left }}%; height: {{ c.width }}%; background: linear-gradient(0deg, var(--color-bar-cold) {{ c.stops[0] }}%, var(--color-bar-cold-near) {{ c.stops[1] }}%, var(--color-bar-warm-near) {{ c.stops[2] }}%, var(--color-bar-warm) {{ c.stops[3] }}%)"></span>
+  <span class="day-low num {{ day.temperature_min_c | temperature_class }}" style="bottom: {{ c.left }}%"><span class="sr-only">lowest </span>{{ day.temperature_min_c | signed }}°</span>
+  <span class="day-high num {{ day.temperature_max_c | temperature_class }}" style="bottom: {{ c.left + c.width }}%"><span class="sr-only">highest </span>{{ day.temperature_max_c | signed }}°</span>
+</span></span>
+<span class="num whitespace-nowrap text-xs text-sec">{% if day.wind_speed_ms is not none %}{{ "%.0f" | format(day.wind_speed_ms) }}<span class="text-muted"> m/s</span>{% else %}–{% endif %}<span class="sr-only"> wind</span></span>
 {%- endmacro %}
 
 {% block main %}
 {% set tz = daily.timezone %}
 {% set today = daily.days[0].date %}
+{% set columns = "grid-template-columns: repeat(%d, minmax(0, 1fr))" | format(daily.days | length) %}
 {{ page_header(site.location ~ " · 7 days", daily.updated_at, tz) }}
 
-{# The list on a lavender block (user, 2026-12-05); today is not marked apart from its label "Today" (user,
-   2026-12-14: no bold either).
-   The list and the chart share the free height of the page frame about 65 / 35 (user, 2026-12-07): flex 65 and 35,
-   and each line grows (flex-1) with its row in the middle, so the lines fill the list on any phone. A line is at
-   least 44 px, the chart at least 10rem: a small phone scrolls. A visible title, as on every table (design canvas
-   round BH, BH4, user 2026-12-08), 12 px from the top as in the cards of Months; no head row: the cells say "mm"
-   and "m/s". #}
-<section aria-labelledby="days-title" class="card surface-second page-block flex flex-[65] flex-col py-1">
+{# The days on a lavender block (user, 2026-12-05), at their own height (user, 2026-12-17: no stretched block); the
+   free height of the screen goes to the gaps between the blocks (the `flex-1` spacers). A day with hours is a
+   button: a tap opens its hours under the columns, a second tap or another day closes them. Without JavaScript the
+   hours stay closed; the chart below has every hour. #}
+<section aria-labelledby="days-title" class="card surface-second page-block py-1">
   <div class="pt-2">{{ section_head("days-title", "Day by day", info="days") }}</div>
-  <ul class="rows flex flex-1 flex-col" data-days>
+  <div class="grid pb-1" style="{{ columns }}" data-days>
   {% for day in daily.days %}
-    <li class="flex flex-1 flex-col justify-center">
     {% if day.hours %}
-      <details class="group">
-        {# The chevron of Now's Tomorrow card at the end of the line (round CE, user 2026-12-14: a tap on a day was not
-           seen), 8 px after the rain and wind. #}
-        <summary class="disclosure min-h-11">
-          {{- day_row(day, today) }}
-          {{- icon("chevron", 18, cls="mr-1 flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) -}}
-        </summary>
-        {# The hours as on Now's Tomorrow card (user, 2026-12-14): columns and a temperature curve in the colour of the
-           list (macro day_curve), no number of models (user, 2026-12-14). The next day gives the curve its 24:00. #}
-        {{ day_curve(day, none if loop.last else loop.nextitem, day.date | day_label(today), day.date, tz, daily.hour_step, daily.probability_min_pct) }}
-      </details>
+    <button type="button" class="day-col" aria-expanded="false" aria-controls="day-hours-{{ day.date }}">{{ day_column(day, today, daily.zero_pct, loop.first) }}</button>
     {% else %}
-      {# A day without hours: no chevron, but its place, so the columns stay in line. #}
-      <div class="flex min-h-11 items-center gap-2 py-2">
-        {{- day_row(day, today) }}
-        {{- icon("chevron", 18, cls="invisible mr-1 flex-none") -}}
-      </div>
+    <div class="day-col">{{ day_column(day, today, daily.zero_pct, loop.first) }}</div>
     {% endif %}
-    </li>
   {% endfor %}
-  </ul>
+  </div>
+  {# The next day gives the curve its 24:00. #}
+  {% for day in daily.days if day.hours %}
+  {% set later = daily.days | selectattr("date", "gt", day.date) | list %}
+  <div id="day-hours-{{ day.date }}" hidden>
+    {{ day_curve(day, later[0] if later else none, day.date | day_label(today), day.date, tz, daily.hour_step, daily.probability_min_pct) }}
+  </div>
+  {% endfor %}
 </section>
-{# The day lines share the free height of the list (flex-1), so they are taller than their 44 px (55–85 px, phones
-   to a zoomed laptop, 2026-12-14). An opened day changes that share: without a fix every line shrank to 44 px and
-   the tapped line jumped 11 px up (Pixel 7a app: 52.6 → 44 px); with only the heights kept, the list still shared
-   the space the chart gave back, and after a few taps a row was 3–16 px off. So, at the first tap, every line gets
-   the height it has as a fixed size (flex none, the head's min-height), and the script opens and closes a day
-   itself: an opened line keeps only the space above its row, so the row stays where it was and the hours follow
-   right under it. With every day closed, a resize gives the lines back to the flex share. Without JavaScript the
-   days still open, only with that jump. #}
 <script>
 {
   const list = document.querySelector("[data-days]");
-  const lines = () => [...list.children].map((li) => [li, li.querySelector("summary") || li.firstElementChild]);
   list.addEventListener("click", (event) => {
-    const summary = event.target.closest("summary");
-    if (!summary) return;
-    event.preventDefault();
-    // getBoundingClientRect is in screen px; a style is in CSS px: divide by the zoom of a wide window (design.css).
-    const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
-    if (!list.dataset.fixed) {
-      // Every height first, then the sizes: a fixed line changes the share of the lines not yet measured.
-      const heights = lines().map(([li]) => li.getBoundingClientRect().height / zoom - parseFloat(getComputedStyle(li).borderTopWidth));
-      lines().forEach(([li, head], i) => {
-        head.dataset.height = heights[i];
-        head.style.minHeight = `${heights[i]}px`;
-        li.style.flex = "none";
-      });
-      list.dataset.fixed = "1";
+    const day = event.target.closest("button[aria-controls]");
+    if (!day) return;
+    const open = day.getAttribute("aria-expanded") === "true";
+    for (const other of list.querySelectorAll('[aria-expanded="true"]')) {
+      other.setAttribute("aria-expanded", "false");
+      document.getElementById(other.getAttribute("aria-controls")).hidden = true;
     }
-    const day = summary.parentElement;
-    if (day.open) {
-      summary.style.paddingTop = "";
-      summary.style.minHeight = `${summary.dataset.height}px`;
-    } else {
-      const row = summary.firstElementChild;
-      summary.style.paddingTop = `${(row.getBoundingClientRect().top - summary.getBoundingClientRect().top) / zoom}px`;
-      summary.style.minHeight = "";
+    if (!open) {
+      day.setAttribute("aria-expanded", "true");
+      document.getElementById(day.getAttribute("aria-controls")).hidden = false;
     }
-    day.open = !day.open;
-  });
-  addEventListener("resize", () => {
-    if (!list.dataset.fixed || list.querySelector("details[open]")) return;
-    for (const [li, head] of lines()) li.style.flex = head.style.minHeight = head.style.paddingTop = "";
-    delete list.dataset.fixed;
   });
 }
 </script>
@@ -136,18 +86,17 @@
   <p>The mean of up to {{ site.forecast_models }} weather models; the wind is the day's mean, not gusts.</p>
   <p>Data: {{ provider_link("open_meteo") }}, {{ provider_link("met_norway") }}.</p>
 {% endcall %}
+<div class="flex-1" aria-hidden="true"></div>
 
-{# The chart under the list (user, 2026-12-07: the day lines are the main information): every hour of the week
-   (export.hourly_chart), so it shows what the lines cannot, the course of each day, the nights and when the rain or
-   snow comes. Its section takes 35 % of the free height of the page frame (design.css .page-frame, the list above),
-   so the page ends at the bottom menu on any phone, without an empty band. The chart is at least 10rem high, 8rem on a
-   short screen (design.css `short:`: an iPhone app, where the 44 px day lines and 10rem were 26 px too high,
-   2026-12-14); a smaller phone scrolls. The card is at most 24rem, so a desktop window gets no huge chart. #}
+{# The chart under the days (user, 2026-12-07: the days are the main information): every hour of the week
+   (export.hourly_chart), so it shows what the columns cannot, the course of each day, the nights and when the rain or
+   snow comes. A normal height (user, 2026-12-17: not stretched), 8rem on a short screen (design.css `short:`: an
+   iPhone app). #}
 {# The legend is HTML under the chart, as on every chart card (user, 2026-12-05), not ECharts' own at the top: the
    line, the bars and the forecast spread, as on Months (design canvas round BK, BK1, user 2026-12-08); no key for
    the nights or "blue below 0". The title is in the card, as on every block (user, 2026-12-14). #}
-<section aria-labelledby="7-days-title" class="page-block flex flex-[35] flex-col max-h-96">
-  {% call chart("7-days", head={"id": "7-days-title", "title": "Hour by hour", "info": "7-days"}, label="Chart: the temperature of every hour of the week, coloured blue below 0° and orange above, with the forecast spread of the models, the nights, and the rain or snow of each hour", height="min-h-40 short:min-h-32 flex-1", cls="flex min-h-0 flex-1 flex-col") %}
+<section aria-labelledby="7-days-title" class="page-block">
+  {% call chart("7-days", head={"id": "7-days-title", "title": "Hour by hour", "info": "7-days"}, label="Chart: the temperature of every hour of the week, coloured blue below 0° and orange above, with the forecast spread of the models, the nights, and the rain or snow of each hour", height="h-40 short:h-32") %}
     <span class="legend">
       {{ legend_key("°C", "[border-image:linear-gradient(90deg,var(--color-cold)_50%,var(--color-warm)_50%)_1]") }}
       {{ legend_key("precip. mm", "bg-rain/80", "box") }}
@@ -160,4 +109,33 @@
   <p>The mean of up to {{ site.forecast_models }} weather models; the last days have fewer.</p>
   <p>Data: {{ provider_link("open_meteo") }}, {{ provider_link("met_norway") }}.</p>
 {% endcall %}
+<div class="flex-1" aria-hidden="true"></div>
+
+{# Each day against the 1991-2020 normal of its date (design canvas WA2, at the bottom of the page; user
+   2026-12-17), by the rule of Now's "than normal" (build.normal_step): in colour only outside the band of a usual
+   day; a line on the week over it (build.week_than_normal). No card when no day has a normal. #}
+{% set week_line = week_than_normal(daily.days) %}
+{% if week_line %}
+<section aria-labelledby="normal-title" class="card page-block px-2 pt-3 pb-3">
+  {{ section_head("normal-title", "Than normal", info="normal", cls="px-2") }}
+  <p class="px-2 pb-2 text-sm text-sec">{{ week_line }}</p>
+  <ol class="grid px-2 text-center" style="{{ columns }}">
+  {% for day in daily.days %}
+    {% set step = normal_step(day, day.normal) %}
+    <li class="flex flex-col items-center gap-1">
+      <span class="text-xs text-muted">{{ (day.date | day_label(today, short=True)).split(" ")[0] }}</span>
+      {% if step %}{% set d = step.degrees %}
+      <span class="pill normal-pill pill-{{ 'plain' if step.kind == 'near' else step.kind }} num text-sm font-semibold max-[380px]:text-xs {{ 'text-sec' if step.kind == 'near' else 'text-' ~ step.kind }}">{{ '+' if d > 0 else '−' if d < 0 else '±' }}{{ d | abs }}°<span class="sr-only"> against the normal</span></span>
+      {% else %}<span class="text-sm text-muted">–</span>{% endif %}
+    </li>
+  {% endfor %}
+  </ol>
+</section>
+{% call chart_info("normal", "Than normal") %}
+  <p>Each day's mean, (min + max) / 2, against the 1991–2020 normal of its date (±7 days); grey when it is within the
+    middle 40 % of those years.</p>
+  <p>Data: {{ provider_link("open_meteo") }}, {{ provider_link("met_norway") }}; the normal {{ provider_link("noaa") }}, {{ provider_link("open_meteo") }} (ERA5).</p>
+{% endcall %}
+<div class="flex-1" aria-hidden="true"></div>
+{% endif %}
 {% endblock %}

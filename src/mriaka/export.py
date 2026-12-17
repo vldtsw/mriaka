@@ -32,7 +32,6 @@ from mriaka.export_common import (
     run_cli,
     temperature_bar,
     to_utc_text,
-    two_digit_temperatures,
     write_json,
 )
 from mriaka.export_history import export_history
@@ -71,6 +70,13 @@ DAILY_SCHEMA = {
 # The 7 days page shows the chance of rain or snow under the day's icon only from this % on (user, 2026-12-05): a
 # smaller chance would only fill the list with numbers.
 PROBABILITY_MIN_PCT = 15
+
+# The colour stops (°C) of a day's bar on 7 days (sheet DM2, user 2026-12-17): the frost blue and the warm brown in
+# full from ±8 °C, lighter towards 0 °C, a step at 0 °C (the colours: design.css .surface-second --color-bar-*).
+COLUMN_STOPS_C = (-8.0, 0.0, 0.0, 8.0)
+
+# Of the 1991-2020 normal, 7 days needs the mean and the band of a usual day (build.normal_step).
+DAY_NORMAL_KEYS = ("temperature_mean_c", "mean_anomaly_p30_c", "mean_anomaly_p70_c")
 
 HOURS_AHEAD = 6  # the Now page: the next 6 hours
 
@@ -125,9 +131,11 @@ def to_json(
     updated_at: datetime,
     location: dict[str, Any],
     warnings: list[dict[str, str | None]],
+    normals: dict[date, dict[str, float] | None],
 ) -> dict[str, Any]:
-    """The 7 days page: one entry per Kyiv day, with its hours in blocks of HOUR_STEP hours (`hour_blocks`) and its
-    sunrise and sunset (the night tint of the hours, build.night_bands)."""
+    """The 7 days page: one entry per Kyiv day, with its hours in blocks of HOUR_STEP hours (`hour_blocks`), its
+    sunrise and sunset (the night tint of the hours, build.night_bands) and the 1991-2020 normal of its date (none
+    when mart_normals has no row)."""
     # .item() of a one-value frame: Series.min() is typed as any scalar (a date too), which mypy cannot pass as float.
     week_low = float(days.select(pl.col("temperature_min_c").min()).item())
     week_high = float(days.select(pl.col("temperature_max_c").max()).item())
@@ -140,7 +148,8 @@ def to_json(
         "hour_step": HOUR_STEP,
         "wet_day_mm": dbt_var("wet_day_mm"),  # a wet day: this much in one model's day
         "probability_min_pct": PROBABILITY_MIN_PCT,
-        "two_digit_temperatures": two_digit_temperatures(days),
+        # Where 0 °C sits on the week's scale (the dashed line of the columns), none when the week does not cross it.
+        "zero_pct": round(-week_low / (week_high - week_low) * 100, 1) if week_low < 0 < week_high else None,
         "days": [
             {
                 "date": row["kyiv_date"].isoformat(),
@@ -153,8 +162,8 @@ def to_json(
                 "temperature_max_c_low": round_or_none(row["temperature_max_c_low"]),
                 "temperature_max_c_high": round_or_none(row["temperature_max_c_high"]),
                 "temperature_sources": row["temperature_sources"],
-                "temperature_bar": temperature_bar(
-                    row["temperature_min_c"], row["temperature_max_c"], week_low, week_high
+                "temperature_column": temperature_bar(
+                    row["temperature_min_c"], row["temperature_max_c"], week_low, week_high, COLUMN_STOPS_C
                 ),
                 "precipitation_mm": round_or_none(row["precipitation_mm"]),
                 "precipitation_sources": row["precipitation_sources"],
@@ -169,6 +178,7 @@ def to_json(
                 "sunrise": to_utc_text(suns[row["kyiv_date"]][0]),
                 "sunset": to_utc_text(suns[row["kyiv_date"]][1]),
                 "hours": hours.get(row["kyiv_date"], []),
+                "normal": normal_subset(normals.get(row["kyiv_date"])),
             }
             for row in days.iter_rows(named=True)
         ],
@@ -402,6 +412,10 @@ def hourly_chart(hours: pl.DataFrame, now: datetime, latitude: float, longitude:
     )
 
 
+def normal_subset(normal: dict[str, float] | None) -> dict[str, float] | None:
+    return {key: normal[key] for key in DAY_NORMAL_KEYS} if normal else None
+
+
 def kyiv_midnight_utc(day: date, zone: ZoneInfo) -> datetime:
     """The start of a local day in UTC: 22:00 UTC (winter) or 21:00 UTC (summer) of the day before in Kyiv."""
     return datetime.combine(day, time(0), zone).astimezone(UTC)
@@ -419,13 +433,14 @@ def export_daily(cfg: dict[str, Any], now: datetime) -> Path:
         days = read_daily(con, today, last)
         hours = read_hours(con, first_hour, last_hour - timedelta(hours=1))
         updated_at = read_updated_at(con)
+        normals = {day: read_normal(con, day) for day in days["kyiv_date"]}
     if days.is_empty() or days["kyiv_date"][0] != today:
         raise ValueError(f"mart_daily has no row for today ({today}): is the forecast missing?")
     warnings = read_warnings(Path(cfg["storage"]["freshness"]), cfg["sources"])
     blocks = hour_blocks(hours, now, location["latitude"], location["longitude"])
     chart = hourly_chart(hours, now, location["latitude"], location["longitude"])
     write_chart(cfg["storage"]["site_root"], "7-days", chart)
-    return write_json(cfg, "daily", to_json(days, blocks, updated_at, location, warnings))
+    return write_json(cfg, "daily", to_json(days, blocks, updated_at, location, warnings, normals))
 
 
 def read_now(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
