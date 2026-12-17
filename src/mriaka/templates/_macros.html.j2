@@ -100,14 +100,14 @@
    for every other provider, it is on the Sources page, linked from the footer. 8 px above the title (pt-2; 16 px
    until 2026-12-06, user: too much free space at the top). #}
 {% macro page_header(title, updated_at, timezone, show_updated=true, show_date=true) -%}
-{# On a short screen (design.css `short:`) the date stands beside the title, one line less (canvas BW1, 2026-12-10). #}
-<header class="flex items-start justify-between px-title pt-2 short:items-baseline">
-  <div class="short:flex short:items-baseline short:gap-2">
+{# One line on every screen: the date beside the title, the update time on the right with a refresh icon for the word
+   "updated" (sheet CY3, user 2026-12-16; until then one line only on a short screen). A screen reader hears the word. #}
+<header class="flex items-baseline justify-between px-title pt-2">
+  <div class="flex items-baseline gap-2">
     <h1 class="text-xl font-semibold tracking-tight">{{ title }}</h1>
     {% if show_date %}<p class="text-sm text-muted">{{ updated_at | local_day(timezone) }}</p>{% endif %}
   </div>
-  {# The update time on the right, on the line of the date (user, 2026-12-06: before, "Sun 6 Dec · updated 14:57"). #}
-  {% if show_date and show_updated %}<p class="self-end text-sm text-muted short:self-baseline">updated {{ updated_at | local_time(timezone) }}</p>{% endif %}
+  {% if show_date and show_updated %}<p class="whitespace-nowrap text-sm text-muted">{{ icon("refresh", 13, cls="mr-0.5 inline align-[-2px]", stroke_width=2.2) }}<span class="sr-only">updated </span>{{ updated_at | local_time(timezone) }}</p>{% endif %}
 </header>
 {%- endmacro %}
 

@@ -19,12 +19,13 @@
 {{ page_header(now.location, now.updated_at, tz) }}
 
 {# The weather block: the sky of the weather now over Kyiv (round CK2, build.weather_sky; user, 2026-12-15).
-   flex-1: the block takes the free height of the screen; at most 26rem, so a tall screen does not get a huge empty
+   flex-1: the block takes the free height of the screen; at most 27rem (26rem until the header became one line on
+   every screen, 2026-12-16: an empty band of 10 px on the Pixel 7a app), so a tall screen does not get a huge empty
    card; the text stands in the middle of the sky above the city. The temperature is centred (user, 2026-12-15); the
    weather icon is small, in the line under it (round CL4: in the card's corner or over the number it did not look
    good). #}
 {% set air = weather_sky(c.weather_code, c.is_day) %}
-<section aria-label="The weather now" data-hero class="surface-sky {{ air }} hero-sky page-block flex max-h-104 flex-1 flex-col justify-center rounded-hero px-6 pt-4 text-center">
+<section aria-label="The weather now" data-hero class="surface-sky {{ air }} hero-sky page-block flex max-h-108 flex-1 flex-col justify-center rounded-hero px-6 pt-4 text-center">
   {{ kyiv_skyline() }}
   {# The stale-data icon in the top right corner, 12 px from the edges. #}
   {% if now.warnings %}{{ warnings_button(cls="absolute top-3 right-3") }}{% endif %}

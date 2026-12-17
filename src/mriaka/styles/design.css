@@ -91,7 +91,7 @@
 
 /* `short:` a screen lower than the Pixel 7a in Chrome (839 px): an iPhone 15/16 as an installed app is 793 px high,
    34 px of it the home bar, so Now scrolled by 25 px there (2026-12-10). The templates make a few things lower on it
-   (the page header in one line, the detail rows of Now); the Pixel 7a and every taller screen are not changed. */
+   (the detail rows of Now); the Pixel 7a and every taller screen are not changed. */
 @custom-variant short (@media (max-height: 52rem));
 
 @layer base {
