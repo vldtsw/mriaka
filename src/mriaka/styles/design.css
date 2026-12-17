@@ -350,8 +350,6 @@
     padding-block: 0.25rem;
   }
   .day-col[aria-expanded="true"] { background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
-  /* The amount under the chance, as small as its digits (.curve-chance), in the block's frost blue. */
-  .day-amount { color: var(--color-cold); font-size: 0.625rem; line-height: 0.75rem; white-space: nowrap; }
   .day-plot { position: relative; align-self: stretch; height: 7.5rem; margin-block: 0.125rem; }
   .day-scale { position: absolute; inset: 1.25rem 0; }
   .day-track,

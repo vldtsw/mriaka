@@ -11,8 +11,8 @@
 {% block preload %}<link rel="preload" href="static/vendor/echarts.min.js" as="script">{% endblock %}
 
 {# One day as a column (design canvas DI2 with the 0° line of DI1, sheet DM2; user 2026-12-17: the week's course
-   reads left to right): the day and its date, the icon, the chance of rain or snow from probability_min_pct and the
-   amount under it; then the bar of the day's lowest to highest on the week's scale (export: temperature_column, the
+   reads left to right): the day and its date, the icon, the chance of rain or snow from probability_min_pct (the
+   amount is in the opened day, user 2026-12-17); then the bar of the day's lowest to highest on the week's scale (export: temperature_column, the
    colours by degrees) with the values at its ends; the wind under it. The parts: design.css «.day-*». #}
 {% macro day_column(day, today, zero_pct, first) -%}
 {% set label = day.date | day_label(today, short=True) %}
@@ -22,7 +22,6 @@
 <time datetime="{{ day.date }}" class="num text-sm font-semibold">{{ day.date[8:] | int }}</time>
 <span class="mt-0.5 flex">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label) }}{% endif %}</span>
 <span class="curve-chance num min-h-3 font-semibold">{% if pct is not none and pct >= daily.probability_min_pct %}<span class="sr-only">chance of rain or snow </span>{{ pct }}%{% endif %}</span>
-<span class="day-amount num min-h-3">{% if day.precipitation_mm %}{{ "%.1f" | format(day.precipitation_mm) }} mm{% endif %}</span>
 <span class="day-plot"><span class="day-scale">
   <span class="day-track"></span>
   {% if zero_pct is not none %}<span class="day-zero" style="bottom: {{ zero_pct }}%">{% if first %}<span aria-hidden="true">0°</span>{% endif %}</span>{% endif %}
@@ -59,6 +58,9 @@
   {% set later = daily.days | selectattr("date", "gt", day.date) | list %}
   <div id="day-hours-{{ day.date }}" hidden>
     {{ day_curve(day, later[0] if later else none, day.date | day_label(today), day.date, tz, daily.hour_step, daily.probability_min_pct) }}
+    {% if day.precipitation_mm is not none %}
+    <p class="px-1 pb-2 text-xs text-sec">{% if day.precipitation_mm %}Rain or snow over the day: <span class="num font-semibold text-cold">{{ "%.1f" | format(day.precipitation_mm) }} mm</span>{% else %}Dry all day.{% endif %}</p>
+    {% endif %}
   </div>
   {% endfor %}
 </section>
