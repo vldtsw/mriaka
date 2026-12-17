@@ -56,7 +56,83 @@ def sun_summary(today: date, latitude: float, longitude: float) -> dict[str, Any
         "day_length_change_min": round(change.total_seconds() / 60),
         "last_night_length_min": round((sunrise - previous_sunset).total_seconds() / 60),
         "night_length_min": round((next_sunrise - sunset).total_seconds() / 60),
+        "year": year_of_days(today, latitude, longitude),
+        "year_marks": season_marks(today - timedelta(days=YEAR_HALF_DAYS), today + timedelta(days=YEAR_HALF_DAYS + 1)),
     }
+
+
+# The opened sun card's curve of the day's length over the year (round DA9, user 2026-12-17): half a year each side
+# of today, a point every 3 days (122 points: smooth at the card's 340 px, small in now.json).
+YEAR_HALF_DAYS, YEAR_STEP_DAYS = 183, 3
+
+
+def year_of_days(today: date, latitude: float, longitude: float) -> list[dict[str, Any]]:
+    """The day's length in minutes around the year, today in the middle: [{"date": "2026-06-16", "min": 989}, ...]."""
+    days = (today + timedelta(days=d) for d in range(-YEAR_HALF_DAYS, YEAR_HALF_DAYS + 1, YEAR_STEP_DAYS))
+    return [
+        {"date": d.isoformat(), "min": round(day_length(d, latitude, longitude).total_seconds() / 60)} for d in days
+    ]
+
+
+# The marks on that curve (user, 2026-12-17): the solstices and the equinoxes, when the sun's apparent longitude is
+# 270°, 0°, 90° and 180° (astral's NOAA equations: the December solstice of 2026 at 20:49 UTC, the New Zealand
+# Nautical Almanac 20:50), and the Earth's nearest and farthest point from the Sun. Those two come from Meeus
+# (Astronomical Algorithms, ch. 38, with the terms for the Moon): astral's distance has no Moon and missed the
+# aphelion of 2026 by 32 h; Meeus is within 4 h of the published times (perihelion 2027 at 06:21 UTC, published 02:33;
+# aphelion 2026 15:03, published 17:30; aphelion 2027 03:43, published 05:06; checked 2026-12-17 on EarthSky and
+# sterngucker.de), so the page gives their date only.
+SEASONS = ((270.0, "december_solstice"), (0.0, "march_equinox"), (90.0, "june_solstice"), (180.0, "september_equinox"))
+AU_MILLION_KM = 149.5978707
+
+
+def _julian_century(at: datetime) -> float:
+    return float(astral_sun.julianday_to_juliancentury(astral_sun.julianday(at)))
+
+
+def _sun_longitude(at: datetime) -> float:
+    return float(astral_sun.sun_apparent_long(_julian_century(at))) % 360
+
+
+def _apsis(k: float) -> datetime:
+    """Meeus 38.1 with the Earth's corrections: the perihelion for a whole k (k = 26: January 2026), the aphelion for
+    k + 0.5. The result is in TT, about 69 s ahead of UTC."""
+    jde = 2451547.507 + 365.2596358 * k + 0.0000000156 * k * k
+    a = [328.41 + 132.788585 * k, 316.13 + 584.903153 * k, 346.20 + 450.380738 * k, 136.95 + 659.306737 * k,
+         249.52 + 329.653368 * k]  # fmt: skip
+    sin = [math.sin(math.radians(x)) for x in a]
+    if k == int(k):
+        jde += 1.278 * sin[0] - 0.055 * sin[1] - 0.091 * sin[2] - 0.056 * sin[3] - 0.045 * sin[4]
+    else:
+        jde += -1.352 * sin[0] + 0.061 * sin[1] + 0.062 * sin[2] + 0.029 * sin[3] + 0.031 * sin[4]
+    return datetime(2000, 1, 1, 12, tzinfo=UTC) + timedelta(days=jde - 2451545.0, seconds=-69)
+
+
+def season_marks(start: date, end: date) -> list[dict[str, Any]]:
+    """The solstices, the equinoxes, the perihelion and the aphelion from `start` to `end`, in time order:
+    [{"kind": "december_solstice", "time": <UTC>, "distance_mkm": None}, ...]; `distance_mkm` is the Earth–Sun
+    distance in million km for the perihelion and the aphelion."""
+    marks: list[dict[str, Any]] = []
+    first = datetime.combine(start, time(), UTC)
+    last = datetime.combine(end, time(), UTC)
+    at, before = first, _sun_longitude(first)
+    while at < last:
+        step = at + timedelta(hours=6)
+        now = _sun_longitude(step)
+        for degrees, kind in SEASONS:
+            if (before - degrees) % 360 > 300 and (now - degrees) % 360 < 60:
+                lo, hi = at, step
+                while hi - lo > timedelta(minutes=1):
+                    mid = lo + (hi - lo) / 2
+                    lo, hi = (mid, hi) if (_sun_longitude(mid) - degrees) % 360 > 180 else (lo, mid)
+                marks.append({"kind": kind, "time": hi, "distance_mkm": None})
+        at, before = step, now
+    for year in range(start.year - 1, end.year + 1):
+        for k, kind in ((year - 2000.0, "perihelion"), (year - 2000.0 + 0.5, "aphelion")):
+            moment = _apsis(k)
+            if first <= moment < last:
+                distance = float(astral_sun.sun_rad_vector(_julian_century(moment))) * AU_MILLION_KM
+                marks.append({"kind": kind, "time": moment, "distance_mkm": round(distance, 1)})
+    return sorted(marks, key=lambda m: m["time"])
 
 
 # The sun card's background is one gradient strip for the day (dawn → dusk) and one for the night (dusk → dawn) that

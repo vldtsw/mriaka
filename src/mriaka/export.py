@@ -565,6 +565,9 @@ def now_json(
             "night_length_min": sun["night_length_min"],
             # The points of the card's background strip (sun.sky_marks); the page interpolates between them.
             "sky": [{**m, "time": to_utc_text(m["time"])} for m in sky or []],
+            # The curve of the day's length over the year and its marks (sun.year_of_days, sun.season_marks).
+            "year": sun["year"],
+            "year_marks": [{**m, "time": to_utc_text(m["time"])} for m in sun["year_marks"]],
         },
         # Today's normal (1991-2020) and the spread of the daily mean: the colour of the top card (build.anomaly_step).
         "normal": normal,

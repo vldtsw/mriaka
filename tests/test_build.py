@@ -13,6 +13,10 @@ from mriaka.build import (
     CURVE_TOP_PX,
     HOW_IT_WORKS,
     PAGES,
+    YEAR_AXIS,
+    YEAR_BOTTOM,
+    YEAR_TOP,
+    YEAR_W,
     build_site,
     compared_with_today,
     fill_measures,
@@ -31,12 +35,13 @@ from mriaka.build import (
     than_normal,
     uv_text,
     week_than_normal,
+    year_curve,
 )
 from mriaka.charts import base_option
 from mriaka.config import load_config
 from mriaka.export import COLUMN_STOPS_C, temperature_bar
 from mriaka.export_common import to_utc_text
-from mriaka.sun import moon_events, moon_summary, sky_marks
+from mriaka.sun import moon_events, moon_summary, season_marks, sky_marks, year_of_days
 
 CONFIG = Path(__file__).resolve().parents[1] / "config.toml"
 
@@ -114,6 +119,8 @@ SUN = {
     "last_night_length_min": 945,
     "night_length_min": 947,
     "sky": [{**m, "time": to_utc_text(m["time"])} for m in sky_marks(date(2026, 12, 4), 50.45, 30.52, "Europe/Kyiv")],
+    "year": year_of_days(date(2026, 12, 4), 50.45, 30.52),
+    "year_marks": [{**m, "time": to_utc_text(m["time"])} for m in season_marks(date(2026, 6, 4), date(2027, 6, 5))],
 }
 
 # The normal of 4 Dec and the spread of the daily mean around it (mart_normals; the real numbers of 5 Dec).
@@ -662,10 +669,11 @@ def test_the_big_line_of_the_sun_card_is_the_state_of_the_sky():
 
 
 def test_the_opened_sun_card_shows_what_comes_next():
-    # Round CV1 (user, 2026-12-15): per body the next set and rise in time order, with the day beside a time that is
-    # not today; after the sunset the day is the coming one, with its change against today. static/now.js mirrors it.
-    def details(at: str) -> dict:
-        return sky_details(SUN, MOON, at, "Europe/Kyiv")
+    # Round SB2 (user, 2026-12-17): per body the next set and rise in time order, with the day beside a time that is
+    # not today (no countdown); after the sunset the "tomorrow" said once for both sun events.
+    # static/now.js mirrors it.
+    def details(at: str, arc_ends: tuple = ()) -> dict:
+        return sky_details(SUN, MOON, at, "Europe/Kyiv", tuple(datetime.fromisoformat(t) for t in arc_ends))
 
     noon = details("2026-12-04T10:00:00Z")  # 12:00 Kyiv; sunset 15:55, the moon set at 13:14 and rises at 04:00
     assert [(e["verb"], e["time"], e["when"]) for e in noon["sun"]] == [
@@ -673,28 +681,50 @@ def test_the_opened_sun_card_shows_what_comes_next():
         ("Rises", "07:41", "tomorrow"),
     ]
     assert [(e["verb"], e["time"], e["when"]) for e in noon["moon"]] == [
-        ("Sets", "13:14", "in 1 h 14 min"),
+        ("Sets", "13:14", ""),
         ("Rises", "04:00", "tomorrow"),
     ]
-    assert (noon["day"], noon["night"]["label"]) == (
-        {"label": "Day", "value": "8 h 15 min", "change": "−2 min"},
-        "Tonight",
-    )
-    assert noon["next_phase"] == {"label": "New moon", "date": "9 Dec"}
-    # After the sunset: the coming day on the next date, 2 min shorter than today; the current night.
+    assert noon["sun_when"] == ""
+    # After the sunset: both sun events tomorrow, said once.
     evening = details("2026-12-04T18:00:00Z")
-    assert [e["verb"] for e in evening["sun"]] == ["Rises", "Sets"] and evening["sun"][1]["when"] == "tomorrow"
-    assert (evening["day"]["label"], evening["day"]["change"], evening["night"]["label"]) == (
-        "Tomorrow's day",
-        "−2 min",
-        "Night",
-    )
-    # After midnight the coming day is today's: "Day", and its times have no "tomorrow".
+    assert [(e["verb"], e["when"]) for e in evening["sun"]] == [("Rises", ""), ("Sets", "")]
+    assert evening["sun_when"] == "tomorrow"
+    # After midnight the coming day is today's: no "tomorrow".
     night = details("2026-12-04T23:00:00Z")
-    assert night["day"]["label"] == "Day" and night["sun"][0] == {"verb": "Rises", "time": "07:41", "when": ""}
+    assert night["sun_when"] == "" and night["sun"][0] == {"verb": "Rises", "time": "07:41", "when": ""}
+    # Round SC1 (user, 2026-12-17): a time under the arc is not repeated: by day the sunset goes, at night with the
+    # moon's arc its set.
+    by_day = details("2026-12-04T10:00:00Z", (SUN["sunrise"], SUN["sunset"]))
+    assert [e["verb"] for e in by_day["sun"]] == ["Rises"] and len(by_day["moon"]) == 2
+    moon_arc = details("2026-12-04T10:00:00Z", ("2026-12-04T00:46:00Z", "2026-12-04T11:14:00Z"))
+    assert [e["verb"] for e in moon_arc["moon"]] == ["Rises"]
     # The dial: the day 07:41–15:54 as an arc over the top (00 at the bottom), the hand at 01:00 near the bottom.
     assert night["dial"]["day"].startswith("M") and " 0 0 1 " in night["dial"]["day"]
     assert night["dial"]["hand"][3] > 75
+
+
+def test_the_year_curve_spans_the_shortest_to_the_longest_day():
+    # Round DA9 (user, 2026-12-17): half a year each side of today (4 Dec, the middle point), the longest day at the
+    # top of the curve and the shortest at its bottom; a screen reader gets both, with their dates.
+    curve = year_curve(SUN["year"], SUN["year_marks"], "Europe/Kyiv")
+    ys = [float(xy.split(" ")[1]) for xy in curve["path"][1:].split("L")]
+    assert (min(ys), max(ys)) == (YEAR_TOP, YEAR_BOTTOM) and curve["today"][0] == (YEAR_AXIS + YEAR_W) / 2
+    assert "shortest 7 h 5" in curve["said"] and " Dec, longest 16 h " in curve["said"] and " Jun." in curve["said"]
+
+
+def test_the_marks_of_the_year_come_at_the_published_times():
+    # The solstices and equinoxes from astral, the perihelion and aphelion from Meeus (astral's distance missed the
+    # aphelion of 2026 by 32 h). Published (checked 2026-12-17): December solstice 2026 20:50 UTC (NZ Nautical
+    # Almanac), aphelion 2026 6 Jul 17:30, perihelion 2027 3 Jan 02:33 (EarthSky).
+    marks = {m["kind"]: m["time"] for m in season_marks(date(2026, 6, 16), date(2027, 6, 17))}
+    published = {
+        "december_solstice": (datetime(2026, 12, 21, 20, 50, tzinfo=UTC), 10),
+        "aphelion": (datetime(2026, 7, 6, 17, 30, tzinfo=UTC), 240),
+        "perihelion": (datetime(2027, 1, 3, 2, 33, tzinfo=UTC), 240),
+    }
+    for kind, (moment, minutes) in published.items():
+        assert abs(marks[kind] - moment) <= timedelta(minutes=minutes), kind
+    assert len(marks) == 6
 
 
 def test_every_id_is_unique_and_every_popover_button_opens_a_card(site):

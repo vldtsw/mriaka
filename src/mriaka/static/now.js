@@ -61,10 +61,8 @@
   const moonWhen = (time, at) => (time - at <= moonCountdown ? `in ${duration(time - at)}` : `at ${clock.format(time)}`);
   // At night the moon counts only when its pass begins this long before the sunrise (build.MOON_LEAD_MIN).
   const moonLead = Number(block.dataset.moonLead) * 60000;
-  // Beside a time in the opened card: a countdown up to the same limit, "" later today, "tomorrow", then the weekday
-  // (build.event_when).
+  // Beside a time in the opened card: "" today, "tomorrow", then the weekday (build.event_when).
   const eventWhen = (time, at) => {
-    if (time - at <= moonCountdown) return `in ${duration(time - at)}`;
     const days = daysFrom(at, time);
     return days === 0 ? "" : days === 1 ? "tomorrow" : weekday.format(time);
   };
@@ -88,15 +86,18 @@
   const dialDay = document.getElementById("dial-day");
   const dialMoon = document.getElementById("dial-moon");
   const hand = document.getElementById("dial-hand");
+  const sunWhen = document.getElementById("sun-when");
   const stat = (key, label, value, when = "") => {
     const cell = block.querySelector(`[data-stat="${key}"]`);
+    cell.classList.toggle("hidden", !value);
     cell.querySelector('[data-k="label"]').textContent = label;
     cell.querySelector('[data-k="value"]').textContent = value;
     cell.querySelector('[data-k="when"]').textContent = when;
   };
-  // The opened card at a moment (build.sky_details): per body the next set and rise in time order, the day (after
-  // the sunset the coming one) and its change, the night, and the dial. The phase stays as built.
-  const updateDetails = (at, moonNow) => {
+  // The opened card at a moment (build.sky_details): per body the next set and rise in time order (after the sunset
+  // the sun's "tomorrow" said once in the title), without the two times under the arc (`ends`), and the dial.
+  const updateDetails = (at, moonNow, ends) => {
+    const onArc = (time) => ends.some((end) => end && end.getTime() === time.getTime());
     const afterSunset = at >= sunset;
     const sunEvents = at < sunrise ? [["Rises", sunrise], ["Sets", sunset]]
       : !afterSunset ? [["Sets", sunset], ["Rises", nextSunrise]] : [["Rises", nextSunrise], ["Sets", nextSunset]];
@@ -104,17 +105,19 @@
       .map(([verb, kind]) => [verb, moonEvents.find((e) => e.kind === kind && e.time > at)?.time])
       .filter(([, time]) => time)
       .sort((a, b) => a[1] - b[1]);
-    for (const [body, list] of [["sun", sunEvents], ["moon", moonEventsNext]]) {
+    const sunTomorrow = sunEvents.every(([, time]) => eventWhen(time, at) === "tomorrow");
+    sunWhen.textContent = sunTomorrow ? " · tomorrow" : "";
+    for (const [body, all] of [["sun", sunEvents], ["moon", moonEventsNext]]) {
+      const list = all.filter(([, time]) => !onArc(time));
+      document.getElementById(`${body}-group`).classList.toggle("hidden", !list.length);
       for (const i of [0, 1]) {
         const [verb, time] = list[i] || ["", undefined];
-        stat(`${body}-${i}`, verb, time ? clock.format(time) : "—", time ? eventWhen(time, at) : "");
+        const when = time && !(body === "sun" && sunTomorrow) ? eventWhen(time, at) : "";
+        stat(`${body}-${i}`, verb, time ? clock.format(time) : "", when);
+        block.querySelector(`[data-stat="${body}-${i}"]`).classList.toggle("col-span-2", list.length === 1);
       }
     }
     const dayStart = afterSunset ? nextSunrise : sunrise;
-    const d = block.dataset;
-    stat("day", daysFrom(at, dayStart) ? "Tomorrow's day" : "Day", afterSunset ? d.nextDay : d.day,
-      `(${afterSunset ? d.nextDayChange : d.dayChange})`);
-    stat("night", afterSunset || at < sunrise ? "Night" : "Tonight", at >= sunrise ? d.night : d.lastNight);
     dialDay.setAttribute("d", dialArc(dayStart, afterSunset ? nextSunset : sunset, DR));
     dialMoon.setAttribute("d", dialArc(moonNow.rise, moonNow.set, DMOON));
     const [x1, y1] = dialPoint(hoursOf(at), HAND_IN), [x2, y2] = dialPoint(hoursOf(at), HAND_OUT);
@@ -195,7 +198,10 @@
     // By day the day's length; at night nothing (build.sky_lines).
     const today = day || at < sunrise;
     length.textContent = day ? `Day ${block.dataset.day}` : "";
-    updateDetails(at, moonNow);
+    // The two times under the arc (build.arc_pass): the opened card leaves them out.
+    const ends = day ? [sunrise, sunset] : moonArc ? [moonNow.rise, moonNow.set]
+      : today ? [sunrise, sunset] : [nextSunrise, nextSunset];
+    updateDetails(at, moonNow, ends);
     if (day) {
       const fraction = (at - sunrise) / (sunset - sunrise);
       const [x, y] = point(fraction);

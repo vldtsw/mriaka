@@ -14,6 +14,7 @@ import argparse
 import functools
 import gzip
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -130,9 +131,10 @@ def environment() -> Environment:
     env.globals["weather_sky"] = weather_sky
     env.globals["moon_state"] = moon_state
     env.globals["sky_lines"] = sky_lines
+    env.globals["arc_pass"] = arc_pass
+    env.globals["year_curve"] = year_curve
     env.globals["sky_details"] = sky_details
     env.globals["dial_point"] = dial_point
-    env.filters["signed_minutes"] = signed_minutes
     env.globals["dial"] = {"c": DIAL_C, "r": DIAL_R, "moon_r": DIAL_MOON_R, "hand": DIAL_HAND}
     env.globals["moon_countdown_max_min"] = MOON_COUNTDOWN_MAX_MIN
     env.globals["moon_lead_min"] = MOON_LEAD_MIN
@@ -660,6 +662,23 @@ def moon_when(event_time: datetime, at: datetime, timezone: str) -> str:
 MOON_LEAD_MIN = 60
 
 
+def arc_pass(
+    now_sun: dict[str, Any], sun: dict[str, Any], moon: dict[str, Any]
+) -> tuple[bool, tuple[datetime | None, datetime | None]]:
+    """Whose pass the sun card's arc draws (the rule is in sky_lines) and that pass's two ends: (True, the moon's rise
+    and set) or (False, the sun's). sky_details leaves these two moments out of the opened card: they stand under the
+    arc already."""
+    before_sunrise = sun["event_time"] == datetime.fromisoformat(now_sun["sunrise"])
+    by_day = sun["fraction"] is not None
+    today = by_day or before_sunrise
+    sun_arc = (now_sun["sunrise"], now_sun["sunset"]) if today else (now_sun["next_sunrise"], now_sun["next_sunset"])
+    sunrise = sun["event_time"]  # at night: the coming sunrise
+    moon_arc = not by_day and moon["rise"] is not None and moon["rise"] <= sunrise - timedelta(minutes=MOON_LEAD_MIN)
+    if moon_arc:
+        return True, (moon["rise"], moon["set"])
+    return False, (datetime.fromisoformat(sun_arc[0]), datetime.fromisoformat(sun_arc[1]))
+
+
 def sky_lines(now_sun: dict[str, Any], sun: dict[str, Any], moon: dict[str, Any], timezone: str) -> dict[str, Any]:
     """The text of the sun card (design canvas AH4 + AJ1, user 2026-12-06): the big line (`head`) is the state of the
     sky at the moment; by day the line under it is the day's length in words (`length`: "Day 8 h 2 min"; sheet CW1,
@@ -681,14 +700,10 @@ def sky_lines(now_sun: dict[str, Any], sun: dict[str, Any], moon: dict[str, Any]
     A time the data does not have is "".
     `arc_of` ("sun" or "moon") names the two times for a screen reader (the arc is aria-hidden) and says whether the
     page draws the moon. static/now.js has the same rule."""
-    before_sunrise = sun["event_time"] == datetime.fromisoformat(now_sun["sunrise"])
     by_day = sun["fraction"] is not None
-    today = by_day or before_sunrise
-    sun_arc = (now_sun["sunrise"], now_sun["sunset"]) if today else (now_sun["next_sunrise"], now_sun["next_sunset"])
     sunrise = sun["event_time"]  # at night: the coming sunrise
-    moon_arc = not by_day and moon["rise"] is not None and moon["rise"] <= sunrise - timedelta(minutes=MOON_LEAD_MIN)
+    moon_arc, ends = arc_pass(now_sun, sun, moon)
     moon_head = moon_arc and moon["event_time"] is not None and moon["event_time"] < sunrise
-    ends = (moon["rise"], moon["set"]) if moon_arc else tuple(datetime.fromisoformat(t) for t in sun_arc)
     return {
         "head": moon["event"] if moon_head else sun["text"],
         "next": sun["text"] if moon_head else "",
@@ -727,10 +742,8 @@ def clock_hours(moment: datetime, timezone: str) -> float:
 
 
 def event_when(moment: datetime, at: datetime, timezone: str) -> str:
-    """When a sun or moon event of the opened card comes, beside its time: "in 2 h 10 min" up to
-    MOON_COUNTDOWN_MAX_MIN ahead, "" later today, "tomorrow", then the weekday ("Thu")."""
-    if moment - at <= timedelta(minutes=MOON_COUNTDOWN_MAX_MIN):
-        return f"in {duration((moment - at).total_seconds() // 60)}"
+    """When a sun or moon event of the opened card comes, beside its time: "" today, "tomorrow", then the weekday
+    ("Thu"). No countdown: the closed card already counts down to the next event (round SA1, user 2026-12-17)."""
     zone = ZoneInfo(timezone)
     days = days_from(at, moment, zone)
     return "" if days == 0 else "tomorrow" if days == 1 else f"{moment.astimezone(zone):%a}"
@@ -741,67 +754,150 @@ def days_from(at: datetime, moment: datetime, zone: ZoneInfo) -> int:
     return (moment.astimezone(zone).date() - at.astimezone(zone).date()).days
 
 
-def signed_minutes(minutes: int) -> str:
-    """+1 -> '+1 min', -1 -> '−1 min', 0 -> '±0 min'."""
-    return f"{'+' if minutes > 0 else '−' if minutes < 0 else '±'}{abs(minutes)} min"
-
-
-def sky_details(now_sun: dict[str, Any], now_moon: dict[str, Any], at_iso: str, timezone: str) -> dict[str, Any]:
-    """The opened sun card (round CV1, user 2026-12-15: "at a glance", a word over each value): per body its next
-    set and rise in time order (`sun`, `moon`: [{"verb", "time", "when"}]); the day (the current one, or after the
-    sunset the coming one: "Day", or "Tomorrow's day" while it is on the next date) with its change against the day
-    before; the night ("Tonight" by day, "Night" at night: the current one); the next full or new moon, whichever
-    comes first; the dial's arcs: the day of the `day` stat and the moon's pass (moon_state: the current one, else
-    the next) and its hand. static/now.js has the same rule (the phase and the next full or new moon stay as built:
-    they change by the day)."""
+def sky_details(
+    now_sun: dict[str, Any],
+    now_moon: dict[str, Any],
+    at_iso: str,
+    timezone: str,
+    arc_ends: tuple[datetime | None, ...] = (),
+) -> dict[str, Any]:
+    """The opened sun card (round SA1, user 2026-12-17: CV1 with each value in one line, quick to read): per body its
+    next set and rise in time order (`sun`, `moon`: [{"verb", "time", "when"}]); `sun_when` "tomorrow" when both sun
+    events are tomorrow (after the sunset), said once in the group's title instead of beside each time; the dial's
+    arcs: the day (the current one, or after the sunset the coming one) and the moon's pass (moon_state: the current
+    one, else the next) and its hand. Only the times (round SB2, user 2026-12-17: "simpler"): the day's length is in
+    the closed card. An event at one of `arc_ends` (arc_pass: the times under the arc) is left out (round SC1, user
+    2026-12-17: "the time under the arc is repeated"), so a body has 0 to 2 events. static/now.js has the same rule."""
     at = datetime.fromisoformat(at_iso)
-    zone = ZoneInfo(timezone)
     sunrise, sunset, next_sunrise, next_sunset = (
         datetime.fromisoformat(now_sun[k]) for k in ("sunrise", "sunset", "next_sunrise", "next_sunset")
     )
     after_sunset = at >= sunset
 
-    def event(verb: str, moment: datetime) -> dict[str, str]:
-        return {
-            "verb": verb,
-            "time": local_time(moment.isoformat(), timezone),
-            "when": event_when(moment, at, timezone),
-        }
+    def events(pairs: list[tuple[str, datetime]], when: bool = True) -> list[dict[str, str]]:
+        return [
+            {
+                "verb": verb,
+                "time": local_time(moment.isoformat(), timezone),
+                "when": event_when(moment, at, timezone) if when else "",
+            }
+            for verb, moment in pairs
+            if moment not in arc_ends
+        ]
 
     if at < sunrise:
-        sun_events = [event("Rises", sunrise), event("Sets", sunset)]
+        sun_pairs = [("Rises", sunrise), ("Sets", sunset)]
     elif not after_sunset:
-        sun_events = [event("Sets", sunset), event("Rises", next_sunrise)]
+        sun_pairs = [("Sets", sunset), ("Rises", next_sunrise)]
     else:
-        sun_events = [event("Rises", next_sunrise), event("Sets", next_sunset)]
+        sun_pairs = [("Rises", next_sunrise), ("Sets", next_sunset)]
+    # Both sun events tomorrow (after the sunset): said once, in the group's title.
+    sun_when = "tomorrow" if all(event_when(t, at, timezone) == "tomorrow" for _, t in sun_pairs) else ""
     moon_times = [(datetime.fromisoformat(e["time"]), e["kind"]) for e in now_moon["events"]]
     moon_next = [next((t for t, kind in moon_times if kind == k and t > at), None) for k in ("set", "rise")]
-    moon_events = sorted((t, "Sets" if k == 0 else "Rises") for k, t in enumerate(moon_next) if t is not None)
+    moon_pairs = sorted(
+        (("Sets" if k == 0 else "Rises", t) for k, t in enumerate(moon_next) if t is not None), key=lambda p: p[1]
+    )
 
     day_start, day_end = (next_sunrise, next_sunset) if after_sunset else (sunrise, sunset)
-    day_min = now_sun["next_day_length_min"] if after_sunset else now_sun["day_length_min"]
-    change = day_min - now_sun["day_length_min"] if after_sunset else now_sun["day_length_change_min"]
-    night_min = now_sun["night_length_min"] if at >= sunrise else now_sun["last_night_length_min"]
-    phase_time, phase_key = min((datetime.fromisoformat(now_moon[k]), k) for k in ("next_full", "next_new"))
-    phase_day = phase_time.astimezone(zone)
-    phase_date = ("today", "tomorrow", f"{phase_day.day} {phase_day:%b}")[min(days_from(at, phase_time, zone), 2)]
     moon_now = moon_state(now_moon, at_iso, timezone)
     hand = clock_hours(at, timezone)
     return {
-        "sun": sun_events,
-        "moon": [event(verb, t) for t, verb in moon_events],
-        "day": {
-            "label": "Tomorrow's day" if days_from(at, day_start, zone) else "Day",
-            "value": duration(day_min),
-            "change": signed_minutes(change),
-        },
-        "night": {"label": "Night" if after_sunset or at < sunrise else "Tonight", "value": duration(night_min)},
-        "next_phase": {"label": "Full moon" if phase_key == "next_full" else "New moon", "date": phase_date},
+        "sun": events(sun_pairs, when=not sun_when),
+        "sun_when": sun_when,
+        "moon": events(moon_pairs),
         "dial": {
             "day": dial_arc(day_start, day_end, DIAL_R, timezone),
             "moon": dial_arc(moon_now["rise"], moon_now["set"], DIAL_MOON_R, timezone),
             "hand": (*dial_point(hand, DIAL_HAND[0]), *dial_point(hand, DIAL_HAND[1])),
         },
+    }
+
+
+# The curve of the day's length over the year under the opened sun card (round DA9 as SD2, user 2026-12-17: no title,
+# the hours on a y axis say what it is; daylight as a gold area under the curve; today only a dot: its length stands
+# in the closed card): the card's inner width on the Pixel 7a (348 px) as the viewBox, so its text is 10 px there;
+# the axis' hours in the first YEAR_AXIS px, the curve between y 6 (the longest day) and y 58 (the shortest), the
+# marks of the year in a row under it (y YEAR_MARKS_Y), the month names at the bottom.
+YEAR_W, YEAR_H, YEAR_TOP, YEAR_BOTTOM, YEAR_AXIS, YEAR_MARKS_Y = 348.0, 88.0, 6.0, 58.0, 26.0, 70.0
+# Two marks closer than this are pushed apart (the December solstice and the perihelion are 13 days, 11 px, apart).
+YEAR_MARKS_GAP = 15.0
+# What each mark of the year says when tapped (user, 2026-12-17: "so one can tap and see what it is"): a name, a
+# symbol in the row (design.css .year-mark) and at most two sentences.
+YEAR_MARKS = {
+    "december_solstice": ("December solstice", "solstice", "The shortest day of the year: from here the days grow longer."),
+    "march_equinox": ("March equinox", "equinox", "Day and night are about 12 h each; until September the day is longer."),
+    "june_solstice": ("June solstice", "solstice", "The longest day of the year: from here the days grow shorter."),
+    "september_equinox": ("September equinox", "equinox", "Day and night are about 12 h each; until March the night is longer."),
+    "perihelion": ("Perihelion", "perihelion", ("The Earth is nearest to the Sun, {d} million km away. It is winter here all the "
+                   "same: the seasons come from the tilt of the Earth's axis, not from the distance.")),
+    "aphelion": ("Aphelion", "aphelion", ("The Earth is farthest from the Sun, {d} million km away. It is summer here all the "
+                 "same: the seasons come from the tilt of the Earth's axis, not from the distance.")),
+}  # fmt: skip
+
+
+def year_curve(points: list[dict[str, Any]], marks: list[dict[str, Any]], timezone: str) -> dict[str, Any]:
+    """sun.year_of_days as an SVG curve (`path`) and the area under it (`fill`), today's point (the middle one: the
+    export's date), the y axis (`hours`: every 4 h in the year's range, a faint line each), every other
+    month's name at its first day (Jan, Mar, … : the same months whatever today is), the shortest and the longest day
+    for a screen reader, and sun.season_marks as buttons in a row under the curve (`marks`: where, in % of the
+    chart, so an HTML button can stand over the SVG; the Kyiv date; the card's text)."""
+    lo, hi = min(p["min"] for p in points), max(p["min"] for p in points)
+    first, last = date.fromisoformat(points[0]["date"]), date.fromisoformat(points[-1]["date"])
+    span = (last - first).days
+
+    def x_of(day: date) -> float:
+        return round(YEAR_AXIS + (day - first).days / span * (YEAR_W - YEAR_AXIS), 1)
+
+    def y_of(minutes: int) -> float:
+        return round(YEAR_TOP + (hi - minutes) / max(hi - lo, 1) * (YEAR_BOTTOM - YEAR_TOP), 1)
+
+    xy = [(x_of(date.fromisoformat(p["date"])), y_of(p["min"])) for p in points]
+    path = "M" + "L".join(f"{x:g} {y:g}" for x, y in xy)
+    months = []
+    for i in range(14):
+        day = date(first.year + (first.month - 1 + i) // 12, (first.month - 1 + i) % 12 + 1, 1)
+        if day.month % 2 == 1 and YEAR_AXIS + 12 <= x_of(day) <= YEAR_W - 12:
+            months.append((x_of(day), f"{day:%b}"))
+    hours = [(y_of(h * 60), f"{h} h") for h in range(0, 25, 4) if lo <= h * 60 <= hi]
+
+    zone = ZoneInfo(timezone)
+    row: list[dict[str, Any]] = []
+    for mark in marks:
+        moment = datetime.fromisoformat(mark["time"]).astimezone(zone)
+        x = YEAR_AXIS + ((moment.date() - first).days + 0.5) / span * (YEAR_W - YEAR_AXIS)
+        if not YEAR_AXIS <= x <= YEAR_W:
+            continue
+        name, symbol, text = YEAR_MARKS[mark["kind"]]
+        row.append({"name": name, "symbol": symbol, "x": x,
+                    "date": f"{moment.day} {moment:%b}", "text": text.format(d=mark["distance_mkm"])})  # fmt: skip
+    for before, after in itertools.pairwise(row):
+        after["x"] = max(after["x"], before["x"] + YEAR_MARKS_GAP)
+    for n, mark in enumerate(row):
+        mark["id"] = f"year-mark-{n}"  # a kind can come twice in the 367 days
+        mark["left"] = round(mark["x"] / YEAR_W * 100, 2)
+        mark["top"] = round(YEAR_MARKS_Y / YEAR_H * 100, 2)
+
+    today = points[len(points) // 2]
+    shortest = min(points, key=lambda p: p["min"])
+    longest = max(points, key=lambda p: p["min"])
+
+    def said(p: dict[str, Any]) -> str:
+        day = date.fromisoformat(p["date"])
+        return f"{duration(p['min'])} on {day.day} {day:%b}"
+
+    return {
+        "w": YEAR_W,
+        "h": YEAR_H,
+        "axis": YEAR_AXIS,
+        "path": path,
+        "fill": f"{path}L{YEAR_W:g} {YEAR_BOTTOM + 4:g}L{YEAR_AXIS:g} {YEAR_BOTTOM + 4:g}Z",
+        "today": xy[len(points) // 2],
+        "hours": hours,
+        "marks": row,
+        "months": months,
+        "said": f"Day length over the year: today {duration(today['min'])}, shortest {said(shortest)}, longest "
+        f"{said(longest)}.",
     }
 
 
