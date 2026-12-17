@@ -361,14 +361,15 @@
     opacity: 0.55;
   }
 
-  /* The opened sun card on Now (round CV1, user 2026-12-15): two groups, Sun and Moon, a faint line between them;
-     each title small and in capitals, so the eye goes to the values. In currentColor: the card's text is dark by day
-     and white at night. The dial: a faint ring, the day in gold (the sun's colour, as the accent of the dark pages),
-     the moon's pass a thin arc in the text colour. */
-  .sky-group { padding-block: 0.25rem; }
+  /* The opened sun card on Now (round DA3, user 2026-12-16): the day and the night, then the groups Sun and Moon,
+     a faint line between them; each title small and in capitals, so the eye goes to the values. In currentColor: the
+     card's text is dark by day and white at night. The dial: a faint ring, the day in gold (the sun's colour, as the
+     accent of the dark pages), the moon's pass a thin arc in the text colour. */
+  /* 8 px around each group and 4 px under its title (user 2026-12-16: at 4 px the lines looked squeezed). */
+  .sky-group { padding-block: 0.5rem; }
   .sky-group + .sky-group { border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
   .sky-group-title {
-    margin-bottom: 0.125rem;
+    margin-bottom: 0.25rem;
     color: var(--color-muted);
     font-weight: 600;
     letter-spacing: 0.04em;

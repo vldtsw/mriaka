@@ -81,7 +81,7 @@
          data-night="{{ now.sun.night_length_min | duration }}" data-last-night="{{ now.sun.last_night_length_min | duration }}"
          data-day-change="{{ now.sun.day_length_change_min | signed_minutes }}" data-next-day-change="{{ (now.sun.next_day_length_min - now.sun.day_length_min) | signed_minutes }}"
          data-moon-events='{{ now.moon.events | tojson }}' data-moon-countdown="{{ moon_countdown_max_min }}" data-moon-lead="{{ moon_lead_min }}" data-tz="{{ tz }}"
-         data-arc="{{ '%g %g %g %g' | format(arc.cx, arc.cy, arc.rx, arc.ry) }}" data-dial="{{ '%g %g %g %g %g' | format(dial.c, dial.r, dial.moon_r, *dial.hand) }}"
+         data-dial="{{ '%g %g %g %g %g' | format(dial.c, dial.r, dial.moon_r, *dial.hand) }}" data-arc="{{ '%g %g %g %g' | format(arc.cx, arc.cy, arc.rx, arc.ry) }}"
          {%- if sky %} data-sky='{{ now.sun.sky | tojson }}'
          style="--day-pos: {{ sky.day_pos }}; --night-pos: {{ sky.night_pos }}; --glow: {{ sky.glow }}"{% endif %}
          class="card surface-second{{ (' sky-card ' ~ ('sky-night' if sky.night else 'sky-day')) if sky else '' }} sky-instant page-block relative overflow-hidden py-0">
@@ -131,7 +131,9 @@
     </defs>
     <g class="night-stars{{ ' hidden' if not night }}">{{ star_marks(night_stars.arc) }}</g>
     <path id="sun-sky" d="{% if sun.x is not none %}{{ arc_path(sun.x, sun.y) }} L {{ sun.x }} {{ arc.cy }} Z{% endif %}" fill="url(#sun-sky-fill)"/>
-    <line x1="2" x2="94" y1="{{ arc.cy }}" y2="{{ arc.cy }}" class="stroke-line-2" stroke-width="1"/>
+    {# The horizon runs on past the arc to the card's right edge, under the text (round DH2, user 2026-12-17: the
+       card looked empty at the right); the card's overflow-hidden cuts it there on every phone. #}
+    <line x1="2" x2="1000" y1="{{ arc.cy }}" y2="{{ arc.cy }}" class="stroke-line-2" stroke-width="1"/>
     <path d="{{ arc_path(arc.cx + arc.rx, arc.cy) }}" fill="none" class="stroke-line-2" stroke-width="2" stroke-dasharray="2 4"/>
     <path id="sun-path" d="{% if sun.x is not none %}{{ arc_path(sun.x, sun.y) }}{% endif %}" fill="none" class="sun-trail" stroke-width="2.2" stroke-linecap="round"/>
     <g id="sun-mark" transform="translate({{ sun.x if sun.x is not none else 48 }} {{ sun.y if sun.y is not none else 36 }})" class="{{ 'hidden' if sun.x is none }}">
@@ -159,82 +161,95 @@
   </svg>
   {# The big line is the state of the sky (build.sky_lines; user, 2026-12-06): the sun's event by day; at night the
      event that comes first: the moon's when the arc is the moon's and its event comes before the sunrise, else the
-     sunrise. By day the day's length under it. The times are under the arc. #}
-  {# The pictures of the opened card's two groups: the sun, and the moon in today's phase, drawn as on the arc
-     (moon_phase_path) in the line's colour: the lit part solid, the dark side faint. #}
-  {% macro sky_icon(kind, cls="") -%}
-  {%- if kind == "sun" %}
-  <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" class="mr-1 inline align-[-2px]{{ cls }}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="7" cy="7" r="2.6"/><path d="M7 1v1.6M7 11.4V13M1 7h1.6M11.4 7H13M2.8 2.8l1.1 1.1M10.1 10.1l1.1 1.1M2.8 11.2l1.1-1.1M10.1 3.9l1.1-1.1"/></svg>
-  {%- else %}
-  <svg viewBox="-7 -7 14 14" width="14" height="14" aria-hidden="true" class="mr-1 inline align-[-2px]{{ cls }}" fill="currentColor"><circle r="5.5" fill-opacity=".25"/><path d="{{ moon_phase_path(now.moon.lit_pct, now.moon.waxing, 5.5) }}"/></svg>
-  {%- endif %}
-  {%- endmacro %}
-  <div class="sky-lines relative whitespace-nowrap text-xs">
+     sunrise. It stands on the horizon, the line under it below the horizon, on the row of the arc's times (round
+     DH2, user 2026-12-17): the first grid row ends at the horizon, 37 px from the arc's top (viewBox y -1 to 36). #}
+  <div class="sky-lines relative grid grid-rows-[37px_auto] self-stretch whitespace-nowrap text-xs">
     <svg class="night-stars absolute inset-0 h-full w-full{{ ' hidden' if not night }}" overflow="visible" aria-hidden="true">{{ star_marks(night_stars.text) }}</svg>
-    {# The big line as word over value, as the opened card's stats (sheet CX2, user 2026-12-16: one line at night was
-       too empty; the value not as loud as the old 16 px line: 14 px, as the opened card's values). #}
+    {# The big line in one line, the word muted, the value as the opened card's values (user 2026-12-17). #}
     {% set word, _, value = lines.head.partition(" ") %}
-    <p id="sky-word" class="text-muted">{{ word }}</p>
-    <p id="sky-head" class="num text-sm font-semibold">{{ value }}</p>
-    {# Only while the moon's event is the big line: the sunrise under it (design canvas BI2, user 2026-12-08). The card
-       keeps its height: with this line the gap above the lengths goes (24 + 16 + 16 px fit the arc's 57). Empty, it
-       is hidden, and the lengths keep their gap. Drawn 1.5 px up (a transform: the other lines stay, and the text is
-       not snapped to whole pixels as with `top`), so the empty rows between the letters of the three lines are equal
-       (icons left out): 10.3 and 6.9 px before, 8.8 and 8.4 px now (measured, Pixel 7a app, 2026-12-14; user: equal
-       gaps). #}
-    <p id="sky-next" class="num peer -translate-y-[1.5px] text-muted empty:hidden">{{ lines.next }}</p>
+    <p class="self-end pb-0.5"><span id="sky-word" class="text-muted">{{ word }}</span> <span id="sky-head" class="num text-sm font-semibold">{{ value }}</span></p>
+    <div class="pt-0.5">
+      {# Only while the moon's event is the big line: the sunrise (design canvas BI2, user 2026-12-08); by day the
+         day's length. At most one of the two has text. #}
+      <p id="sky-next" class="num text-muted empty:hidden">{{ lines.next }}</p>
+      <p id="sky-length" class="text-muted empty:hidden">{{ lines.length }}</p>
+    </div>
     {# The arc is aria-hidden: a screen reader hears its two times here. #}
     {% set body = "Moon" if lines.arc_of == "moon" else "Sun" %}
     <p id="arc-said" class="sr-only">{{ body }}rise {{ lines.arc[0] }}, {{ body | lower }}set {{ lines.arc[1] }}</p>
-    <p id="sky-length" class="text-muted peer-empty:mt-0.5 empty:hidden">{{ lines.length }}</p>
   </div>
-  {# The stars beside the text: this layer takes the rest of the card's width, from the text's edge to the card's
-     right edge (-ml-4 takes back the flex gap, so the layer never makes the text's place smaller), and the whole
-     height (-my-2). Its stars start 8 px after the text (the <svg> is 0.5rem narrower than the layer; `left-2` does not work, an
-     <svg> keeps its own 300 px width then); on a narrow phone a star that would come nearer
-     is not drawn. A <div> with the <svg> in it: an <svg> alone is 150 px high and made the card that high. #}
-  <div class="night-stars relative -my-2 -mr-4 -ml-4 min-w-0 flex-1 self-stretch{{ ' hidden' if not night }}" aria-hidden="true">
-    <svg class="absolute inset-y-0 right-0 h-full w-[calc(100%-0.5rem)]">{{ star_marks(night_stars.beside) }}</svg>
+  {# The layer beside the text: it takes the rest of the card's width, from the text's edge to the card's right edge
+     (-ml-4 takes back the flex gap, so the layer never makes the text's place smaller), and the whole height (-my-2).
+     Its <svg> starts 8 px after the text (0.5rem narrower than the layer; `left-2` does not work, an <svg> keeps its
+     own 300 px width then) and cuts what would come nearer. A <div> with the <svg> in it: an <svg> alone is 150 px
+     high and made the card that high. In it: the stars at night, and a few faint roofs standing on the horizon at
+     the right (round DH2, user 2026-12-17), drawn from (the right edge, the horizon): 45 px from the layer's top
+     (8 px of -my-2 + the horizon's 37). #}
+  <div class="relative -my-2 -mr-4 -ml-4 min-w-0 flex-1 self-stretch" aria-hidden="true">
+    <svg class="absolute inset-y-0 right-0 h-full w-[calc(100%-0.5rem)]">
+      <g class="night-stars{{ ' hidden' if not night }}">{{ star_marks(night_stars.beside) }}</g>
+      <svg x="100%" y="45" overflow="visible">
+        <g fill="currentColor" fill-opacity=".12">
+          <rect x="-108" y="-8" width="12" height="8" rx="1"/><rect x="-94" y="-12" width="8" height="12" rx="1"/>
+          <rect x="-84" y="-6" width="16" height="6" rx="1"/><rect x="-66" y="-10" width="8" height="10" rx="1"/>
+          <rect x="-54" y="-7" width="14" height="7" rx="1"/><rect x="-38" y="-9" width="8" height="9" rx="1"/>
+        </g>
+      </svg>
+    </svg>
   </div>
   {{ icon("chevron", 18, cls="relative ml-auto flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) }}
   </summary>
-  {# The opened card (round CV1 on CT1, user 2026-12-15: "at a glance"): the 24-hour dial (build.DIAL_*: 00 at the
-     bottom, 12 at the top; the day a gold arc, the moon's pass a thin arc inside, a hand at the moment, the phase in
-     the middle) and per body four values, each under its word (build.sky_details). static/now.js keeps the times,
-     the lengths and the dial at the moment. The dial is aria-hidden: the words say it all. #}
+  {# The opened card (round DA3 with DA4's dial, user 2026-12-16): the day and the night as their own pair beside the
+     dial (the night's length under Sun "was not logical"), then the sun's and the moon's next events, the phase and the next full or new moon (build.sky_details), each on one line:
+     the word, the value, when ("tomorrow", "in 2 h 31 min"). static/now.js keeps the times and the lengths at the
+     moment. #}
   {% set d = sky_details(now.sun, now.moon, c.time, tz) %}
-  {% macro stat(key, label, value, when="") -%}
-  <div data-stat="{{ key }}"><p class="text-muted" data-k="label">{{ label }}</p><p class="whitespace-nowrap"><span class="num text-sm font-semibold" data-k="value">{{ value }}</span> <span class="text-muted" data-k="when">{{ when }}</span></p></div>
+  {% macro stat(key, label, value, when="", wrap=false) -%}
+  <p data-stat="{{ key }}"{% if not wrap %} class="whitespace-nowrap"{% endif %}><span class="text-muted" data-k="label">{{ label }}</span> <span class="num text-sm font-semibold" data-k="value">{{ value }}</span> <span class="text-muted" data-k="when">{{ when }}</span></p>
   {%- endmacro %}
   {% macro events(body, list) -%}
   {% for i in range(2) %}{% set e = list[i] if list | length > i else {"verb": "", "time": "—", "when": ""} %}{{ stat(body ~ "-" ~ i, e.verb, e.time, e.when) }}{% endfor %}
   {%- endmacro %}
-  <div class="sky-details relative flex items-center gap-3 pt-1 pb-3">
-    <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden="true" class="flex-none">
-      <circle cx="{{ dial.c }}" cy="{{ dial.c }}" r="{{ dial.r }}" class="dial-ring" fill="none" stroke-width="6"/>
-      <path id="dial-day" d="{{ d.dial.day }}" class="dial-day" fill="none" stroke-width="6"/>
-      <path id="dial-moon" d="{{ d.dial.moon }}" class="dial-moon" fill="none" stroke-width="2" stroke-linecap="round"/>
-      {% for h in (0, 6, 12, 18) %}{% set a, b = dial_point(h, dial.r + 4), dial_point(h, dial.r + 6.5) %}
-      <line x1="{{ a[0] }}" y1="{{ a[1] }}" x2="{{ b[0] }}" y2="{{ b[1] }}" class="dial-tick"/>{% endfor %}
-      <line id="dial-hand" x1="{{ d.dial.hand[0] }}" y1="{{ d.dial.hand[1] }}" x2="{{ d.dial.hand[2] }}" y2="{{ d.dial.hand[3] }}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-      <g transform="translate({{ dial.c }} {{ dial.c }})" fill="currentColor"><circle r="8.4" fill-opacity=".2"/><path d="{{ moon_phase_path(now.moon.lit_pct, now.moon.waxing, 8.4) }}"/></g>
-    </svg>
-    <div class="min-w-0 flex-1 text-xs">
-      <div class="sky-group">
-        <p class="sky-group-title">{{ sky_icon("sun") }}Sun</p>
-        <div class="grid grid-cols-2 gap-x-3 gap-y-1">
-          {{ events("sun", d.sun) }}
-          {{ stat("day", d.day.label, d.day.value, d.day.change) }}
-          {{ stat("night", d.night.label, d.night.value) }}
-        </div>
+  {# The pictures of the two groups: the sun, and the moon in today's phase, in the line's colour. #}
+  {% macro sky_icon(kind) -%}
+  {%- if kind == "sun" %}
+  <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" class="mr-1 inline align-[-2px]" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="7" cy="7" r="2.6"/><path d="M7 1v1.6M7 11.4V13M1 7h1.6M11.4 7H13M2.8 2.8l1.1 1.1M10.1 10.1l1.1 1.1M2.8 11.2l1.1-1.1M10.1 3.9l1.1-1.1"/></svg>
+  {%- elif kind == "daynight" %}
+  <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" class="mr-1 inline align-[-2px]"><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 1.5A5.5 5.5 0 0 1 7 12.5Z" fill="currentColor"/></svg>
+  {%- else %}
+  <svg viewBox="-7 -7 14 14" width="14" height="14" aria-hidden="true" class="mr-1 inline align-[-2px]" fill="currentColor"><circle r="5.5" fill-opacity=".25"/><path d="{{ moon_phase_path(now.moon.lit_pct, now.moon.waxing, 5.5) }}"/></svg>
+  {%- endif %}
+  {%- endmacro %}
+  <div class="sky-details relative pb-2 text-xs">
+    {# The 24-hour dial (as on DA4, user 2026-12-16; build.DIAL_*: 00 at the bottom, 12 at the top; the day a gold
+       arc, the moon's pass a thin arc inside, a hand at the moment, the phase in the middle), the day and the night
+       beside it. The dial is aria-hidden: the words say it all. #}
+    <div class="sky-group flex items-center gap-3">
+      <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden="true" class="flex-none">
+        <circle cx="{{ dial.c }}" cy="{{ dial.c }}" r="{{ dial.r }}" class="dial-ring" fill="none" stroke-width="6"/>
+        <path id="dial-day" d="{{ d.dial.day }}" class="dial-day" fill="none" stroke-width="6"/>
+        <path id="dial-moon" d="{{ d.dial.moon }}" class="dial-moon" fill="none" stroke-width="2" stroke-linecap="round"/>
+        {% for h in (0, 6, 12, 18) %}{% set a, b = dial_point(h, dial.r + 4), dial_point(h, dial.r + 6.5) %}
+        <line x1="{{ a[0] }}" y1="{{ a[1] }}" x2="{{ b[0] }}" y2="{{ b[1] }}" class="dial-tick"/>{% endfor %}
+        <line id="dial-hand" x1="{{ d.dial.hand[0] }}" y1="{{ d.dial.hand[1] }}" x2="{{ d.dial.hand[2] }}" y2="{{ d.dial.hand[3] }}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        <g transform="translate({{ dial.c }} {{ dial.c }})" fill="currentColor"><circle r="8.4" fill-opacity=".2"/><path d="{{ moon_phase_path(now.moon.lit_pct, now.moon.waxing, 8.4) }}"/></g>
+      </svg>
+      <div class="grid min-w-0 gap-y-1">
+        <p class="sky-group-title">{{ sky_icon("daynight") }}Day and night</p>
+        {{ stat("day", d.day.label, d.day.value, "(" ~ d.day.change ~ ")", wrap=true) }}
+        {{ stat("night", d.night.label, d.night.value) }}
       </div>
-      <div class="sky-group">
-        <p class="sky-group-title">{{ sky_icon("moon") }}Moon</p>
-        <div class="grid grid-cols-2 gap-x-3 gap-y-1">
-          {{ events("moon", d.moon) }}
-          {{ stat("phase", now.moon.phase, now.moon.lit_pct ~ " %", "lit") }}
-          {{ stat("next-phase", d.next_phase.label, d.next_phase.date) }}
-        </div>
+    </div>
+    <div class="sky-group">
+      <p class="sky-group-title">{{ sky_icon("sun") }}Sun</p>
+      <div class="grid grid-cols-2 gap-x-3 gap-y-1">{{ events("sun", d.sun) }}</div>
+    </div>
+    <div class="sky-group">
+      <p class="sky-group-title">{{ sky_icon("moon") }}Moon</p>
+      <div class="grid grid-cols-2 gap-x-3 gap-y-1">
+        {{ events("moon", d.moon) }}
+        {{ stat("phase", now.moon.phase, now.moon.lit_pct ~ "\u00a0%", "lit") }}
+        {{ stat("next-phase", d.next_phase.label, d.next_phase.date) }}
       </div>
     </div>
   </div>

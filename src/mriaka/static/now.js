@@ -113,7 +113,7 @@
     const dayStart = afterSunset ? nextSunrise : sunrise;
     const d = block.dataset;
     stat("day", daysFrom(at, dayStart) ? "Tomorrow's day" : "Day", afterSunset ? d.nextDay : d.day,
-      afterSunset ? d.nextDayChange : d.dayChange);
+      `(${afterSunset ? d.nextDayChange : d.dayChange})`);
     stat("night", afterSunset || at < sunrise ? "Night" : "Tonight", at >= sunrise ? d.night : d.lastNight);
     dialDay.setAttribute("d", dialArc(dayStart, afterSunset ? nextSunset : sunset, DR));
     dialMoon.setAttribute("d", dialArc(moonNow.rise, moonNow.set, DMOON));
