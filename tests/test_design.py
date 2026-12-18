@@ -113,26 +113,8 @@ def surface_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
         if mark:
             yield f"{pill} {mark}", resolve(third[mark], tokens), tinted, WCAG_GRAPHIC
 
-    # The hours of a day (macro day_curve) on Now's paper: the text, the chance digits and the curve on the panel and
-    # on the night over it.
-    def ink_share(selector: str) -> float:
-        found = re.search(r"color-mix\(in srgb, var\(--color-ink\) (\d+)%", block(css, selector))
-        return int(found.group(1)) / 100 if found else 0.0  # `background: none`: no panel
-
-    own = surface_colours(css, "surface-third")
-
-    def token(name: str) -> str:
-        match = re.fullmatch(r"var\(--color-([\w-]+)\)", own[name].strip())
-        return token(match.group(1)) if match and match.group(1) in own else resolve(own[name], tokens)
-
-    panel = mix(tokens["ink"], tokens["third"], ink_share("curve-panel"))
-    for bg in (panel, mix(tokens["ink"], panel, ink_share("curve-night"))):
-        for t in (*TEXT_TOKENS, "chance"):
-            yield f"surface-third hours {t} on {bg}", token(t), bg, WCAG_AA
-        yield f"surface-third curve on {bg}", token("curve"), bg, WCAG_GRAPHIC
-    # The day's amount of rain or snow on the lavender 7 days columns (.curve-chance).
-    second = surface_colours(css, "surface-second")
-    yield "surface-second amount", resolve(second["chance"], tokens), tokens["second"], WCAG_AA
+    # A day's amount of rain or snow (.day-amount) on the paper of the Tomorrow card (its tints: sky_checks).
+    yield "surface-third amount", resolve(third["chance"], tokens), tokens["third"], WCAG_AA
 
 
 def sky_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
@@ -159,15 +141,14 @@ def sky_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
                 yield f"{sky} {t} on {end}", resolve(text[t], tokens), end, WCAG_AA
             yield f"{sky} pill on {end}", text["sec"], mix(text["text"], end, 0.12), WCAG_AA
 
-    # The Tomorrow card on its warm and cold paper: the text, the chance digits of the opened hours (on the 2 % ink
-    # panel and the night over it) and the badges' text on their tints.
+    # The Tomorrow card on its warm and cold paper: the text, the amounts of the opened days and the badges' text on
+    # their tints.
     third = surface_colours(css, "surface-third")
     for tint in ("tomorrow-warmer", "tomorrow-colder"):
         own = third | surface_colours(css, tint)
         paper = own["third"]
-        panel = mix(tokens["ink"], paper, 0.02)
-        for bg, t in itertools.product((paper, panel, mix(tokens["ink"], panel, 0.02)), (*TEXT_TOKENS, "chance")):
-            yield f"{tint} {t} on {bg}", resolve(own[t], tokens), bg, WCAG_AA
+        for t in (*TEXT_TOKENS, "chance"):
+            yield f"{tint} {t}", resolve(own[t], tokens), paper, WCAG_AA
         for word, tint_of, share in (("warm", "temp-warm", 0.16), ("cold", "temp-cold", 0.14), ("sec", "ink", 0.08)):
             badge = mix(resolve(own.get(tint_of, f"var(--color-{tint_of})"), tokens), paper, share)
             yield f"{tint} badge {word}", resolve(own[word], tokens), badge, WCAG_AA

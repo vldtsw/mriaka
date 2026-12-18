@@ -17,9 +17,6 @@
 {% set CLOUD_UP_PATH = "M5.96 14.9h11.2a4.48 4.48 0 0 0 .67-8.9A6.72 6.72 0 0 0 5.06 7.28 3.92 3.92 0 0 0 5.96 14.9z" %}
 {% set CLOUD_UP = '<path class="stroke-sec wx-float" d="' ~ CLOUD_UP_PATH ~ '"/>' %}
 {% set SMALL_CLOUD = '<path class="stroke-sec wx-float" d="' ~ SMALL_CLOUD_PATH ~ '"/>' %}
-{# The icons drawn on CLOUD_UP. A row that lines its clouds up (the opened Tomorrow card on Now, user 2026-12-14:
-   the cloudy icon's cloud sat 3 px lower than the snow icon's) lifts every other icon by those 3.6 units. #}
-{% set CLOUD_UP_ICONS = ["drizzle", "rain", "sleet", "snow", "thunder"] %}
 {# A shape behind a cloud (the sun, the moon, the lightning) is cut by a mask of that cloud (weather_icon_defs): the
    clouds are lines without a fill, so without it the shape shows through (user, 2026-12-14: the moon did). The sun
    has all 8 rays, so a turning ray goes under the cloud and comes out again. #}

@@ -147,7 +147,7 @@ def read_seasons(con: duckdb.DuckDBPyConnection) -> tuple[pl.DataFrame, pl.DataF
 
 def read_today_forecast(con: duckdb.DuckDBPyConnection, today: date) -> dict[str, float | None]:
     """Today's lowest and highest temperature and its rain and snow from mart_daily (the mean of the models, as on
-    7 days): the History page puts today on the scales of the records. None when the mart has no row for today."""
+    Now): the History page puts today on the scales of the records. None when the mart has no row for today."""
     sql = "select temperature_min_c, temperature_max_c, precipitation_mm from mart_daily where kyiv_date = ?"
     rows = con.execute(sql, [today]).fetchall()
     low, high, rain = rows[0] if rows else (None, None, None)

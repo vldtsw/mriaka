@@ -1,7 +1,6 @@
 import itertools
 import json
 from datetime import UTC, date, datetime, timedelta
-from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import duckdb
@@ -121,30 +120,6 @@ def test_export_writes_today_and_the_next_7_days(cfg):
     today = data["days"][0]  # i = 7: a chance of 19.4 %
     assert (today["precipitation_probability_pct"], today["probability_sources"]) == (19, 6)
     assert data["probability_min_pct"] == 15
-    # The sun of each Kyiv day, for the night tint of its hours.
-    sunrise, sunset = (datetime.fromisoformat(today[k]) for k in ("sunrise", "sunset"))
-    assert sunrise < sunset and sunrise.astimezone(ZoneInfo("Europe/Kyiv")).date().isoformat() == today["date"]
-    # A block's chance is that of its likeliest hour.
-    assert all(isinstance(h["precipitation_probability_pct"], int | None) for h in today["hours"])
-
-
-def test_the_7_days_chart_shows_every_hour_from_the_current_one(cfg):
-    # 22:30 UTC = 00:30 on Sat 5 Dec in Kyiv: the chart starts at the current hour, 00:00, and ends with the data
-    # (01:00 on Sun 6 Dec): 26 hours.
-    export_daily(cfg, now=datetime(2026, 12, 4, 22, 30, tzinfo=UTC))
-    chart = json.loads((Path(cfg["storage"]["site_root"]) / "data" / "charts" / "7-days.json").read_text())
-    hours, day_numbers = chart["xAxis"][0]["data"], chart["xAxis"][1]["data"]
-    series = {s["name"]: s for s in chart["series"]}
-
-    assert (hours[0], hours[-1], len(hours)) == ("Sat 5, 00:00", "Sun 6, 01:00", 26)
-    # The day's number in the middle of its hours; Sun 6 has only 2 hours, too few for its number.
-    assert [(i, n) for i, n in enumerate(day_numbers) if n] == [(12, "5")]
-    # Nights by the hour's index: sunrise 07:51, sunset 15:54 on 5 Dec (Kyiv); 07:00-08:00 is still night at 07:30.
-    nights = [[start["xAxis"], end["xAxis"]] for start, end in series["°C"]["markArea"]["data"]]
-    assert nights == [[0, 7], [16, 25]]
-    assert series["°C"]["data"][0] == -4.2  # i = 22: −2.04 − 2.2
-    assert (series["temperature_c_low"]["data"][0], series["temperature_c_range"]["data"][0]) == (-5.2, 2.0)
-    assert set(series["Precip. mm"]["data"]) == {0.0}  # the snow at 16:00 UTC on 4 Dec is before the chart
 
 
 @pytest.mark.parametrize(
@@ -167,7 +142,7 @@ def test_now_has_the_chance_of_rain_or_snow_of_each_hour(cfg):
     now = json.loads(export_now(cfg, now=datetime(2026, 12, 4, 9, 40, tzinfo=UTC)).read_text())
     # From 10:00 UTC (i = 10): 42.6 % → whole 43; i = 11 has no model with the chance; then 5 %.
     assert [h["precipitation_probability_pct"] for h in now["hours"]][:3] == [43, None, 5]
-    assert now["probability_min_pct"] == 15  # the page shows a chance from 15 % on, as 7 days
+    assert now["probability_min_pct"] == 15  # the page shows a chance from 15 % on, as on the days
 
 
 def test_now_has_the_normal_of_today_and_the_sky_marks(cfg):

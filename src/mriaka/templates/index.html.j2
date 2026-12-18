@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import day_curve, hour_cell, kyiv_skyline, page_header, popover_card, temperature_pair, warnings_button, warnings_list %}
+{% from "_macros.html.j2" import day_column, hour_cell, kyiv_skyline, page_header, popover_card, temperature_pair, warnings_button, warnings_list %}
 {% from "_icons.html.j2" import icon, ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The Now page (the colour blocks are the .surface-* variants of styles/design.css): data from site/data/now.json. #}
@@ -67,7 +67,7 @@
 <section aria-labelledby="hours-title" class="page-block" data-centred>
   <h2 id="hours-title" class="sr-only">Next hours</h2>
   <ol class="grid grid-cols-6 gap-2">
-  {# The chance of rain or snow from 15 %, as on 7 days: a badge on the icon's corner (user, 2026-12-06; before, a
+  {# The chance of rain or snow from 15 %, as on the days of the Tomorrow card: a badge on the icon's corner (user, 2026-12-06; before, a
      line under the icon that every cell kept, empty without rain or snow). No line under the temperature (user,
      2026-12-06: the wind went; an amount of rain in only some cells was not clear either); the icon says rain or
      snow, the wind of now is in the details below. The hour in full, "17:00" (user, 2026-12-10; before, "17"). #}
@@ -325,22 +325,24 @@
     {%- endif %}
   </span>
 {% endset %}
-{# A tap opens tomorrow's hours (user, 2026-12-14), with <details>: no JavaScript. The day comes from daily.json by
-   its date (now.json and daily.json can come from different runs: around midnight daily.json may not have it yet;
-   then the card is the plain line). The whole card is the tap target: the padding is on the <summary>, not on the
-   card. A chevron on the right says it opens (the 7 days lines have none: their bar needs the width).
-   The hours: the macro day_curve (_macros.html.j2), on a faint rounded panel of the card's paper (sheet CC2). #}
-{% set t_day = daily.days | selectattr("date", "equalto", t.date) | first if daily is defined else none %}
+{# A tap opens the week: today and the next 7 days as columns (design canvas WN1 without its hour strip; user,
+   2026-12-18: the 7 days page went into this card, and the card no longer shows tomorrow's hours), with <details>:
+   no JavaScript. The days come from daily.json (without it the card is the plain line). The whole card is the tap
+   target: the padding is on the <summary>, not on the card. A chevron on the right says it opens. #}
+{% set week = daily.days if daily is defined else [] %}
 {# The card's paper takes a tint when tomorrow is 2° or more warmer or colder than today (build.tomorrow_tint). #}
-<section aria-label="Tomorrow" class="card surface-third {{ diff | tomorrow_tint }} page-block py-0">
-  {% if t_day and t_day.hours %}
+<section aria-label="Tomorrow and the next days" class="card surface-third {{ diff | tomorrow_tint }} page-block py-0">
+  {% if week %}
   <details class="group" data-keeps-hero>
     <summary class="disclosure">
       {{- line }}
       {{- icon("chevron", 18, cls="-ml-2 flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) }}
     </summary>
-    {% set later = daily.days | selectattr("date", "gt", t.date) | list %}
-    {{ day_curve(t_day, later[0] if later else none, "Tomorrow", "tomorrow", tz, daily.hour_step, daily.probability_min_pct) }}
+    <div class="grid pb-2" style="grid-template-columns: repeat({{ week | length }}, minmax(0, 1fr))">
+    {% for day in week %}
+      <div class="day-col">{{ day_column(day, week[0].date, daily.zero_pct, loop.first, daily.probability_min_pct) }}</div>
+    {% endfor %}
+    </div>
   </details>
   {% else %}
   <div class="flex items-center gap-2 py-2">{{ line }}</div>

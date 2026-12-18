@@ -44,7 +44,7 @@ STYLES = PACKAGE / "styles"
 
 @dataclass(frozen=True)
 class Page:
-    file: str  # the output file in site/, e.g. "7-days.html"
+    file: str  # the output file in site/, e.g. "months.html"
     template: str
     tab: str | None  # the bottom-menu tab it belongs to (aria-current); None = not in the menu
 
@@ -52,14 +52,12 @@ class Page:
 # The bottom menu, in order: (tab, label, icon, file). Working names.
 TABS = [
     ("now", "Now", "now", "index.html"),
-    ("7-days", "7 days", "days", "7-days.html"),
     ("months", "Months", "months", "months.html"),
     ("history", "History", "history", "history.html"),
 ]
 
 PAGES = [
     Page("index.html", "index.html.j2", "now"),
-    Page("7-days.html", "7-days.html.j2", "7-days"),
     Page("months.html", "months.html.j2", "months"),
     Page("history.html", "history.html.j2", "history"),
     Page("sources.html", "sources.html.j2", None),
@@ -121,13 +119,9 @@ def environment() -> Environment:
     env.filters["weather_label"] = lambda code: weather(code).label
     env.filters["word_beyond_icon"] = word_beyond_icon
     env.filters["weather_icon"] = icon_name
-    env.globals["temperature_curve"] = temperature_curve
-    env.globals["night_bands"] = night_bands
     env.globals["sun_state"] = sun_state
     env.globals["sky_state"] = sky_state
     env.globals["than_normal"] = than_normal
-    env.globals["normal_step"] = normal_step
-    env.globals["week_than_normal"] = week_than_normal
     env.globals["weather_sky"] = weather_sky
     env.globals["moon_state"] = moon_state
     env.globals["sky_lines"] = sky_lines
@@ -153,7 +147,7 @@ def environment() -> Environment:
 
 
 def day_label(iso_date: str, today: str, short: bool = False) -> str:
-    """'Today', 'Tomorrow', then 'Mon 7 Dec'. Short (a row of the 7 days page): 'Today', then 'Sat 5'."""
+    """'Today', 'Tomorrow', then 'Mon 7 Dec'. Short (a column of the days on Now): 'Today', then 'Sat 5'."""
     day, first = date.fromisoformat(iso_date), date.fromisoformat(today)
     offset = (day - first).days
     if offset == 0:
@@ -273,34 +267,6 @@ def normal_step(day: dict[str, Any], normal: dict[str, float] | None) -> dict[st
     return {"kind": "warm" if anomaly > 0 else "cold", "degrees": degrees if anomaly > 0 else -degrees}
 
 
-def week_than_normal(days: list[dict[str, Any]]) -> str | None:
-    """The line over the days of 7 days' "Than normal" card: which days are unusual and by how much at most, e.g.
-    "Warmer than normal every day from Thu, by up to 8°." None when no day has a normal."""
-    steps = [(date.fromisoformat(d["date"]), normal_step(d, d.get("normal"))) for d in days]
-    known = [(day, step) for day, step in steps if step]
-    if not known:
-        return None
-    warm = [i for i, (_, step) in enumerate(known) if step["kind"] == "warm"]
-    cold = [i for i, (_, step) in enumerate(known) if step["kind"] == "cold"]
-    if not warm and not cold:
-        return "Near normal all week."
-    if warm and cold:
-        return f"Warmer than normal on {plural(len(warm), 'day')}, colder on {len(cold)}."
-    unusual, word = (warm, "Warmer") if warm else (cold, "Colder")
-    most = max(abs(known[i][1]["degrees"]) for i in unusual)
-    if len(unusual) == len(known):
-        when = "every day"
-    elif unusual == list(range(unusual[0], len(known))):  # from one day to the end of the week
-        when = f"every day from {known[unusual[0]][0]:%a}"
-    else:
-        when = f"on {len(unusual)} of {len(known)} days"
-    return f"{word} than normal {when}, by up to {most}°."
-
-
-def plural(count: int, word: str) -> str:
-    return f"{count} {word}{'' if count == 1 else 's'}"
-
-
 def duration(minutes: float) -> str:
     """495 -> '8 h 15 min'; 45 -> '45 min'."""
     h, m = divmod(int(minutes), 60)
@@ -376,7 +342,7 @@ def precipitation_badge(
     """The rain or snow of the Tomorrow card as a badge (design canvas AM3 and AO4, user 2026-12-07): the icon
     (`flake` for snow, else `drop`), the kind for a screen reader (the icon says it on the page, so the word is not
     shown), the amount ('0.8 mm', '3 mm'; "" without one) and the chance ('94%'; "" under `chance_min_pct`, as the
-    hours of Now and 7 days). A day with no amount but a chance from `chance_min_pct` on (some models are wet, the
+    hours and the days of Now). A day with no amount but a chance from `chance_min_pct` on (some models are wet, the
     mean rounds to 0) gets the drop and the chance alone: "dry" there would contradict "20%". None for a dry day (the
     card then shows "dry")."""
     chance = f"{chance_pct}%" if chance_pct is not None and chance_pct >= chance_min_pct else ""
@@ -409,85 +375,6 @@ def tomorrow_tint(diff_c: int | None) -> str:
     if diff_c is None or abs(diff_c) < TOMORROW_TINT_MIN_C:
         return ""
     return "tomorrow-warmer" if diff_c > 0 else "tomorrow-colder"
-
-
-# The temperature curve of the opened Tomorrow card on Now (design canvas CB3 with the fill of CB2, user 2026-12-14).
-# Its box is CURVE_HEIGHT_PX high (52: at 60 a flat day left a wide empty band over the line, user 2026-12-14):
-# CURVE_TOP_PX above the highest point for its label, CURVE_BOTTOM_PX under the lowest for its dot. The curve spans at least CURVE_MIN_SPAN_C, so a flat day looks flat: without it −6 … −4.7 °C
-# filled the whole height like a 9° swing (round CB).
-CURVE_HEIGHT_PX, CURVE_TOP_PX, CURVE_BOTTOM_PX = 52, 20, 8
-CURVE_MIN_SPAN_C = 6.0
-
-
-def temperature_curve(
-    hours: list[dict[str, Any]], hour_step: int, next_day: list[dict[str, Any]] | None = None
-) -> dict[str, Any]:
-    """The curve of a day's temperature under its block columns (user, 2026-12-14): in the middle of each column the
-    block's mean (export.hour_blocks), with a dot and its value; at the two edges the real temperature at 00:00 (the
-    first block's first hour) and at 24:00 (the next day's first block, when it starts where this day ends), with no
-    dot or value, so the line runs to both edges with no made-up value. Before, the line ended in the middle of the
-    first and the last column, and each column showed the temperature of its first hour 1.5 h late.
-
-    Each point: x in % of the width (by time, so a 2- or 4-hour block on a clock-change day keeps its place), y in px
-    from the top, its label and colour, and `edge` (no dot, no label). The SVG paths of the line and of the area under
-    it are in a box of 100 × CURVE_HEIGHT_PX units (drawn with preserveAspectRatio="none", so the width follows the
-    card). The line is a Catmull-Rom curve: it passes through every point and bends only from its neighbours, so it
-    adds no peak the data does not have."""
-    starts = [datetime.fromisoformat(h["time"]) for h in hours]
-    end = starts[-1] + timedelta(hours=hour_step)
-    bounds = [*starts[1:], end]
-
-    def x_of(moment: datetime) -> float:
-        return (moment - starts[0]).total_seconds() / (end - starts[0]).total_seconds() * 100
-
-    timed = [(0.0, hours[0]["temperature_c"], True)]
-    timed += [
-        (x_of(a + (b - a) / 2), h["temperature_mean_c"], False) for a, b, h in zip(starts, bounds, hours, strict=True)
-    ]
-    if next_day and datetime.fromisoformat(next_day[0]["time"]) == end:
-        timed.append((100.0, next_day[0]["temperature_c"], True))
-
-    temps = [t for _, t, _ in timed]
-    low, high = min(temps), max(temps)
-    span = max(high - low, CURVE_MIN_SPAN_C)
-    top = (high + low) / 2 + span / 2
-    usable = CURVE_HEIGHT_PX - CURVE_TOP_PX - CURVE_BOTTOM_PX
-    points = [(x, CURVE_TOP_PX + (top - t) / span * usable) for x, t, _ in timed]
-    line = f"M{points[0][0]:.2f} {points[0][1]:.2f}"
-    for i in range(len(points) - 1):
-        p0, p1, p2 = points[max(i - 1, 0)], points[i], points[i + 1]
-        p3 = points[min(i + 2, len(points) - 1)]
-        c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
-        c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
-        line += f" C{c1[0]:.2f} {c1[1]:.2f} {c2[0]:.2f} {c2[1]:.2f} {p2[0]:.2f} {p2[1]:.2f}"
-    bottom = f" L{points[-1][0]:.2f} {CURVE_HEIGHT_PX} L{points[0][0]:.2f} {CURVE_HEIGHT_PX}Z"
-    return {
-        "height": CURVE_HEIGHT_PX,
-        "line": line,
-        "area": line + bottom,
-        "points": [
-            {"x": round(x, 2), "y": round(y, 1), "text": f"{signed(t)}°", "class": temperature_class(t), "edge": edge}
-            for (x, y), (_, t, edge) in zip(points, timed, strict=True)
-        ],
-    }
-
-
-def night_bands(hours: list[dict[str, Any]], hour_step: int, sunrise: str, sunset: str) -> list[dict[str, Any]]:
-    """The nights of a day's hour strip from the real sunrise and sunset (user, 2026-12-14: "as on 7 days"), each as
-    `left` and `width` in % of the strip (the strip's rounded corners clip them). A block's own
-    `is_day` (at its middle) shaded the whole 15:00 column as night, though the sun sets at 15:53."""
-    start = datetime.fromisoformat(hours[0]["time"])
-    end = datetime.fromisoformat(hours[-1]["time"]) + timedelta(hours=hour_step)
-    total = (end - start).total_seconds()
-
-    def share(moment: datetime) -> float:
-        return min(max((moment - start).total_seconds() / total, 0.0), 1.0) * 100
-
-    bands = []
-    for a, b in ((0.0, share(datetime.fromisoformat(sunrise))), (share(datetime.fromisoformat(sunset)), 100.0)):
-        if b > a:
-            bands.append({"left": round(a, 2), "width": round(b - a, 2)})
-    return bands
 
 
 def wet_hour(next_wet_hour: dict[str, Any] | None, timezone: str, now_code: int | None = None) -> dict[str, str] | None:

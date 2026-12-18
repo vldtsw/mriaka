@@ -20,24 +20,27 @@ traps.
 
 | Page | Content | Data |
 |---|---|---|
-| **Now** (`index.html`) | The weather now on its sky, today's min … max and the next rain; the next 6 hours; the sun and the moon (a tap opens a 24-hour dial, the next rises and sets, the moon's phase and the next full moon, and the day's length over the year); Tomorrow (a tap opens its hours); details in 2 columns | `mart_now`, `mart_hourly`, `mart_daily` |
-| **7 days** | One phone screen: the days as columns (the icon with the chance of rain or snow as a badge, as Now's hours, the day's amount under it, a vertical bar from the lowest to the highest on the week's scale with a dashed 0° line, the wind; a day does not open); an hourly chart of the week (the temperature coloured by degrees with the models' range, the nights, the rain or snow of each hour); at the bottom each day against the 1991–2020 normal of its date | `mart_daily`, `mart_hourly`, `mart_normals` |
+| **Now** (`index.html`) | The weather now on its sky, today's min … max and the next rain; the next 6 hours; the sun and the moon (a tap opens a 24-hour dial, the next rises and sets, the moon's phase and the next full moon, and the day's length over the year); Tomorrow (a tap opens today and the next 7 days as columns: the icon with the chance of rain or snow as a badge, the day's amount, a vertical bar from the lowest to the highest on the week's scale with a dashed 0° line, the wind); details in 2 columns | `mart_now`, `mart_hourly`, `mart_daily` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with a strip that fades as the runs disagree; two small tables: weeks as a forecast bar over the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | This day first: "On this day" for temperature (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot) and its twin for rain and snow (the dry years, the record, a usual wet day and today on a scale, the wet years as dots on a log axis of mm); then the climate: the observatory's last 12 months against the official normal, every year's mean with its 10-year mean, stripes of every year's temperature and rain since 1881, and the seasons of the first and the last 30 years with their hot and ice days | `mart_on_this_day`, `mart_station_daily`, `mart_rain_daily`, `mart_climate_yearly`, `mart_daily`, `mart_cgo_monthly`, `mart_cgo_yearly`, `mart_cgo_seasonal` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences on one phone screen (one card, a row per provider); the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
 
-The bottom menu has the four main pages; Sources and How it works are linked from the footer. A Map page is
+The bottom menu has the three main pages; Sources and How it works are linked from the footer. A Map page is
 planned.
+
+**Not a 7 days page** (user, 2026-12-18): it had the days as columns, an hourly chart of the week and each day
+against the normal, and its first two blocks showed the same temperatures twice (a day's bar and the dips of the
+line). The days moved into Now's Tomorrow card (design canvas WN1 without its hour strip); the card no longer
+shows tomorrow's hours, and the hourly chart and the week against the normal are gone (user's choice).
 
 Rules that every page follows:
 
-- **One screen** (user, 2026-12-05): Now, 7 days and Sources fit one screen of the main phone, the owner's Pixel 7a
+- **One screen** (user, 2026-12-05): Now and Sources fit one screen of the main phone, the owner's Pixel 7a
   (412×839 in Chrome, 412×915 as an app), by day and at night; Now also fits an iPhone 16 as an installed app
   (2026-12-10). The design is made for that phone; on others a page may scroll, but nothing may pass the right edge.
   A taller screen gives its free height to one block of the page frame (`.page-frame`: `flex-1`, capped by
-  `max-h-*`), so there is never an empty band above the footer. On 7 days that is the last card, "Than normal"
-  (user, 2026-12-18): its gaps stay the 16 px of the long pages (`--spacing-section`), not equal gaps that grew with
-  the screen (17 px on the Pixel 7a against Now's 8). `scripts/screens.py` checks all of it
+  `max-h-*`), so there is never an empty band above the footer. An opened card (the sun card, Tomorrow) may make
+  Now scroll. `scripts/screens.py` checks all of it
   ([Quality checks](#quality-checks)).
 - **Python computes, the browser draws.** Every text, rounding, threshold and position (a bar in %, a star, the
   hours curve, the night bands) comes from the export or `build.py`; a template only places it, and the data is
@@ -92,16 +95,14 @@ Rules that every page follows:
 - **Now's pill "3° colder than normal" compares today with the normal of the date, not of the season**
   (`build.than_normal`): a whole winter of "colder" would say nothing. Its words follow the step (the 30 and 70 %
   points of 30 years), not the rounded difference: −1.67° read "2° colder" beside the colour of a usual day (cut
-  −1.76°, 2026-12-15), so a day inside the band reads "Near normal", and the pill has no colour. 7 days' "Than
-  normal" card uses the same rule for each day (`build.normal_step`): a grey pill inside the band, warm or cold
-  outside it.
-- **One pair of temperature colours per block** (user, 2026-12-18): every temperature graphic (the bars of 7 days
-  and Months, History's record scale, a Tomorrow badge, the hours curve) takes the block's `--color-temp-cold` /
+  −1.76°, 2026-12-15), so a day inside the band reads "Near normal", and the pill has no colour.
+- **One pair of temperature colours per block** (user, 2026-12-18): every temperature graphic (the bars of Now's
+  days and Months, History's record scale, a Tomorrow badge) takes the block's `--color-temp-cold` /
   `--color-temp-warm`, bright like the lines of the charts; the numbers keep `--color-cold` / `--color-warm`
   (4.5:1). Not the text colours for a bar: on lavender they are a dark brown and indigo, and a +7° day looked
   dark. A graphic has no 3:1 floor (the bars' orange is 2.0:1 on lavender): its number always stands next to it.
   Near 0 °C a bar fades towards transparent (`.temp-bar`, sheet DM2), so 1° and 7° look different on any block;
-  the stops in °C are `export.COLUMN_STOPS_C` (7 days: full from ±8 °C, a step at 0 °C) and `BAR_STOPS_C` (Months).
+  the stops in °C are `export.COLUMN_STOPS_C` (Now's days: full from ±8 °C, a step at 0 °C) and `BAR_STOPS_C` (Months).
 - **One night on Now: the sun under the horizon** (user, 2026-12-18), from `sun.py` for every block: the weather
   block's sky and icon, the hour cells and the sun card all turn at the sunset and the sunrise, and `static/now.js`
   turns the weather block and the card at the same minute while the page is open. Not the source's `is_day` (a
@@ -158,7 +159,7 @@ scale.
   `echarts.common.min.js`). **It has no `title`, no `visualMap` and no scatter series**: a gradient stands in for
   `visualMap` (`export.degree_colours`), and dots are a line series with an invisible line. A new chart type = a new
   part in `echarts_entry.js` and a rebuild. The file is committed with its LICENSE and NOTICE.
-- **Chart info (ⓘ)** (2026-12-07): every chart, the Months tables and 7 days "Day by day" have a small ⓘ after
+- **Chart info (ⓘ)** (2026-12-07): every chart and the Months tables have a small ⓘ after
   the section title; a tap opens a card
   over the page (HTML `popover`, no JavaScript) with what the block shows, how it is made and its sources. A test
   checks that every `popovertarget` names a popover on the same page (a wrong id fails silently). The text of every
@@ -195,7 +196,7 @@ offline pages work, and the "Offline" line shows. The details of each rule are i
 
 ## Build
 
-- **Export → JSON → pages:** `export.py` (Now, 7 days), `export_months.py`, `export_history.py` (with `export_cgo.py`
+- **Export → JSON → pages:** `export.py` (Now and its days), `export_months.py`, `export_history.py` (with `export_cgo.py`
   for the official ЦГО series) and `export_common.py` (what they share) read the marts read-only into Polars with an
   explicit schema and write `site/data/*.json`; no row for today is an error. `build.py` renders every page with
   Jinja2 and `StrictUndefined`, so a missing field fails the build instead of showing an empty cell.

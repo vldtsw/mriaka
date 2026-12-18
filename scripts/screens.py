@@ -8,7 +8,7 @@
                               [--clock 2026-12-04T12:00+02:00 --clock 2026-12-04T22:00+02:00]
 
 The main phone is the owner's Pixel 7a (in Chrome and as an installed app, rows marked `*`): the design is made for
-it. The one-screen pages (Now, 7 days, Sources) must fit its screen; on the other phones they may scroll, but
+it. The one-screen pages (Now, Sources) must fit its screen; on the other phones they may scroll, but
 nothing may pass the right edge. Now must also fit an iPhone 16 as an installed app (`MUST_FIT`, checked with the
 main phone). A screen bigger than the Pixel 7a (the owner's laptop, a 1920×1080 window, also
 marked `*`; a tall phone) shows its layout zoomed (templates/base.html.j2), so a one-screen page must fill it like the
@@ -68,12 +68,12 @@ WORK = Path.home() / "snap/chromium/common/mriaka-shot"
 SNAP_CHROMIUM = "/snap/bin/chromium"
 # None: Playwright's own Chromium (in CI, where there is no snap).
 CHROMIUM = os.environ.get("MRIAKA_CHROMIUM") or (SNAP_CHROMIUM if Path(SNAP_CHROMIUM).exists() else None)
-PAGES = ["index", "7-days", "months", "history"]
+PAGES = ["index", "months", "history"]
 PARALLEL = 8
 # The pages that read the browser clock (static/now.js): only they are checked at each --clock, the other pages
 # once without one (a fixed clock makes a page 2-3 times slower to check).
 CLOCK_PAGES = {"index"}
-ONE_SCREEN = {"index", "7-days", "sources"}  # must fit the main phone's screen (docs/frontend.md)
+ONE_SCREEN = {"index", "sources"}  # must fit the main phone's screen (docs/frontend.md)
 MAIN = {"Pixel 7a", "Pixel 7a app", "Laptop"}  # the owner's phone (the design is made for it) and laptop
 # A phone that is not the owner's, but where these pages must fit too (checked with the main phone, `--sizes main`):
 # a common iPhone as an installed app, where Now scrolled by 25 px (user, 2026-12-10).

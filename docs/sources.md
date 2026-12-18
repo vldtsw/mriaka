@@ -139,7 +139,7 @@ merged (not checked).
 - **Cost:** 7 models × 12 variables, `past_days=7`, `forecast_days=16` = 552 hours, 84 columns: 13.8 calls
   (2026-12-05; 12.65 with 11 variables). The same request with `current=` costs 25.3 (twice as much, measured with
   11 variables), so `current=` is a separate request.
-- **`precipitation_probability`** (added 2026-12-05, the chance under the icon on "7 days"): "Probability of
+- **`precipitation_probability`** (added 2026-12-05, the chance on the icon of Now's hours and days): "Probability of
   precipitation with more than 0.1 mm of the preceding hour. Probability is based on ensemble weather models"
   (open-meteo.com/en/docs). Request of 2026-12-05: 6 of the 7 models have it; `jma_seamless` returns only nulls.
   The values differ per model (8 Dec: ECMWF IFS 94, AIFS 100, GFS 97, ICON 100, GEM 86, UKMO 89 %), so each model

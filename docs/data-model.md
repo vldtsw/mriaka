@@ -48,9 +48,6 @@ dbt-core 1.12.8, dbt-duckdb 1.11.1, DuckDB 2.0.1.
   0.74 °C), TMAX for 18–21 UTC.
 - **Ensemble and EC46 use UTC days** (`open_meteo.member_stats`): a Kyiv day would need the hourly members; a 2–3 hour
   shift does not matter for a 45-day outlook.
-- **The 7 days hour blocks** follow the Kyiv clock (`export.hour_blocks`: Kyiv hour // 3). On 2027-03-28 the second
-  block starts at 04:00 and has 2 hours; on 2027-10-31 the 03:00 block has 4 hours. A block shows exactly the clock
-  time on its label; the text "in those 3 hours" is not exact for one cell twice a year, which is acceptable.
 
 ## The rules of the mean
 

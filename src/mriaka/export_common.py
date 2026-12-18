@@ -1,6 +1,6 @@
 """What every export module shares: reading the marts, the dbt vars, the source warnings, writing JSON, the CLI.
 
-The page modules (export.py: 7 days and Now; export_months.py; export_history.py with export_cgo.py) import from
+The page modules (export.py: Now and its days; export_months.py; export_history.py with export_cgo.py) import from
 here and never from each other, so `python -m mriaka.export` can import them all at the top. The text rules that two
 pages share (degrees, "near normal") are here too: one rule, one place.
 """
@@ -103,7 +103,7 @@ def whole_degrees(value: float) -> str:
     return "0" if text == "-0" else text.replace("-", "−")
 
 
-# The four colour stops of a temperature bar (7 days, Months "Week by week"), in °C: the full blue at −5.75 °C and
+# The four colour stops of a temperature bar (Now's days, Months "Week by week"), in °C: the full blue at −5.75 °C and
 # below, a lighter blue at −0.75 °C, a lighter orange at +0.75 °C (the two mix over the 1.5 °C around 0 °C), the full
 # orange at +5.75 °C and above. design.css holds the colours (.temp-bar: the block's `--color-temp-*`).
 BAR_STOPS_C = (-5.75, -0.75, 0.75, 5.75)
@@ -115,7 +115,7 @@ def temperature_bar(
     """Where one line's min … max sits on the scale of its list (the lowest min = 0 %, the highest max = 100 %): the
     left edge and the width in %, and where each colour stop (°C, BAR_STOPS_C by default) falls in % of the line's own
     bar (below 0 or above 100 when the line does not reach it; CSS continues the gradient), so a colour means the same
-    °C on every line. A vertical bar (the columns of 7 days) reads `left` as its bottom."""
+    °C on every line. A vertical bar (the columns of Now's days) reads `left` as its bottom."""
     span = scale_high - scale_low
 
     def on_scale(value: float) -> float:

@@ -453,7 +453,7 @@ def export_months(cfg: dict[str, Any], now: datetime) -> list[Path]:
         "warnings": page_warnings(cfg),
         "outlook": outlook_json(days),
         "weeks": weeks_json(marts["weeks"]),
-        # The width of the min and max columns of the week bars, as on 7 days.
+        # The width of the min and max columns of the week bars.
         "weeks_two_digit_temperatures": two_digit_temperatures(marts["weeks"]),
         "seasonal": seasonal_json(marts["seasonal"], issued),
     }

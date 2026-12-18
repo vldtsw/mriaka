@@ -5,7 +5,7 @@
    chart. No line under the title; how the numbers are made is in the ⓘ card of each section (chart_info). #}
 {% block title %}{{ site.location }}: history{% endblock %}
 {% block description %}{{ site.location }}: this day in history since 1881, its temperature and its rain, then the climate: the last 12 months, every year and the seasons.{% endblock %}
-{# The first chart is just below the first screen: start the ECharts download with the HTML, as on 7 days and Months. #}
+{# The first chart is just below the first screen: start the ECharts download with the HTML, as on Months. #}
 {% block preload %}<link rel="preload" href="static/vendor/echarts.min.js" as="script">{% endblock %}
 {% block main %}
 {% set tz = history.timezone %}

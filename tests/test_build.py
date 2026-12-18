@@ -8,9 +8,6 @@ import pytest
 from jinja2 import UndefinedError
 
 from mriaka.build import (
-    CURVE_BOTTOM_PX,
-    CURVE_HEIGHT_PX,
-    CURVE_TOP_PX,
     HOW_IT_WORKS,
     PAGES,
     YEAR_AXIS,
@@ -23,7 +20,6 @@ from mriaka.build import (
     fill_measures,
     measure_site,
     moon_state,
-    night_bands,
     precipitation_badge,
     pressure_text,
     render,
@@ -32,10 +28,8 @@ from mriaka.build import (
     sky_lines,
     sky_state,
     sun_state,
-    temperature_curve,
     than_normal,
     uv_text,
-    week_than_normal,
     year_curve,
 )
 from mriaka.charts import base_option
@@ -47,23 +41,6 @@ from mriaka.sun import moon_events, moon_summary, season_marks, sky_marks, year_
 CONFIG = Path(__file__).resolve().parents[1] / "config.toml"
 
 
-def daily_hours(day, first_block):
-    """The 3-hour blocks of one Kyiv day (00:00 Kyiv = 22:00 UTC the day before), from block `first_block` on."""
-    start = datetime(2026, 12, day - 1, 22, tzinfo=UTC)
-    return [
-        {
-            "time": (start + timedelta(hours=3 * b)).isoformat().replace("+00:00", "Z"),
-            "temperature_c": -3.0 + b / 2,
-            "temperature_mean_c": -2.8 + b / 2,
-            "precipitation_mm": 0.3 if b == 6 else 0.0,
-            "precipitation_probability_pct": 40 if b == 6 else None,
-            "weather_code": 71 if b == 6 else 3,
-            "is_day": 3 <= b <= 4,
-        }
-        for b in range(first_block, 8)
-    ]
-
-
 CHANCES = [42, 14, 0, None, 100, 55, 60, 30]  # the chance of rain or snow of the 8 days, %
 
 DAILY = {
@@ -71,7 +48,6 @@ DAILY = {
     "timezone": "Europe/Kyiv",
     "updated_at": "2026-12-04T09:17:03Z",
     "warnings": [],
-    "hour_step": 3,
     "wet_day_mm": 1.0,
     "probability_min_pct": 15,
     "zero_pct": 38.3,  # 0 °C on the week −4.6 … 7.4
@@ -98,12 +74,6 @@ DAILY = {
             "weather_code": 73,
             "sources": 7,
             "source_names": ["ecmwf_ifs025", "gfs_seamless"],
-            "sunrise": f"2026-12-{4 + i:02d}T05:41:00Z",
-            "sunset": f"2026-12-{4 + i:02d}T13:55:00Z",
-            # Today from the block 12:00 (Kyiv) on; the last day has no hours yet.
-            "hours": daily_hours(4 + i, 4 if i == 0 else 0) if i < 7 else [],
-            # Mean −1 °C, a usual day within ±2 °C of it: the days get warmer than normal from the fifth on.
-            "normal": {"temperature_mean_c": -1.0, "mean_anomaly_p30_c": -2.0, "mean_anomaly_p70_c": 2.0},
         }
         for i in range(8)
     ],
@@ -363,7 +333,6 @@ MONTHS = {
 CHARTS = {
     name: base_option(["Fri 4", "Sat 5"])
     for name in (
-        "7-days",
         "months-outlook",
         "history-this-day",
         "history-rain-this-day",
@@ -404,7 +373,7 @@ def test_every_page_links_the_credits_only_from_the_footer(site):
 def test_a_missing_field_fails_the_build(site):
     broken = {**DAILY, "days": [{k: v for k, v in DAILY["days"][0].items() if k != "wind_speed_ms"}]}
     with pytest.raises(UndefinedError):
-        render(page("7-days.html"), site, {"daily": broken, "now": NOW})
+        render(page("index.html"), site, {"daily": broken, "now": NOW})
 
 
 def test_build_site_writes_every_page_and_the_static_files(tmp_path):
@@ -465,17 +434,14 @@ def test_history_without_a_forecast(site):
 
 
 def test_a_chance_of_rain_or_snow_is_shown_only_from_15_percent(site):
-    # Now's hours and the 7 days columns: 14 % and 0 % are not shown.
+    # Now's hours and the days of its Tomorrow card: 14 % and 0 % are not shown.
     pattern = r"chance of rain or snow </span>(\d+)%"
     now = render(page("index.html"), site, DATA)
     cells = now.split('id="hours-title"')[1].split("</section>")[0]
     assert re.findall(pattern, cells) == ["60"]
-    days = render(page("7-days.html"), site, DATA).split('aria-labelledby="days-title"')[1].split("</section>")[0]
+    days = now.split('aria-label="Tomorrow and the next days"')[1].split("</section>")[0]
     assert DAILY["probability_min_pct"] == 15
     assert re.findall(pattern, days) == [str(c) for c in CHANCES if c is not None and c >= 15]
-    # The 3-hour blocks of Now's Tomorrow card too (only the 18:00 block has 40 %, the others none).
-    hours = re.findall(r'<div class="curve-panel.*?</ol>', now, flags=re.DOTALL)
-    assert len(hours) == 1 and re.findall(r"curve-chance[^>]*>(\d+)%", hours[0]) == ["40"]
 
 
 @pytest.mark.parametrize(
@@ -488,43 +454,6 @@ def test_a_chance_of_rain_or_snow_is_shown_only_from_15_percent(site):
 )
 def test_compared_with_today(tomorrow, today, text):
     assert compared_with_today(tomorrow, today) == text
-
-
-def test_the_tomorrow_nights_start_at_the_real_sunset():
-    bands = night_bands(kyiv_blocks([0.0] * 8), 3, "2026-12-15T05:52:10Z", "2026-12-15T13:53:44Z")
-    # Sunrise 07:52 and sunset 15:53 Kyiv, not the edges of the 06:00 and 15:00 blocks.
-    assert bands == [
-        {"left": 0.0, "width": 32.79},
-        {"left": 66.23, "width": 33.77},
-    ]
-
-
-def kyiv_blocks(temperatures, day=15):
-    """3-hour blocks of a Kyiv day in December (00:00 Kyiv = 22:00 UTC the day before): the temperature at the first
-    hour, and a mean 0.5° above it."""
-    first = datetime(2026, 12, day - 1, 22, tzinfo=UTC)
-    return [
-        {"time": to_utc_text(first + timedelta(hours=3 * i)), "temperature_c": t, "temperature_mean_c": t + 0.5}
-        for i, t in enumerate(temperatures)
-    ]
-
-
-def test_the_tomorrow_curve_runs_to_both_edges_through_real_values():
-    swing = kyiv_blocks([-8.6, -8.0, -7.2, -4.1, 0.1, -0.8, -2.3, -4.4])
-    points = temperature_curve(swing, 3, kyiv_blocks([-5.0], day=16))["points"]
-    # The block's mean in the middle of its column; at 00:00 and 24:00 the real values, with no dot or label.
-    assert [p["x"] for p in points] == [0.0, 6.25, 18.75, 31.25, 43.75, 56.25, 68.75, 81.25, 93.75, 100.0]
-    assert [p["edge"] for p in points] == [True] + [False] * 8 + [True]
-    assert [p["text"] for p in points] == ["−9°", "−8°", "−8°", "−7°", "−4°", "1°", "0°", "−2°", "−4°", "−5°"]
-    # A real swing fills the height: the warmest point on top, the coldest at the bottom.
-    ys = [p["y"] for p in points]
-    assert (ys[5], ys[0]) == (CURVE_TOP_PX, CURVE_HEIGHT_PX - CURVE_BOTTOM_PX)
-    # Without the next day the line ends in the last column.
-    assert temperature_curve(swing, 3)["points"][-1]["x"] == 93.75
-    # −6.0 at 00:00 to a mean of −4.2: 1.8° of a 6° minimum span, so a flat day stays flat.
-    flat = [p["y"] for p in temperature_curve(kyiv_blocks([-6.0, -4.7, -5.4, -6.4]), 3)["points"]]
-    usable = CURVE_HEIGHT_PX - CURVE_TOP_PX - CURVE_BOTTOM_PX
-    assert max(flat) - min(flat) == pytest.approx(1.8 / 6 * usable)
 
 
 @pytest.mark.parametrize(
@@ -574,7 +503,7 @@ def test_stale_data_is_an_icon_in_the_weather_block_of_now_only(site):
     assert "MET Norway: no new data since" in html
     assert "stale-data" not in render(page("index.html"), site, DATA)  # no warning: no icon
     # Only Now shows it: the other pages stay as they are.
-    for other in ("7-days.html", "months.html", "history.html"):
+    for other in ("months.html", "history.html"):
         assert "stale-data" not in render(page(other), site, data)
 
 
@@ -773,30 +702,6 @@ def test_no_words_without_a_normal_or_a_temperature():
     today = {"date": "2026-12-04", "temperature_min_c": None, "temperature_max_c": 1.0}
     assert than_normal(today, SIMPLE_NORMAL) is None
     assert than_normal({**today, "temperature_min_c": 0.0}, None) is None
-    assert week_than_normal([{**today, "temperature_min_c": 0.0, "normal": None}]) is None
-
-
-@pytest.mark.parametrize(
-    ("means", "text"),
-    [
-        ([3, 5, 8], "Warmer than normal every day, by up to 8°."),
-        ([0, 3, 2.5], "Warmer than normal every day from Fri, by up to 3°."),  # 3 Dec 2026 is a Thursday
-        ([3, 0, 3], "Warmer than normal on 2 of 3 days, by up to 3°."),
-        ([-3, 1, 3], "Warmer than normal on 1 day, colder on 1."),
-        ([-1, 0, 2], "Near normal all week."),
-    ],
-)
-def test_the_line_on_the_week_against_the_normal(means, text):
-    days = [
-        {
-            "date": f"2026-12-{3 + i:02d}",
-            "temperature_min_c": m - 2,
-            "temperature_max_c": m + 2,
-            "normal": SIMPLE_NORMAL,
-        }
-        for i, m in enumerate(means)
-    ]
-    assert week_than_normal(days) == text
 
 
 def kyiv(day: int, hm: str) -> str:

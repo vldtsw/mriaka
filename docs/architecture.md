@@ -93,7 +93,7 @@ every run:
 | Page | Data | Downloaded | Why this pace |
 |---|---|---|---|
 | Now: the weather now | Open-Meteo current, MET Norway; the other models from the hourly forecast, interpolated to now | every run (20 min) | `current=` changes at :00, :15, :30, :45 |
-| Now: the next hours; 7 days | the forecast consensus | hourly (MET Norway: every run, gated by `Expires`) | a model gives a new run only every 3–12 h (below); with 7 models a new run arrives about every hour |
+| Now: the next hours and days | the forecast consensus | hourly (MET Norway: every run, gated by `Expires`) | a model gives a new run only every 3–12 h (below); with 7 models a new run arrives about every hour |
 | Months | EC46, Ensemble, SEAS5 | daily, monthly | EC46 updates daily, SEAS5 monthly |
 | History | archives | daily, monthly | the archives come 3–6 days late |
 
@@ -105,7 +105,7 @@ late; AIFS 6 h, 6.4 h; GFS (`ncep_gfs025` / `ncep_gfs013`) 6 h, 8.1 / 7.4 h; ICO
 day) and would mostly return the same values.
 
 On the Now page, "updated" is the newest download it shows (the current weather or the forecast), so it moves every
-20 minutes; on 7 days it is the forecast download, on Months the ensembles.
+20 minutes; on Months it is the ensembles.
 
 The "now" and hourly sources run first; one failure does not stop the others. `ingest run --dry-run` prints what is due and why;
 `--now` sets the clock; `--only <name>` runs one source.

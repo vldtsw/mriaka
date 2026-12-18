@@ -1,6 +1,6 @@
 {# Small blocks that several pages share. #}
 {% from "_icons.html.j2" import icon, ICON_SIZE %}
-{% from "_weather_icons.html.j2" import CLOUD_UP_ICONS, weather_icon %}
+{% from "_weather_icons.html.j2" import weather_icon %}
 
 {# Kyiv on the horizon of Now's weather block (round BZ1/CK2): a hill, a small church, a church with three domes and
    the Lavra bell tower, in the three colours of the sky (design.css .hero-city). The drawing is 412 units wide, as
@@ -52,8 +52,7 @@
 {%- endmacro %}
 
 {# The details of a chart (design canvas AU1, user 2026-12-07): the page keeps one sentence per section; what the
-   chart shows, how it is made and its sources are one tap away. A small ⓘ after the section title (the 7 days chart
-   has no title: its legend line); a 44 px tap area around an 18 px icon, its negative margins keep the line's
+   chart shows, how it is made and its sources are one tap away. A small ⓘ after the section title; a 44 px tap area around an 18 px icon, its negative margins keep the line's
    height. No link to How it works in the card: the footer has it. #}
 {% macro info_button(id, label, cls="") -%}
 <button type="button" popovertarget="info-{{ id }}" aria-label="About this chart: {{ label }}"
@@ -130,9 +129,9 @@
    card and left-aligned where the y-axis labels start (`chart-caption`): the summary, the legend (`legend` +
    `legend_key`), the source. `head`: the section's title in the card, above the chart (a dict of the
    `section_head` arguments: id, title, range, info); `lead`: a sentence under it, above the chart.
-   `height`: the classes of the chart's height; `cls`: more classes for the card (7 days: it takes the free height).
+   `height`: the classes of the chart's height; `cls`: more classes for the card.
    `contain-size`: the block's size comes only from its classes, never from the canvas ECharts draws in it (the canvas
-   has whole pixels, so a block of 220.5 px got a 221 px canvas and pushed the 7-days page 1 px past the screen). #}
+   has whole pixels, so a block of 220.5 px got a 221 px canvas and pushed a one-screen page 1 px past the screen). #}
 {# The bottom: 16 px from the baseline of the last text line, as the top has 16 px to the top of the digits (user,
    2026-12-05: 16 px to the bottom of the line box left about 20 px under the letters). A 12 px text line is 16 px high
    and has about 4 px under its baseline, so a card with text under the chart has 12 px of padding at the bottom; a
@@ -162,7 +161,7 @@
 {%- endmacro %}
 
 
-{# min — bar — max of one line (7 days: a day; Months: a week), design canvas round R2-C5, G5 (user, 2026-12-05).
+{# min — bar — max of one line (Months: a week), design canvas round R2-C5, G5 (user, 2026-12-05).
    min and max are fixed columns, the same on every line of a list: 28 px ("−4°"), or 36 px ("−10°", measured in the
    page font) when a value of the list has two digits (`two_digit`). The lowest is right-aligned before the bar (its
    last digits line up), the highest left-aligned after it. The bar: the whole track is the list, from its lowest min
@@ -217,59 +216,38 @@
 
 
 {# The chance of rain or snow as a badge on the top right corner of a weather icon (design.css .chance-badge), the
-   same on Now's hours and on 7 days' columns (user, 2026-12-18: "as on Now"). The parent is the icon's `relative`
+   same on Now's hours and on the columns of its days (user, 2026-12-18: "as on Now"). The parent is the icon's `relative`
    box. #}
 {% macro chance(pct) -%}
 <span class="chance-badge num leading-none font-semibold"><span class="sr-only">chance of rain or snow </span>{{ pct }}%</span>
 {%- endmacro %}
 
 
-{# The hours of a day as columns and a temperature curve (Now: the opened Tomorrow card, design canvas CB3 with the
-   fill of CB2 and sheet CC2).
-   A column per block with the time, the icon (the clouds on one line: CLOUD_UP_ICONS) and the chance from 15 % as
-   digits (no such line on a dry day); under them the curve: the block's mean in the middle of each column, and the
-   line on to both edges through the real 00:00 and 24:00 (build.temperature_curve; an axis of hours on the block
-   edges looked worse, user 2026-12-14); every value alike (only the coldest and the warmest bold was turned down).
-   The night tinted from the real sunset to the sunrise (build.night_bands). The colours come from the block
-   (design.css «.curve-*»). `day`: a day of daily.json; `next_day`: the day after or none; `key`: makes the
-   gradient's id unique on the page. A screen reader gets the same as a plain list. #}
-{% macro day_curve(day, next_day, label, key, timezone, hour_step, chance_min) -%}
-{% set hours = day.hours %}
-{% set curve = temperature_curve(hours, hour_step, next_day.hours if next_day else none) %}
-{% set wet = hours | map(attribute="precipitation_probability_pct") | reject("none") | select("ge", chance_min) | list %}
-<div class="curve-panel relative mb-2 overflow-hidden rounded-card" aria-hidden="true">
-  {% for band in night_bands(hours, hour_step, day.sunrise, day.sunset) %}
-  <span class="curve-night absolute inset-y-0" style="left: {{ band.left }}%; width: {{ band.width }}%"></span>
-  {% endfor %}
-  <ol class="relative grid auto-cols-fr grid-flow-col pt-1">
-  {% for h in hours %}
-    {% set name = h.weather_code | weather_icon(h.is_day) %}
-    {% set pct = h.precipitation_probability_pct %}
-    <li class="flex flex-col items-center gap-0.5">
-      <span class="note">{{ h.time | local_time(timezone) }}</span>
-      <span class="flex"{% if name not in CLOUD_UP_ICONS %} style="transform: translateY(-15%)"{% endif %}>{{ weather_icon(name, ICON_SIZE.detail) }}</span>
-      {% if wet %}<span class="curve-chance num min-h-3 font-semibold">{% if pct is not none and pct >= chance_min %}{{ pct }}%{% endif %}</span>{% endif %}
-    </li>
-  {% endfor %}
-  </ol>
-  <div class="relative" style="height: {{ curve.height }}px">
-    <svg class="absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 100 {{ curve.height }}" preserveAspectRatio="none">
-      <defs><linearGradient id="curve-fill-{{ key }}" x1="0" y1="0" x2="0" y2="1"><stop class="curve-fill-top" offset="0"/><stop class="curve-fill-bottom" offset="1"/></linearGradient></defs>
-      <path d="{{ curve.area }}" fill="url(#curve-fill-{{ key }})"/>
-      <path class="curve-line" d="{{ curve.line }}" vector-effect="non-scaling-stroke"/>
-    </svg>
-    {% for p in curve.points if not p.edge %}
-    <span class="curve-dot" style="left: {{ p.x }}%; top: {{ p.y }}px"></span>
-    <span class="curve-label num text-sm font-semibold {{ p.class }}" style="left: {{ p.x }}%; top: {{ p.y }}px">{{ p.text }}</span>
-    {% endfor %}
-  </div>
-</div>
-<ol class="sr-only" aria-label="{{ label }}, every {{ hour_step }} hours">
-{% for h in hours %}
-  {% set pct = h.precipitation_probability_pct %}
-  <li>{{ h.time | local_time(timezone) }}: {{ h.weather_code | weather_label }}, {{ h.temperature_c | signed }}°{% if pct is not none and pct >= chance_min %}, chance of rain or snow {{ pct }}%{% endif %}</li>
-{% endfor %}
-</ol>
+{# One day as a column of Now's opened Tomorrow card (design canvas DI2 with the 0° line of DI1, sheet DM2; round
+   WN1 without its hour strip, user 2026-12-18: the 7 days page went into this card): the day and its date; the icon
+   with the chance of rain or snow from `chance_min` as a badge on its corner, as Now's hours, and the day's amount
+   under it (build.precipitation_badge); then the bar of the day's lowest to highest on the week's scale
+   (export.temperature_bar, the colours by degrees) with the values at its ends; the wind under it. `zero_pct`: the
+   height of 0 °C on the week's scale, none when the week does not cross it; its "0°" only on the `first` column.
+   The parts: design.css «.day-*». #}
+{% macro day_column(day, today, zero_pct, first, chance_min) -%}
+{% set label = day.date | day_label(today, short=True) %}
+{% set pct = day.precipitation_probability_pct %}
+{% set c = day.temperature_column %}
+{% set wet = day.weather_code | precipitation_badge(day.precipitation_mm) %}
+<span class="text-xs text-sec">{{ label.split(" ")[0] }}</span>
+<time datetime="{{ day.date }}" class="num text-sm font-semibold">{{ day.date[8:] | int }}</time>
+<span class="relative mt-0.5 flex justify-center">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label) }}{% endif %}
+  {%- if pct is not none and pct >= chance_min %}{{ chance(pct) }}{% endif %}</span>
+<span class="day-amount num min-h-3 whitespace-nowrap font-semibold">{% if wet and wet.amount %}<span class="sr-only">rain or snow over the day </span>{{ wet.amount }}{% endif %}</span>
+<span class="day-plot"><span class="day-scale">
+  <span class="day-track"></span>
+  {% if zero_pct is not none %}<span class="day-zero" style="bottom: {{ zero_pct }}%">{% if first %}<span aria-hidden="true">0°</span>{% endif %}</span>{% endif %}
+  <span class="day-bar temp-bar" style="bottom: {{ c.left }}%; height: {{ c.width }}%; background: linear-gradient(0deg, var(--color-temp-cold) {{ c.stops[0] }}%, var(--temp-cold-near) {{ c.stops[1] }}%, var(--temp-warm-near) {{ c.stops[2] }}%, var(--color-temp-warm) {{ c.stops[3] }}%)"></span>
+  <span class="day-low num {{ day.temperature_min_c | temperature_class }}" style="bottom: {{ c.left }}%"><span class="sr-only">lowest </span>{{ day.temperature_min_c | signed }}°</span>
+  <span class="day-high num {{ day.temperature_max_c | temperature_class }}" style="bottom: {{ c.left + c.width }}%"><span class="sr-only">highest </span>{{ day.temperature_max_c | signed }}°</span>
+</span></span>
+<span class="num whitespace-nowrap text-xs text-sec">{% if day.wind_speed_ms is not none %}{{ "%.0f" | format(day.wind_speed_ms) }}<span class="text-muted"> m/s</span>{% else %}–{% endif %}<span class="sr-only"> wind</span></span>
 {%- endmacro %}
 
 
@@ -295,7 +273,7 @@
    alignment. The head says what each number is compared with, so a cell is only "+1.2°" or "8 mm".
    One rule for every table and list of rows (design canvas round BH, BH4, user 2026-12-08): a visible title, 16 px
    values, rain and snow amounts in `text-cold`, and a head row only where a cell cannot say what it is (Months:
-   "(11)" is the normal; 7 days needs none, its cells say "mm" and "m/s"). #}
+   "(11)" is the normal). #}
 {% macro table_head(columns) -%}
 <thead>
   <tr class="text-left">

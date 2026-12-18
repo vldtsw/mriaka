@@ -6,18 +6,16 @@
    2. Components (@layer components): the shapes that repeat on the pages: `page-frame`, `nav-bar`, `page-block`,
       `section`, `card`, `section-title`, `note`, `chart-caption`, `legend`, `normal-band`, `rows`, `data-table`,
       `hour-cell`, `chance-badge`, `pill` (`pill-warm`, `pill-cold`, `pill-plain`), `step-pill`, `range-dot` (a day's
-      "−4° · 0°"; markup: the macro `temperature_pair`), the hours curve
-      of a day (`curve-panel` with `curve-night`, `curve-chance`, `curve-line`, `curve-fill-*`, `curve-dot`,
-      `curve-label`; markup: the macro `day_curve`, on Now's Tomorrow card), and the
-      drawings of Now: `sky-arc` (the sun and the moon), `sky-card` (`sky-day`, `sky-night`, `sky-instant`). A template
+      "−4° · 0°"; markup: the macro `temperature_pair`), the days of Now's Tomorrow card (`day-col`
+      and its parts; markup: the macro `day_column`), and the drawings of Now: `sky-arc` (the sun and the moon), `sky-card` (`sky-day`, `sky-night`, `sky-instant`). A template
       writes `class="card"`, not a long list of classes, and a change here changes every page. Tailwind classes next
       to them still win (`card py-1` = a card with less padding).
    3. Variants: the colour blocks `surface-main`, `surface-second`, `surface-third` and Now's sky `surface-sky`,
       named by their role, not by their colour. A variant sets the colour tokens again for everything inside the block, so the same classes, the
       weather icons and the temperature colours become the block's own colours. Use: `class="card surface-main"`.
       A block also sets its own graphic tokens where the page's are too light on it: `--color-temp-*` (every
-      temperature graphic), `--color-scale-*` (the marks of History's record scale), `--color-chance` and
-      `--color-curve` (the hours curve).
+      temperature graphic), `--color-scale-*` (the marks of History's record scale) and `--color-chance` (the
+      amount of rain or snow as text).
 
    To restyle the site, edit only this file, then run the tests: tests/test_design.py checks that every text colour
    has a contrast of at least 4.5:1 (WCAG AA) on every background it is used on (on the gradient: on both ends).
@@ -38,8 +36,8 @@
   --spacing-title: 1.5rem;   /* the screen edge to the text of the page title: gutter + 8 px */
   --spacing-stack: 0.5rem;   /* between the blocks of a page and the parts of a section: the 8 px of a title to its
                                 content and of the hour cells too, so a page has one small gap and one big one */
-  --spacing-section: 1rem;   /* between the sections of a long page (Months, History, How it works) and the blocks
-                                of 7 days (user, 2026-12-18: 16 px on these pages, 24 before) */
+  --spacing-section: 1rem;   /* between the sections of a long page (Months, History, How it works; user,
+                                2026-12-18: 16 px, 24 before) */
 
   /* Corners: only these and rounded-full (pills, dots, bars). */
   --radius-card: 1rem;       /* cards, chart cards, colour blocks, hour cells, the popover */
@@ -63,7 +61,7 @@
   --color-card: #2b2e34;     /* cards, charts */
   --color-night: #202226;    /* hour cells after sunset: halfway from the card to the page; by day a cell is
                                 `bg-card` (2026-12-15: a lighter cell looked selected) */
-  --color-nav: #0a0b0c;      /* bottom menu; the nights of the 7 days chart */
+  --color-nav: #0a0b0c;      /* bottom menu */
   --color-line: #3e4147;     /* borders */
   --color-line-2: #60646c;   /* dashed lines */
   --color-text: #ffffff;     /* main text */
@@ -71,8 +69,8 @@
   --color-muted: #9fa3aa;    /* labels */
   --color-accent: #f2b632;   /* the active menu item, the sun: gold */
   --color-cold: #bfd8ff;     /* temperatures below 0 °C, rain and snow */
-  --color-rain: #4fd1e8;     /* the chance badge of Now's hours and the rain bars of the 7 days chart (aqua): apart
-                                from the temperature blue */
+  --color-rain: #4fd1e8;     /* the chance badge of Now's hours and of its days (aqua): apart from the
+                                temperature blue */
   --color-warm: #ffa37a;     /* temperatures of 25 °C and more */
   --color-warn: #f5c46b;     /* the "data is not fresh" note */
 
@@ -83,8 +81,8 @@
   --color-third: #f9f9f7;       /* paper */
   --color-ink: #2a0a1e;         /* text on the light blocks */
 
-  /* The temperature as a graphic, not as text: a bar (7 days, Months), History's record scale, the tint and the icon
-     of a Tomorrow badge, the hours curve. One pair per block (user, 2026-12-18): each light block sets its own,
+  /* The temperature as a graphic, not as text: a bar (Now's days, Months), History's record scale, the tint and
+     the icon of a Tomorrow badge. One pair per block (user, 2026-12-18): each light block sets its own,
      bright like the lines of the charts (on the page these are the charts' colours, `charts.py` reads cold and
      warm). The numbers keep --color-cold / --color-warm (4.5:1); a graphic has no 3:1 floor, as its number always
      stands next to it. */
@@ -147,7 +145,7 @@
 
 @layer components {
   /* Level 2: the components. */
-  /* The line that opens a <details> (Now's Tomorrow card, a day of 7 days): no browser triangle. */
+  /* The line that opens a <details> (Now's Tomorrow card): no browser triangle. */
   .disclosure {
     display: flex;
     align-items: center;
@@ -167,7 +165,7 @@
   }
   /* The frame of every page (templates/base.html.j2): at least one screen high, the bottom menu not counted, so the
      footer is at the bottom of the screen on a short page and after the content on a long one. A page gives the free
-     height to its blocks with `flex-*` (Now: the weather block, 7 days: the "Than normal" card, Sources: the
+     height to its blocks with `flex-*` (Now: the weather block, Sources: the
      card), the chart and the cards capped by `max-h-*`, so a tall window gets no huge block. `svh`: the height with the browser bars shown, so nothing jumps
      while the page scrolls. Under the zoom of a wide window (`html` above) 100svh is zoomed too, so it is divided by
      the zoom: the frame is one window high, not 1.3 windows. */
@@ -187,7 +185,7 @@
     flex: 1;
     flex-direction: column;
   }
-  /* The page margin is set in one place: a block of a page is either a `page-block` (one-screen pages: Now, 7 days,
+  /* The page margin is set in one place: a block of a page is either a `page-block` (one-screen pages: Now,
      Sources, the intro of How it works) or a `section` (the parts of a long page). Both keep the gutter on the left and
      the right, so a card, a chart or a list inside never sets its own. */
   .page-block {
@@ -293,8 +291,8 @@
      parent is the icon's `relative` box (28 px); 14 px to the right of it is the cell's edge. The ring in the
      cell's colour cuts it off the icon.
      10 px, 2 px below the icon's top (design canvas, round BL1; user, 2026-12-08): at 12 px and 5 px above the icon
-     it covered the hour. The one text under the 12 px of the type scale, with the chance digits of the hours curve
-     (.curve-chance): a short number, not a line. */
+     it covered the hour. The one text under the 12 px of the type scale, with a day's amount (.day-amount): a short
+     number, not a line. */
   .chance-badge {
     position: absolute;
     top: 0.125rem;
@@ -308,41 +306,14 @@
   }
   .bg-card .chance-badge { box-shadow: 0 0 0 1.5px var(--color-card); }
   .bg-night .chance-badge { box-shadow: 0 0 0 1.5px var(--color-night); }
-  /* 7 days: the day lines are on the lavender block, so the ring is lavender there. */
-  .surface-second .chance-badge { box-shadow: 0 0 0 1.5px var(--color-second); }
+  /* The days of the Tomorrow card are on its paper (or its tint), so the ring is that colour there. */
+  .surface-third .chance-badge { box-shadow: 0 0 0 1.5px var(--color-third); }
 
-  /* The hours of the opened Tomorrow card on Now (design canvas CB3 with the fill of CB2, user 2026-12-14): the
-     night on a pale tint (4 % in all: at 6 % the muted times fell to 4.47:1), the chance as plain blue digits, and the
-     temperature curve (build.temperature_curve): a line with a pale area under it, a dot and the value at each block.
-     The SVG stretches to the card (preserveAspectRatio="none"), so the dots and the values are HTML, placed by % and
-     px, and keep their shape. The strip is a faint rounded panel, no line on top (sheet CC2, user 2026-12-14): 2 %,
-     and the night 2 % more, about 4 % in all. */
-  .curve-panel { background: color-mix(in srgb, var(--color-ink) 2%, transparent); }
-  .curve-night { background: color-mix(in srgb, var(--color-ink) 2%, transparent); }
-  /* The chance digits as big as the badge's (user, 2026-12-14: 12 px looked as loud as the times); 7 days' columns
-     use the same line for the day's amount of rain or snow. */
-  .curve-chance { color: var(--color-chance); font-size: 0.625rem; line-height: 0.75rem; }
-  .curve-line { fill: none; stroke: var(--color-curve); stroke-width: 2px; stroke-linejoin: round; }
-  /* The area under the line fades out downwards (user, 2026-12-14: a flat 12 % fill made the bottom of the card
-     heavy, greyish on the night tint). */
-  .curve-fill-top { stop-color: var(--color-curve); stop-opacity: 0.2; }
-  .curve-fill-bottom { stop-color: var(--color-curve); stop-opacity: 0; }
-  .curve-dot {
-    position: absolute;
-    width: 5px;
-    height: 5px;
-    border-radius: 9999px;
-    background: var(--color-curve);
-    transform: translate(-50%, -50%);
-  }
-  .curve-label {
-    position: absolute;
-    transform: translate(-50%, calc(-100% - 0.25rem));
-    white-space: nowrap;
-  }
+  /* A day's amount of rain or snow under its icon: as small as the chance badge's digits (user, 2026-12-14). */
+  .day-amount { color: var(--color-chance); font-size: 0.625rem; line-height: 0.75rem; }
 
-  /* The days of 7 days as columns (design canvas DI2 with the 0° line of DI1, user 2026-12-17; markup: the macro
-     day_column of 7-days.html.j2). The plot has 20 px over and under its scale for the values; on the scale (the
+  /* The days of Now's opened Tomorrow card as columns (design canvas DI2 with the 0° line of DI1, user 2026-12-17;
+     round WN1, user 2026-12-18; markup: the macro day_column). The plot has 20 px over and under its scale for the values; on the scale (the
      week, from its lowest to its highest) the faint track of the whole week, the day's bar and a dashed line at 0 °C.
      The values sit at the bar's ends: placed by `bottom` in %, moved by their own height, so they keep their size. */
   .day-col {
@@ -352,12 +323,8 @@
     align-items: center;
     padding-block: 0.25rem;
   }
-  /* 144 px, taken from the free height of "Than normal" (user, 2026-12-18); 120 px on a `short:` screen, where the
-     page fits the iPhone 16 app only at that height. */
-  .day-plot { position: relative; align-self: stretch; height: 9rem; margin-block: 0.125rem; }
-  @media (max-height: 52rem) {
-    .day-plot { height: 7.5rem; }
-  }
+  /* 96 px (round WN1): the opened card stays short; the week's scale still tells the days apart. */
+  .day-plot { position: relative; align-self: stretch; height: 6rem; margin-block: 0.125rem; }
   .day-scale { position: absolute; inset: 1.25rem 0; }
   .day-track,
   .day-bar {
@@ -369,7 +336,7 @@
   }
   .day-track { inset-block: 0; background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
   .day-bar { min-height: 0.375rem; }
-  /* A temperature bar (7 days' columns, Months' weeks): its gradient (export_common.temperature_bar) goes from the
+  /* A temperature bar (the days of Now, Months' weeks): its gradient (export_common.temperature_bar) goes from the
      block's --color-temp-* in full to a faded one near 0 °C (sheet DM2, user 2026-12-17). Faded towards
      transparent, not to a colour of each block: it works on any block. */
   .temp-bar {
@@ -383,7 +350,7 @@
     left: 0;
     top: -0.5rem;
     padding-right: 0.125rem;
-    background: var(--color-second);
+    background: var(--color-third);
     color: var(--color-muted);
     font-size: 0.625rem;
     line-height: 1rem;
@@ -399,8 +366,6 @@
   }
   .day-high { transform: translate(-50%, -0.25rem); }
   .day-low { transform: translate(-50%, calc(100% + 0.25rem)); }
-  /* The pills of "Than normal" carry no icon: the same padding on both sides. */
-  .normal-pill { padding-inline: 0.375rem; }
 
   /* The badges of the Tomorrow card (design canvas AK3 and AM3, user 2026-12-07): warmer than today (a red arrow
      up), colder (a blue arrow down) or rain and snow (blue), and a grey one for "±0°" and "dry". A light tint of
@@ -652,8 +617,6 @@
     --color-temp-warm: #f2663a;
     --color-scale-normal: #ffffff;
     --color-scale-today: #2e2696;     /* the indigo of this block's frost numbers (--color-cold; user, 2026-12-05) */
-    /* The day's amount of rain or snow on 7 days (.curve-chance): the paper's blue is too light on lavender (3.74:1). */
-    --color-chance: #2b47b8;          /* 4.9:1 */
     color: var(--color-text);
   }
   .surface-third {
@@ -671,10 +634,9 @@
     --color-temp-cold: #3f6ff0;
     --color-temp-warm: #d94a1c;
     --color-scale-normal: #ffffff;
-    /* The chance of rain or snow as text (the opened Tomorrow card): the temperature blue is 4.2:1 on paper, too low
-       for text; this one is 5.2:1, also on the night tint (.curve-night). */
+    /* A day's amount of rain or snow as text (the opened Tomorrow card): the temperature blue is 4.2:1 on paper, too
+       low for text; this one is 5.2:1. */
     --color-chance: #3558d8;
-    --color-curve: var(--color-temp-cold);  /* the temperature curve of the hours (.curve-line) */
     --color-scale-today: var(--color-bg);
     color: var(--color-text);
   }
@@ -687,7 +649,7 @@
   .step-warmer { --color-main-from: #f8d766; --color-main-to: #f2b632; }
   /* The Tomorrow card of Now: its paper takes a warm or a cold tint when tomorrow is 2° or more warmer or colder than
      today (build.tomorrow_tint; user, 2026-12-15). The tint replaces the paper colour, so the pills and the opened
-     hours stay on it; the muted text and the chance digits are darker than the paper's (#7b6773 and #3558d8 are only
+     days stay on it; the muted text and the amounts are darker than the paper's (#7b6773 and #3558d8 are only
      4.5:1 on plain paper). */
   .tomorrow-warmer { --color-third: #fae3cf; --color-muted: #66525d; --color-chance: #2b47b8; }
   .tomorrow-colder { --color-third: #dfe8f9; --color-muted: #66525d; --color-chance: #2b47b8; }

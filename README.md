@@ -23,17 +23,15 @@ forecast, with a long climate archive (back to 1881). There is no server: a sche
 
 <p>
   <img src="docs/screenshots/now.webp" width="200" alt="Now: the temperature on its sky over the Kyiv skyline, the next hours, the sun card, tomorrow, wind, pressure and humidity">
-  <img src="docs/screenshots/7-days.webp" width="200" alt="7 days: one row per day with a temperature bar, rain and wind, then an hourly chart of the week with the spread of the models">
   <img src="docs/screenshots/months.webp" width="200" alt="Months: the 45-day outlook against the normal, a daily chart of highs and lows, then week by week">
   <img src="docs/screenshots/history.webp" width="200" alt="History: the record low and high of this day since 1881 as a scale with the normal and today, today's place among the years, and the same for rain and snow">
 </p>
 
-*Phone screenshots of the four main pages, 16 December 2026.*
+*Phone screenshots of the three main pages, 16 December 2026.*
 
 | Page | Content |
 |---|---|
-| **Now** | The weather now, the next 6 hours, the sun and the moon, tomorrow |
-| **7 days** | The days as columns with a bar from min to max, an hourly chart with the spread of the models, each day against the normal |
+| **Now** | The weather now, the next 6 hours, the sun and the moon, tomorrow; a tap opens the next 7 days as columns with a bar from min to max |
 | **Months** | The next 45 days week by week against the normal (EC46, GEFS, GEM), 6 months ahead (SEAS5) |
 | **History** | This day since 1881, temperature and rain: records, normal, today's place among the years; the last 12 months, the warming trend, stripes of temperature and rain, the seasons then and now |
 | **Sources** / **How it works** | Every source with its licence; the pipeline and the rules of the mean |
@@ -188,7 +186,7 @@ src/mriaka/
     storage.py                       # atomic, idempotent Parquet writes; window replace by key
     open_meteo.py                    # what the Open-Meteo sources share: params, types, UTC check
     sources/<name>.py                # one module per source (11): fetch + to_frame + run
-  export.py                          # marts (DuckDB) -> site/data/*.json: Now and 7 days; runs every page export
+  export.py                          # marts (DuckDB) -> site/data/*.json: Now and its days; runs every page export
   export_common.py                   # what the exports share: reading marts, dbt vars, freshness warnings, JSON
   export_months.py, export_history.py   # the Months and History data
   export_cgo.py                      # History: the official ЦГО monthly series

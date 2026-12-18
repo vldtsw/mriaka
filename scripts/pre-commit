@@ -157,7 +157,7 @@ site_check() {
     run "build --measure" uvr python -m mriaka.build --measure
     run "the phone check (main phones, day and night)" "$uv" run --quiet scripts/screens.py --sizes main --no-shots \
         --clock "${sample_day}T12:00+02:00" --clock "${sample_day}T22:00+02:00" \
-        index 7-days sources months history how-it-works
+        index sources months history how-it-works
 }
 
 ci_checks() {
