@@ -670,7 +670,7 @@ def test_the_big_line_of_the_sun_card_is_the_state_of_the_sky():
 
 def test_the_opened_sun_card_shows_what_comes_next():
     # Round SB2 (user, 2026-12-17): per body the next set and rise in time order, with the day beside a time that is
-    # not today (no countdown); after the sunset the "tomorrow" said once for both sun events.
+    # not today (no countdown); after the sunset no "tomorrow" beside the sun's two times (round ME4).
     # static/now.js mirrors it.
     def details(at: str, arc_ends: tuple = ()) -> dict:
         return sky_details(SUN, MOON, at, "Europe/Kyiv", tuple(datetime.fromisoformat(t) for t in arc_ends))
@@ -684,14 +684,14 @@ def test_the_opened_sun_card_shows_what_comes_next():
         ("Sets", "13:14", ""),
         ("Rises", "04:00", "tomorrow"),
     ]
-    assert noon["sun_when"] == ""
-    # After the sunset: both sun events tomorrow, said once.
+    # The next full moon by its Kyiv date (01:28 UTC is 03:28 Kyiv).
+    assert noon["full_moon"] == "Thu 24 Dec"
+    # After the sunset: both sun events tomorrow, said by neither.
     evening = details("2026-12-04T18:00:00Z")
     assert [(e["verb"], e["when"]) for e in evening["sun"]] == [("Rises", ""), ("Sets", "")]
-    assert evening["sun_when"] == "tomorrow"
     # After midnight the coming day is today's: no "tomorrow".
     night = details("2026-12-04T23:00:00Z")
-    assert night["sun_when"] == "" and night["sun"][0] == {"verb": "Rises", "time": "07:41", "when": ""}
+    assert night["sun"][0] == {"verb": "Rises", "time": "07:41", "when": ""}
     # Round SC1 (user, 2026-12-17): a time under the arc is not repeated: by day the sunset goes, at night with the
     # moon's arc its set.
     by_day = details("2026-12-04T10:00:00Z", (SUN["sunrise"], SUN["sunset"]))

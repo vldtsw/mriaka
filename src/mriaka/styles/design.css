@@ -421,45 +421,29 @@
     opacity: 0.55;
   }
 
-  /* The opened sun card on Now (round SA1, user 2026-12-17): the groups Sun and Moon beside the dial, a faint line
-     between them; each title small and in capitals, so the eye goes to the values. In currentColor: the
-     card's text is dark by day and white at night. The dial: a faint ring, the day in gold (the sun's colour, as the
-     accent of the dark pages), the moon's pass a thin arc in the text colour. */
-  /* Two columns of one-line cells shared by both groups (user 2026-12-17: Sun's and Moon's columns must line up):
-     the groups are rows of one grid (subgrid), so each column is as wide as its longest cell in either group, the
-     free room between them. Where one line has no room, the columns shrink and a cell wraps (a 360 px phone). */
-  .sky-cols {
+  /* The opened sun card on Now (round ME4 on MD3, user 2026-12-18: "minimal, easy to take in"): beside the dial a
+     quiet list, the words Sun, Moon, Phase in a muted column and their lines in a second one; no titles, no lines
+     between the rows (the titles in capitals and the lines of round SA1 were "not liked"). In currentColor: the
+     card's text is dark by day and white at night. The dial: a thick faint ring with the day in gold (the sun's
+     colour, as the accent of the dark pages), the moon's pass a band outside it in the text colour. */
+  .sky-list {
     display: grid;
-    grid-template-columns: auto auto;
-    justify-content: space-between;
+    grid-template-columns: auto 1fr;
     column-gap: 0.75rem;
+    row-gap: 0.5rem;
+    align-items: start;
   }
-  /* 8 px around each group and 4 px under its title (user 2026-12-16: at 4 px the lines looked squeezed). */
-  .sky-group {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    row-gap: 0.25rem;
-    padding-block: 0.5rem;
-  }
-  /* The line only between two shown groups (a group with nothing left is hidden). */
-  .sky-group:not(.hidden) + .sky-group { border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
-  .sky-group-title {
-    grid-column: 1 / -1;
-    color: var(--color-muted);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-  /* The note after the name ("· tomorrow", "· first quarter"; user 2026-12-17: "not so marked"): plain text. */
-  .sky-group-note { font-weight: 400; letter-spacing: 0; text-transform: none; }
+  /* A row is its word and its lines (a subgrid, so the words share one column); it is hidden as one when a body has
+     no event left. The word 2 px down: on the line of the 14 px times beside it. */
+  .sky-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  .sky-row > dt { color: var(--color-muted); padding-top: 0.125rem; }
+  .sky-row > dd { display: grid; row-gap: 0.125rem; }
   .year-light { stop-color: #f2b632; }
   /* The year's curve under the groups, without a line over it (user 2026-12-17). */
   .sky-year { padding-top: 0.5rem; }
   .dial-ring { stroke: currentColor; stroke-opacity: 0.2; }
   .dial-day { stroke: #f2b632; }
   .dial-moon { stroke: currentColor; stroke-opacity: 0.65; }
-  .dial-tick { stroke: currentColor; stroke-opacity: 0.45; }
 
   /* The sun and the moon on the arc of the Now page (the design canvas, round L2: sun S9, moon M8; user,
      2026-12-05). A realistic sun (a white-hot centre, a gold body, an orange edge, a corona) with slowly turning

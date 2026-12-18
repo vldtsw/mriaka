@@ -198,53 +198,39 @@
   </div>
   {{ icon("chevron", 18, cls="relative ml-auto flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) }}
   </summary>
-  {# The opened card (round SA1 cut to SB2, user 2026-12-17: "quicker and easier to take in"): the 24-hour dial at
-     the left, the groups Sun and Moon beside it (build.sky_details) with only their next set and rise, each in one
-     line: the word, the time, when ("tomorrow", a weekday). No countdowns, no day's length and no time that stands
-     under the arc (round SC1): the closed card shows them; a group with nothing left is hidden. static/now.js keeps the times at the moment. #}
+  {# The opened card (round ME4 on MD3, user 2026-12-18: "minimal, easy to take in"): the 24-hour dial at the left,
+     beside it a quiet list (build.sky_details): Sun and Moon with only their next rise and set, each on its own line
+     (the word, the time, when: "tomorrow", a weekday), then the moon's phase and the next full moon. No countdowns,
+     no day's length and no time that stands under the arc (round SC1): the closed card shows them; a body with
+     nothing left loses its row. No picture of the moon here: the arc draws it (user, 2026-12-18: "not several
+     times"). static/now.js keeps the times at the moment. #}
   {% set d = sky_details(now.sun, now.moon, c.time, tz, arc_pass(now.sun, sun, moon)[1]) %}
-  {# A cell wraps only where one line has no room (phones 360 px wide); a value never breaks. The phase's name is
-     in the Moon title, as "tomorrow" in the Sun title. #}
+  {# A line wraps only where it has no room (phones 360 px wide); a value never breaks. #}
   {% macro stat(key, label, value, when="", cls="") -%}
-  <p data-stat="{{ key }}"{% if cls %} class="{{ cls }}"{% endif %}><span class="text-muted" data-k="label">{{ label }}</span> <span class="num whitespace-nowrap text-sm font-semibold" data-k="value">{{ value }}</span> <span class="text-muted" data-k="when">{{ when }}</span></p>
+  <p data-stat="{{ key }}"{% if cls %} class="{{ cls }}"{% endif %}><span data-k="label">{{ label }}</span> <span class="num whitespace-nowrap text-sm font-semibold" data-k="value">{{ value }}</span> <span class="text-muted" data-k="when">{{ when }}</span></p>
   {%- endmacro %}
-  {# Two cells a body, for now.js: one that has no event is hidden; a lone one spans both columns, so it does not widen
-     the first column of both groups. #}
+  {# Two lines a body, for now.js: one that has no event is hidden. #}
   {% macro events(body, list) -%}
-  {% for i in range(2) %}{% set e = list[i] if list | length > i else {"verb": "", "time": "", "when": ""} %}{{ stat(body ~ "-" ~ i, e.verb, e.time, e.when, "hidden" if list | length <= i else "col-span-2" if list | length == 1 else "") }}{% endfor %}
-  {%- endmacro %}
-  {# The pictures of the two groups: the sun, and the moon in today's phase, in the line's colour. #}
-  {% macro sky_icon(kind) -%}
-  {%- if kind == "sun" %}
-  <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" class="mr-1 inline align-[-2px]" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="7" cy="7" r="2.6"/><path d="M7 1v1.6M7 11.4V13M1 7h1.6M11.4 7H13M2.8 2.8l1.1 1.1M10.1 10.1l1.1 1.1M2.8 11.2l1.1-1.1M10.1 3.9l1.1-1.1"/></svg>
-  {%- else %}
-  <svg viewBox="-7 -7 14 14" width="14" height="14" aria-hidden="true" class="mr-1 inline align-[-2px]" fill="currentColor"><circle r="5.5" fill-opacity=".25"/><path d="{{ moon_phase_path(now.moon.lit_pct, now.moon.waxing, 5.5) }}"/></svg>
-  {%- endif %}
+  {% for i in range(2) %}{% set e = list[i] if list | length > i else {"verb": "", "time": "", "when": ""} %}{{ stat(body ~ "-" ~ i, e.verb, e.time, e.when, "hidden" if list | length <= i else "") }}{% endfor %}
   {%- endmacro %}
   <div class="sky-details relative flex items-center gap-4 pb-2 text-xs">
-    {# The 24-hour dial (build.DIAL_*: 00 at the bottom, 12 at the top; the day a gold arc, the moon's pass a thin arc
-       inside, a hand at the moment, the phase in the middle). It is aria-hidden: the words say it all. One column
-       with the closed card (user 2026-12-17): the 88 px dial centred in the arc's 96 px (mx-1), the groups after the
-       same gap-4 as the lines beside the arc, so they start where those lines start. #}
+    {# The 24-hour dial (build.DIAL_*: 00 at the bottom, 12 at the top): a thick faint ring with the day in gold, the
+       moon's pass a band outside it, a hand from a hub in the centre to the ring's outer edge. It is aria-hidden: the
+       words say it all. One column with the closed card (user 2026-12-17): the 88 px dial centred in the arc's 96 px
+       (mx-1), the list after the same gap-4 as the lines beside the arc, so it starts where those lines start. #}
     <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden="true" class="mx-1 flex-none">
-      <circle cx="{{ dial.c }}" cy="{{ dial.c }}" r="{{ dial.r }}" class="dial-ring" fill="none" stroke-width="6"/>
-      <path id="dial-day" d="{{ d.dial.day }}" class="dial-day" fill="none" stroke-width="6"/>
-      <path id="dial-moon" d="{{ d.dial.moon }}" class="dial-moon" fill="none" stroke-width="2" stroke-linecap="round"/>
-      {% for h in (0, 6, 12, 18) %}{% set a, b = dial_point(h, dial.r + 4), dial_point(h, dial.r + 6.5) %}
-      <line x1="{{ a[0] }}" y1="{{ a[1] }}" x2="{{ b[0] }}" y2="{{ b[1] }}" class="dial-tick"/>{% endfor %}
+      <circle cx="{{ dial.c }}" cy="{{ dial.c }}" r="{{ dial.r }}" class="dial-ring" fill="none" stroke-width="{{ dial.width }}"/>
+      <path id="dial-day" d="{{ d.dial.day }}" class="dial-day" fill="none" stroke-width="{{ dial.width }}"/>
+      <path id="dial-moon" d="{{ d.dial.moon }}" class="dial-moon" fill="none" stroke-width="3.5" stroke-linecap="round"/>
       <line id="dial-hand" x1="{{ d.dial.hand[0] }}" y1="{{ d.dial.hand[1] }}" x2="{{ d.dial.hand[2] }}" y2="{{ d.dial.hand[3] }}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-      <g transform="translate({{ dial.c }} {{ dial.c }})" fill="currentColor"><circle r="8.4" fill-opacity=".2"/><path d="{{ moon_phase_path(now.moon.lit_pct, now.moon.waxing, 8.4) }}"/></g>
+      <circle cx="{{ dial.c }}" cy="{{ dial.c }}" r="3" fill="currentColor"/>
     </svg>
-    <div class="sky-cols min-w-0 flex-1">
-      <div class="sky-group{% if not d.sun %} hidden{% endif %}" id="sun-group">
-        <p class="sky-group-title">{{ sky_icon("sun") }}Sun<span id="sun-when" class="sky-group-note">{% if d.sun_when %} · {{ d.sun_when }}{% endif %}</span></p>
-        {{ events("sun", d.sun) }}
-      </div>
-      <div class="sky-group{% if not d.moon %} hidden{% endif %}" id="moon-group">
-        <p class="sky-group-title">{{ sky_icon("moon") }}Moon<span class="sky-group-note"> · {{ now.moon.phase }}</span></p>
-        {{ events("moon", d.moon) }}
-      </div>
-    </div>
+    <dl class="sky-list min-w-0 flex-1">
+      <div class="sky-row{% if not d.sun %} hidden{% endif %}" id="sun-group"><dt>Sun</dt><dd>{{ events("sun", d.sun) }}</dd></div>
+      <div class="sky-row{% if not d.moon %} hidden{% endif %}" id="moon-group"><dt>Moon</dt><dd>{{ events("moon", d.moon) }}</dd></div>
+      {# Always shown (user, 2026-12-18): the phase, and the next full moon by its date. #}
+      <div class="sky-row"><dt>Phase</dt><dd><p>{{ now.moon.phase }}</p><p><span class="text-muted">Full moon</span> <span class="num whitespace-nowrap text-sm font-semibold">{{ d.full_moon }}</span></p></dd></div>
+    </dl>
   </div>
   {# The day's length over the year (round DA9 as SD2, user 2026-12-17), half a year each side of today: how far the
      days still shrink or grow. No title: the hours on the y axis say what it is; today only a dot (its length is in the closed card); the daylight a gold area

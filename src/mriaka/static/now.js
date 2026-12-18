@@ -86,7 +86,6 @@
   const dialDay = document.getElementById("dial-day");
   const dialMoon = document.getElementById("dial-moon");
   const hand = document.getElementById("dial-hand");
-  const sunWhen = document.getElementById("sun-when");
   const stat = (key, label, value, when = "") => {
     const cell = block.querySelector(`[data-stat="${key}"]`);
     cell.classList.toggle("hidden", !value);
@@ -95,7 +94,7 @@
     cell.querySelector('[data-k="when"]').textContent = when;
   };
   // The opened card at a moment (build.sky_details): per body the next set and rise in time order (after the sunset
-  // the sun's "tomorrow" said once in the title), without the two times under the arc (`ends`), and the dial.
+  // no "tomorrow" beside the sun's two times), without the two times under the arc (`ends`), and the dial.
   const updateDetails = (at, moonNow, ends) => {
     const onArc = (time) => ends.some((end) => end && end.getTime() === time.getTime());
     const afterSunset = at >= sunset;
@@ -106,7 +105,6 @@
       .filter(([, time]) => time)
       .sort((a, b) => a[1] - b[1]);
     const sunTomorrow = sunEvents.every(([, time]) => eventWhen(time, at) === "tomorrow");
-    sunWhen.textContent = sunTomorrow ? " · tomorrow" : "";
     for (const [body, all] of [["sun", sunEvents], ["moon", moonEventsNext]]) {
       const list = all.filter(([, time]) => !onArc(time));
       document.getElementById(`${body}-group`).classList.toggle("hidden", !list.length);
@@ -114,7 +112,6 @@
         const [verb, time] = list[i] || ["", undefined];
         const when = time && !(body === "sun" && sunTomorrow) ? eventWhen(time, at) : "";
         stat(`${body}-${i}`, verb, time ? clock.format(time) : "", when);
-        block.querySelector(`[data-stat="${body}-${i}"]`).classList.toggle("col-span-2", list.length === 1);
       }
     }
     const dayStart = afterSunset ? nextSunrise : sunrise;

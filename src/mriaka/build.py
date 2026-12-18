@@ -135,7 +135,7 @@ def environment() -> Environment:
     env.globals["year_curve"] = year_curve
     env.globals["sky_details"] = sky_details
     env.globals["dial_point"] = dial_point
-    env.globals["dial"] = {"c": DIAL_C, "r": DIAL_R, "moon_r": DIAL_MOON_R, "hand": DIAL_HAND}
+    env.globals["dial"] = {"c": DIAL_C, "r": DIAL_R, "width": DIAL_WIDTH, "moon_r": DIAL_MOON_R, "hand": DIAL_HAND}
     env.globals["moon_countdown_max_min"] = MOON_COUNTDOWN_MAX_MIN
     env.globals["moon_lead_min"] = MOON_LEAD_MIN
     env.globals["moon_phase_path"] = moon_phase_path
@@ -713,10 +713,11 @@ def sky_lines(now_sun: dict[str, Any], sun: dict[str, Any], moon: dict[str, Any]
     }
 
 
-# The 24-hour dial of the opened sun card (round CV1 on CT1, user 2026-12-15): a ring with 00 at the bottom and 12 at
-# the top, the day as a gold arc of it, the moon's time above the horizon as a thin arc inside, a hand at the moment.
-# The only place of these numbers: the page draws the dial with them and writes them in `data-dial` for static/now.js.
-DIAL_C, DIAL_R, DIAL_MOON_R, DIAL_HAND = 44.0, 36.0, 29.0, (11.0, 41.0)
+# The 24-hour dial of the opened sun card (round ME4 on MD3, user 2026-12-18): a thick ring with 00 at the bottom and
+# 12 at the top, the day as a gold arc of it, the moon's time above the horizon as a band outside it, a hand from the
+# centre to the ring's outer edge (DIAL_R + DIAL_WIDTH / 2). The only place of these numbers: the page draws the dial
+# with them and writes them in `data-dial` for static/now.js.
+DIAL_C, DIAL_R, DIAL_WIDTH, DIAL_MOON_R, DIAL_HAND = 44.0, 27.0, 12.0, 39.0, (0.0, 33.0)
 
 
 def dial_point(hours: float, r: float) -> tuple[float, float]:
@@ -762,12 +763,13 @@ def sky_details(
     arc_ends: tuple[datetime | None, ...] = (),
 ) -> dict[str, Any]:
     """The opened sun card (round SA1, user 2026-12-17: CV1 with each value in one line, quick to read): per body its
-    next set and rise in time order (`sun`, `moon`: [{"verb", "time", "when"}]); `sun_when` "tomorrow" when both sun
-    events are tomorrow (after the sunset), said once in the group's title instead of beside each time; the dial's
+    next set and rise in time order (`sun`, `moon`: [{"verb", "time", "when"}]), with no "tomorrow" beside the sun's
+    times when both are tomorrow (after the sunset: plainly the coming day; round ME4, user 2026-12-18); the dial's
     arcs: the day (the current one, or after the sunset the coming one) and the moon's pass (moon_state: the current
     one, else the next) and its hand. Only the times (round SB2, user 2026-12-17: "simpler"): the day's length is in
     the closed card. An event at one of `arc_ends` (arc_pass: the times under the arc) is left out (round SC1, user
-    2026-12-17: "the time under the arc is repeated"), so a body has 0 to 2 events. static/now.js has the same rule."""
+    2026-12-17: "the time under the arc is repeated"), so a body has 0 to 2 events. static/now.js has the same rule.
+    `full_moon`: the date of the next full moon."""
     at = datetime.fromisoformat(at_iso)
     sunrise, sunset, next_sunrise, next_sunset = (
         datetime.fromisoformat(now_sun[k]) for k in ("sunrise", "sunset", "next_sunrise", "next_sunset")
@@ -791,8 +793,8 @@ def sky_details(
         sun_pairs = [("Sets", sunset), ("Rises", next_sunrise)]
     else:
         sun_pairs = [("Rises", next_sunrise), ("Sets", next_sunset)]
-    # Both sun events tomorrow (after the sunset): said once, in the group's title.
-    sun_when = "tomorrow" if all(event_when(t, at, timezone) == "tomorrow" for _, t in sun_pairs) else ""
+    # Both sun events tomorrow (after the sunset): the coming day, said by neither.
+    both_tomorrow = all(event_when(t, at, timezone) == "tomorrow" for _, t in sun_pairs)
     moon_times = [(datetime.fromisoformat(e["time"]), e["kind"]) for e in now_moon["events"]]
     moon_next = [next((t for t, kind in moon_times if kind == k and t > at), None) for k in ("set", "rise")]
     moon_pairs = sorted(
@@ -803,9 +805,11 @@ def sky_details(
     moon_now = moon_state(now_moon, at_iso, timezone)
     hand = clock_hours(at, timezone)
     return {
-        "sun": events(sun_pairs, when=not sun_when),
-        "sun_when": sun_when,
+        "sun": events(sun_pairs, when=not both_tomorrow),
         "moon": events(moon_pairs),
+        # The next full moon's Kyiv date, always shown (user, 2026-12-18): a date with its weekday, never "tomorrow",
+        # so a page left open past midnight does not say a wrong word.
+        "full_moon": local_day(now_moon["next_full"], timezone),
         "dial": {
             "day": dial_arc(day_start, day_end, DIAL_R, timezone),
             "moon": dial_arc(moon_now["rise"], moon_now["set"], DIAL_MOON_R, timezone),
