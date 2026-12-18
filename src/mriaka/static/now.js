@@ -178,12 +178,24 @@
     block.style.setProperty("--glow", state.glow.toFixed(3));
   };
 
+  // The weather block above the card: its sky and its icon by day or by night (the template's data-sky-day and
+  // data-sky-night, build.weather_sky), turned at the sunset and the sunrise like the card.
+  const hero = document.querySelector("[data-hero]");
+  const heroSky = hero ? { day: hero.dataset.skyDay.split(" "), night: hero.dataset.skyNight.split(" ") } : null;
+  const updateHero = (day) => {
+    if (!heroSky) return;
+    hero.classList.remove(...heroSky.day, ...heroSky.night);
+    hero.classList.add(...(day ? heroSky.day : heroSky.night));
+    hero.querySelectorAll("[data-daypart]").forEach((icon) => { icon.hidden = (icon.dataset.daypart === "day") !== day; });
+  };
+
   const update = () => {
     const at = new Date();
     // After the next sunrise the page is a day old: keep the build-time values (a new build comes every 20 minutes).
     if (at >= nextSunrise) return;
     updateSky(at);
     const day = at >= sunrise && at < sunset;
+    updateHero(day);
     stars.forEach((layer) => layer.classList.toggle("hidden", day));
     // At night the coming sunrise; the arc is the moon's when its pass begins early enough before it (build.sky_lines).
     const next = at < sunrise ? sunrise : nextSunrise;

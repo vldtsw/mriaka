@@ -102,6 +102,13 @@ Rules that every page follows:
   dark. A graphic has no 3:1 floor (the bars' orange is 2.0:1 on lavender): its number always stands next to it.
   Near 0 °C a bar fades towards transparent (`.temp-bar`, sheet DM2), so 1° and 7° look different on any block;
   the stops in °C are `export.COLUMN_STOPS_C` (7 days: full from ±8 °C, a step at 0 °C) and `BAR_STOPS_C` (Months).
+- **One night on Now: the sun under the horizon** (user, 2026-12-18), from `sun.py` for every block: the weather
+  block's sky and icon, the hour cells and the sun card all turn at the sunset and the sunrise, and `static/now.js`
+  turns the weather block and the card at the same minute while the page is open. Not the source's `is_day` (a
+  15-minute step, so the weather block went dark up to 15 min after the sunset), and not a later switch in the
+  twilight (the card stayed pink until 16:54 under a dark weather block on a cloudy 17 Dec). The twilight is a
+  colour, not a moment: the ends of the card's night strip (`sun.sky_marks`). The card ignores the clouds; the
+  weather block shows them.
 
 ### Design system
 

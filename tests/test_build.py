@@ -809,14 +809,15 @@ def kyiv(day: int, hm: str) -> str:
 @pytest.mark.parametrize(
     ("at", "night"),
     [
-        # The card turns in the middle of the blue hour (T3; user, 2026-12-05): 4 Dec 16:54:45 and 5 Dec 06:42:13.
-        (kyiv(4, "16:54"), False),
-        (kyiv(4, "16:55"), True),
-        (kyiv(5, "06:42"), True),
-        (kyiv(5, "06:43"), False),
+        # The card turns at the sunset and the sunrise, as the weather block and the hours (user, 2026-12-18):
+        # 4 Dec 15:55:16 and 5 Dec 07:41:50.
+        (kyiv(4, "15:55"), False),
+        (kyiv(4, "15:56"), True),
+        (kyiv(5, "07:41"), True),
+        (kyiv(5, "07:42"), False),
     ],
 )
-def test_the_sun_card_turns_to_night_and_back_in_the_blue_hour(at, night):
+def test_the_sun_card_turns_to_night_and_back_at_the_sunset_and_the_sunrise(at, night):
     assert sky_state(SUN["sky"], at)["night"] is night
 
 
@@ -824,5 +825,5 @@ def test_the_sky_marks_run_from_the_night_before_to_the_next_sunrise():
     marks = sky_marks(date(2026, 6, 21), 50.45, 30.52, "Europe/Kyiv")  # the shortest night, too
     times = [m["time"] for m in marks]
     assert times == sorted(times) and len(set(times)) == len(times)
-    assert [m["night"] for m in marks] == [True, True] + [False] * 8 + [True, True] + [False] * 3
+    assert [m["night"] for m in marks] == [True] * 6 + [False] * 4 + [True] * 6 + [False] * 2
     assert all(0 <= m[k] <= 1 for m in marks for k in ("day_pos", "night_pos"))

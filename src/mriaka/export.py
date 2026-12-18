@@ -612,6 +612,9 @@ def export_now(cfg: dict[str, Any], now: datetime) -> Path:
     if days.height < 2 or days["kyiv_date"][0] != today:
         raise ValueError(f"mart_daily has no rows for today and tomorrow ({today}): is the forecast missing?")
     lat, lon = location["latitude"], location["longitude"]
+    # Day or night of the weather block: the sun at the build time (sun.py), as the hours and the sun card, not the
+    # source's `is_day` (a 15-minute step: on 18 Dec 15:45 day and 16:00 night, sunset 15:54; user, 2026-12-18).
+    current = {**current, "is_day": is_daylight(now, lat, lon, today)}
     daylight = [is_daylight(t, lat, lon, t.astimezone(zone).date()) for t in hours.slice(1, HOURS_AHEAD)["time_utc"]]
     warnings = read_warnings(Path(cfg["storage"]["freshness"]), cfg["sources"])
     sun, moon = sun_summary(today, lat, lon), moon_summary(now, lat, lon)

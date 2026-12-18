@@ -721,6 +721,9 @@
   .hero-city .city-body { fill: var(--city); }
   .hero-city .city-domes { fill: var(--city-domes); }
   .hero-city .city-windows { fill: var(--city-windows); }
+  /* The day and the night icon of a clear or partly cloudy sky; static/now.js shows one (the `hidden` attribute). */
+  .hero-icon { display: flex; }
+  .hero-icon[hidden] { display: none; }
   /* The temperature: Inter Tight 200, 128 px, tight (app.css @font-face: only the signs of a temperature). The
      letter spacing also follows the last sign, so the padding gives it back and "−2°" is centred by what is drawn. */
   .hero-temp {
@@ -742,10 +745,10 @@
   /* The sun card's background follows the hour (the design canvas, rounds P and Q: day P1a, night R5, switch T3;
      user, 2026-12-05). Each strip is a gradient 4 times as wide as the card, and the card shows the quarter around
      "now": the page and static/now.js set --day-pos and --night-pos (0-1, from build.sky_state). The day strip runs
-     from dawn (rose) through sunrise (peach), the day (lavender) and sunset (peach) to dusk (rose); the night strip
-     from dusk (indigo) to the darkest midnight and back to dawn, with a rose glow at the horizon near both ends
-     (--glow). The night is a layer over the day (::before), so the switch in the middle of the blue hour is a 2 s
-     fade of that layer: a gradient itself cannot fade. By day the text is ink, at night white: no colour lets both
+     from sunrise (peach) through the day (lavender) to sunset (peach); the night strip from the sunset's twilight
+     to the darkest midnight and back to the sunrise's (sun.EVENING_STRIP, MORNING_STRIP), with a rose glow at the
+     horizon near both ends (--glow). The night is a layer over the day (::before), so the switch at the sunset is a
+     2 s fade of that layer: a gradient itself cannot fade. By day the text is ink, at night white: no colour lets both
      reach 4.5:1, so the text turns at one moment too. The stars are dark by day (after sunset), light at night. */
   /* 66 px high (round CJ4, see .hour-cell): its content is 57 px, centred (`items-center`, `py-1`). */
   .sky-card {
@@ -764,7 +767,10 @@
     border-radius: inherit;
     background-image:
       linear-gradient(to top, rgb(232 96 122 / var(--glow)) 0%, transparent 70%),
-      linear-gradient(90deg, #4e4aa0 0%, #30347a 20%, #1e2556 50%, #2f3378 80%, #5a4592 100%);
+      /* The twilight (round TW1, user 2026-12-18): dusky mauve at the sunset, violet at dusk 6°, indigo at nautical
+         dusk 12°, the deep night in the middle; the same back to the sunrise. */
+      linear-gradient(90deg, #6c4875 0%, #5d4177 12.5%, #473a78 25%, #33377a 37.5%, #1e2556 50%, #33377a 62.5%,
+        #473a78 75%, #5d4177 87.5%, #6c4875 100%);
     background-size: 100% 100%, 400% 100%;
     background-position: 0 0, calc(clamp(0, (var(--night-pos) - 0.125) / 0.75, 1) * 100%) 0;
     opacity: 0;

@@ -1,3 +1,4 @@
+import itertools
 import json
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -182,15 +183,16 @@ def test_now_has_the_normal_of_today_and_the_sky_marks(cfg):
         "mean_anomaly_p90_c": 4.96,
     }
     sky = now["sun"]["sky"]
-    # From the night before 4 Dec to the sunrise of 5 Dec; the card turns to day in the morning blue hour
-    # (06:41 Kyiv = 04:41 UTC) and to night in the evening one (16:54 Kyiv; on 3 Dec 16:55).
-    assert [m["time"][:16] for m in sky if m["night"]] == [
-        "2026-12-03T14:55",
-        "2026-12-03T21:48",
-        "2026-12-04T14:54",
-        "2026-12-04T21:48",
+    # From the night before 4 Dec to the sunrise of 5 Dec; the card turns at the sunsets (3 and 4 Dec 15:55 Kyiv =
+    # 13:55 UTC) and the sunrises (4 Dec 07:40, 5 Dec 07:41 Kyiv), the same moments as the weather block (day here).
+    turns = [m["time"][:16] for a, m in itertools.pairwise(sky) if m["night"] != a["night"]]
+    assert [sky[0]["time"][:16], *turns] == [
+        "2026-12-03T13:55",
+        "2026-12-04T05:40",
+        "2026-12-04T13:55",
+        "2026-12-05T05:41",
     ]
-    assert next(m["time"][11:16] for m in sky if not m["night"] and m["day_pos"] == 0.0) == "04:41"
+    assert now["now"]["is_day"] is True
     assert all(m["time"].endswith("Z") for m in sky)
 
 

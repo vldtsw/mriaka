@@ -135,13 +135,17 @@ def season_marks(start: date, end: date) -> list[dict[str, Any]]:
     return sorted(marks, key=lambda m: m["time"])
 
 
-# The sun card's background is one gradient strip for the day (dawn → dusk) and one for the night (dusk → dawn) that
-# slide with the hour (design.css .sky-card). Where each sun event sits on the day strip (0 = dawn, 1 = dusk):
-DAY_STRIP = (("dawn", 0.0), ("sunrise", 0.12), ("golden_end", 0.26), ("noon", 0.5), ("golden_start", 0.74),
-             ("sunset", 0.88), ("dusk", 1.0))  # fmt: skip
+# The sun card's background is one gradient strip for the day (sunrise → sunset) and one for the night (sunset →
+# sunrise) that slide with the hour (design.css .sky-card); the card shows the quarter of a strip around the point.
+# Where each sun event sits on the day strip (0 and 1 its ends):
+DAY_STRIP = (("sunrise", 0.12), ("golden_end", 0.26), ("noon", 0.5), ("golden_start", 0.74), ("sunset", 0.88))
+# ... and on the night strip: the twilight in its first and last quarter, so its colours pass through the card in the
+# hour after the sunset and before the sunrise, and the deep night (the strip's middle) at the solar midnight.
+EVENING_STRIP = (("sunset", 0.125), ("dusk", 0.25), ("nautical_dusk", 0.375))
+MORNING_STRIP = (("nautical_dawn", 0.625), ("dawn", 0.75), ("sunrise", 0.875))
 GOLDEN_HOUR_ELEVATION = 6.0  # the golden hour: the sun up to 6° above the horizon
 NAUTICAL = 12.0  # the sun 12° under the horizon: the end of the blue hour
-NIGHT_GLOW = 0.30  # the night strip's rose glow at the horizon: strongest at dusk and dawn, none at midnight
+NIGHT_GLOW = 0.30  # the night strip's rose glow at the horizon: strongest at its ends, none at midnight
 
 
 def sun_events(day: date, latitude: float, longitude: float, timezone: str) -> dict[str, datetime]:
@@ -176,38 +180,36 @@ def sky_marks(today: date, latitude: float, longitude: float, timezone: str) -> 
 
     Each mark: its time (UTC), whether the night strip is shown from it on, where the day strip and the night strip
     are (0-1), and the night's horizon glow. Between two marks every number changes linearly, so the page (build.py,
-    static/now.js) only interpolates. The card turns from day to night in the middle of the evening blue hour (dusk
-    → nautical dusk) and back in the middle of the morning one: dark text by day and white text at night cannot
-    both reach 4.5:1 on any colour, so the text turns at one moment (the design canvas, round Q, T3; user,
-    2026-12-05). The night strip runs from dusk (0) to the next dawn (1), its middle is the darkest."""
+    static/now.js) only interpolates. The night is the sun under the horizon, as everywhere on Now (the weather
+    block, the hours; user, 2026-12-18): the card turns at the sunset and the sunrise, and the twilight is the colour
+    of the night strip's ends, not a later switch. Dark text by day and white text at night cannot both reach 4.5:1
+    on any colour, so the text turns at that one moment (the design canvas, round Q)."""
     before, day, after = (sun_events(today + timedelta(days=n), latitude, longitude, timezone) for n in (-1, 0, 1))
     marks: list[dict[str, Any]] = []
+    day_start, day_end = DAY_STRIP[0][1], DAY_STRIP[-1][1]
 
-    def mark(at: datetime, night: bool, day_pos: float, dusk: datetime, dawn: datetime) -> None:
-        night_pos = min(1.0, max(0.0, (at - dusk) / (dawn - dusk)))
+    def mark(at: datetime, night: bool, day_pos: float, night_pos: float) -> None:
         marks.append({"time": at, "night": night, "day_pos": round(day_pos, 4), "night_pos": round(night_pos, 4),
                       "glow": round(NIGHT_GLOW * abs(2 * night_pos - 1), 3)})  # fmt: skip
 
     def night(evening: dict[str, datetime], morning: dict[str, datetime]) -> None:
-        """From the middle of the evening blue hour to the middle of the morning one; the hidden day strip moves from
-        its dusk end (1) to its dawn end (0), so it is in place when the card turns back to day."""
-        dusk, dawn = evening["dusk"], morning["dawn"]
-        to_night = dusk + (evening["nautical_dusk"] - dusk) / 2
-        to_day = morning["nautical_dawn"] + (dawn - morning["nautical_dawn"]) / 2
-        midnight = dusk + (dawn - dusk) / 2
-        mark(to_night, True, 1.0, dusk, dawn)
-        mark(midnight, True, (to_day - midnight) / (to_day - to_night), dusk, dawn)
-        mark(to_day, False, 0.0, dusk, dawn)
+        """From the sunset to the last mark before the sunrise; the hidden day strip moves from its sunset end back
+        to its sunrise end, so it is in place when the card turns back to day."""
+        start, end = evening["sunset"], morning["sunrise"]
+        points = [(evening[name], pos) for name, pos in EVENING_STRIP] + [(start + (end - start) / 2, 0.5)]
+        points += [(morning[name], pos) for name, pos in MORNING_STRIP[:-1]]
+        for at, pos in points:
+            mark(at, True, day_end - (day_end - day_start) * ((at - start) / (end - start)), pos)
 
-    # By day the hidden night strip waits at the end of the night next to it: the dawn end before noon, the dusk end
-    # after it.
+    # By day the hidden night strip waits at the end of the night next to it: the sunrise end before noon, the sunset
+    # end after it.
     night(before, day)
-    for name, pos in DAY_STRIP:
-        mark(day[name], False, pos, *((before["dusk"], day["dawn"]) if pos < 0.5 else (day["dusk"], after["dawn"])))
+    for name, pos in DAY_STRIP[:-1]:  # the night's first mark is the sunset
+        mark(day[name], False, pos, MORNING_STRIP[-1][1] if pos < 0.5 else EVENING_STRIP[0][1])
     night(day, after)
     # After the next sunrise the page is a day old (static/now.js keeps its build-time values).
     for name, pos in DAY_STRIP[:2]:
-        mark(after[name], False, pos, day["dusk"], after["dawn"])
+        mark(after[name], False, pos, MORNING_STRIP[-1][1])
     return marks
 
 
