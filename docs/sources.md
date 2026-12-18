@@ -274,3 +274,20 @@ Candidates, all **not checked** unless marked:
 - RainViewer radar tiles; the Windy Map Forecast API (the Windy Point Forecast API is paid).
 
 To check before the start: tile limits, attribution, speed on a phone, radar coverage of Ukraine.
+
+## Later: older data for Kyiv and the station's gaps
+
+What the site has today: the station's daily max, min and rain from 1881 (GHCN-Daily, large gaps after 2005, ends
+2025-08-24), its monthly mean from 1881 (ЦГО), ERA5 from 1940 and NASA POWER from 1981 ([Archive](#archive)).
+Candidates for the years before 1881 and for the gaps after 2005, all **not checked** (first years, gaps, licence,
+how to download):
+- **ECA&D** (European Climate Assessment & Dataset): daily station series, Kyiv among them; the main candidate for
+  the gaps after 2005. Its licence may allow only non-commercial use.
+- **NOAA 20th Century Reanalysis (20CRv3)**: a global grid from about 1836; Kyiv's grid point before 1881. A model,
+  not a thermometer.
+- **Berkeley Earth**: monthly temperature for the station and the grid, maybe before 1881; monthly only.
+- **NOAA GHCNm v4**: monthly station series, maybe longer than GHCN-Daily.
+- Kyiv's observations before 1881 (ЦГО or university archives): probably only on paper or in PDF.
+
+Not candidates: Ogimet (licence, [above](#evaluated-but-not-used)); Meteostat probably repackages the NOAA data
+under CC BY-NC.
