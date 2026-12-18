@@ -109,8 +109,7 @@
     const sunTomorrow = sunEvents.every(([, time]) => eventWhen(time, at) === "tomorrow");
     for (const [body, all] of [["sun", sunEvents], ["moon", moonEventsNext]]) {
       const list = all.filter(([, time]) => !onArc(time));
-      // The moon's block stays: its phase line is there with no time left (the template).
-      if (body === "sun") document.getElementById("sun-group").classList.toggle("hidden", !list.length);
+      document.getElementById(`${body}-group`).classList.toggle("hidden", !list.length);
       for (const i of [0, 1]) {
         const [verb, time] = list[i] || ["", undefined];
         const when = time && !(body === "sun" && sunTomorrow) ? eventWhen(time, at) : "";
@@ -197,7 +196,7 @@
     nextLine.textContent = moonFirst ? sunriseIn : "";
     // By day the day's length; at night nothing (build.sky_lines).
     const today = day || at < sunrise;
-    length.textContent = day ? `Day ${block.dataset.day}` : "";
+    length.textContent = day ? block.dataset.day : "";
     // The two times under the arc (build.arc_pass): the opened card leaves them out.
     const ends = day ? [sunrise, sunset] : moonArc ? [moonNow.rise, moonNow.set]
       : today ? [sunrise, sunset] : [nextSunrise, nextSunset];

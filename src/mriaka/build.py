@@ -131,6 +131,7 @@ def environment() -> Environment:
     env.globals["weather_sky"] = weather_sky
     env.globals["moon_state"] = moon_state
     env.globals["sky_lines"] = sky_lines
+    env.globals["day_text"] = day_text
     env.globals["arc_pass"] = arc_pass
     env.globals["year_curve"] = year_curve
     env.globals["sky_details"] = sky_details
@@ -304,6 +305,16 @@ def duration(minutes: float) -> str:
     """495 -> '8 h 15 min'; 45 -> '45 min'."""
     h, m = divmod(int(minutes), 60)
     return f"{h} h {m} min" if h else f"{m} min"
+
+
+def day_text(now_sun: dict[str, Any]) -> str:
+    """'Day 8 h 3 min · 38 s shorter': today's length and how much longer or shorter it is than
+    yesterday's (user, 2026-12-18). In seconds under a minute (around the solstices the change is that small, and
+    whole minutes would say 0), else in whole minutes; no change, no second part."""
+    change = now_sun["day_length_change_s"]
+    step = f"{abs(change)} s" if abs(change) < 60 else f"{round(abs(change) / 60)} min"
+    vs = f" · {step} {'longer' if change > 0 else 'shorter'}" if change else ""
+    return f"Day {duration(now_sun['day_length_min'])}{vs}"
 
 
 COMPASS = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
@@ -707,7 +718,7 @@ def sky_lines(now_sun: dict[str, Any], sun: dict[str, Any], moon: dict[str, Any]
     return {
         "head": moon["event"] if moon_head else sun["text"],
         "next": sun["text"] if moon_head else "",
-        "length": f"Day {duration(now_sun['day_length_min'])}" if by_day else "",
+        "length": day_text(now_sun) if by_day else "",
         "arc": tuple(local_time(t.isoformat(), timezone) if t else "" for t in ends),
         "arc_of": "moon" if moon_arc else "sun",
     }

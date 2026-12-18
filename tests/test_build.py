@@ -19,6 +19,7 @@ from mriaka.build import (
     YEAR_W,
     build_site,
     compared_with_today,
+    day_text,
     fill_measures,
     measure_site,
     moon_state,
@@ -115,7 +116,7 @@ SUN = {
     "next_sunset": "2026-12-05T13:54:52Z",
     "day_length_min": 495,
     "next_day_length_min": 493,
-    "day_length_change_min": -2,
+    "day_length_change_s": -118,
     "last_night_length_min": 945,
     "night_length_min": 947,
     "sky": [{**m, "time": to_utc_text(m["time"])} for m in sky_marks(date(2026, 12, 4), 50.45, 30.52, "Europe/Kyiv")],
@@ -626,7 +627,7 @@ def test_the_big_line_of_the_sun_card_is_the_state_of_the_sky():
     assert lines("2026-12-04T09:15:00+00:00") == {
         "head": "Sunset in 4 h 40 min",
         "next": "",
-        "length": "Day 8 h 15 min",
+        "length": "Day 8 h 15 min · 2 min shorter",
         "arc": ("07:40", "15:55"),
         "arc_of": "sun",
     }
@@ -666,6 +667,15 @@ def test_the_big_line_of_the_sun_card_is_the_state_of_the_sky():
     }
     # The moon up before the sunrise (02:46–13:14 Kyiv): its pass, though it sets by day.
     assert lines("2026-12-04T03:00:00+00:00")["arc"] == ("02:46", "13:14")
+
+
+@pytest.mark.parametrize(
+    ("change_s", "said"),
+    [(-38, "Day 8 h 15 min · 38 s shorter"), (89, "Day 8 h 15 min · 1 min longer"), (0, "Day 8 h 15 min")],
+)
+def test_the_day_says_its_change_since_yesterday(change_s: int, said: str) -> None:
+    # Near the solstices the change is under a minute: whole minutes would say 0.
+    assert day_text({**SUN, "day_length_change_s": change_s}) == said
 
 
 def test_the_opened_sun_card_shows_what_comes_next():
