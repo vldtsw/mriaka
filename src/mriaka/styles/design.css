@@ -6,10 +6,11 @@
    2. Components (@layer components): the shapes that repeat on the pages: `page-frame`, `nav-bar`, `page-block`,
       `section`, `card`, `section-title`, `note`, `chart-caption`, `legend`, `normal-band`, `rows`, `data-table`,
       `hour-cell`, `chance-badge`, `pill` (`pill-warm`, `pill-cold`, `pill-plain`), `step-pill`, `range-dot` (a day's
-      "−4° · 0°"; markup: the macro `temperature_pair`), the days of Now's Tomorrow card (`day-col`
-      and its parts; markup: the macro `day_column`), and the drawings of Now: `sky-arc` (the sun and the moon), `sky-card` (`sky-day`, `sky-night`, `sky-instant`). A template
-      writes `class="card"`, not a long list of classes, and a change here changes every page. Tailwind classes next
-      to them still win (`card py-1` = a card with less padding).
+      "−4° · 0°"; markup: the macro `temperature_pair`), the days of Now's Tomorrow card (`week-mini`,
+      `day-col` and its parts; markup: the macro `day_column`), and the drawings of Now: `sky-arc` (the sun and the
+      moon), `sky-card` (`sky-day`, `sky-night`, `sky-instant`). A template writes `class="card"`, not a long list
+      of classes, and a change here changes every page. Tailwind classes next to them still win (`card py-1` = a
+      card with less padding).
    3. Variants: the colour blocks `surface-main`, `surface-second`, `surface-third` and Now's sky `surface-sky`,
       named by their role, not by their colour. A variant sets the colour tokens again for everything inside the block, so the same classes, the
       weather icons and the temperature colours become the block's own colours. Use: `class="card surface-main"`.
@@ -311,6 +312,17 @@
 
   /* A day's amount of rain or snow under its icon: as small as the chance badge's digits (user, 2026-12-14). */
   .day-amount { color: var(--color-chance); font-size: 0.625rem; line-height: 0.75rem; }
+
+  /* The closed Tomorrow card's preview of the next 7 days (sheet TD1, user 2026-12-18): a 4 px bar per day on a faint
+     track, the same place on the week's scale and the same colours as the opened columns. */
+  .week-mini { display: flex; gap: 3px; height: 1.375rem; }
+  .week-mini > span {
+    position: relative;
+    width: 4px;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+  }
+  .week-mini .temp-bar { position: absolute; inset-inline: 0; min-height: 3px; border-radius: 9999px; }
 
   /* The days of Now's opened Tomorrow card as columns (design canvas DI2 with the 0° line of DI1, user 2026-12-17;
      round WN1, user 2026-12-18; markup: the macro day_column). The plot has 20 px over and under its scale for the values; on the scale (the

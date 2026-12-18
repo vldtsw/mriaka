@@ -295,22 +295,22 @@
 <script src="static/now.js"></script>
 
 {% set t = now.tomorrow %}
-{# One line (design canvas AO4, user 2026-12-07: two lines left the card half empty beside the sun card): the 28 px
-   icon (the size of the hour cells), "Tomorrow" (14 px, not bold; user 2026-12-06), the range and two badges. On a
-   narrow phone the badges wrap under the range, not under the icon. No wind (user, 2026-12-06). The chevron took
-   22 px: 4 px between the badges and the chevron at the card's edge give 12 back, so a one-digit range with both
-   badges stays on one line on the Pixel 7a; a two-digit range with rain wraps (user, 2026-12-15: no shorter badges).
-   Badges, not words (design canvas AK3, AM3 and AO4, user 2026-12-07): a red arrow up or a blue arrow down with the
+{# Tomorrow, the left of the card's two blocks (sheet TD1; its layout sheet TE4, user 2026-12-18: two full lines
+   left an empty band before the 7 days): one row of the 28 px icon (the size of the hour cells), a small "Tomorrow"
+   over the range (as "7 days" over its bars) and the two badges. No wind (user, 2026-12-06). Badges, not words (design canvas AK3, AM3 and AO4, user 2026-12-07): a red arrow up or a blue arrow down with the
    degrees against today (a grey "±0°" when the same, design canvas AQ2: "= today" read badly and pushed the
    next badge to a second line); a blue badge with a snowflake or a drop, the amount and the
    chance from 15 % (as the hours), or a grey "dry". The words stay for a screen reader. #}
 {% set diff = t.temperature_max_c | compared_with_today(today.temperature_max_c) %}
 {% set wet = t.weather_code | precipitation_badge(t.precipitation_mm, t.precipitation_probability_pct, now.probability_min_pct) %}
 {% set line %}
+  <span class="flex min-w-0 flex-1 items-center gap-2">
   <span class="flex-none opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.row) }}</span>
-  <span class="whitespace-nowrap text-sm">Tomorrow</span>
-  <span class="flex flex-1 flex-wrap items-center gap-x-1 gap-y-1">
-    {{ temperature_pair(t.temperature_min_c, t.temperature_max_c) }}
+  <span class="flex flex-col">
+  <span class="text-xs leading-4 text-sec">Tomorrow</span>
+  {{ temperature_pair(t.temperature_min_c, t.temperature_max_c) }}
+  </span>
+  <span class="flex flex-wrap items-center gap-1">
     {%- if diff == 0 %}
     <span class="pill pill-plain num text-xs font-semibold text-sec">±0°<span class="sr-only"> as warm as today</span></span>
     {%- elif diff is not none %}{% set warmer = diff > 0 %}
@@ -324,11 +324,14 @@
     <span class="pill pill-plain text-xs font-semibold text-sec">dry</span>
     {%- endif %}
   </span>
+  </span>
 {% endset %}
 {# A tap opens the week: today and the next 7 days as columns (design canvas WN1 without its hour strip; user,
    2026-12-18: the 7 days page went into this card, and the card no longer shows tomorrow's hours), with <details>:
-   no JavaScript. The days come from daily.json (without it the card is the plain line). The whole card is the tap
-   target: the padding is on the <summary>, not on the card. A chevron on the right says it opens. #}
+   no JavaScript. The days come from daily.json (without it the card is the plain Tomorrow block). The whole card is
+   the tap target: the padding is on the <summary>, not on the card. The closed card says what opens (sheet TD1,
+   user 2026-12-18: a bare chevron said only that something does): at the right, after a thin line, "7 days" over a
+   small bar of each of the next 7 days on the week's scale (design.css .week-mini), then the chevron. #}
 {% set week = daily.days if daily is defined else [] %}
 {# The card's paper takes a tint when tomorrow is 2° or more warmer or colder than today (build.tomorrow_tint). #}
 <section aria-label="Tomorrow and the next days" class="card surface-third {{ diff | tomorrow_tint }} page-block py-0">
@@ -336,6 +339,15 @@
   <details class="group" data-keeps-hero>
     <summary class="disclosure">
       {{- line }}
+      <span class="my-0.5 w-px self-stretch bg-line" aria-hidden="true"></span>
+      <span class="flex flex-col items-center gap-1 px-1">
+        <span class="whitespace-nowrap text-xs font-semibold text-sec">7 days</span>
+        <span class="week-mini" aria-hidden="true">
+        {%- for day in week[1:] %}{% set c = day.temperature_column %}
+          <span><span class="temp-bar" style="bottom: {{ c.left }}%; height: {{ c.width }}%; background: linear-gradient(0deg, var(--color-temp-cold) {{ c.stops[0] }}%, var(--temp-cold-near) {{ c.stops[1] }}%, var(--temp-warm-near) {{ c.stops[2] }}%, var(--color-temp-warm) {{ c.stops[3] }}%)"></span></span>
+        {%- endfor %}
+        </span>
+      </span>
       {{- icon("chevron", 18, cls="-ml-2 flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) }}
     </summary>
     <div class="grid pb-2" style="grid-template-columns: repeat({{ week | length }}, minmax(0, 1fr))">
@@ -345,7 +357,7 @@
     </div>
   </details>
   {% else %}
-  <div class="flex items-center gap-2 py-2">{{ line }}</div>
+  <div class="flex items-center py-2">{{ line }}</div>
   {% endif %}
 </section>
 {# The top block takes the free height of the screen (flex-1). An opened card (the sun card, Tomorrow: data-keeps-hero)
