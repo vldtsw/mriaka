@@ -208,15 +208,15 @@
 
 
 {# The chance of rain or snow as a badge on the top right corner of a weather icon (design.css .chance-badge), the
-   same on Now's hours and on 7 days (its day lines and hours since 2026-12-14, user: "as on Now"). The parent is the
-   icon's `relative` box. #}
+   same on Now's hours and on 7 days' columns (user, 2026-12-18: "as on Now"). The parent is the icon's `relative`
+   box. #}
 {% macro chance(pct) -%}
 <span class="chance-badge num leading-none font-semibold"><span class="sr-only">chance of rain or snow </span>{{ pct }}%</span>
 {%- endmacro %}
 
 
 {# The hours of a day as columns and a temperature curve (Now: the opened Tomorrow card, design canvas CB3 with the
-   fill of CB2 and sheet CC2; 7 days: an opened day, user 2026-12-14: "as on Tomorrow", in the colour of the list).
+   fill of CB2 and sheet CC2).
    A column per block with the time, the icon (the clouds on one line: CLOUD_UP_ICONS) and the chance from 15 % as
    digits (no such line on a dry day); under them the curve: the block's mean in the middle of each column, and the
    line on to both edges through the real 00:00 and 24:00 (build.temperature_curve; an axis of hours on the block

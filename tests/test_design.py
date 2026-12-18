@@ -112,25 +112,26 @@ def surface_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
         if mark:
             yield f"{pill} {mark}", resolve(third[mark], tokens), tinted, WCAG_GRAPHIC
 
-    # The hours of a day (macro day_curve) on Now's paper and on the lavender 7 days list: the text, the chance digits
-    # and the curve on the block's panel and on the night over it.
+    # The hours of a day (macro day_curve) on Now's paper: the text, the chance digits and the curve on the panel and
+    # on the night over it.
     def ink_share(selector: str) -> float:
         found = re.search(r"color-mix\(in srgb, var\(--color-ink\) (\d+)%", block(css, selector))
         return int(found.group(1)) / 100 if found else 0.0  # `background: none`: no panel
 
-    for surface, prefix in (("surface-third", ""), ("surface-second", "surface-second .")):
-        own = surface_colours(css, surface)
+    own = surface_colours(css, "surface-third")
 
-        def token(name: str, own: dict[str, str] = own) -> str:
-            match = re.fullmatch(r"var\(--color-([\w-]+)\)", own[name].strip())
-            return token(match.group(1)) if match and match.group(1) in own else resolve(own[name], tokens)
+    def token(name: str) -> str:
+        match = re.fullmatch(r"var\(--color-([\w-]+)\)", own[name].strip())
+        return token(match.group(1)) if match and match.group(1) in own else resolve(own[name], tokens)
 
-        block_bg = tokens[surface.removeprefix("surface-")]
-        panel = mix(tokens["ink"], block_bg, ink_share(f"{prefix}curve-panel"))
-        for bg in (panel, mix(tokens["ink"], panel, ink_share(f"{prefix}curve-night"))):
-            for t in (*TEXT_TOKENS, "chance"):
-                yield f"{surface} hours {t} on {bg}", token(t), bg, WCAG_AA
-            yield f"{surface} curve on {bg}", token("curve"), bg, WCAG_GRAPHIC
+    panel = mix(tokens["ink"], tokens["third"], ink_share("curve-panel"))
+    for bg in (panel, mix(tokens["ink"], panel, ink_share("curve-night"))):
+        for t in (*TEXT_TOKENS, "chance"):
+            yield f"surface-third hours {t} on {bg}", token(t), bg, WCAG_AA
+        yield f"surface-third curve on {bg}", token("curve"), bg, WCAG_GRAPHIC
+    # The day's amount of rain or snow on the lavender 7 days columns (.curve-chance).
+    second = surface_colours(css, "surface-second")
+    yield "surface-second amount", resolve(second["chance"], tokens), tokens["second"], WCAG_AA
 
     for surface, bg in (("surface-second", "second"), ("surface-third", "third")):
         own = surface_colours(css, surface)

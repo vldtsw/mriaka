@@ -8,7 +8,7 @@
       `hour-cell`, `chance-badge`, `pill` (`pill-warm`, `pill-cold`, `pill-plain`), `step-pill`, `range-dot` (a day's
       "−4° · 0°"; markup: the macro `temperature_pair`), the hours curve
       of a day (`curve-panel` with `curve-night`, `curve-chance`, `curve-line`, `curve-fill-*`, `curve-dot`,
-      `curve-label`; markup: the macro `day_curve`, on Now's Tomorrow card and in an opened day of 7 days), and the
+      `curve-label`; markup: the macro `day_curve`, on Now's Tomorrow card), and the
       drawings of Now: `sky-arc` (the sun and the moon), `sky-card` (`sky-day`, `sky-night`, `sky-instant`). A template
       writes `class="card"`, not a long list of classes, and a change here changes every page. Tailwind classes next
       to them still win (`card py-1` = a card with less padding).
@@ -312,11 +312,8 @@
      and the night 2 % more, about 4 % in all. */
   .curve-panel { background: color-mix(in srgb, var(--color-ink) 2%, transparent); }
   .curve-night { background: color-mix(in srgb, var(--color-ink) 2%, transparent); }
-  /* An opened day of 7 days (user, 2026-12-14: "in the colour of the block"): no panel on the lavender list, the night
-     3 % (2 % + 2 % put the muted times at 4.49:1 on lavender). */
-  .surface-second .curve-panel { background: none; }
-  .surface-second .curve-night { background: color-mix(in srgb, var(--color-ink) 3%, transparent); }
-  /* The chance digits as big as the badge's (user, 2026-12-14: 12 px looked as loud as the times). */
+  /* The chance digits as big as the badge's (user, 2026-12-14: 12 px looked as loud as the times); 7 days' columns
+     use the same line for the day's amount of rain or snow. */
   .curve-chance { color: var(--color-chance); font-size: 0.625rem; line-height: 0.75rem; }
   .curve-line { fill: none; stroke: var(--color-curve); stroke-width: 2px; stroke-linejoin: round; }
   /* The area under the line fades out downwards (user, 2026-12-14: a flat 12 % fill made the bottom of the card
@@ -346,10 +343,8 @@
     min-width: 0;
     flex-direction: column;
     align-items: center;
-    border-radius: 0.625rem;
     padding-block: 0.25rem;
   }
-  .day-col[aria-expanded="true"] { background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
   .day-plot { position: relative; align-self: stretch; height: 7.5rem; margin-block: 0.125rem; }
   .day-scale { position: absolute; inset: 1.25rem 0; }
   .day-track,
@@ -614,10 +609,8 @@
     --color-scale-warm: #f2663a;
     --color-scale-normal: #ffffff;
     --color-scale-today: #2e2696;     /* the indigo of this block's frost numbers (--color-cold; user, 2026-12-05) */
-    /* The hours of an opened day (macro day_curve): the paper's blues are too light on lavender (the curve 2.79:1,
-       the chance digits 3.74:1). */
-    --color-chance: #2b47b8;          /* 4.9:1, 4.6:1 on the night tint */
-    --color-curve: #3558d8;           /* 3.7:1, a line */
+    /* The day's amount of rain or snow on 7 days (.curve-chance): the paper's blue is too light on lavender (3.74:1). */
+    --color-chance: #2b47b8;          /* 4.9:1 */
     /* The bar of a 7 days column: the frost blue and the warm brown of this block in full from ±8 °C, much lighter
        near 0 °C (the stops in °C: export.COLUMN_STOPS_C; sheet DM2 with a lighter warm, user 2026-12-17). The full
        colours are at least 3:1 on lavender; the near ones 2.0:1 and 1.65:1 on purpose: the values stand at the bar's

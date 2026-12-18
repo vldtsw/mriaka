@@ -464,17 +464,17 @@ def test_history_without_a_forecast(site):
 
 
 def test_a_chance_of_rain_or_snow_is_shown_only_from_15_percent(site):
-    # Now's hours and the 7 days lines: 14 % and 0 % are not shown.
+    # Now's hours and the 7 days columns: 14 % and 0 % are not shown.
     pattern = r"chance of rain or snow </span>(\d+)%"
-    cells = render(page("index.html"), site, DATA).split('id="hours-title"')[1].split("</section>")[0]
+    now = render(page("index.html"), site, DATA)
+    cells = now.split('id="hours-title"')[1].split("</section>")[0]
     assert re.findall(pattern, cells) == ["60"]
     days = render(page("7-days.html"), site, DATA).split('aria-labelledby="days-title"')[1].split("</section>")[0]
     assert DAILY["probability_min_pct"] == 15
-    # The day columns (the digits under the icon), then the hours of each day.
     assert re.findall(pattern, days) == [str(c) for c in CHANCES if c is not None and c >= 15]
-    # The 3-hour blocks of a day too (only the 18:00 block has 40 %, the others none).
-    hours = re.findall(r'<div class="curve-panel.*?</ol>', days, flags=re.DOTALL)
-    assert len(hours) == 7 and all(re.findall(r"curve-chance[^>]*>(\d+)%", day) == ["40"] for day in hours)
+    # The 3-hour blocks of Now's Tomorrow card too (only the 18:00 block has 40 %, the others none).
+    hours = re.findall(r'<div class="curve-panel.*?</ol>', now, flags=re.DOTALL)
+    assert len(hours) == 1 and re.findall(r"curve-chance[^>]*>(\d+)%", hours[0]) == ["40"]
 
 
 @pytest.mark.parametrize(

@@ -1,27 +1,31 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import chart, chart_info, day_curve, legend_key, page_header, provider_link, section_head with context %}
+{% from "_macros.html.j2" import chance, chart, chart_info, legend_key, page_header, provider_link, section_head with context %}
 {% from "_icons.html.j2" import ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The 7 days page: data from site/data/daily.json, the chart from site/data/charts/7-days.json.
-   The whole page fits one phone screen: the days as columns, the hourly chart, the days against the normal. A tap on
-   a day opens its hours under the columns (macro day_curve, as on Now's Tomorrow card). #}
+   The whole page fits one phone screen: the days as columns, the hourly chart, the days against the normal. A day
+   does not open (user, 2026-12-18): the chart has every hour. #}
 {% block title %}{{ site.location }}: 7 days{% endblock %}
 {% block description %}{{ site.location }}: the next 7 days, the mean of several weather models.{% endblock %}
 {# The chart is on the first screen: start the ECharts download with the HTML, not after the page has loaded. #}
 {% block preload %}<link rel="preload" href="static/vendor/echarts.min.js" as="script">{% endblock %}
 
 {# One day as a column (design canvas DI2 with the 0° line of DI1, sheet DM2; user 2026-12-17: the week's course
-   reads left to right): the day and its date, the icon, the chance of rain or snow from probability_min_pct (the
-   amount is in the opened day, user 2026-12-17); then the bar of the day's lowest to highest on the week's scale (export: temperature_column, the
-   colours by degrees) with the values at its ends; the wind under it. The parts: design.css «.day-*». #}
+   reads left to right): the day and its date; the icon with the chance of rain or snow from probability_min_pct as a
+   badge on its corner, as Now's hours, and the day's amount under it (user, 2026-12-18; the amount's format:
+   build.precipitation_badge); then the bar of the day's lowest to highest on the week's scale (export:
+   temperature_column, the colours by degrees) with the values at its ends; the wind under it. The parts: design.css
+   «.day-*». #}
 {% macro day_column(day, today, zero_pct, first) -%}
 {% set label = day.date | day_label(today, short=True) %}
 {% set pct = day.precipitation_probability_pct %}
 {% set c = day.temperature_column %}
+{% set wet = day.weather_code | precipitation_badge(day.precipitation_mm) %}
 <span class="text-xs text-sec">{{ label.split(" ")[0] }}</span>
 <time datetime="{{ day.date }}" class="num text-sm font-semibold">{{ day.date[8:] | int }}</time>
-<span class="mt-0.5 flex">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label) }}{% endif %}</span>
-<span class="curve-chance num min-h-3 font-semibold">{% if pct is not none and pct >= daily.probability_min_pct %}<span class="sr-only">chance of rain or snow </span>{{ pct }}%{% endif %}</span>
+<span class="relative mt-0.5 flex justify-center">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label) }}{% endif %}
+  {%- if pct is not none and pct >= daily.probability_min_pct %}{{ chance(pct) }}{% endif %}</span>
+<span class="curve-chance num min-h-3 whitespace-nowrap font-semibold">{% if wet and wet.amount %}<span class="sr-only">rain or snow over the day </span>{{ wet.amount }}{% endif %}</span>
 <span class="day-plot"><span class="day-scale">
   <span class="day-track"></span>
   {% if zero_pct is not none %}<span class="day-zero" style="bottom: {{ zero_pct }}%">{% if first %}<span aria-hidden="true">0°</span>{% endif %}</span>{% endif %}
@@ -39,49 +43,15 @@
 {{ page_header(site.location ~ " · 7 days", daily.updated_at, tz) }}
 
 {# The days on a lavender block (user, 2026-12-05), at their own height (user, 2026-12-17: no stretched block); the
-   free height of the screen goes to the gaps between the blocks (the `flex-1` spacers). A day with hours is a
-   button: a tap opens its hours under the columns, a second tap or another day closes them. Without JavaScript the
-   hours stay closed; the chart below has every hour. #}
+   free height of the screen goes to the gaps between the blocks (the `flex-1` spacers). #}
 <section aria-labelledby="days-title" class="card surface-second page-block py-1">
   <div class="pt-2">{{ section_head("days-title", "Day by day", info="days") }}</div>
-  <div class="grid pb-1" style="{{ columns }}" data-days>
+  <div class="grid pb-1" style="{{ columns }}">
   {% for day in daily.days %}
-    {% if day.hours %}
-    <button type="button" class="day-col" aria-expanded="false" aria-controls="day-hours-{{ day.date }}">{{ day_column(day, today, daily.zero_pct, loop.first) }}</button>
-    {% else %}
     <div class="day-col">{{ day_column(day, today, daily.zero_pct, loop.first) }}</div>
-    {% endif %}
   {% endfor %}
   </div>
-  {# The next day gives the curve its 24:00. #}
-  {% for day in daily.days if day.hours %}
-  {% set later = daily.days | selectattr("date", "gt", day.date) | list %}
-  <div id="day-hours-{{ day.date }}" hidden>
-    {{ day_curve(day, later[0] if later else none, day.date | day_label(today), day.date, tz, daily.hour_step, daily.probability_min_pct) }}
-    {% if day.precipitation_mm is not none %}
-    <p class="px-1 pb-2 text-xs text-sec">{% if day.precipitation_mm %}Rain or snow over the day: <span class="num font-semibold text-cold">{{ "%.1f" | format(day.precipitation_mm) }} mm</span>{% else %}Dry all day.{% endif %}</p>
-    {% endif %}
-  </div>
-  {% endfor %}
 </section>
-<script>
-{
-  const list = document.querySelector("[data-days]");
-  list.addEventListener("click", (event) => {
-    const day = event.target.closest("button[aria-controls]");
-    if (!day) return;
-    const open = day.getAttribute("aria-expanded") === "true";
-    for (const other of list.querySelectorAll('[aria-expanded="true"]')) {
-      other.setAttribute("aria-expanded", "false");
-      document.getElementById(other.getAttribute("aria-controls")).hidden = true;
-    }
-    if (!open) {
-      day.setAttribute("aria-expanded", "true");
-      document.getElementById(day.getAttribute("aria-controls")).hidden = false;
-    }
-  });
-}
-</script>
 {# After the colour block, not in it: a popover inside would take the block's colours. No key (user, 2026-12-14: the
    line is plain enough); the wind is the mean of the models' daily means (dbt macro daily_consensus), not gusts. #}
 {% call chart_info("days", "Day by day") %}
