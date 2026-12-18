@@ -235,13 +235,40 @@ merged (not checked).
 | **METAR of Zhuliany** | real-time station data | Stopped on 2022-02-26. So "now" comes from models, and the station is for the archive. |
 | **Copernicus C3S seasonal** | a multi-model monthly consensus (ECMWF, UKMO, Météo-France, DWD, CMCC, NCEP, JMA, ECCC) | needs an account and a token, GRIB/NetCDF, a request queue. Later. |
 
+## Google observations: PARDIG and SatWeave (read 2026-12-18)
+
+Two open data sets from Google DeepMind and Google Research, next to WeatherNext
+(developers.google.com/weathernext/guides/pardig, …/satweave). These are observations, not a forecast, so they do
+not change the WeatherNext forecast terms ([above](#evaluated-but-not-used)).
+
+| | PARDIG (rain) | SatWeave (satellite) |
+|---|---|---|
+| Data | precipitation rate (`precipitation`, m/h), an AI estimate trained on NASA/JAXA GPM | 17 bands from GOES-East/West, Meteosat 0° and IODC, Himawari: reflectance (%) and brightness temperature (K) |
+| Grid, step | 0.1° (~10 km), global; every 15 minutes | 0.1° (~10 km), global; every 30 minutes up to 2025, every hour from 2026-01-01 |
+| History | LR: 1999 → 2023 (static); NRT: 2016-01-01 → now | 2016-01-01 → now |
+| Delay (from the page) | NRT is updated after each ECMWF HRES run (00/06/12/18 UTC): "~2-8 hours", "~5 hours average" | "around 1 hour" |
+| Kyiv | covered | 11 of 17 bands, among them 11.2 µm infrared (the page's band table); 470, 509, 1370, 2250, 6900 and 10400 nm are NaN in the Meteosat sectors |
+| Where | `gs://pardig_1/` (Zarr v3), also Earth Engine `projects/gcp-public-data-weathernext/assets/PARDIG_1_NRT` (static) | `gs://satweave_1/` (Zarr v3) |
+| Licence | CC BY 4.0, no access form | CC BY 4.0 (Meteosat data: EUMETSAT, CC BY 4.0), no access form |
+
+- **Access without an account (checked 2026-12-18):** an anonymous listing of both buckets
+  (`storage.googleapis.com/storage/v1/b/<bucket>/o`) returned HTTP 200. So a GitHub Actions run could read them
+  without a Google key, and CC BY 4.0 allows the public `data` branch (credit on the Sources page).
+- **Not for "now":** the PARDIG delay of hours makes it no radar.
+- **Possible uses:** SatWeave as a cloud layer for the Map page (below); PARDIG as rain history for Kyiv, and as the
+  "fact" for rain when the accuracy of the forecasts is checked. Not X: PARDIG-NRT takes ECMWF HRES as an input, so as
+  a "fact" it may favour ECMWF, like ERA5 (not checked).
+- **Not checked:** the Zarr chunk layout (how many bytes one Kyiv point or a Ukraine window costs per run), the real
+  delay, egress or requester-pays limits.
+
 ## Later: a map of rain and wind
 
 A "Map" page (animated rain, wind particles, temperature, clouds around Kyiv) is not in the first version.
 Candidates, all **not checked** unless marked:
 - OpenWeatherMap Maps: rain, wind and cloud tiles are in the free plan (openweathermap.org/price: Free "… Air
   Pollution, Maps and Geocoding").
-- Google PARDIG: rain every 15 minutes, ~10 km, "publicly accessible under CC BY 4.0" (developers.google.com/weathernext).
+- Google SatWeave (clouds, ~1 hour late) and PARDIG (rain, hours late): open, see
+  [above](#google-observations-pardig-and-satweave-read-2026-12-18).
 - Wind particles: Leaflet + `leaflet-velocity` with a U/V wind grid from GFS or Open-Meteo, converted to JSON in the
   pipeline (whether Open-Meteo gives a grid in a usable way: not checked).
 - RainViewer radar tiles; the Windy Map Forecast API (the Windy Point Forecast API is paid).
