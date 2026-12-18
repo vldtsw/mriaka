@@ -72,7 +72,7 @@ DAILY_SCHEMA = {
 PROBABILITY_MIN_PCT = 15
 
 # The colour stops (°C) of a day's bar on 7 days (sheet DM2, user 2026-12-17): the frost blue and the warm brown in
-# full from ±8 °C, lighter towards 0 °C, a step at 0 °C (the colours: design.css .surface-second --color-bar-*).
+# full from ±8 °C, lighter towards 0 °C, a step at 0 °C (the colours: design.css .temp-bar).
 COLUMN_STOPS_C = (-8.0, 0.0, 0.0, 8.0)
 
 # Of the 1991-2020 normal, 7 days needs the mean and the band of a usual day (build.normal_step).

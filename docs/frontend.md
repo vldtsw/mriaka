@@ -94,10 +94,13 @@ Rules that every page follows:
   −1.76°, 2026-12-15), so a day inside the band reads "Near normal", and the pill has no colour. 7 days' "Than
   normal" card uses the same rule for each day (`build.normal_step`): a grey pill inside the band, warm or cold
   outside it.
-- **The 7 days bars are much lighter near 0 °C than 3:1 allows** (sheet DM2, 2026-12-17): the near-0 colours of
-  `.surface-second` are 2.0:1 and 1.65:1 on lavender, so 1° and 7° look different; the values stand at the bar's
-  ends, and `tests/test_design.py` checks only the full colours there. The stops in °C are `export.COLUMN_STOPS_C`
-  (full from ±8 °C, a step at 0 °C); Months' bars keep `BAR_STOPS_C` and their own 3:1 colours.
+- **One pair of temperature colours per block** (user, 2026-12-18): every temperature graphic (the bars of 7 days
+  and Months, History's record scale, a Tomorrow badge, the hours curve) takes the block's `--color-temp-cold` /
+  `--color-temp-warm`, bright like the lines of the charts; the numbers keep `--color-cold` / `--color-warm`
+  (4.5:1). Not the text colours for a bar: on lavender they are a dark brown and indigo, and a +7° day looked
+  dark. A graphic has no 3:1 floor (the bars' orange is 2.0:1 on lavender): its number always stands next to it.
+  Near 0 °C a bar fades towards transparent (`.temp-bar`, sheet DM2), so 1° and 7° look different on any block;
+  the stops in °C are `export.COLUMN_STOPS_C` (7 days: full from ±8 °C, a step at 0 °C) and `BAR_STOPS_C` (Months).
 
 ### Design system
 

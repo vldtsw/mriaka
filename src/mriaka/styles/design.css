@@ -15,8 +15,9 @@
    3. Variants: the colour blocks `surface-main`, `surface-second`, `surface-third` and Now's sky `surface-sky`,
       named by their role, not by their colour. A variant sets the colour tokens again for everything inside the block, so the same classes, the
       weather icons and the temperature colours become the block's own colours. Use: `class="card surface-main"`.
-      A block also sets its own graphic tokens where the page's are too light on it: `--color-scale-*` (the record
-      scale of History), `--color-chance` and `--color-curve` (the hours curve).
+      A block also sets its own graphic tokens where the page's are too light on it: `--color-temp-*` (every
+      temperature graphic), `--color-scale-*` (the marks of History's record scale), `--color-chance` and
+      `--color-curve` (the hours curve).
 
    To restyle the site, edit only this file, then run the tests: tests/test_design.py checks that every text colour
    has a contrast of at least 4.5:1 (WCAG AA) on every background it is used on (on the gradient: on both ends).
@@ -81,10 +82,15 @@
   --color-third: #f9f9f7;       /* paper */
   --color-ink: #2a0a1e;         /* text on the light blocks */
 
-  /* Graphics, not text: the record scale of History (cold end, warm end, the normal band, today's frame). These are
-     the page values; each light block sets its own, so the scale stays bright and the band and the frame apart. */
-  --color-scale-cold: var(--color-cold);
-  --color-scale-warm: var(--color-warm);
+  /* The temperature as a graphic, not as text: a bar (7 days, Months), History's record scale, the tint and the icon
+     of a Tomorrow badge, the hours curve. One pair per block (user, 2026-12-18): each light block sets its own,
+     bright like the lines of the charts (on the page these are the charts' colours, `charts.py` reads cold and
+     warm). The numbers keep --color-cold / --color-warm (4.5:1); a graphic has no 3:1 floor, as its number always
+     stands next to it. */
+  --color-temp-cold: var(--color-cold);
+  --color-temp-warm: var(--color-warm);
+  /* History's record scale: the normal band and today's frame. These are the page values; each light block sets
+     its own, so the band and the frame stay apart. */
   --color-scale-normal: var(--color-text);
   --color-scale-today: var(--color-accent);
 }
@@ -357,6 +363,13 @@
   }
   .day-track { inset-block: 0; background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
   .day-bar { min-height: 0.375rem; }
+  /* A temperature bar (7 days' columns, Months' weeks): its gradient (export_common.temperature_bar) goes from the
+     block's --color-temp-* in full to a faded one near 0 °C (sheet DM2, user 2026-12-17). Faded towards
+     transparent, not to a colour of each block: it works on any block. */
+  .temp-bar {
+    --temp-cold-near: color-mix(in srgb, var(--color-temp-cold) 45%, transparent);
+    --temp-warm-near: color-mix(in srgb, var(--color-temp-warm) 45%, transparent);
+  }
   .day-zero { position: absolute; inset-inline: 0; border-top: 1px dashed var(--color-line-2); }
   /* "0°" at the line's left end, on the block's colour so the dashes stop before it. */
   .day-zero > span {
@@ -385,7 +398,7 @@
 
   /* The badges of the Tomorrow card (design canvas AK3 and AM3, user 2026-12-07): warmer than today (a red arrow
      up), colder (a blue arrow down) or rain and snow (blue), and a grey one for "±0°" and "dry". A light tint of
-     the scale colour behind dark text of the same hue; the icon in a stronger shade of it (--color-mark-*, a shape: 3:1). */
+     the scale colour behind dark text of the same hue; the icon in the full colour (a shape: 3:1). */
   .pill {
     display: inline-flex;
     align-items: center;
@@ -394,11 +407,11 @@
     padding: 0.0625rem 0.5rem 0.0625rem 0.3125rem;
     vertical-align: 0.0625rem;
   }
-  .pill-warm { background: color-mix(in srgb, var(--color-scale-warm) 16%, transparent); }
-  .pill-cold { background: color-mix(in srgb, var(--color-scale-cold) 14%, transparent); }
+  .pill-warm { background: color-mix(in srgb, var(--color-temp-warm) 16%, transparent); }
+  .pill-cold { background: color-mix(in srgb, var(--color-temp-cold) 14%, transparent); }
   .pill-plain { background: color-mix(in srgb, var(--color-ink) 8%, transparent); padding-left: 0.5rem; }
-  .pill-warm svg { color: var(--color-mark-warm); }
-  .pill-cold svg { color: var(--color-mark-cold); }
+  .pill-warm svg { color: var(--color-temp-warm); }
+  .pill-cold svg { color: var(--color-temp-cold); }
 
   /* The dot between a day's lowest and highest temperature, "−4° · 0°" (the macro `temperature_pair`; sheet DD1,
      user 2026-12-16): lighter than the numbers, its gap in em, so it scales with the text size of the pair. */
@@ -588,8 +601,8 @@
     --color-warn: var(--color-ink);
     --color-line: color-mix(in srgb, var(--color-ink) 18%, transparent);
     --color-line-2: #aa4d41;
-    --color-scale-cold: #2f5fe0;
-    --color-scale-warm: #8a2a00;
+    --color-temp-cold: #2f5fe0;
+    --color-temp-warm: #8a2a00;
     --color-scale-normal: #ffffff;
     --color-scale-today: var(--color-ink);
     color: var(--color-text);
@@ -605,20 +618,12 @@
     --color-warn: #6b3d00;
     --color-line: color-mix(in srgb, var(--color-ink) 15%, transparent);
     --color-line-2: #8b7ca4;
-    --color-scale-cold: #3f6ff0;      /* bright like the chart colours, still visible on lavender */
-    --color-scale-warm: #f2663a;
+    --color-temp-cold: #3f6ff0;       /* bright like the chart colours, still visible on lavender */
+    --color-temp-warm: #f2663a;
     --color-scale-normal: #ffffff;
     --color-scale-today: #2e2696;     /* the indigo of this block's frost numbers (--color-cold; user, 2026-12-05) */
     /* The day's amount of rain or snow on 7 days (.curve-chance): the paper's blue is too light on lavender (3.74:1). */
     --color-chance: #2b47b8;          /* 4.9:1 */
-    /* The bar of a 7 days column: the frost blue and the warm brown of this block in full from ±8 °C, much lighter
-       near 0 °C (the stops in °C: export.COLUMN_STOPS_C; sheet DM2 with a lighter warm, user 2026-12-17). The full
-       colours are at least 3:1 on lavender; the near ones 2.0:1 and 1.65:1 on purpose: the values stand at the bar's
-       ends (tests/test_design.py checks only the full ones here). */
-    --color-bar-cold: var(--color-cold);
-    --color-bar-cold-near: #8586eb;
-    --color-bar-warm-near: #dd8c62;
-    --color-bar-warm: var(--color-warm);
     color: var(--color-text);
   }
   .surface-third {
@@ -632,24 +637,15 @@
     --color-warn: #7a4a00;
     --color-line: color-mix(in srgb, var(--color-ink) 12%, transparent);
     --color-line-2: #a699a0;
-    --color-scale-cold: #3f6ff0;
-    --color-scale-warm: #e8582a;
+    /* The red is darker than lavender's: the arrow of a Tomorrow badge (.pill) stays 3:1 on its own tint. */
+    --color-temp-cold: #3f6ff0;
+    --color-temp-warm: #d94a1c;
     --color-scale-normal: #ffffff;
-    /* The arrows and icons of the Tomorrow badges (.pill): the scale's red is 2.8:1 on its own tint, so a darker
-       one (3.3:1); the blue passes as it is. */
-    --color-mark-warm: #d94a1c;
-    --color-mark-cold: #3f6ff0;
-    /* The chance of rain or snow as text (the opened Tomorrow card): the mark's blue is 4.2:1 on paper, too low for
-       text; this one is 5.2:1, also on the night tint (.curve-night). */
+    /* The chance of rain or snow as text (the opened Tomorrow card): the temperature blue is 4.2:1 on paper, too low
+       for text; this one is 5.2:1, also on the night tint (.curve-night). */
     --color-chance: #3558d8;
-    --color-curve: var(--color-mark-cold);  /* the temperature curve of the hours (.curve-line) */
+    --color-curve: var(--color-temp-cold);  /* the temperature curve of the hours (.curve-line) */
     --color-scale-today: var(--color-bg);
-    /* The temperature bar of a Months week: the same four colours as on the lavender 7 days list, each at least
-       3:1 on paper too (tests/test_design.py). */
-    --color-bar-cold: var(--color-cold);
-    --color-bar-cold-near: #4d47c4;
-    --color-bar-warm-near: #a8501f;
-    --color-bar-warm: var(--color-warm);
     color: var(--color-text);
   }
   /* The 45-day card of Months takes the colour of its verdict against the normal (export_months.OUTLOOK_STEPS; the

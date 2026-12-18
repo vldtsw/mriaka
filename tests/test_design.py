@@ -83,10 +83,11 @@ def page_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
 
 def surface_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
     """Every text token on each colour of a block's background (both ends of a gradient), the marks of the record
-    scale, the Tomorrow badges and the temperature bar."""
+    scale and the Tomorrow badges. The temperature graphics (design.css --color-temp-*) have no floor: their number
+    stands next to them; each block only has to set its own pair."""
     for surface in SURFACES:
         own = surface_colours(css, surface)
-        missing = [t for t in TEXT_TOKENS if t not in own]
+        missing = [t for t in (*TEXT_TOKENS, "temp-cold", "temp-warm") if t not in own]
         assert not missing, f".{surface} does not set {missing}: the light page colour would sit on a light block"
         background = re.search(r"background:\s*([^;]+);", block(css, surface))
         assert background, f".{surface} has no background"
@@ -99,8 +100,8 @@ def surface_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
 
     third = surface_colours(css, "surface-third")
     pills: tuple[tuple[str, str, str | None], ...] = (
-        ("pill-warm", "warm", "mark-warm"),
-        ("pill-cold", "cold", "mark-cold"),
+        ("pill-warm", "warm", "temp-warm"),
+        ("pill-cold", "cold", "temp-cold"),
         ("pill-plain", "sec", None),
     )
     for pill, text, mark in pills:
@@ -132,23 +133,6 @@ def surface_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
     # The day's amount of rain or snow on the lavender 7 days columns (.curve-chance).
     second = surface_colours(css, "surface-second")
     yield "surface-second amount", resolve(second["chance"], tokens), tokens["second"], WCAG_AA
-
-    for surface, bg in (("surface-second", "second"), ("surface-third", "third")):
-        own = surface_colours(css, surface)
-
-        def in_block(value: str, own: dict[str, str] = own) -> str:
-            # A colour that names one of the block's own tokens takes the block's value, not the page's.
-            match = re.fullmatch(r"var\(--color-([\w-]+)\)", value.strip())
-            return in_block(own[match.group(1)]) if match and match.group(1) in own else value
-
-        bars = {name: resolve(in_block(value), tokens) for name, value in own.items() if name.startswith("bar-")}
-        assert len(bars) == 4, bars
-        for name, colour in bars.items():
-            # The 7 days columns are much lighter near 0 °C on purpose (design.css .surface-second): the values stand
-            # at the bar's ends.
-            if surface == "surface-second" and name.endswith("-near"):
-                continue
-            yield f"{surface} {name}", colour, tokens[bg], WCAG_GRAPHIC
 
 
 def sky_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
@@ -184,7 +168,7 @@ def sky_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
         panel = mix(tokens["ink"], paper, 0.02)
         for bg, t in itertools.product((paper, panel, mix(tokens["ink"], panel, 0.02)), (*TEXT_TOKENS, "chance")):
             yield f"{tint} {t} on {bg}", resolve(own[t], tokens), bg, WCAG_AA
-        for word, tint_of, share in (("warm", "scale-warm", 0.16), ("cold", "scale-cold", 0.14), ("sec", "ink", 0.08)):
+        for word, tint_of, share in (("warm", "temp-warm", 0.16), ("cold", "temp-cold", 0.14), ("sec", "ink", 0.08)):
             badge = mix(resolve(own.get(tint_of, f"var(--color-{tint_of})"), tokens), paper, share)
             yield f"{tint} badge {word}", resolve(own[word], tokens), badge, WCAG_AA
 

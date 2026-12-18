@@ -104,8 +104,8 @@ def whole_degrees(value: float) -> str:
 
 
 # The four colour stops of a temperature bar (7 days, Months "Week by week"), in °C: the full blue at −5.75 °C and
-# below, a lighter blue at −0.75 °C, a lighter brown at +0.75 °C (the two mix over the 1.5 °C around 0 °C), the full
-# brown at +5.75 °C and above. design.css holds the colours (`--color-bar-*` of the block the bars are on).
+# below, a lighter blue at −0.75 °C, a lighter orange at +0.75 °C (the two mix over the 1.5 °C around 0 °C), the full
+# orange at +5.75 °C and above. design.css holds the colours (.temp-bar: the block's `--color-temp-*`).
 BAR_STOPS_C = (-5.75, -0.75, 0.75, 5.75)
 
 

@@ -29,7 +29,7 @@
 <span class="day-plot"><span class="day-scale">
   <span class="day-track"></span>
   {% if zero_pct is not none %}<span class="day-zero" style="bottom: {{ zero_pct }}%">{% if first %}<span aria-hidden="true">0°</span>{% endif %}</span>{% endif %}
-  <span class="day-bar" style="bottom: {{ c.left }}%; height: {{ c.width }}%; background: linear-gradient(0deg, var(--color-bar-cold) {{ c.stops[0] }}%, var(--color-bar-cold-near) {{ c.stops[1] }}%, var(--color-bar-warm-near) {{ c.stops[2] }}%, var(--color-bar-warm) {{ c.stops[3] }}%)"></span>
+  <span class="day-bar temp-bar" style="bottom: {{ c.left }}%; height: {{ c.width }}%; background: linear-gradient(0deg, var(--color-temp-cold) {{ c.stops[0] }}%, var(--temp-cold-near) {{ c.stops[1] }}%, var(--temp-warm-near) {{ c.stops[2] }}%, var(--color-temp-warm) {{ c.stops[3] }}%)"></span>
   <span class="day-low num {{ day.temperature_min_c | temperature_class }}" style="bottom: {{ c.left }}%"><span class="sr-only">lowest </span>{{ day.temperature_min_c | signed }}°</span>
   <span class="day-high num {{ day.temperature_max_c | temperature_class }}" style="bottom: {{ c.left + c.width }}%"><span class="sr-only">highest </span>{{ day.temperature_max_c | signed }}°</span>
 </span></span>

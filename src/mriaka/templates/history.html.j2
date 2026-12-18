@@ -39,7 +39,7 @@
     {% set normal_text = (day.normal_min_c | signed) ~ "° … " ~ (day.normal_max_c | signed) ~ "°" %}
     {% if day.today_min_c is not none %}{% set today_text = (day.today_min_c | signed) ~ "° … " ~ (day.today_max_c | signed) ~ "°" %}{% endif %}
     {% if sc.normal %}
-    <div role="img" class="relative mt-3 mb-3 h-2 rounded-full bg-linear-to-r from-scale-cold via-line-2 via-55% to-scale-warm"
+    <div role="img" class="relative mt-3 mb-3 h-2 rounded-full bg-linear-to-r from-temp-cold via-line-2 via-55% to-temp-warm"
          aria-label="Scale from the record low {{ day.record_low.value_c | signed }}° to the record high {{ day.record_high.value_c | signed }}°: the normal is {{ normal_text }}{% if sc.today %}, today's forecast {{ today_text }}{% endif %}">
       <div class="absolute -top-[3px] h-3.5 rounded-mark bg-scale-normal ring-1 ring-line" style="left: {{ sc.normal.left }}%; width: {{ sc.normal.width }}%"></div>
       {% if sc.today %}
@@ -99,7 +99,7 @@
     </dl>
     {% if r.scale.usual or r.scale.today %}
     {% set usual_text = r.usual.low_mm ~ " … " ~ r.usual.high_mm ~ " mm" if r.usual else "" %}
-    <div role="img" class="relative mt-3 mb-3 h-2 rounded-full bg-linear-to-r from-line-2 to-scale-cold"
+    <div role="img" class="relative mt-3 mb-3 h-2 rounded-full bg-linear-to-r from-line-2 to-temp-cold"
          aria-label="Scale from 0 to the record{% if r.usual %}: the normal of a wet day is {{ usual_text }}{% endif %}{% if r.scale.today %}, today's forecast {{ r.today_mm }} mm{% endif %}">
       {% if r.scale.usual %}<div class="absolute -top-[3px] h-3.5 rounded-mark bg-scale-normal ring-1 ring-line" style="left: {{ r.scale.usual.left }}%; width: {{ r.scale.usual.width }}%"></div>{% endif %}
       {% if r.scale.today %}<div class="absolute -top-[5px] h-4.5 min-w-2 rounded-chip border-[2.5px] border-scale-today" style="left: {{ r.scale.today.left }}%; width: {{ r.scale.today.width }}%"></div>{% endif %}
