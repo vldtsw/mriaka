@@ -769,7 +769,8 @@ def sky_details(
     one, else the next) and its hand. Only the times (round SB2, user 2026-12-17: "simpler"): the day's length is in
     the closed card. An event at one of `arc_ends` (arc_pass: the times under the arc) is left out (round SC1, user
     2026-12-17: "the time under the arc is repeated"), so a body has 0 to 2 events. static/now.js has the same rule.
-    `full_moon`: the date of the next full moon."""
+    `full_moon`: the Kyiv date of the next full moon ("24 Dec": its line has no room for the weekday on a 360 px
+    phone)."""
     at = datetime.fromisoformat(at_iso)
     sunrise, sunset, next_sunrise, next_sunset = (
         datetime.fromisoformat(now_sun[k]) for k in ("sunrise", "sunset", "next_sunrise", "next_sunset")
@@ -780,6 +781,7 @@ def sky_details(
         return [
             {
                 "verb": verb,
+                "kind": "rise" if verb == "Rises" else "set",
                 "time": local_time(moment.isoformat(), timezone),
                 "when": event_when(moment, at, timezone) if when else "",
             }
@@ -807,9 +809,9 @@ def sky_details(
     return {
         "sun": events(sun_pairs, when=not both_tomorrow),
         "moon": events(moon_pairs),
-        # The next full moon's Kyiv date, always shown (user, 2026-12-18): a date with its weekday, never "tomorrow",
-        # so a page left open past midnight does not say a wrong word.
-        "full_moon": local_day(now_moon["next_full"], timezone),
+        # The next full moon's Kyiv date, always shown (user, 2026-12-18): a date, never "tomorrow", so a page left
+        # open past midnight does not say a wrong word.
+        "full_moon": local_day(now_moon["next_full"], timezone).split(" ", 1)[1],
         "dial": {
             "day": dial_arc(day_start, day_end, DIAL_R, timezone),
             "moon": dial_arc(moon_now["rise"], moon_now["set"], DIAL_MOON_R, timezone),

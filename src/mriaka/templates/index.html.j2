@@ -198,20 +198,21 @@
   </div>
   {{ icon("chevron", 18, cls="relative ml-auto flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) }}
   </summary>
-  {# The opened card (round ME4 on MD3, user 2026-12-18: "minimal, easy to take in"): the 24-hour dial at the left,
-     beside it a quiet list (build.sky_details): Sun and Moon with only their next rise and set, each on its own line
-     (the word, the time, when: "tomorrow", a weekday), then the moon's phase and the next full moon. No countdowns,
-     no day's length and no time that stands under the arc (round SC1): the closed card shows them; a body with
-     nothing left loses its row. No picture of the moon here: the arc draws it (user, 2026-12-18: "not several
-     times"). static/now.js keeps the times at the moment. #}
+  {# The opened card (round MF7 beside the dial of ME4 on MD3, user 2026-12-18): the 24-hour dial at the left, beside it
+     the sun's and the moon's next rise and set (build.sky_details), each on its own line as a glyph (a gold half sun
+     or a cream crescent on the horizon, an arrow up or down), the time and when ("tomorrow", a weekday); a gold bar
+     by the sun's lines, a silver one by the moon's, whose last line is the phase and the next full moon. No
+     countdowns, no day's length and no time that stands under the arc (round SC1): the closed card shows them; the
+     sun with nothing left loses its block. static/now.js keeps the times at the moment. #}
   {% set d = sky_details(now.sun, now.moon, c.time, tz, arc_pass(now.sun, sun, moon)[1]) %}
-  {# A line wraps only where it has no room (phones 360 px wide); a value never breaks. #}
-  {% macro stat(key, label, value, when="", cls="") -%}
-  <p data-stat="{{ key }}"{% if cls %} class="{{ cls }}"{% endif %}><span data-k="label">{{ label }}</span> <span class="num whitespace-nowrap text-sm font-semibold" data-k="value">{{ value }}</span> <span class="text-muted" data-k="when">{{ when }}</span></p>
+  {# One line an event; both glyphs are in it and its `data-kind` shows one (now.js may turn a set into a rise). The
+     verb is for a screen reader only: the glyph says it. #}
+  {% macro event(body, key, e) -%}
+  <p data-stat="{{ key }}" data-kind="{{ e.kind }}" class="sky-line{{ ' hidden' if not e.time }}">{{ icon(body ~ "rise", 16, cls="glyph-rise") }}{{ icon(body ~ "set", 16, cls="glyph-set") }}<span><span class="sr-only" data-k="label">{{ e.verb }}</span> <span class="num whitespace-nowrap text-sm font-semibold" data-k="value">{{ e.time }}</span> <span class="text-muted" data-k="when">{{ e.when }}</span></span></p>
   {%- endmacro %}
   {# Two lines a body, for now.js: one that has no event is hidden. #}
   {% macro events(body, list) -%}
-  {% for i in range(2) %}{% set e = list[i] if list | length > i else {"verb": "", "time": "", "when": ""} %}{{ stat(body ~ "-" ~ i, e.verb, e.time, e.when, "hidden" if list | length <= i else "") }}{% endfor %}
+  {% for i in range(2) %}{{ event(body, body ~ "-" ~ i, list[i] if list | length > i else {"verb": "", "kind": "rise", "time": "", "when": ""}) }}{% endfor %}
   {%- endmacro %}
   <div class="sky-details relative flex items-center gap-4 pb-2 text-xs">
     {# The 24-hour dial (build.DIAL_*: 00 at the bottom, 12 at the top): a thick faint ring with the day in gold, the
@@ -225,12 +226,14 @@
       <line id="dial-hand" x1="{{ d.dial.hand[0] }}" y1="{{ d.dial.hand[1] }}" x2="{{ d.dial.hand[2] }}" y2="{{ d.dial.hand[3] }}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
       <circle cx="{{ dial.c }}" cy="{{ dial.c }}" r="3" fill="currentColor"/>
     </svg>
-    <dl class="sky-list min-w-0 flex-1">
-      <div class="sky-row{% if not d.sun %} hidden{% endif %}" id="sun-group"><dt>Sun</dt><dd>{{ events("sun", d.sun) }}</dd></div>
-      <div class="sky-row{% if not d.moon %} hidden{% endif %}" id="moon-group"><dt>Moon</dt><dd>{{ events("moon", d.moon) }}</dd></div>
-      {# Always shown (user, 2026-12-18): the phase, and the next full moon by its date. #}
-      <div class="sky-row"><dt>Phase</dt><dd><p>{{ now.moon.phase }}</p><p><span class="text-muted">Full moon</span> <span class="num whitespace-nowrap text-sm font-semibold">{{ d.full_moon }}</span></p></dd></div>
-    </dl>
+    <div class="sky-bodies min-w-0 flex-1">
+      <div class="sky-body sky-body-sun{{ ' hidden' if not d.sun }}" id="sun-group"><p class="sr-only">Sun</p>{{ events("sun", d.sun) }}</div>
+      {# Always shown (user, 2026-12-18): the phase and the next full moon, also when both moon times stand under
+         the arc. The moon in its phase is drawn here only, not on the dial (user, 2026-12-18). #}
+      <div class="sky-body sky-body-moon" id="moon-group"><p class="sr-only">Moon</p>{{ events("moon", d.moon) }}
+        <p class="sky-line"><svg viewBox="-8 -8 16 16" width="16" height="16" aria-hidden="true" class="flex-none"><circle r="7" class="moon-phase-disc"/><path d="{{ moon_phase_path(now.moon.lit_pct, now.moon.waxing, 7) }}" class="moon-phase-lit"/><circle r="7" class="moon-phase-rim" fill="none" stroke-width=".8"/></svg><span>{{ now.moon.phase }} · <span class="text-muted">full</span> <span class="num whitespace-nowrap text-sm font-semibold">{{ d.full_moon }}</span></span></p>
+      </div>
+    </div>
   </div>
   {# The day's length over the year (round DA9 as SD2, user 2026-12-17), half a year each side of today: how far the
      days still shrink or grow. No title: the hours on the y axis say what it is; today only a dot (its length is in the closed card); the daylight a gold area

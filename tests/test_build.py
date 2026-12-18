@@ -685,13 +685,13 @@ def test_the_opened_sun_card_shows_what_comes_next():
         ("Rises", "04:00", "tomorrow"),
     ]
     # The next full moon by its Kyiv date (01:28 UTC is 03:28 Kyiv).
-    assert noon["full_moon"] == "Thu 24 Dec"
+    assert noon["full_moon"] == "24 Dec"
     # After the sunset: both sun events tomorrow, said by neither.
     evening = details("2026-12-04T18:00:00Z")
     assert [(e["verb"], e["when"]) for e in evening["sun"]] == [("Rises", ""), ("Sets", "")]
     # After midnight the coming day is today's: no "tomorrow".
     night = details("2026-12-04T23:00:00Z")
-    assert night["sun"][0] == {"verb": "Rises", "time": "07:41", "when": ""}
+    assert night["sun"][0] == {"verb": "Rises", "kind": "rise", "time": "07:41", "when": ""}
     # Round SC1 (user, 2026-12-17): a time under the arc is not repeated: by day the sunset goes, at night with the
     # moon's arc its set.
     by_day = details("2026-12-04T10:00:00Z", (SUN["sunrise"], SUN["sunset"]))

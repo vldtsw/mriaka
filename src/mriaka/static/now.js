@@ -89,6 +89,8 @@
   const stat = (key, label, value, when = "") => {
     const cell = block.querySelector(`[data-stat="${key}"]`);
     cell.classList.toggle("hidden", !value);
+    // The glyph of the line: a rise or a set (design.css .sky-line[data-kind]).
+    if (label) cell.dataset.kind = label === "Rises" ? "rise" : "set";
     cell.querySelector('[data-k="label"]').textContent = label;
     cell.querySelector('[data-k="value"]').textContent = value;
     cell.querySelector('[data-k="when"]').textContent = when;
@@ -107,7 +109,8 @@
     const sunTomorrow = sunEvents.every(([, time]) => eventWhen(time, at) === "tomorrow");
     for (const [body, all] of [["sun", sunEvents], ["moon", moonEventsNext]]) {
       const list = all.filter(([, time]) => !onArc(time));
-      document.getElementById(`${body}-group`).classList.toggle("hidden", !list.length);
+      // The moon's block stays: its phase line is there with no time left (the template).
+      if (body === "sun") document.getElementById("sun-group").classList.toggle("hidden", !list.length);
       for (const i of [0, 1]) {
         const [verb, time] = list[i] || ["", undefined];
         const when = time && !(body === "sun" && sunTomorrow) ? eventWhen(time, at) : "";

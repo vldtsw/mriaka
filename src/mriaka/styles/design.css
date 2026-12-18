@@ -426,23 +426,24 @@
     opacity: 0.55;
   }
 
-  /* The opened sun card on Now (round ME4 on MD3, user 2026-12-18: "minimal, easy to take in"): beside the dial a
-     quiet list, the words Sun, Moon, Phase in a muted column and their lines in a second one; no titles, no lines
-     between the rows (the titles in capitals and the lines of round SA1 were "not liked"). In currentColor: the
-     card's text is dark by day and white at night. The dial: a thick faint ring with the day in gold (the sun's
-     colour, as the accent of the dark pages), the moon's pass a band outside it in the text colour. */
-  .sky-list {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: 0.75rem;
-    row-gap: 0.5rem;
-    align-items: start;
-  }
-  /* A row is its word and its lines (a subgrid, so the words share one column); it is hidden as one when a body has
-     no event left. The word 2 px down: on the line of the 14 px times beside it. */
-  .sky-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
-  .sky-row > dt { color: var(--color-muted); padding-top: 0.125rem; }
-  .sky-row > dd { display: grid; row-gap: 0.125rem; }
+  /* The opened sun card on Now (round MF7 beside the dial of ME4 on MD3, user 2026-12-18): beside the dial a block
+     of lines for the sun with a gold bar at its left and one for the moon with a silver bar; each line a glyph and
+     its text (the quiet list of words before was "boring and not expressive"). In currentColor: the card's text is
+     dark by day and white at night. The dial: a thick faint ring with the day in gold (the sun's colour, as the
+     accent of the dark pages), the moon's pass a band outside it in the text colour. */
+  .sky-bodies { display: grid; row-gap: 0.5rem; }
+  .sky-body { display: grid; row-gap: 0.1875rem; padding-left: 0.5rem; border-left: 3px solid; }
+  .sky-body-sun { border-left-color: #f2b632; }
+  .sky-body-moon { border-left-color: color-mix(in srgb, currentColor 45%, transparent); }
+  .sky-line { display: flex; align-items: center; gap: 0.375rem; }
+  .sky-line svg { flex: none; }
+  /* Both glyphs are in a line; its data-kind (build.sky_details, static/now.js) shows one. */
+  .sky-line[data-kind="rise"] .glyph-set, .sky-line[data-kind="set"] .glyph-rise { display: none; }
+  /* The moon in its phase: the lit part cream on a faint disc with a thin rim, light on the card by day and at
+     night (in the text colour the lit part was dark by day: a full moon read as a new one). */
+  .moon-phase-disc { fill: currentColor; fill-opacity: 0.28; }
+  .moon-phase-lit { fill: #fff7dc; }
+  .moon-phase-rim { stroke: currentColor; stroke-opacity: 0.45; }
   .year-light { stop-color: #f2b632; }
   /* The year's curve under the groups, without a line over it (user 2026-12-17). */
   .sky-year { padding-top: 0.5rem; }
