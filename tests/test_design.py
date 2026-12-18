@@ -187,7 +187,7 @@ TEMPLATES = DESIGN_CSS.parent.parent / "templates"
 BUILD_PY = DESIGN_CSS.parent.parent / "build.py"
 SPACING = re.compile(r"-?(?:[mp][trblxy]?|gap(?:-[xy])?|space-[xy])-(.+)")
 SPACING_STEPS = {"0", "0.5", "1", "2", "3", "4", "6", "auto", "gutter", "title", "stack", "section"}
-TEXT_SIZES = {"xs", "sm", "base", "lg", "xl", "8xl"}
+TEXT_SIZES = {"xs", "sm", "base", "lg", "xl"}
 WEIGHTS = {"normal", "semibold"}
 CORNERS = {"full", "card", "hero", "chip", "mark", "none"}
 # Geometry, not spacing: each value is measured, and a step of the scale would put the thing off by that much.

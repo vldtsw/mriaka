@@ -23,7 +23,7 @@
   {{ line_icon(icon, "mt-0.5 shrink-0") }}
   <div class="min-w-0 flex-1">
     <div class="flex items-baseline justify-between gap-2">
-      <h3 class="text-base font-semibold">{{ title }}</h3>
+      <h3 class="item-title">{{ title }}</h3>
       <span class="num shrink-0 text-sm text-accent">{{ fact }}</span>
     </div>
     <p class="text-body mt-1">{{ caller() }}</p>
@@ -46,8 +46,9 @@
   {% for value, unit, label in ((site.sources | length, "", "sources"), (site.run_every_minutes, "min", "between runs"),
                                 (measured("run"), "min", "per run"), (0, "", "servers")) %}
     <div class="flex flex-col text-center">
-      <dd class="num order-1 text-xl text-text">{{ value }}{% if unit %}<span class="text-sm"> {{ unit }}</span>{% endif %}</dd>
+      {#- The term first, as a <dl> needs; `order` shows the number above it. #}
       <dt class="order-2 text-xs text-sec">{{ label }}</dt>
+      <dd class="num order-1 text-xl text-text">{{ value }}{% if unit %}<span class="text-sm"> {{ unit }}</span>{% endif %}</dd>
     </div>
   {% endfor %}
   </dl>
@@ -111,14 +112,14 @@
     ("One model, one vote", "Every source has the same weight.", '<path d="M5 9h14M5 15h14"/>'),
     ("A day is a Kyiv day", "Stored in UTC, shown in Kyiv time.", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
     ("Labels are voted, not averaged", "The most common icon wins; north stays north.", '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>'),
-    ("Normal = <span class=\"whitespace-nowrap\">1991–2020</span>", "The same days of the year, ±7 days.", '<path d="M5 20V11M11 20V5M17 20v-7"/><path d="M2 14h20" stroke-dasharray="2 3"/>'),
+    ("Normal = <span class=\"whitespace-nowrap\">" ~ site.normal_years ~ "</span>", "The same days of the year, ±7 days.", '<path d="M5 20V11M11 20V5M17 20v-7"/><path d="M2 14h20" stroke-dasharray="2 3"/>'),
   ] %}
   <ul class="rows flex flex-col">
   {% for title, text, paths in rules %}
     <li class="flex gap-3 py-3">
       {{ line_icon(paths, "mt-0.5 shrink-0") }}
       <div class="min-w-0 flex-1">
-        <h3 class="text-base font-semibold">{{ title | safe }}</h3>
+        <h3 class="item-title">{{ title | safe }}</h3>
         <p class="text-body mt-1">{{ text }}</p>
       </div>
     </li>
@@ -126,19 +127,19 @@
     <li class="flex flex-wrap gap-x-3 py-3">
       {{ line_icon('<path d="M3 12h18"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>', "mt-0.5 shrink-0") }}
       <div class="min-w-0 flex-1">
-      <h3 class="text-base font-semibold">History uses what existed</h3>
+      <h3 class="item-title">History uses what existed</h3>
       <p class="text-body mt-1">Each source counts from the year it starts.</p>
       </div>
-      {# left = (year − 1881) / (2026 − 1881); the first label starts at its dot, the last ends at its dot. The whole
+      {# The places come from build.source_timeline; the first label starts at its dot, the last ends at its dot. The whole
          width of the row, under the icon too: in the text column "Kyiv weather station" ran into "ERA5". #}
       <div class="relative mt-2 mb-1 h-12 basis-full">
         <span aria-hidden="true" class="absolute inset-x-0 top-1 h-0.5 bg-line-2"></span>
         <ol aria-label="When each source starts">
-        {% for left, year, name in ((0, 1881, "Kyiv weather station"), (41, 1940, "ERA5"), (69, 1981, "NASA"), (100, none, "today")) %}
+        {% for dot in site.timeline %}{% set left, year, name = dot.left, dot.year, dot.name %}
         <li class="absolute top-0 flex flex-col {{ 'items-start' if left == 0 else 'items-end -translate-x-full' if left == 100 else 'items-center -translate-x-1/2' }}" style="left: {{ left }}%">
           <span aria-hidden="true" class="size-2.5 rounded-full bg-accent"></span>
           {# Two lines, the year over the name: on one line the 1881 label ran into "1940 ERA5".
-             "Kyiv weather station": NOAA names it "KIEV", WMO 33345 (ghcnd-stations.txt, 2026-12-08). #}
+             The names: build.TIMELINE_SOURCES. #}
           <span class="num mt-1 text-xs text-text">{{ year or "today" }}</span>
           {% if year %}<span class="whitespace-nowrap text-xs text-sec">{{ name }}</span>{% endif %}
         </li>

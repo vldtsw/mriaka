@@ -25,7 +25,7 @@
   {# Only the legend under the chart: no line of which model ends when (user, 2026-12-05). Under the plot a strip
      fades as the runs spread (design round BT1, 2026-12-08; it replaced a band from the coldest to the warmest run,
      export_months.outlook_chart). #}
-  {% call chart("months-outlook", "Daily high and low temperature for the next " ~ o.days ~ " days, with the normal, and a strip under it that fades as the model runs disagree", "", "h-64", "mt-0 rounded-t-none") %}
+  {% call chart("months-outlook", "Daily high and low temperature for the next " ~ o.days ~ " days, with the normal, and a strip under it that fades as the model runs disagree", "h-64", "mt-0 rounded-t-none") %}
     <span class="legend">
       {{ legend_key("high", "border-warm") }}
       {{ legend_key("low", "border-cold") }}
@@ -39,7 +39,7 @@
     {# No key: every mark of the chart is in its legend (user, 2026-12-14). #}
     {% set ends = o.models | selectattr("last", "lt", o.last) | map(attribute="last") | list %}
     <p>The lines are the mean of {{ o.models | length }} models ({{ o.models | map(attribute="model") | join(", ") }}),
-      each run many times; the normal is 1991–2020.{% if ends %} From {{ ends | min | day_label(m.today) }} fewer models vote.{% endif %}</p>
+      each run many times; the normal is {{ site.normal_years }}.{% if ends %} From {{ ends | min | day_label(m.today) }} fewer models vote.{% endif %}</p>
     <p>Data: {{ provider_link("open_meteo") }}.</p>
   {% endcall %}
 </section>
@@ -73,7 +73,7 @@
 {# The explanations of both tables are in their ⓘ cards, not in a note under them (user, 2026-12-07), as on the charts. #}
 {# No key: the bar and "(norm)" are plain enough (user, 2026-12-14); what the light band is, is a sentence. #}
 {% call chart_info("weeks", "Week by week") %}
-  <p>The light band behind a bar is the 1991–2020 normal. "3 models": how many models reach every day of the week.</p>
+  <p>The light band behind a bar is the {{ site.normal_years }} normal. "3 models": how many models reach every day of the week.</p>
   <p>Data: {{ provider_link("open_meteo") }}.</p>
 {% endcall %}
 {% endif %}
@@ -99,7 +99,7 @@
 </section>
 {# No key: what the numbers are against is in the text (user, 2026-12-14). #}
 {% call chart_info("seasonal", "Next %d months" | format(m.seasonal.months | length)) %}
-  <p>The ECMWF seasonal forecast (SEAS5): each month against the usual, the model's own climate, not the 1991–2020
+  <p>The ECMWF seasonal forecast (SEAS5): each month against the usual, the model's own climate, not the {{ site.normal_years }}
     normal.</p>
   <p>Data: {{ provider_link("open_meteo") }}.</p>
 {% endcall %}

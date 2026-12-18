@@ -46,7 +46,7 @@ Rules that every page follows:
   hours curve, the night bands) comes from the export or `build.py`; a template only places it, and the data is
   inside the page. The one exception is `static/now.js`: it moves Now's sun card to the moment the page is opened
   (the sun, the moon, "Sunset in …", the background, the opened card's times and dial), with the same rules as
-  `build.sun_state`, `moon_state`, `sky_lines`, `sky_details` and `sky_state`. **A change to one of them needs the same change in `now.js`.**
+  `build.sun_state`, `moon_state`, `sky_lines`, `sky_details` and `sky_state`. **A change to one of them needs the same change in `now.js`.** `scripts/screens.py` opens Now at the moment it was built for and fails when `now.js` changes the card's text or classes there.
 - **One threshold, one place.** The wet hour (`wet_hour_mm`), the wet day and the normal period are dbt vars that the
   export reads from `dbt_project.yml`, so a page never says "0.1 mm" next to "dry"
   ([data-model.md](data-model.md#the-rules-of-the-mean)). The chance of rain or snow shows from 15 % on every page
@@ -143,7 +143,7 @@ The templates use only the scales of `design.css` `@theme` (user, 2026-12-05): s
 exceptions; without the test the scales drifted twice. Positions and sizes (`top-*`, `h-*`, a border width) have no
 scale.
 
-- A page has one small gap (8 px, `stack`) and one big one (24 px, `section`). **Not 12 px between blocks:** it made
+- A page has one small gap (8 px, `stack`) and one big one (16 px, `section`). **Not 12 px between blocks:** it made
   Now 16 px taller than the Pixel 7a screen.
 - **The font and the weight come from the role of the text, not from the place** (a title, a label, a value made of
   digits, the main number of a card): the roles are in the `@theme` comment of `design.css`.
@@ -202,7 +202,7 @@ offline pages work, and the "Offline" line shows. The details of each rule are i
   Jinja2 and `StrictUndefined`, so a missing field fails the build instead of showing an empty cell.
 - **Tailwind v4 standalone CLI** (`scripts/tailwind.sh`, a pinned binary checked by SHA-256; no npm, no daisyUI). The
   CSS is built on every run, not committed, so it never drifts from the templates. **A class that only Python returns
-  must be in a file that `app.css` names with `@source`** (today `build.py`), or Tailwind drops it.
+  must be in a file that `app.css` names with `@source`** (`build.py`, `export_common.py`, `static/charts.js`), or Tailwind drops it.
 
 ## Quality checks
 

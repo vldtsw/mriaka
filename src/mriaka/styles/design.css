@@ -4,8 +4,8 @@
       makes classes from them (bg-card, text-muted, mx-gutter, mt-stack, rounded-chip, ...), and charts.py reads the
       dark colours from here for the charts.
    2. Components (@layer components): the shapes that repeat on the pages: `page-frame`, `nav-bar`, `page-block`,
-      `section`, `card`, `section-title`, `note`, `chart-caption`, `legend`, `normal-band`, `rows`, `data-table`,
-      `hour-cell`, `chance-badge`, `pill` (`pill-warm`, `pill-cold`, `pill-plain`), `step-pill`, `range-dot` (a day's
+      `section`, `card`, `disclosure`, `icon-button`, `section-title`, `note`, `chart-caption`, `legend`,
+      `normal-band`, `rows`, `data-table`, `hour-cell`, `temp-bar`, `chance-badge`, `pill` (`pill-warm`, `pill-cold`, `pill-plain`), `step-pill`, `range-dot` (a day's
       "−4° · 0°"; markup: the macro `temperature_pair`), the days of Now's Tomorrow card (`week-mini`,
       `day-col` and its parts; markup: the macro `day_column`), and the drawings of Now: `sky-arc` (the sun and the
       moon), `sky-card` (`sky-day`, `sky-night`, `sky-instant`). A template writes `class="card"`, not a long list
@@ -17,6 +17,11 @@
       A block also sets its own graphic tokens where the page's are too light on it: `--color-temp-*` (every
       temperature graphic), `--color-scale-*` (the marks of History's record scale) and `--color-chance` (the
       amount of rain or snow as text).
+
+   Inside this file a few gaps are off the spacing scale on purpose, measured on the drawings they belong to: the
+   chance badge's 3 px padding, the 3 px between the closed Tomorrow card's bars, a pill's 1 and 5 px that centre
+   its icon, the 3 and 6 px of the sun card's lines. A new value takes a step of the scale. Each animation keeps its
+   own reduced-motion rule next to it, so a component's rules stay together.
 
    To restyle the site, edit only this file, then run the tests: tests/test_design.py checks that every text colour
    has a contrast of at least 4.5:1 (WCAG AA) on every background it is used on (on the gradient: on both ends).
@@ -40,15 +45,23 @@
   --spacing-section: 1rem;   /* between the sections of a long page (Months, History, How it works; user,
                                 2026-12-18: 16 px, 24 before) */
 
+  --text-2xs: 0.625rem;
+  --text-hero: 8rem;
+  --text-hero-short: 7rem;   /* a short screen (design.css .hero-temp) */
+
   /* Corners: only these and rounded-full (pills, dots, bars). */
   --radius-card: 1rem;       /* cards, chart cards, colour blocks, hour cells, the popover */
   --radius-hero: 28px;       /* the big weather block of Now */
   --radius-chip: 0.375rem;   /* small framed things: the tool tags of How it works, the today frame of History */
   --radius-mark: 3px;        /* small marks and legend keys: the normal band of History, a box key */
 
-  /* Text: six sizes (Tailwind's text-xs 12, text-sm 14, text-base 16, text-lg 18, text-xl 20, text-8xl 96 px; 18 only
-     for the record numbers of History) and two weights in the templates, font-normal and font-semibold. The font and the weight come from the role of the text:
-     a title: the system font, 600 (`section-title`, `font-semibold`);
+  /* Text: five sizes in the templates (Tailwind's text-xs 12, text-sm 14, text-base 16, text-lg 18, text-xl 20 px;
+     18 for the big numbers of History's records and season tiles) and two weights, font-normal and font-semibold.
+     Two more only here, each for one kind of thing: --text-2xs (10 px: a short number on a mark, the chance badge,
+     a day's amount, the 0° of the days) and --text-hero (Now's big temperature). The font and the weight come from
+     the role of the text:
+     a title: the system font, 600 (`section-title`, `font-semibold`); the title of an item in a section, one size
+     up (`item-title`);
      the lead under a title: the system font, 400, 12 px (`text-lead`);
      a label (a row label, a column head, a date, a year, a range of dates): the system font, 400;
      a value made of digits (a measure, a time as data): `num` (Space Grotesk), 500, its lightest weight (app.css
@@ -69,6 +82,8 @@
   --color-sec: #d0d2d6;      /* secondary text */
   --color-muted: #9fa3aa;    /* labels */
   --color-accent: #f2b632;   /* the active menu item, the sun: gold */
+  --color-sun: #f2b632;      /* the sun's own gold in the drawings (the sun card, its icons): the same on every
+                                block, where --color-accent changes */
   --color-cold: #bfd8ff;     /* temperatures below 0 °C, rain and snow */
   --color-rain: #4fd1e8;     /* the chance badge of Now's hours and of its days (aqua): apart from the
                                 temperature blue */
@@ -146,7 +161,7 @@
 
 @layer components {
   /* Level 2: the components. */
-  /* The line that opens a <details> (Now's Tomorrow card): no browser triangle. */
+  /* The line that opens a <details> (Now's sun card and Tomorrow card): no browser triangle. */
   .disclosure {
     display: flex;
     align-items: center;
@@ -213,6 +228,13 @@
   .section-title {
     font-size: var(--text-sm);
     line-height: 1.5;
+    font-weight: 600;
+  }
+  /* The title of an item inside a section (How it works' steps and rules, a provider on Sources): one size up
+     from the section's title, so the item reads as the thing and the section title as its label. */
+  .item-title {
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
     font-weight: 600;
   }
   /* Small quiet text: a caption, a source, what a number means. */
@@ -286,14 +308,18 @@
     gap: 0.125rem;
     border-radius: var(--radius-card);
     padding: 0.5rem 0;
+    --block-bg: var(--color-card);
+    background: var(--block-bg);
   }
+  /* An hour after sunset (sun.py: the sun under the horizon). */
+  .hour-night { --block-bg: var(--color-night); }
   /* The chance of rain or snow of an hour (Now, from 15 %): an aqua pill on the top right corner of the icon (design
      canvas, round Y1; user, 2026-12-06), so it takes no line of the cell and stays away from the temperature. Its
      parent is the icon's `relative` box (28 px); 14 px to the right of it is the cell's edge. The ring in the
      cell's colour cuts it off the icon.
      10 px, 2 px below the icon's top (design canvas, round BL1; user, 2026-12-08): at 12 px and 5 px above the icon
-     it covered the hour. The one text under the 12 px of the type scale, with a day's amount (.day-amount): a short
-     number, not a line. */
+     it covered the hour. --text-2xs, as a day's amount (.day-amount) and the 0° of the days: a short number, not
+     a line. */
   .chance-badge {
     position: absolute;
     top: 0.125rem;
@@ -302,16 +328,14 @@
     padding: 0 0.1875rem;
     background: var(--color-rain);
     color: var(--color-bg);
-    font-size: 0.625rem;
+    font-size: var(--text-2xs);
     white-space: nowrap;
   }
-  .bg-card .chance-badge { box-shadow: 0 0 0 1.5px var(--color-card); }
-  .bg-night .chance-badge { box-shadow: 0 0 0 1.5px var(--color-night); }
-  /* The days of the Tomorrow card are on its paper (or its tint), so the ring is that colour there. */
-  .surface-third .chance-badge { box-shadow: 0 0 0 1.5px var(--color-third); }
+  /* The ring is the colour of what the badge sits on: `--block-bg`, set by the hour cell and the paper block. */
+  .chance-badge { box-shadow: 0 0 0 1.5px var(--block-bg, var(--color-card)); }
 
   /* A day's amount of rain or snow under its icon: as small as the chance badge's digits (user, 2026-12-14). */
-  .day-amount { color: var(--color-chance); font-size: 0.625rem; line-height: 0.75rem; }
+  .day-amount { color: var(--color-chance); font-size: var(--text-2xs); line-height: 0.75rem; }
 
   /* The closed Tomorrow card's preview of the next 7 days (sheet TD1, user 2026-12-18): a 4 px bar per day on a faint
      track, the same place on the week's scale and the same colours as the opened columns. */
@@ -346,7 +370,7 @@
     margin-left: -0.3125rem;
     border-radius: 9999px;
   }
-  .day-track { inset-block: 0; background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
+  .day-track { inset-block: 0; background: color-mix(in srgb, var(--color-ink) 8%, transparent); /* as .week-mini */ }
   .day-bar { min-height: 0.375rem; }
   /* A temperature bar (the days of Now, Months' weeks): its gradient (export_common.temperature_bar) goes from the
      block's --color-temp-* in full to a faded one near 0 °C (sheet DM2, user 2026-12-17). Faded towards
@@ -362,9 +386,9 @@
     left: 0;
     top: -0.5rem;
     padding-right: 0.125rem;
-    background: var(--color-third);
+    background: var(--block-bg, var(--color-third));
     color: var(--color-muted);
-    font-size: 0.625rem;
+    font-size: var(--text-2xs);
     line-height: 1rem;
   }
   .day-high,
@@ -409,9 +433,10 @@
      dark by day and white at night. The dial: a thick faint ring with the day in gold (the sun's colour, as the
      accent of the dark pages), the moon's pass a band outside it in the text colour. */
   .sky-body { display: grid; row-gap: 0.1875rem; padding-left: 0.5rem; border-left: 3px solid; }
-  .sky-body-sun { border-left-color: #f2b632; }
+  .sky-body-sun { border-left-color: var(--color-sun); }
   .sky-body-moon { border-left-color: color-mix(in srgb, currentColor 45%, transparent); }
   .sky-line { display: flex; align-items: center; gap: 0.375rem; }
+  .sky-line svg { flex: none; }
   /* The opened card's grid: the dial over all rows, the sun's and the moon's blocks in the second column, and at
      the right of each, on its level, a small block (.sky-aside): the day's change since yesterday by the sun's, the
      phase by the moon's (user, 2026-12-18: the right part "looks empty"; "only at the level of the moon's lines, not
@@ -452,7 +477,6 @@
     .sky-change { grid-row: 3; display: flex; }
     .sky-phase { grid-row: 5; }
   }
-  .sky-line svg { flex: none; }
   /* Both glyphs are in a line; its data-kind (build.sky_details, static/now.js) shows one. */
   .sky-line[data-kind="rise"] .glyph-set, .sky-line[data-kind="set"] .glyph-rise { display: none; }
   /* The moon in its phase: the lit part cream on a faint disc with a thin rim, light on the card by day and at
@@ -460,11 +484,11 @@
   .moon-phase-disc { fill: currentColor; fill-opacity: 0.28; }
   .moon-phase-lit { fill: #fff7dc; }
   .moon-phase-rim { stroke: currentColor; stroke-opacity: 0.45; }
-  .year-light { stop-color: #f2b632; }
+  .year-light { stop-color: var(--color-sun); }
   /* The year's curve under the groups, without a line over it (user 2026-12-17). */
   .sky-year { padding-top: 0.5rem; }
   .dial-ring { stroke: currentColor; stroke-opacity: 0.2; }
-  .dial-day { stroke: #f2b632; }
+  .dial-day { stroke: var(--color-sun); }
   .dial-moon { stroke: currentColor; stroke-opacity: 0.65; }
 
   /* The sun and the moon on the arc of the Now page (the design canvas, round L2: sun S9, moon M8; user,
@@ -632,6 +656,9 @@
     color: var(--color-text);
   }
   .surface-third {
+    /* --block-bg: the colour a small mark cuts itself off with (.chance-badge, .day-zero); a Tomorrow tint below
+       changes --color-third, and this follows it. */
+    --block-bg: var(--color-third);
     background: var(--color-third);
     --color-text: var(--color-ink);
     --color-sec: #533a49;
@@ -667,7 +694,13 @@
   .tomorrow-colder { --color-third: #dfe8f9; --color-muted: #66525d; --color-chance: #2b47b8; }
   /* The pill "3° colder than normal" (build.than_normal): a tint of the block's text colour (ink on a light sky,
      white on a dark one). Words only, no colour of a step (user, 2026-12-15). */
-  .step-pill { background: color-mix(in srgb, var(--color-text) 12%, transparent); }
+  .step-pill {
+    border-radius: 9999px;
+    padding: 0.125rem 0.75rem;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    background: color-mix(in srgb, var(--color-text) 12%, transparent);
+  }
 
   /* The weather block of Now is the sky of the weather now over a drawing of Kyiv (the design canvas, round CK2;
      user, 2026-12-15): build.weather_sky picks one `sky-w-*` class from the weather icon and the hour. A sky is two
@@ -729,7 +762,7 @@
   .hero-temp {
     font-family: "Inter Tight", var(--font-num);
     font-weight: 200;
-    font-size: 8rem;
+    font-size: var(--text-hero);
     line-height: 0.8;
     letter-spacing: -0.05em;
     padding-right: 0.05em;
@@ -739,7 +772,7 @@
      sample day (a rain line under the range) Now was 16 px too high there. */
   @media (max-height: 52rem) {
     .hero-sky { padding-bottom: 4.75rem; }
-    .hero-temp { font-size: 7rem; }
+    .hero-temp { font-size: var(--text-hero-short); }
   }
 
   /* The sun card's background follows the hour (the design canvas, rounds P and Q: day P1a, night R5, switch T3;

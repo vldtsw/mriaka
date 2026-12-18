@@ -82,8 +82,13 @@ def months_chart(months: pl.DataFrame) -> dict[str, Any]:
             "value": None if v is None else round(v, 1),
             "itemStyle": {"color": COLOURS["warm"] if (v or 0) >= 0 else COLOURS["cold"], "borderRadius": 3},
         }
-        # The label is text made here: "{c}" would show −3.0 as "−3°" next to "−4.4°" (JSON has no "3.0").
-        | ({"label": {"formatter": degrees(v, 1)} | ({"position": "bottom"} if v < 0 else {})} if v is not None else {})
+        # The label is text made here: "{c}" would show −3.0 as "−3°" next to "−4.4°" (JSON has no "3.0"); a warmer
+        # month gets its "+", as every difference from the normal on the site.
+        | (
+            {"label": {"formatter": degrees(v, 1, plus=True)} | ({"position": "bottom"} if v < 0 else {})}
+            if v is not None
+            else {}
+        )
         for v in months["anomaly_temperature_mean_c"]
     ]
     label = {"show": True, "position": "top", "color": COLOURS["sec"], "fontSize": 12}

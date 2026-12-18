@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import day_column, hour_cell, kyiv_skyline, page_header, popover_card, temperature_pair, warnings_button, warnings_list %}
+{% from "_macros.html.j2" import day_column, hour_cell, kyiv_skyline, page_header, popover_card, temperature_pair, temp_gradient, warnings_button, warnings_list %}
 {% from "_icons.html.j2" import icon, ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The Now page (the colour blocks are the .surface-* variants of styles/design.css): data from site/data/now.json. #}
@@ -53,10 +53,10 @@
     {{- temperature_pair(today.temperature_min_c, today.temperature_max_c, "text-xl") }}
     {#- The kind as an icon, as on the Tomorrow badge (user, 2026-12-07); a screen reader hears the word. Only a gap
         before it, no " · " (sheet DE2, user 2026-12-16): the range's own dot means "to"; the blue icon parts the note. #}
-    {%- set wet = today.next_wet_hour | wet_hour(tz, c.weather_code) %}{% if wet %}<span class="ml-3 whitespace-nowrap text-sm"><span class="text-cold">{{ icon(wet.icon, 16, label=wet.kind, stroke_width=2.4, cls="inline-block align-[-3px]") }}</span> {{ wet.text }}</span>{% endif %}</p>
+    {%- set wet = today.next_wet_hour | wet_hour(tz, c.weather_code) %}{% if wet %}<span class="ml-3 whitespace-nowrap text-sm"><span class="text-cold">{{ icon(wet.icon, ICON_SIZE.text, label=wet.kind, stroke_width=2.4, cls="inline-block align-[-3px]") }}</span> {{ wet.text }}</span>{% endif %}</p>
   {# Today against the normal of the date, in words only (build.than_normal). Plain weight in the secondary colour: a
      note, not the focus. #}
-  {% if usual %}<p class="step-pill mt-2 rounded-full px-3 py-0.5 text-sm text-sec">{{ usual }}</p>{% endif %}
+  {% if usual %}<p class="step-pill mt-2 text-sec">{{ usual }}</p>{% endif %}
   </div>
 </section>
 {% if now.warnings %}{{ warnings_list(now.warnings, tz, today.date) }}{% endif %}
@@ -83,7 +83,7 @@
    The page shows only the state of the moment it is opened (user, 2026-12-05: a page built by day and opened at night
    faded from day to night for 2 s): the card starts with `sky-instant` (no transitions), and now.js runs right after
    the card, not deferred, so it sets the state before the card is shown and then removes `sky-instant`. #}
-<section aria-label="Sunrise and sunset" id="sun" data-sunrise="{{ now.sun.sunrise }}" data-sunset="{{ now.sun.sunset }}" data-next-sunrise="{{ now.sun.next_sunrise }}"
+<section aria-label="Sunrise and sunset" id="sun" data-at="{{ c.time }}" data-sunrise="{{ now.sun.sunrise }}" data-sunset="{{ now.sun.sunset }}" data-next-sunrise="{{ now.sun.next_sunrise }}"
          data-next-sunset="{{ now.sun.next_sunset }}"
          data-day="{{ now.sun.day_length_min | duration }}"
          data-moon-events='{{ now.moon.events | tojson }}' data-moon-countdown="{{ moon_countdown_max_min }}" data-moon-lead="{{ moon_lead_min }}" data-tz="{{ tz }}"
@@ -91,6 +91,8 @@
          {%- if sky %} data-sky='{{ now.sun.sky | tojson }}'
          style="--day-pos: {{ sky.day_pos }}; --night-pos: {{ sky.night_pos }}; --glow: {{ sky.glow }}"{% endif %}
          class="card surface-second{{ (' sky-card ' ~ ('sky-night' if sky.night else 'sky-day')) if sky else '' }} sky-instant page-block relative overflow-hidden py-0">
+  {# A hidden heading per block, as Next hours: a screen reader jumps between the blocks by heading. #}
+  <h2 class="sr-only">Sunrise and sunset</h2>
   {# Stars at night (T3), under the arc and the text; static/now.js hides them by day. No star stands behind a text
      (user, 2026-12-06: one sat on the sunrise time): each layer of stars belongs to the part it keeps clear of
      (build.NIGHT_STARS), so the places are right at build time on every phone, and nothing is hidden in the browser. #}
@@ -169,29 +171,30 @@
      event that comes first: the moon's when the arc is the moon's and its event comes before the sunrise, else the
      sunrise. It stands on the horizon, the line under it below the horizon, on the row of the arc's times (round
      DH2, user 2026-12-17): the first grid row ends at the horizon, 37 px from the arc's top (viewBox y -1 to 36). #}
-  <div class="sky-lines relative grid grid-rows-[37px_auto] self-stretch whitespace-nowrap text-xs">
+  {# Spans, not p and div: a <summary> holds only phrasing content (each a block where it must be). #}
+  <span class="sky-lines relative grid grid-rows-[37px_auto] self-stretch whitespace-nowrap text-xs">
     <svg class="night-stars absolute inset-0 h-full w-full{{ ' hidden' if not night }}" overflow="visible" aria-hidden="true">{{ star_marks(night_stars.text) }}</svg>
     {# The big line in one line, the word muted, the value as the opened card's values (user 2026-12-17). #}
     {% set word, _, value = lines.head.partition(" ") %}
-    <p class="self-end pb-0.5"><span id="sky-word" class="text-muted">{{ word }}</span> <span id="sky-head" class="num text-sm font-semibold">{{ value }}</span></p>
-    <div class="pt-0.5">
+    <span class="block self-end pb-0.5"><span id="sky-word" class="text-muted">{{ word }}</span> <span id="sky-head" class="num text-sm font-semibold">{{ value }}</span></span>
+    <span class="block pt-0.5">
       {# Only while the moon's event is the big line: the sunrise (design canvas BI2, user 2026-12-08); by day the
          day's length. At most one of the two has text. #}
-      <p id="sky-next" class="num text-muted empty:hidden">{{ lines.next }}</p>
-      <p id="sky-length" class="text-muted empty:hidden">{{ lines.length }}</p>
-    </div>
+      <span id="sky-next" class="block num text-muted empty:hidden">{{ lines.next }}</span>
+      <span id="sky-length" class="block text-muted empty:hidden">{{ lines.length }}</span>
+    </span>
     {# The arc is aria-hidden: a screen reader hears its two times here. #}
     {% set body = "Moon" if lines.arc_of == "moon" else "Sun" %}
-    <p id="arc-said" class="sr-only">{{ body }}rise {{ lines.arc[0] }}, {{ body | lower }}set {{ lines.arc[1] }}</p>
-  </div>
+    <span id="arc-said" class="sr-only">{{ body }}rise {{ lines.arc[0] }}, {{ body | lower }}set {{ lines.arc[1] }}</span>
+  </span>
   {# The layer beside the text: it takes the rest of the card's width, from the text's edge to the card's right edge
      (-ml-4 takes back the flex gap, so the layer never makes the text's place smaller), and the whole height (-my-2).
      Its <svg> starts 8 px after the text (0.5rem narrower than the layer; `left-2` does not work, an <svg> keeps its
-     own 300 px width then) and cuts what would come nearer. A <div> with the <svg> in it: an <svg> alone is 150 px
+     own 300 px width then) and cuts what would come nearer. A <span> with the <svg> in it: an <svg> alone is 150 px
      high and made the card that high. In it: the stars at night, and a few faint roofs standing on the horizon at
      the right (round DH2, user 2026-12-17), drawn from (the right edge, the horizon): 45 px from the layer's top
      (8 px of -my-2 + the horizon's 37). #}
-  <div class="relative -my-2 -mr-4 -ml-4 min-w-0 flex-1 self-stretch" aria-hidden="true">
+  <span class="relative block -my-2 -mr-4 -ml-4 min-w-0 flex-1 self-stretch" aria-hidden="true">
     <svg class="absolute inset-y-0 right-0 h-full w-[calc(100%-0.5rem)]">
       <g class="night-stars{{ ' hidden' if not night }}">{{ star_marks(night_stars.beside) }}</g>
       <svg x="100%" y="45" overflow="visible">
@@ -202,8 +205,8 @@
         </g>
       </svg>
     </svg>
-  </div>
-  {{ icon("chevron", 18, cls="relative ml-auto flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) }}
+  </span>
+  {{ icon("chevron", ICON_SIZE.control, cls="relative ml-auto flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) }}
   </summary>
   {# The opened card (round MF7 beside the dial of ME4 on MD3, user 2026-12-18): the 24-hour dial at the left, beside it
      the sun's and the moon's next rise and set (build.sky_details), each on its own line as a glyph (a gold half sun
@@ -215,7 +218,7 @@
   {# One line an event; both glyphs are in it and its `data-kind` shows one (now.js may turn a set into a rise). The
      verb is for a screen reader only: the glyph says it. #}
   {% macro event(body, key, e) -%}
-  <p data-stat="{{ key }}" data-kind="{{ e.kind }}" class="sky-line{{ ' hidden' if not e.time }}">{{ icon(body ~ "rise", 16, cls="glyph-rise") }}{{ icon(body ~ "set", 16, cls="glyph-set") }}<span><span class="sr-only" data-k="label">{{ e.verb }}</span> <span class="num whitespace-nowrap text-sm font-semibold" data-k="value">{{ e.time }}</span> <span class="text-muted" data-k="when">{{ e.when }}</span></span></p>
+  <p data-stat="{{ key }}" data-kind="{{ e.kind }}" class="sky-line{{ ' hidden' if not e.time }}">{{ icon(body ~ "rise", ICON_SIZE.text, cls="glyph-rise") }}{{ icon(body ~ "set", ICON_SIZE.text, cls="glyph-set") }}<span><span class="sr-only" data-k="label">{{ e.verb }}</span> <span class="num whitespace-nowrap text-sm font-semibold" data-k="value">{{ e.time }}</span> <span class="text-muted" data-k="when">{{ e.when }}</span></span></p>
   {%- endmacro %}
   {# Two lines a body, for now.js: one that has no event is hidden. #}
   {% macro events(body, list) -%}
@@ -241,7 +244,7 @@
     {% set change = day_change(now.sun) %}
     {% if change %}
     <div class="sky-aside sky-change">
-      <svg viewBox="-8 -8 16 16" width="20" height="20" aria-hidden="true"><circle r="7" fill="#f2b632"/><circle r="7" class="moon-phase-rim" fill="none" stroke-width=".6"/></svg>
+      <svg viewBox="-8 -8 16 16" width="20" height="20" aria-hidden="true"><circle r="7" class="fill-sun"/><circle r="7" class="moon-phase-rim" fill="none" stroke-width=".6"/></svg>
       <p>{{ change[1] | capitalize }}</p>
       <p><span class="text-muted">by</span> <span class="num whitespace-nowrap text-sm font-semibold">{{ change[0] }}</span></p>
     </div>
@@ -275,7 +278,7 @@
     </svg>
     {% for m in year.marks %}
     <button type="button" popovertarget="{{ m.id }}" aria-label="{{ m.name }}, {{ m.date }}" style="left: {{ m.left }}%; top: {{ m.top }}%"
-            class="year-mark absolute grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center text-muted hover:text-text">
+            class="year-mark absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center text-muted hover:text-text">
       <svg viewBox="-5 -5 10 10" width="10" height="10" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="1.3">
         {%- if m.symbol == "solstice" %}<path d="M0 -4.5L4.5 0L0 4.5L-4.5 0Z" stroke="none"/>
         {%- elif m.symbol == "equinox" %}<circle r="4" fill="none"/><path d="M0 -4A4 4 0 0 1 0 4Z" stroke="none"/>
@@ -305,7 +308,7 @@
 {% set wet = t.weather_code | precipitation_badge(t.precipitation_mm, t.precipitation_probability_pct, now.probability_min_pct) %}
 {% set line %}
   <span class="flex min-w-0 flex-1 items-center gap-2">
-  <span class="flex-none opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.row) }}</span>
+  <span class="flex-none opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.row, t.weather_code | weather_label) }}</span>
   <span class="flex flex-col">
   <span class="text-xs leading-4 text-sec">Tomorrow</span>
   {{ temperature_pair(t.temperature_min_c, t.temperature_max_c) }}
@@ -315,10 +318,10 @@
     {%- if diff == 0 %}
     <span class="pill pill-plain num text-xs font-semibold text-sec">±0°<span class="sr-only"> as warm as today</span></span>
     {%- elif diff is not none %}{% set warmer = diff > 0 %}
-    <span class="pill pill-{{ 'warm' if warmer else 'cold' }} num text-xs font-semibold text-{{ 'warm' if warmer else 'cold' }}">{{ icon("arrow", 12, stroke_width=2.8, style="" if warmer else "transform: rotate(180deg)") }}{{ diff | abs }}°<span class="sr-only"> {{ 'warmer' if warmer else 'colder' }} than today</span></span>
+    <span class="pill pill-{{ 'warm' if warmer else 'cold' }} num text-xs font-semibold text-{{ 'warm' if warmer else 'cold' }}">{{ icon("arrow", ICON_SIZE.badge, stroke_width=2.8, style="" if warmer else "transform: rotate(180deg)") }}{{ diff | abs }}°<span class="sr-only"> {{ 'warmer' if warmer else 'colder' }} than today</span></span>
     {%- endif %}
     {%- if wet %}
-    <span class="pill pill-cold num whitespace-nowrap text-xs font-semibold text-cold">{{ icon(wet.icon, 12, label=wet.kind, stroke_width=2.4) }}{{ wet.amount }}
+    <span class="pill pill-cold num whitespace-nowrap text-xs font-semibold text-cold">{{ icon(wet.icon, ICON_SIZE.badge, label=wet.kind, stroke_width=2.4) }}{{ wet.amount }}
       {%- if wet.amount and wet.chance %}<span class="px-0.5 font-normal" aria-hidden="true">·</span>{% endif %}
       {%- if wet.chance %}<span class="sr-only"> chance </span>{{ wet.chance }}{% endif %}</span>
     {%- else %}
@@ -336,6 +339,7 @@
 {% set week = daily.days if daily is defined else [] %}
 {# The card's paper takes a tint when tomorrow is 2° or more warmer or colder than today (build.tomorrow_tint). #}
 <section aria-label="Tomorrow and the next days" class="card surface-third {{ diff | tomorrow_tint }} page-block py-0">
+  <h2 class="sr-only">Tomorrow and the next days</h2>
   {% if week %}
   <details class="group" data-keeps-hero>
     <summary class="disclosure">
@@ -345,11 +349,11 @@
         <span class="whitespace-nowrap text-xs font-semibold text-sec">7 days</span>
         <span class="week-mini" aria-hidden="true">
         {%- for day in week[1:] %}{% set c = day.temperature_column %}
-          <span><span class="temp-bar" style="bottom: {{ c.left }}%; height: {{ c.width }}%; background: linear-gradient(0deg, var(--color-temp-cold) {{ c.stops[0] }}%, var(--temp-cold-near) {{ c.stops[1] }}%, var(--temp-warm-near) {{ c.stops[2] }}%, var(--color-temp-warm) {{ c.stops[3] }}%)"></span></span>
+          <span><span class="temp-bar" style="bottom: {{ c.left }}%; height: {{ c.width }}%; background: {{ temp_gradient(c.stops) }}"></span></span>
         {%- endfor %}
         </span>
       </span>
-      {{- icon("chevron", 18, cls="-ml-2 flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) }}
+      {{- icon("chevron", ICON_SIZE.control, cls="-ml-2 flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) }}
     </summary>
     <div class="grid pb-2" style="grid-template-columns: repeat({{ week | length }}, minmax(0, 1fr))">
     {% for day in week %}
@@ -379,8 +383,9 @@
       return;
     }
     if (others) return;
-    // getBoundingClientRect is in screen px; a style is in CSS px: divide by the zoom of a wide window (design.css).
-    const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    // getBoundingClientRect is in screen px; a style is in CSS px: divide by the zoom of a wide window (design.css),
+    // read as static/charts.js reads it: the --zoom that base.html.j2 sets.
+    const zoom = Number(document.documentElement.style.getPropertyValue("--zoom")) || 1;
     hero.style.height = `${hero.getBoundingClientRect().height / zoom}px`;
     hero.style.flex = "none";
   }));
@@ -392,6 +397,7 @@
    the last one too, has a line under it (user, 2026-12-07); the footer is as far from that line as from the menu.
    On a short screen (design.css `short:`) the rows are 4 px lower, so Now fits an iPhone app (canvas BW1). #}
 <section aria-label="Details" class="mx-title mt-stack">
+  <h2 class="sr-only">Details</h2>
   <dl class="grid grid-cols-2 gap-x-6">
     {% macro detail(label, value, icon_name, cls="text-muted", style="", icon_label=none) %}
     <div class="flex items-center gap-2 border-b border-line py-2 short:py-1.5">
@@ -408,7 +414,7 @@
     {{ detail("Pressure", c.pressure_msl_hpa | pressure_text, "arrow", "text-muted",
               {"falling": "transform: rotate(180deg)", "rising": "", "steady": "transform: rotate(90deg)"}[trend], "pressure " ~ trend) }}
     {{ detail("Clouds", "%.0f %%" | format(c.cloud_cover_pct), "cloud") }}
-    {{ detail("Precip. today", "%.1f mm" | format(today.precipitation_mm or 0), "gauge", "text-cold") }}
+    {{ detail("Precip. today", ("%.1f mm" | format(today.precipitation_mm) if today.precipitation_mm is not none else "–"), "gauge", "text-cold") }}
     {# The UV index of GFS, the only model with it (docs/sources.md); 0 at night. The sun icon of the "Now" tab. #}
     {{ detail("UV index", c.uv_index | uv_text, "now", "text-accent") }}
   </dl>

@@ -32,7 +32,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoes
 
 from mriaka.charts import COLOURS
 from mriaka.config import attributed_providers, load_config
-from mriaka.export_common import whole_degrees
+from mriaka.export_common import dbt_var, whole_degrees
 from mriaka.ingest.storage import atomic_write
 from mriaka.weather_codes import icon_name, weather, word_beyond_icon
 
@@ -846,7 +846,26 @@ def site_context(cfg: dict[str, Any]) -> dict[str, Any]:
         # The chart info cards: a provider's name and link, and how many models vote in the forecast.
         "providers": {p: {"name": v["name"], "home": v["home"]} for p, v in providers.items() if "name" in v},
         "forecast_models": forecast_models(cfg),
+        # The normal period of the SQL and the station of History, so no page types them.
+        "normal_years": f"{dbt_var('normal_first_year')}–{dbt_var('normal_last_year')}",
+        "station_wmo": STATION_WMO,
+        "timeline": source_timeline(cfg, date.today()),
     }
+
+
+# The Kyiv weather station whose records History shows (NOAA names it "KIEV"; ghcnd-stations.txt, 2026-12-08).
+STATION_WMO = 33345
+# How it works' timeline of when each source starts: the source in config.toml and its name on the line.
+TIMELINE_SOURCES = (("noaa_ghcnh", "Kyiv weather station"), ("open_meteo_archive", "ERA5"), ("nasa_power", "NASA"))
+
+
+def source_timeline(cfg: dict[str, Any], today: date) -> list[dict[str, Any]]:
+    """The dots of the timeline: each source's first year at its place in % on a line from the first to today."""
+    years = [(date.fromisoformat(cfg["sources"][key]["start_date"]).year, name) for key, name in TIMELINE_SOURCES]
+    first = years[0][0]
+    span = today.year - first
+    dots = [{"left": round(100 * (year - first) / span), "year": year, "name": name} for year, name in years]
+    return [*dots, {"left": 100, "year": None, "name": "today"}]
 
 
 def forecast_models(cfg: dict[str, Any]) -> int:

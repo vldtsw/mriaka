@@ -21,7 +21,7 @@
 {% macro warnings_button(cls="") -%}
 <button type="button" popovertarget="stale-data" aria-label="Some data is not fresh: show which"
         class="{{ cls }} icon-button size-11 rounded-full text-warn hover:bg-text/10">
-  {{ icon("alert", 22) }}
+  {{ icon("alert", ICON_SIZE.alert) }}
 </button>
 {%- endmacro %}
 
@@ -40,12 +40,12 @@
    opens: the warnings under the header, a chart's info in the middle of the screen (the browser's default). It
    must not sit inside a colour block (docs: "How a colour block works"), so a page puts it after the block. #}
 {% macro popover_card(id, title, title_cls="text-text", place="inset-x-gutter my-auto", role="") -%}
-<div id="{{ id }}" popover{% if role %} role="{{ role }}"{% endif %}
+<div id="{{ id }}" popover role="{{ role or 'dialog' }}" aria-labelledby="{{ id }}-title"
      class="{{ place }} mx-auto max-h-[85dvh] max-w-sm overflow-y-auto rounded-card border border-line-2 bg-card px-4 py-3 text-sm text-sec shadow-xl backdrop:bg-bg/60">
   <div class="flex items-start justify-between gap-3">
-    <p class="font-semibold {{ title_cls }}">{{ title }}</p>
+    <p id="{{ id }}-title" class="font-semibold {{ title_cls }}">{{ title }}</p>
     <button type="button" popovertarget="{{ id }}" popovertargetaction="hide" aria-label="Close"
-            class="icon-button -mt-2 -mr-2 size-9 text-muted">{{ icon("close", 18) }}</button>
+            class="icon-button -my-3 -mr-3 size-11 text-muted">{{ icon("close", ICON_SIZE.control) }}</button>
   </div>
   {{ caller() }}
 </div>
@@ -54,10 +54,10 @@
 {# The details of a chart (design canvas AU1, user 2026-12-07): the page keeps one sentence per section; what the
    chart shows, how it is made and its sources are one tap away. A small ⓘ after the section title; a 44 px tap area around an 18 px icon, its negative margins keep the line's
    height. No link to How it works in the card: the footer has it. #}
-{% macro info_button(id, label, cls="") -%}
-<button type="button" popovertarget="info-{{ id }}" aria-label="About this chart: {{ label }}"
-        class="{{ cls }} icon-button -my-3 -mr-2 -ml-1 size-11 text-muted hover:text-text">
-  {{ icon("info", 18) }}
+{% macro info_button(id, label) -%}
+<button type="button" popovertarget="info-{{ id }}" aria-label="About {{ label }}"
+        class="icon-button -my-3 -mr-2 -ml-1 size-11 text-muted hover:text-text">
+  {{ icon("info", ICON_SIZE.control) }}
 </button>
 {%- endmacro %}
 
@@ -115,7 +115,7 @@
     <h1 class="text-xl font-semibold tracking-tight">{{ title }}</h1>
     {% if show_date %}<p class="text-sm text-muted">{{ updated_at | local_day(timezone) }}</p>{% endif %}
   </div>
-  {% if show_date and show_updated %}<p class="whitespace-nowrap text-sm text-muted">{{ icon("refresh", 13, cls="mr-0.5 inline align-[-2px]", stroke_width=2.2) }}<span class="sr-only">updated </span>{{ updated_at | local_time(timezone) }}</p>{% endif %}
+  {% if show_date and show_updated %}<p class="whitespace-nowrap text-sm text-muted">{{ icon("refresh", ICON_SIZE.stamp, cls="mr-0.5 inline align-[-2px]", stroke_width=2.2) }}<span class="sr-only">updated </span>{{ updated_at | local_time(timezone) }}</p>{% endif %}
 </header>
 {%- endmacro %}
 
@@ -123,8 +123,7 @@
    (site/data/charts/<name>.json, read by build.py). The option is in the page itself, as JSON data (not a script that
    runs): a separate request for it went to the network on every visit, and the chart waited for it (measured
    2026-12-04). Import the macro `with context`, so it sees `charts`.
-   `label` describes the chart for screen readers (role="img"); `summary` is the same fact as text, shown also
-   without JavaScript (a chart is never the only place where a number is). #}
+   `label` describes the chart for screen readers (role="img"); `lead` is the sentence above it. #}
 {# Every chart card has the same parts (user, 2026-12-05): the chart, then everything that explains it, inside the
    card and left-aligned where the y-axis labels start (`chart-caption`): the summary, the legend (`legend` +
    `legend_key`), the source. `head`: the section's title in the card, above the chart (a dict of the
@@ -148,15 +147,13 @@
   <script type="application/json" id="chart-{{ name }}">{{ charts[name] | tojson }}</script>
 {%- endmacro %}
 
-{% macro chart(name, label, summary="", height="h-64", cls="", head=none, lead="") -%}
-<figure class="card px-2 {{ 'pt-3' if head or lead else 'pt-4' }} {{ 'pb-3' if summary or caller is defined else 'pb-[13px]' }} {{ cls }}">
+{% macro chart(name, label, height="h-64", cls="", head=none, lead="") -%}
+<figure class="card px-2 {{ 'pt-3' if head or lead else 'pt-4' }} {{ 'pb-3' if caller is defined else 'pb-[13px]' }} {{ cls }}">
   {% if head %}{{ section_head(head.id, head.title, head.get("range", ""), lead=lead, info=head.get("info", ""), cls="px-2") }}
   {% elif lead %}{{ block_lead(lead, "px-2") }}{% endif %}
   {{ chart_canvas(name, label, height) }}
-  {# The summary in its own span: a legend after it is then not the first child, so it keeps its 8 px (design.css
-     .legend); an inline span, so a source that goes on in the caller ("by the <a>…</a>") stays one sentence. #}
-  {% if summary or caller is defined %}<figcaption class="chart-caption note">{% if summary %}<span>{{ summary }}</span>{% endif %}
-    {%- if caller is defined %}{{ caller() }}{% endif %}</figcaption>{% endif %}
+  {# What explains the chart, from the caller: its legend and its source (design.css .chart-caption, .legend). #}
+  {% if caller is defined %}<figcaption class="chart-caption note">{{ caller() }}</figcaption>{% endif %}
 </figure>
 {%- endmacro %}
 
@@ -173,7 +170,7 @@
 {% macro temperature_range(low, high, bar, two_digit, size="text-base", normal=none) -%}
 <span class="num grid {{ 'grid-cols-[2.25rem_1fr_2.25rem]' if two_digit else 'grid-cols-[1.75rem_1fr_1.75rem]' }} items-center gap-x-1 whitespace-nowrap {{ size }} font-semibold">
   <span class="text-right"><span class="sr-only">lowest </span><span class="{{ low | temperature_class }}">{{ low | signed }}°</span></span>
-  {% set fill = "linear-gradient(90deg, var(--color-temp-cold) %s%%, var(--temp-cold-near) %s%%, var(--temp-warm-near) %s%%, var(--color-temp-warm) %s%%)" | format(*bar.stops) %}
+  {% set fill = temp_gradient(bar.stops, "90deg") %}
   {% if normal %}
   <span class="relative h-3.5" aria-hidden="true"><span class="normal-band absolute inset-y-0 rounded-full" style="left: {{ normal.left }}%; width: {{ normal.width }}%"></span><span class="temp-bar absolute top-1/2 h-1.5 min-w-1.5 -translate-y-1/2 rounded-full" style="left: {{ bar.left }}%; width: {{ bar.width }}%; background: {{ fill }}"></span></span>
   {% else %}
@@ -189,6 +186,12 @@
 
 
 
+{# The fill of a temperature bar (`.temp-bar`): cold to warm, faded near 0 °C, at the export's stops in % along the
+   bar (`export.COLUMN_STOPS_C`, `BAR_STOPS_C`); `angle` 0deg for a standing bar, 90deg for a lying one. #}
+{% macro temp_gradient(stops, angle="0deg") -%}
+linear-gradient({{ angle }}, var(--color-temp-cold) {{ stops[0] }}%, var(--temp-cold-near) {{ stops[1] }}%, var(--temp-warm-near) {{ stops[2] }}%, var(--color-temp-warm) {{ stops[3] }}%)
+{%- endmacro %}
+
 {# A day's lowest and highest temperature in a line of text, "−4° · 0°" (Now's today line and Tomorrow); a row of a
    list with a bar is `temperature_range` above. Each number in its temperature colour, the centred dot (`.range-dot`)
    between them; why a dot, not "…" or a dash: docs/frontend.md «A day's range». One line of markup, no spaces between
@@ -197,19 +200,25 @@
 <span class="num whitespace-nowrap {{ size }} font-semibold"><span class="{{ low | temperature_class }}">{{ low | signed }}°</span><span class="range-dot" aria-hidden="true">·</span><span class="sr-only"> to </span><span class="{{ high | temperature_class }}">{{ high | signed }}°</span></span>
 {%- endmacro %}
 
+{# History's scale of the records (the temperature and the rain card): a track from the record low (or 0) to the
+   record high, the normal as a band and today's forecast as a frame, at the export's positions in %. `track` is the
+   track's gradient classes, `label` the whole scale in words. The keys under it are `legend_key` band and frame. #}
+{% macro record_scale(track, label, normal, today) -%}
+<div role="img" class="relative mt-3 mb-3 h-2 rounded-full {{ track }}" aria-label="{{ label }}">
+      {% if normal %}<div class="absolute -top-[3px] h-3.5 rounded-mark bg-scale-normal ring-1 ring-line" style="left: {{ normal.left }}%; width: {{ normal.width }}%"></div>{% endif %}
+      {% if today %}<div class="absolute -top-[5px] h-4.5 min-w-2 rounded-chip border-[2.5px] border-scale-today" style="left: {{ today.left }}%; width: {{ today.width }}%"></div>{% endif %}
+    </div>
+{%- endmacro %}
+
 {# One key of a legend, in HTML (there before the chart loads, also without JavaScript). `kind`: line, dashed,
-   box (an area or bars), bar (a forecast bar of a table), dot, tick (a thin vertical line), band (the normal band of the History scale), frame (its
-   today frame); `swatch` is the colour class (border-* for line, dashed and frame, bg-* for the others). The text
+   box (an area or bars), band (the normal band of the History scale), frame (its today frame); `swatch` is the colour class (border-* for line, dashed and frame, bg-* for the others). The text
    is `text`, or the call body when it holds markup (a number in `num`). #}
 {% macro legend_key(text, swatch, kind="line") -%}
 <span class="inline-flex items-center gap-2 whitespace-nowrap">
   {%- if kind in ("line", "dashed") %}<span class="inline-block w-4 border-t-2 {{ 'border-dashed' if kind == 'dashed' }} {{ swatch }}" aria-hidden="true"></span>
   {%- elif kind == "box" %}<span class="inline-block h-2.5 w-4 rounded-mark {{ swatch }}" aria-hidden="true"></span>
-  {%- elif kind == "dot" %}<span class="inline-block size-2 rounded-full {{ swatch }}" aria-hidden="true"></span>
   {%- elif kind == "band" %}<span class="inline-block h-2 w-3.5 rounded-mark ring-1 ring-line {{ swatch }}" aria-hidden="true"></span>
-  {%- elif kind == "bar" %}<span class="inline-block h-1.5 w-4 rounded-full {{ swatch }}" aria-hidden="true"></span>
-  {%- elif kind == "frame" %}<span class="inline-block h-2.5 w-3.5 rounded-mark border-2 {{ swatch }}" aria-hidden="true"></span>
-  {%- else %}<span class="inline-block h-3 w-0.5 {{ swatch }}" aria-hidden="true"></span>{% endif %}
+  {%- else %}<span class="inline-block h-2.5 w-3.5 rounded-mark border-2 {{ swatch }}" aria-hidden="true"></span>{% endif %}
   {%- if caller is defined %}<span>{{ caller() }}</span>{% else %}{{ text }}{% endif -%}
 </span>
 {%- endmacro %}
@@ -243,7 +252,7 @@
 <span class="day-plot"><span class="day-scale">
   <span class="day-track"></span>
   {% if zero_pct is not none %}<span class="day-zero" style="bottom: {{ zero_pct }}%">{% if first %}<span aria-hidden="true">0°</span>{% endif %}</span>{% endif %}
-  <span class="day-bar temp-bar" style="bottom: {{ c.left }}%; height: {{ c.width }}%; background: linear-gradient(0deg, var(--color-temp-cold) {{ c.stops[0] }}%, var(--temp-cold-near) {{ c.stops[1] }}%, var(--temp-warm-near) {{ c.stops[2] }}%, var(--color-temp-warm) {{ c.stops[3] }}%)"></span>
+  <span class="day-bar temp-bar" style="bottom: {{ c.left }}%; height: {{ c.width }}%; background: {{ temp_gradient(c.stops) }}"></span>
   <span class="day-low num {{ day.temperature_min_c | temperature_class }}" style="bottom: {{ c.left }}%"><span class="sr-only">lowest </span>{{ day.temperature_min_c | signed }}°</span>
   <span class="day-high num {{ day.temperature_max_c | temperature_class }}" style="bottom: {{ c.left + c.width }}%"><span class="sr-only">highest </span>{{ day.temperature_max_c | signed }}°</span>
 </span></span>
@@ -251,12 +260,12 @@
 {%- endmacro %}
 
 
-{# One hour of a forecast (Now: the next hours), design.css .hour-cell: the time, the icon, the temperature, then
-   the call body (the wind). `chance_min`: show the
+{# One hour of a forecast (Now: the next hours), design.css .hour-cell: the time, the icon, the temperature.
+   `chance_min`: show the
    chance of rain or snow from this % as a badge on the icon's corner (Now; design.css .chance-badge), so a cell
    without it has no empty line. #}
 {% macro hour_cell(h, time_label, chance_min=none) -%}
-<li class="hour-cell {{ 'bg-card' if h.is_day else 'bg-night' }}">
+<li class="hour-cell{{ ' hour-night' if not h.is_day }}">
   <time datetime="{{ h.time }}" class="note">{{ time_label }}</time>
   {% set icon_html = weather_icon(h.weather_code | weather_icon(h.is_day), ICON_SIZE.row, h.weather_code | weather_label) %}
   {% set pct = h.precipitation_probability_pct %}
@@ -264,7 +273,6 @@
   <span class="relative flex justify-center">{{ icon_html }}{{ chance(pct) }}</span>
   {% endif %}
   <span class="num text-base font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
-  {% if caller is defined %}{{ caller() }}{% endif %}
 </li>
 {%- endmacro %}
 

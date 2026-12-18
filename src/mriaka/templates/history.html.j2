@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, section_head, chart, chart_canvas, chart_info, legend_key, provider_link with context %}
+{% from "_macros.html.j2" import page_header, section_head, chart, chart_canvas, chart_info, legend_key, provider_link, record_scale with context %}
 {# The History page: data from site/data/history.json and the charts site/data/charts/history-*.json. One rule for
    every section (user, 2026-12-07): the title with its range of years on the right, one takeaway sentence, the
    chart. No line under the title; how the numbers are made is in the ⓘ card of each section (chart_info). #}
@@ -36,22 +36,23 @@
           <span class="num text-lg font-semibold {{ day.record_high.value_c | temperature_class }}">{{ day.record_high.value_c | signed }}°</span></dd>
       </div>
     </dl>
-    {% set normal_text = (day.normal_min_c | signed) ~ "° … " ~ (day.normal_max_c | signed) ~ "°" %}
-    {% if day.today_min_c is not none %}{% set today_text = (day.today_min_c | signed) ~ "° … " ~ (day.today_max_c | signed) ~ "°" %}{% endif %}
+    {# A day's range with the centred dot, as Now's (docs/frontend.md «A day's range»); "to" for a screen reader. #}
+    {% set normal_text = (day.normal_min_c | signed) ~ "° · " ~ (day.normal_max_c | signed) ~ "°" %}
+    {% set normal_said = (day.normal_min_c | signed) ~ "° to " ~ (day.normal_max_c | signed) ~ "°" %}
+    {% if day.today_min_c is not none %}
+    {% set today_text = (day.today_min_c | signed) ~ "° · " ~ (day.today_max_c | signed) ~ "°" %}
+    {% set today_said = (day.today_min_c | signed) ~ "° to " ~ (day.today_max_c | signed) ~ "°" %}
+    {% endif %}
     {% if sc.normal %}
-    <div role="img" class="relative mt-3 mb-3 h-2 rounded-full bg-linear-to-r from-temp-cold via-line-2 via-55% to-temp-warm"
-         aria-label="Scale from the record low {{ day.record_low.value_c | signed }}° to the record high {{ day.record_high.value_c | signed }}°: the normal is {{ normal_text }}{% if sc.today %}, today's forecast {{ today_text }}{% endif %}">
-      <div class="absolute -top-[3px] h-3.5 rounded-mark bg-scale-normal ring-1 ring-line" style="left: {{ sc.normal.left }}%; width: {{ sc.normal.width }}%"></div>
-      {% if sc.today %}
-      <div class="absolute -top-[5px] h-4.5 min-w-2 rounded-chip border-[2.5px] border-scale-today" style="left: {{ sc.today.left }}%; width: {{ sc.today.width }}%"></div>
-      {% endif %}
-    </div>
+    {{ record_scale("bg-linear-to-r from-temp-cold via-line-2 via-55% to-temp-warm",
+                    "Scale from the record low " ~ (day.record_low.value_c | signed) ~ "° to the record high " ~ (day.record_high.value_c | signed) ~ "°: the normal is " ~ normal_said ~ (", today's forecast " ~ today_said if sc.today else ""),
+                    sc.normal, sc.today) }}
     {% endif %}
     {# The keys of the scale: the legend of a chart, centred under the scale as under every chart (user, 2026-12-07;
        its margin is the scale's). #}
     <p class="legend note mt-0">
-      {% call legend_key("", "bg-scale-normal", "band") %}normal <span class="num">{{ normal_text }}</span>{% endcall %}
-      {% if sc.today %}{% call legend_key("", "border-scale-today", "frame") %}today <span class="num">{{ today_text }}</span>{% endcall %}{% endif %}
+      {% call legend_key("", "bg-scale-normal", "band") %}normal <span class="num" aria-hidden="true">{{ normal_text }}</span><span class="sr-only">{{ normal_said }}</span>{% endcall %}
+      {% if sc.today %}{% call legend_key("", "border-scale-today", "frame") %}today <span class="num" aria-hidden="true">{{ today_text }}</span><span class="sr-only">{{ today_said }}</span>{% endcall %}{% endif %}
     </p>
     {% if day.leap_day %}<p class="note mt-2 text-pretty">29 February: only {{ day.years }} years.</p>{% endif %}
   </div>
@@ -66,11 +67,11 @@
   {# The sentence in the chart card, above the chart (user, 2026-12-14: no text outside a block). No legend under it
      (user, 2026-12-15): the chart labels the today line itself. #}
   {{ chart(day.chart, "Dot chart: the mean temperature of %s (the mean of its min and max) in each of %d years since %d, from the coldest to the warmest%s" | format(day.title, pl.years, pl.first_year, ", with a line at today's forecast" if pl.warmer_than_pct is not none else ""),
-                "", "h-32", "mt-0 rounded-t-none", lead=place_text) }}
+                "h-32", "mt-0 rounded-t-none", lead=place_text) }}
   {% endif %}
   {# No key: the scale's own legend has the normal and today (user, 2026-12-14). #}
   {% call chart_info("day", "On this day") %}
-    <p>Records and dots: the Kyiv station 33345 since {{ day.first_year }}. The normal: {{ normal_years }}, ±7 days
+    <p>Records and dots: the Kyiv station {{ site.station_wmo }} since {{ day.first_year }}. The normal: {{ normal_years }}, ±7 days
       around the date.</p>
     <p>Data: {{ provider_link("noaa") }}, {{ provider_link("open_meteo") }} (ERA5), {{ provider_link("nasa_power") }}.</p>
   {% endcall %}
@@ -99,11 +100,9 @@
     </dl>
     {% if r.scale.usual or r.scale.today %}
     {% set usual_text = r.usual.low_mm ~ " … " ~ r.usual.high_mm ~ " mm" if r.usual else "" %}
-    <div role="img" class="relative mt-3 mb-3 h-2 rounded-full bg-linear-to-r from-line-2 to-temp-cold"
-         aria-label="Scale from 0 to the record{% if r.usual %}: the normal of a wet day is {{ usual_text }}{% endif %}{% if r.scale.today %}, today's forecast {{ r.today_mm }} mm{% endif %}">
-      {% if r.scale.usual %}<div class="absolute -top-[3px] h-3.5 rounded-mark bg-scale-normal ring-1 ring-line" style="left: {{ r.scale.usual.left }}%; width: {{ r.scale.usual.width }}%"></div>{% endif %}
-      {% if r.scale.today %}<div class="absolute -top-[5px] h-4.5 min-w-2 rounded-chip border-[2.5px] border-scale-today" style="left: {{ r.scale.today.left }}%; width: {{ r.scale.today.width }}%"></div>{% endif %}
-    </div>
+    {{ record_scale("bg-linear-to-r from-line-2 to-temp-cold",
+                    "Scale from 0 to the record" ~ (": the normal of a wet day is " ~ usual_text if r.usual else "") ~ (", today's forecast " ~ r.today_mm ~ " mm" if r.scale.today else ""),
+                    r.scale.usual, r.scale.today) }}
     <p class="legend note mt-0">
       {% if r.usual %}{% call legend_key("", "bg-scale-normal", "band") %}normal <span class="num">{{ usual_text }}</span>{% endcall %}{% endif %}
       {% if r.scale.today %}{% call legend_key("", "border-scale-today", "frame") %}today <span class="num">{{ "%.1f" | format(r.today_mm) }} mm</span>{% endcall %}{% endif %}
@@ -114,10 +113,10 @@
      forecast; the dry years are counted in the card above. #}
   {% if r.wet_years %}
   {{ chart(r.chart, "Dot chart: the rain and snow of %s in each of the %d wet years since %d, from the driest to the wettest%s" | format(day.title, r.wet_years, r.first_year, ", with a line at today's forecast" if r.today_mm is not none and r.today_mm >= r.wet_mm else ""),
-           "", "h-32", "mt-0 rounded-t-none", lead=r.lead) }}
+           "h-32", "mt-0 rounded-t-none", lead=r.lead) }}
   {% endif %}
   {% call chart_info("rain", "On this day · rain and snow") %}
-    <p>The station 33345 to 2005; since then its record has gaps, so ERA5. A dry day is under {{ "%g" | format(r.wet_mm) }} mm: ERA5 rarely shows exactly 0.</p>
+    <p>The station {{ site.station_wmo }} to 2005; since then its record has gaps, so ERA5. A dry day is under {{ "%g" | format(r.wet_mm) }} mm: ERA5 rarely shows exactly 0.</p>
     <p>Data: {{ provider_link("noaa") }}, {{ provider_link("open_meteo") }} (ERA5).</p>
   {% endcall %}
 </section>
@@ -127,12 +126,12 @@
 {% set c = history.cgo %}
 <section aria-labelledby="months-title" class="section">
   {{ chart(c.chart, "How far the mean temperature of each of the last " ~ (c.months | length) ~ " months was from the normal",
-           "", "h-48", lead=c.summary,
+           "h-48", lead=c.summary,
            head={"id": "months-title", "title": "The last %d months" | format(c.months | length), "range": c.months[0].label ~ " – " ~ c.months[-1].label, "info": "months"}) }}
   {# The ЦГО terms allow use with a link to the source: it is here and on the Sources page. #}
   {# No key: up is warmer and down colder, plain enough (user, 2026-12-14). #}
   {% call chart_info("months", "The last %d months" | format(c.months | length)) %}
-    <p>Against the official {{ normal_years }} normal of the Kyiv station 33345.</p>
+    <p>Against the official {{ normal_years }} normal of the Kyiv station {{ site.station_wmo }}.</p>
     <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>, once a month.</p>
   {% endcall %}
 </section>
@@ -143,7 +142,7 @@
 {# Every year and the mean of the 10 years around it (design round CP1, user 2026-12-15). #}
 <section aria-labelledby="trend-title" class="section">
   {% call chart(t.chart, "Line chart: the mean temperature of every year since %d, the mean of every 10 years and the normal" | format(t.first_year),
-                "", "h-48", lead=t.lead,
+                "h-48", lead=t.lead,
                 head={"id": "trend-title", "title": "Year by year", "range": "%d – %d" | format(t.first_year, t.last_year), "info": "trend"}) %}
     <span class="legend">
       {{ legend_key("a year", "border-line-2") }}
@@ -204,7 +203,7 @@
   </div>
   {% call chart_info("seasons", "Seasons") %}
     <p>The mean of each season in the first and the last {{ se.period_years }} years; winter is December to February. The days are a year's count, with a max of 30° or more or below 0° all day, from the station's thermometer.</p>
-    <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>, {{ provider_link("noaa") }} (station 33345).</p>
+    <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>, {{ provider_link("noaa") }} (station {{ site.station_wmo }}).</p>
   {% endcall %}
 </section>
 {% endif %}

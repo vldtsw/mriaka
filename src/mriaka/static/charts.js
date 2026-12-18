@@ -76,7 +76,7 @@
     charts.get(block)?.dispose();
     charts.delete(block);
     const text = document.createElement("p");
-    text.className = "text-sm text-muted"; // classes the templates use, so styles/app.css has them
+    text.className = "text-sm text-muted"; // styles/app.css scans this file for them
     text.textContent = ERROR_TEXT;
     block.style.display = "grid";
     block.style.placeItems = "center";
@@ -133,7 +133,7 @@
     // Keep the labels that ECharts chose: with an automatic interval, a plot a few px narrower can show other
     // labels (another last date), which moves the right edge again, and the passes never settle (months-outlook).
     // The interval goes in with the first move of the grid: each setOption lays the whole chart out again (on a
-    // phone 4x slower, 7 days spent 320 ms here with a separate call for the interval and up to 3 passes).
+    // phone 4x slower, the old 7 days page spent 320 ms here with a separate call for the interval and up to 3 passes).
     const xAxis = chart.getModel().getComponent("xAxis", 0)?.axis;
     let labels;
     if (xAxis?.type === "category" && xAxis.model.get(["axisLabel", "interval"]) === "auto") {

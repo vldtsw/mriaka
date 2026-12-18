@@ -28,8 +28,12 @@ bars), always on Chromium. The report says, for each page and phone:
   the box of the x-axis labels when there is no text), and 12 px
   from the x-axis labels to that text (static/charts.js, design.css .chart-caption, the `chart` macro);
 - errors: console errors, page errors and failed requests.
-The exit code is 1 when there is an overflow, a text off the line, an error, or a one-screen page that does not fit
-the main phone. Pictures: one sheet per page (Android row, iPhone row),
+Once per run, when Now is checked: static/now.js against build.py. Opened at the moment the page was built for
+(`#sun[data-at]`), the script must leave the sun card and the weather block as the build made them (their text and
+their classes, e.g. day or night): it copies the rules of build.sun_state, moon_state, sky_lines, sky_details and
+sky_state, and a change made in one of them only would show here.
+The exit code is 1 when there is an overflow, a text off the line, an error, a now.js that disagrees with the build,
+or a one-screen page that does not fit the main phone. Pictures: one sheet per page (Android row, iPhone row),
 also at half size, in ~/snap/chromium/common/mriaka-shot/out/ (the snap Chromium can write only under ~/snap).
 
 The site is served over HTTP (as on GitHub Pages: the service worker and the requests work as live). Charts are
@@ -321,6 +325,51 @@ async def check_phone(
     return results
 
 
+# What now.js may change on Now: the sun card's text and classes, the weather block's classes (day or night).
+PARITY_JS = """() => {
+  const sun = document.getElementById("sun"), hero = document.querySelector("[data-hero]");
+  const text = (el) => el ? el.textContent.replace(/\\s+/g, " ").trim() : "";
+  // Classes as a sorted set (now.js removes and adds them again), without sky-instant: now.js removes it on purpose
+  // after the first paint (design.css .sky-instant).
+  const classes = (el) => el ? [...el.classList].filter((c) => c !== "sky-instant").sort().join(" ") : "";
+  return { at: sun ? sun.dataset.at : "", card: text(sun), cardClass: classes(sun), heroClass: classes(hero) };
+}"""
+
+
+async def now_js_parity(browser: Browser, base: str) -> list[str]:
+    """Now without JavaScript (the build's state) and with now.js at the build's own moment: the differences."""
+    states = []
+    for script in (False, True):
+        context = await browser.new_context(java_script_enabled=script, reduced_motion="reduce")
+        try:
+            page = await context.new_page()
+            if script:
+                await page.clock.set_fixed_time(datetime.fromisoformat(states[0]["at"]))
+            await page.goto(f"{base}/index.html", wait_until="load")
+            states.append(await page.evaluate(PARITY_JS))
+        finally:
+            await context.close()
+    built, moved = states
+    if not built["at"]:
+        return ["now.js: the page has no #sun[data-at]"]
+    problems = []
+    for key, what in (
+        ("card", "the sun card's text"),
+        ("cardClass", "the sun card's classes"),
+        ("heroClass", "the weather block's classes"),
+    ):
+        if built[key] != moved[key]:
+            i = next(
+                (n for n, (a, b) in enumerate(zip(built[key], moved[key])) if a != b),
+                min(len(built[key]), len(moved[key])),
+            )
+            problems.append(
+                f"now.js changes {what} at the build's moment: "
+                f"build «{built[key][max(0, i - 30) : i + 40]}» vs now.js «{moved[key][max(0, i - 30) : i + 40]}»"
+            )
+    return problems
+
+
 def sheet(page_name: str, results: list[Result]) -> Path:
     """The shots of one page side by side, one row per phone family, a label above each shot."""
     label_h, gap = 24, 20
@@ -413,7 +462,8 @@ async def run(args) -> int:
                         jobs += [
                             check_phone(browser, pw, base, phone, clock, timed, args, gate) for clock in args.clock
                         ]
-                groups = await asyncio.gather(*jobs)
+                parity = now_js_parity(browser, base) if "index" in args.pages else asyncio.sleep(0, [])
+                groups, parity_problems = await asyncio.gather(asyncio.gather(*jobs), parity)
                 # One line per page, then phone, then clock.
                 results = [r for name in args.pages for group in groups for r in group if r.page == name]
             finally:
@@ -422,6 +472,9 @@ async def run(args) -> int:
         if server:
             server.shutdown()
     ok = report(results)
+    for problem in parity_problems:
+        print(f"index   {problem}")
+    ok = ok and not parity_problems
     if not args.no_shots:
         for name in args.pages:
             print(sheet(name, [r for r in results if r.page == name]))

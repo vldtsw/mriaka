@@ -7,7 +7,6 @@
    figures at 16 px. #}
 {% set ICON_PATHS = {
   "now": '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>',
-  "days": '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   "months": '<path d="M4 19h16"/><path d="M6 16v-4M10 16V8M14 16v-6M18 16V5"/>',
   "history": '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
   "chevron": '<path d="M9 6l6 6-6 6"/>',
@@ -20,15 +19,17 @@
   "close": '<path d="M6 6l12 12M18 6L6 18"/>',
   "refresh": '<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/>',
   "info": '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
-  "sunrise": '<path d="M5.5 19.5a6.5 6.5 0 0 1 13 0z" fill="#f2b632" stroke="none"/><path d="M2 19.5h20"/><path d="M12 2.5v6M9.5 5L12 2.5 14.5 5"/>',
-  "sunset": '<path d="M5.5 19.5a6.5 6.5 0 0 1 13 0z" fill="#f2b632" stroke="none"/><path d="M2 19.5h20"/><path d="M12 2.5v6M9.5 6L12 8.5 14.5 6"/>',
+  "sunrise": '<path d="M5.5 19.5a6.5 6.5 0 0 1 13 0z" class="fill-sun" stroke="none"/><path d="M2 19.5h20"/><path d="M12 2.5v6M9.5 5L12 2.5 14.5 5"/>',
+  "sunset": '<path d="M5.5 19.5a6.5 6.5 0 0 1 13 0z" class="fill-sun" stroke="none"/><path d="M2 19.5h20"/><path d="M12 2.5v6M9.5 6L12 8.5 14.5 6"/>',
   "moonrise": '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" transform="translate(1.5 5) scale(.72)" fill="#fff7dc" stroke-width="2.2"/><path d="M2 19.5h20"/><path d="M19.5 2.5v7M17 5l2.5-2.5L22 5"/>',
   "moonset": '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" transform="translate(1.5 5) scale(.72)" fill="#fff7dc" stroke-width="2.2"/><path d="M2 19.5h20"/><path d="M19.5 2.5v7M17 7l2.5 2.5L22 7"/>',
 } %}
 
-{# The sizes of the weather icons and the detail icons, the same on every page (user, 2026-12-05). Controls (the nav
-   tabs, the chevron, the alert and close buttons) keep their own sizes. #}
-{% set ICON_SIZE = {"hero": 22, "row": 28, "detail": 20} %}
+{# Every icon size, by role, the same on every page (user, 2026-12-05): the weather icons of Now's weather block
+   (hero), of the hours and days (row), the details, the warnings button (alert), the small controls (the chevron,
+   the ⓘ and the close button), an icon in a line of text (text), in a badge (badge) and the refresh mark of the
+   page's time (stamp). The nav tabs take the macro's default. #}
+{% set ICON_SIZE = {"hero": 22, "row": 28, "detail": 20, "alert": 22, "control": 18, "text": 16, "badge": 12, "stamp": 13} %}
 
 {% macro icon(name, size=22, label=none, cls="", stroke_width=1.8, style="") -%}
 <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ stroke_width }}" stroke-linecap="round" stroke-linejoin="round"{% if cls %} class="{{ cls }}"{% endif %}{% if style %} style="{{ style }}"{% endif %}{% if label %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true"{% endif %}>{{ ICON_PATHS[name] | safe }}</svg>
