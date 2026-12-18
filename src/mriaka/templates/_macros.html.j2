@@ -78,21 +78,30 @@
 <a href="{{ site.providers[key].home }}">{{ site.providers[key].name }}</a>
 {%- endmacro %}
 
-{# The header of a section: the title on the left, the range of its data on the right (optional), one line of
-   meaning under it (optional). One rule for every page (user, 2026-12-14): the title is inside its block, the first
+{# The header of a section: the title on the left, the range of its data on the right (optional), the lead under it
+   (optional). One rule for every page (user, 2026-12-14): the title is inside its block, the first
    block of its section, on the line of the block's text and 4 px above its first part; a group of small cards is
    one card with the title in it. Before, a title stood above its block on the page, and only some were inside.
    `cls`: more classes (a chart card: `px-2`, its padding is 8 px, so the title lines up with the caption). The
-   range is a label (dates, years), so it is in the text font, not in the number font. #}
-{% macro section_head(id, title, range="", note="", info="", cls="") -%}
+   range is a label (dates, years), so it is in the text font, not in the number font.
+   `lead`: the sentence that says what the block shows (macro `block_lead`). #}
+{% macro section_head(id, title, range="", lead="", info="", cls="") -%}
 <div class="section-head pb-1 {{ cls }}">
   <div class="flex items-baseline justify-between gap-3">
     {% if info %}<div class="flex items-center"><h2 id="{{ id }}" class="section-title">{{ title }}</h2>{{ info_button(info, title) }}</div>
     {% else %}<h2 id="{{ id }}" class="section-title">{{ title }}</h2>{% endif %}
     {% if range %}<span class="note shrink-0">{{ range }}</span>{% endif %}
   </div>
-  {% if note %}<p class="note mt-0.5 text-pretty">{{ note }}</p>{% endif %}
 </div>
+{%- if lead %}
+{{ block_lead(lead, cls) }}{% endif %}
+{%- endmacro %}
+
+{# The lead of a block: the sentence under its title that says what it shows, 12 px over its first part. Written only
+   here (through `section_head` or `chart`), so every lead has the same size and gap: by hand, three copies had drifted
+   to 14 px and an 8 px gap (2026-12-18). `chart-lead` marks it for scripts/screens.py. #}
+{% macro block_lead(text, cls="") -%}
+<p class="chart-lead pb-3 text-lead {{ cls }}">{{ text }}</p>
 {%- endmacro %}
 
 {# The page header: the city, the date and when the newest forecast was downloaded (`show_updated`: History shows only
@@ -142,8 +151,8 @@
 
 {% macro chart(name, label, summary="", height="h-64", cls="", head=none, lead="") -%}
 <figure class="card px-2 {{ 'pt-3' if head or lead else 'pt-4' }} {{ 'pb-3' if summary or caller is defined else 'pb-[13px]' }} {{ cls }}">
-  {% if head %}{{ section_head(head.id, head.title, head.get("range", ""), info=head.get("info", ""), cls="px-2") }}{% endif %}
-  {% if lead %}<p class="chart-lead px-2 pb-3 text-lead">{{ lead }}</p>{% endif %}
+  {% if head %}{{ section_head(head.id, head.title, head.get("range", ""), lead=lead, info=head.get("info", ""), cls="px-2") }}
+  {% elif lead %}{{ block_lead(lead, "px-2") }}{% endif %}
   {{ chart_canvas(name, label, height) }}
   {# The summary in its own span: a legend after it is then not the first child, so it keeps its 8 px (design.css
      .legend); an inline span, so a source that goes on in the caller ("by the <a>…</a>") stays one sentence. #}

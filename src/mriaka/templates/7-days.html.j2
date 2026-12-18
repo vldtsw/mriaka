@@ -88,8 +88,7 @@
 {% set week_line = week_than_normal(daily.days) %}
 {% if week_line %}
 <section aria-labelledby="normal-title" class="card page-block mt-section flex flex-1 flex-col justify-center px-2 pt-3 pb-3">
-  {{ section_head("normal-title", "Than normal", info="normal", cls="px-2") }}
-  <p class="px-2 pb-2 text-sm text-sec">{{ week_line }}</p>
+  {{ section_head("normal-title", "Than normal", lead=week_line, info="normal", cls="px-2") }}
   <ol class="grid px-2 text-center" style="{{ columns }}">
   {% for day in daily.days %}
     {% set step = normal_step(day, day.normal) %}

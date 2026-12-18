@@ -166,8 +166,7 @@
 <section aria-labelledby="stripes-title" class="section">
   {# 13 px at the bottom: the card ends with the x-axis labels, as a `chart` card without text under it. #}
   <figure class="card px-2 pt-3 pb-[13px]">
-    {{ section_head("stripes-title", "Every year since " ~ st.first_year, info="stripes", cls="px-2") }}
-    <p class="chart-lead px-2 pb-3 text-lead">{{ st.summary }}</p>
+    {{ section_head("stripes-title", "Every year since " ~ st.first_year, lead=st.summary, info="stripes", cls="px-2") }}
     {# Each row's name and its normal, the same way (user, 2026-12-15); the period of the normal and what brown and
        green mean are in the ⓘ card. #}
     <p class="note px-2 pb-1">Temperature, normal of <span class="num">{{ "%.1f" | format(st.normal_c) }}°</span></p>
@@ -191,8 +190,7 @@
 {% if se.seasons %}
 <section aria-labelledby="seasons-title" class="section">
   <div class="card">
-    {{ section_head("seasons-title", "Seasons", se.periods[0] ~ " → " ~ se.periods[1], info="seasons") }}
-    <p class="text-lead pb-3">{{ se.lead }}</p>
+    {{ section_head("seasons-title", "Seasons", se.periods[0] ~ " → " ~ se.periods[1], lead=se.lead, info="seasons") }}
     <ul class="grid grid-cols-2 gap-2">
       {% for t in se.seasons %}
       <li class="flex flex-col gap-0.5 rounded-card bg-night px-3 py-2">
