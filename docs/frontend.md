@@ -35,8 +35,9 @@ Rules that every page follows:
   (412×839 in Chrome, 412×915 as an app), by day and at night; Now also fits an iPhone 16 as an installed app
   (2026-12-10). The design is made for that phone; on others a page may scroll, but nothing may pass the right edge.
   A taller screen gives its free height to one block of the page frame (`.page-frame`: `flex-1`, capped by
-  `max-h-*`), or on 7 days to equal gaps between its blocks (`flex-1` spacers; user, 2026-12-17: no stretched block),
-  so there is never an empty band above the footer. `scripts/screens.py` checks all of it
+  `max-h-*`), so there is never an empty band above the footer. On 7 days that is the last card, "Than normal"
+  (user, 2026-12-18): its gaps stay the 16 px of the long pages (`--spacing-section`), not equal gaps that grew with
+  the screen (17 px on the Pixel 7a against Now's 8). `scripts/screens.py` checks all of it
   ([Quality checks](#quality-checks)).
 - **Python computes, the browser draws.** Every text, rounding, threshold and position (a bar in %, a star, the
   hours curve, the night bands) comes from the export or `build.py`; a template only places it, and the data is

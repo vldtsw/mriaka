@@ -42,8 +42,9 @@
 {% set columns = "grid-template-columns: repeat(%d, minmax(0, 1fr))" | format(daily.days | length) %}
 {{ page_header(site.location ~ " · 7 days", daily.updated_at, tz) }}
 
-{# The days on a lavender block (user, 2026-12-05), at their own height (user, 2026-12-17: no stretched block); the
-   free height of the screen goes to the gaps between the blocks (the `flex-1` spacers). #}
+{# The days on a lavender block (user, 2026-12-05), at their own height (user, 2026-12-17: no stretched block). The
+   blocks after it are `mt-section` apart, as the sections of Months and History (user, 2026-12-18: 16 px); the free
+   height of a taller screen goes to the last card, "Than normal" (user, 2026-12-18, for now). #}
 <section aria-labelledby="days-title" class="card surface-second page-block py-1">
   <div class="pt-2">{{ section_head("days-title", "Day by day", info="days") }}</div>
   <div class="grid pb-1" style="{{ columns }}">
@@ -58,7 +59,6 @@
   <p>The mean of up to {{ site.forecast_models }} weather models; the wind is the day's mean, not gusts.</p>
   <p>Data: {{ provider_link("open_meteo") }}, {{ provider_link("met_norway") }}.</p>
 {% endcall %}
-<div class="flex-1" aria-hidden="true"></div>
 
 {# The chart under the days (user, 2026-12-07: the days are the main information): every hour of the week
    (export.hourly_chart), so it shows what the columns cannot, the course of each day, the nights and when the rain or
@@ -67,7 +67,7 @@
 {# The legend is HTML under the chart, as on every chart card (user, 2026-12-05), not ECharts' own at the top: the
    line, the bars and the forecast spread, as on Months (design canvas round BK, BK1, user 2026-12-08); no key for
    the nights or "blue below 0". The title is in the card, as on every block (user, 2026-12-14). #}
-<section aria-labelledby="7-days-title" class="page-block">
+<section aria-labelledby="7-days-title" class="page-block mt-section">
   {% call chart("7-days", head={"id": "7-days-title", "title": "Hour by hour", "info": "7-days"}, label="Chart: the temperature of every hour of the week, coloured blue below 0° and orange above, with the forecast spread of the models, the nights, and the rain or snow of each hour", height="h-40 short:h-32") %}
     <span class="legend">
       {{ legend_key("°C", "[border-image:linear-gradient(90deg,var(--color-cold)_50%,var(--color-warm)_50%)_1]") }}
@@ -81,14 +81,13 @@
   <p>The mean of up to {{ site.forecast_models }} weather models; the last days have fewer.</p>
   <p>Data: {{ provider_link("open_meteo") }}, {{ provider_link("met_norway") }}.</p>
 {% endcall %}
-<div class="flex-1" aria-hidden="true"></div>
 
 {# Each day against the 1991-2020 normal of its date (design canvas WA2, at the bottom of the page; user
    2026-12-17), by the rule of Now's "than normal" (build.normal_step): in colour only outside the band of a usual
    day; a line on the week over it (build.week_than_normal). No card when no day has a normal. #}
 {% set week_line = week_than_normal(daily.days) %}
 {% if week_line %}
-<section aria-labelledby="normal-title" class="card page-block px-2 pt-3 pb-3">
+<section aria-labelledby="normal-title" class="card page-block mt-section flex flex-1 flex-col justify-center px-2 pt-3 pb-3">
   {{ section_head("normal-title", "Than normal", info="normal", cls="px-2") }}
   <p class="px-2 pb-2 text-sm text-sec">{{ week_line }}</p>
   <ol class="grid px-2 text-center" style="{{ columns }}">
@@ -108,6 +107,5 @@
     middle 40 % of those years.</p>
   <p>Data: {{ provider_link("open_meteo") }}, {{ provider_link("met_norway") }}; the normal {{ provider_link("noaa") }}, {{ provider_link("open_meteo") }} (ERA5).</p>
 {% endcall %}
-<div class="flex-1" aria-hidden="true"></div>
 {% endif %}
 {% endblock %}
