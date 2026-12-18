@@ -310,7 +310,8 @@
   <span class="text-xs leading-4 text-sec">Tomorrow</span>
   {{ temperature_pair(t.temperature_min_c, t.temperature_max_c) }}
   </span>
-  <span class="flex flex-wrap items-center gap-1">
+  {#- ml-1: 12 px from the range to the badges, 4 px more than the row's gap (user, 2026-12-18). #}
+  <span class="ml-1 flex flex-wrap items-center gap-1">
     {%- if diff == 0 %}
     <span class="pill pill-plain num text-xs font-semibold text-sec">±0°<span class="sr-only"> as warm as today</span></span>
     {%- elif diff is not none %}{% set warmer = diff > 0 %}
