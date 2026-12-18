@@ -235,14 +235,15 @@
     </svg>
     <div class="sky-body sky-body-sun{{ ' hidden' if not d.sun }}" id="sun-group"><p class="sr-only">Sun</p>{{ events("sun", d.sun) }}</div>
     {# Opposite the sun's lines: how much longer or shorter today is than yesterday (user, 2026-12-18), as the phase
-       opposite the moon's; "2 min / shorter day", the words say what it is (variant B, user 2026-12-18); none when
-       the same. #}
+       opposite the moon's; none when the same. One look with the phase block (round KA3, user 2026-12-18): the disc
+       of the moon's size and rim, the words first, then a muted word and the bold number ("Shorter day / by 2 min"
+       as "Waxing gibbous / full 24 Dec"). #}
     {% set change = day_change(now.sun) %}
     {% if change %}
     <div class="sky-aside sky-change">
-      <svg viewBox="-8 -8 16 16" width="20" height="20" aria-hidden="true"><circle r="6" fill="#f2b632"/></svg>
-      <p class="num text-sm font-semibold">{{ change[0] }}</p>
-      <p class="text-muted">{{ change[1] }}</p>
+      <svg viewBox="-8 -8 16 16" width="20" height="20" aria-hidden="true"><circle r="7" fill="#f2b632"/><circle r="7" class="moon-phase-rim" fill="none" stroke-width=".6"/></svg>
+      <p>{{ change[1] | capitalize }}</p>
+      <p><span class="text-muted">by</span> <span class="num whitespace-nowrap text-sm font-semibold">{{ change[0] }}</span></p>
     </div>
     {% endif %}
     <div class="sky-body sky-body-moon{{ ' hidden' if not d.moon }}" id="moon-group"><p class="sr-only">Moon</p>{{ events("moon", d.moon) }}</div>
