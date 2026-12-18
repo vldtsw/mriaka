@@ -352,7 +352,12 @@
     align-items: center;
     padding-block: 0.25rem;
   }
-  .day-plot { position: relative; align-self: stretch; height: 7.5rem; margin-block: 0.125rem; }
+  /* 144 px, taken from the free height of "Than normal" (user, 2026-12-18); 120 px on a `short:` screen, where the
+     page fits the iPhone 16 app only at that height. */
+  .day-plot { position: relative; align-self: stretch; height: 9rem; margin-block: 0.125rem; }
+  @media (max-height: 52rem) {
+    .day-plot { height: 7.5rem; }
+  }
   .day-scale { position: absolute; inset: 1.25rem 0; }
   .day-track,
   .day-bar {
