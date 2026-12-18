@@ -208,7 +208,7 @@
     nextLine.textContent = moonFirst ? sunriseIn : "";
     // By day the day's length; at night nothing (build.sky_lines).
     const today = day || at < sunrise;
-    length.textContent = day ? block.dataset.day : "";
+    length.textContent = day ? `Day ${block.dataset.day}` : "";
     // The two times under the arc (build.arc_pass): the opened card leaves them out.
     const ends = day ? [sunrise, sunset] : moonArc ? [moonNow.rise, moonNow.set]
       : today ? [sunrise, sunset] : [nextSunrise, nextSunset];

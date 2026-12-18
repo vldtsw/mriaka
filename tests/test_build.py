@@ -19,7 +19,7 @@ from mriaka.build import (
     YEAR_W,
     build_site,
     compared_with_today,
-    day_text,
+    day_change,
     fill_measures,
     measure_site,
     moon_state,
@@ -627,7 +627,7 @@ def test_the_big_line_of_the_sun_card_is_the_state_of_the_sky():
     assert lines("2026-12-04T09:15:00+00:00") == {
         "head": "Sunset in 4 h 40 min",
         "next": "",
-        "length": "Day 8 h 15 min · 2 min shorter",
+        "length": "Day 8 h 15 min",
         "arc": ("07:40", "15:55"),
         "arc_of": "sun",
     }
@@ -670,12 +670,11 @@ def test_the_big_line_of_the_sun_card_is_the_state_of_the_sky():
 
 
 @pytest.mark.parametrize(
-    ("change_s", "said"),
-    [(-38, "Day 8 h 15 min · 38 s shorter"), (89, "Day 8 h 15 min · 1 min longer"), (0, "Day 8 h 15 min")],
+    ("change_s", "said"), [(-38, ("38 s", "shorter day")), (89, ("1 min", "longer day")), (0, None)]
 )
-def test_the_day_says_its_change_since_yesterday(change_s: int, said: str) -> None:
+def test_the_day_says_its_change_since_yesterday(change_s: int, said: tuple[str, str] | None) -> None:
     # Near the solstices the change is under a minute: whole minutes would say 0.
-    assert day_text({**SUN, "day_length_change_s": change_s}) == said
+    assert day_change({**SUN, "day_length_change_s": change_s}) == said
 
 
 def test_the_opened_sun_card_shows_what_comes_next():

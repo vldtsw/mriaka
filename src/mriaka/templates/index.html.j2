@@ -85,7 +85,7 @@
    the card, not deferred, so it sets the state before the card is shown and then removes `sky-instant`. #}
 <section aria-label="Sunrise and sunset" id="sun" data-sunrise="{{ now.sun.sunrise }}" data-sunset="{{ now.sun.sunset }}" data-next-sunrise="{{ now.sun.next_sunrise }}"
          data-next-sunset="{{ now.sun.next_sunset }}"
-         data-day="{{ day_text(now.sun) }}"
+         data-day="{{ now.sun.day_length_min | duration }}"
          data-moon-events='{{ now.moon.events | tojson }}' data-moon-countdown="{{ moon_countdown_max_min }}" data-moon-lead="{{ moon_lead_min }}" data-tz="{{ tz }}"
          data-dial="{{ '%g %g %g %g %g' | format(dial.c, dial.r, dial.moon_r, *dial.hand) }}" data-arc="{{ '%g %g %g %g' | format(arc.cx, arc.cy, arc.rx, arc.ry) }}"
          {%- if sky %} data-sky='{{ now.sun.sky | tojson }}'
@@ -233,15 +233,25 @@
       <line id="dial-hand" x1="{{ d.dial.hand[0] }}" y1="{{ d.dial.hand[1] }}" x2="{{ d.dial.hand[2] }}" y2="{{ d.dial.hand[3] }}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
       <circle cx="{{ dial.c }}" cy="{{ dial.c }}" r="3" fill="currentColor"/>
     </svg>
-    <div class="sky-bodies min-w-0">
-      <div class="sky-body sky-body-sun{{ ' hidden' if not d.sun }}" id="sun-group"><p class="sr-only">Sun</p>{{ events("sun", d.sun) }}</div>
-      <div class="sky-body sky-body-moon{{ ' hidden' if not d.moon }}" id="moon-group"><p class="sr-only">Moon</p>{{ events("moon", d.moon) }}</div>
+    <div class="sky-body sky-body-sun{{ ' hidden' if not d.sun }}" id="sun-group"><p class="sr-only">Sun</p>{{ events("sun", d.sun) }}</div>
+    {# Opposite the sun's lines: how much longer or shorter today is than yesterday (user, 2026-12-18), as the phase
+       opposite the moon's; "2 min / shorter day", the words say what it is (variant B, user 2026-12-18); none when
+       the same. #}
+    {% set change = day_change(now.sun) %}
+    {% if change %}
+    <div class="sky-aside sky-change">
+      <svg viewBox="-8 -8 16 16" width="20" height="20" aria-hidden="true"><circle r="6" fill="#f2b632"/></svg>
+      <p class="num text-sm font-semibold">{{ change[0] }}</p>
+      <p class="text-muted">{{ change[1] }}</p>
     </div>
+    {% endif %}
+    <div class="sky-body sky-body-moon{{ ' hidden' if not d.moon }}" id="moon-group"><p class="sr-only">Moon</p>{{ events("moon", d.moon) }}</div>
     {# Always shown (user, 2026-12-18): the phase and the next full moon, also when both moon times stand under the
-       arc; at the right of the times (user, 2026-12-18: the right part of the card "looks empty"). The moon in its
-       phase is drawn here only, not on the dial (user, 2026-12-18). #}
-    <div class="sky-phase">
-      <svg viewBox="-8 -8 16 16" width="28" height="28" aria-hidden="true"><circle r="7" class="moon-phase-disc"/><path d="{{ moon_phase_path(now.moon.lit_pct, now.moon.waxing, 7) }}" class="moon-phase-lit"/><circle r="7" class="moon-phase-rim" fill="none" stroke-width=".6"/></svg>
+       arc; at the right of the moon's times, on their level (user, 2026-12-18: the right part of the card "looks
+       empty"; "only at the level of the moon's lines, not the whole height"). The moon in its phase is drawn here
+       only, not on the dial (user, 2026-12-18). #}
+    <div class="sky-aside sky-phase">
+      <svg viewBox="-8 -8 16 16" width="20" height="20" aria-hidden="true"><circle r="7" class="moon-phase-disc"/><path d="{{ moon_phase_path(now.moon.lit_pct, now.moon.waxing, 7) }}" class="moon-phase-lit"/><circle r="7" class="moon-phase-rim" fill="none" stroke-width=".6"/></svg>
       <p>{{ now.moon.phase }}</p>
       <p><span class="text-muted">full</span> <span class="num whitespace-nowrap text-sm font-semibold">{{ d.full_moon }}</span></p>
     </div>
