@@ -236,12 +236,12 @@ def rgba(hex_colour: str, alpha: float) -> str:
 
 def outlook_chart(days: pl.DataFrame) -> dict[str, Any]:
     """45 days: the mean high (warm) and low (cold), the 1991-2020 normal (dashed, muted) and, under the plot, a strip
-    that fades as the runs of the models spread. Days with one model only are marked."""
+    that fades as the runs of the models spread. No "1 model" band over the last days (user, 2026-12-18): the text
+    under the chart says from when fewer models vote."""
     # "07.12", not "7 Dec": six weeks of days need short labels (user, 2026-12-08).
     labels = [f"{d:%d.%m}" for d in days["utc_date"]]
     low, high = one_decimal(days["temperature_min_c_low"]), one_decimal(days["temperature_max_c_high"])
     spread = [None if lo is None or hi is None else hi - lo for lo, hi in zip(low, high, strict=True)]
-    one_model = [d for d, n in zip(labels, days["sources"], strict=True) if n == 1]
 
     def line(name: str, values: pl.Series, colour: str, dashed: bool = False) -> dict[str, Any]:
         style = {"color": colour, "width": 1 if dashed else 2} | ({"type": "dashed"} if dashed else {})
@@ -254,14 +254,6 @@ def outlook_chart(days: pl.DataFrame) -> dict[str, Any]:
             "itemStyle": {"color": colour},
         }
 
-    high_line = line("High", days["temperature_max_c"], COLOURS["warm"])
-    if one_model:
-        high_line["markArea"] = {
-            "silent": True,
-            "itemStyle": {"color": "rgba(255,255,255,0.03)"},
-            "label": {"color": COLOURS["muted"], "position": "insideTop", "fontSize": 12},
-            "data": [[{"name": "1 model", "xAxis": one_model[0]}, {"xAxis": one_model[-1]}]],
-        }
     strip = {
         "type": "bar",
         "name": "How sure",
@@ -277,7 +269,7 @@ def outlook_chart(days: pl.DataFrame) -> dict[str, Any]:
     option = charts.base_option(
         labels,
         series=[
-            high_line,
+            line("High", days["temperature_max_c"], COLOURS["warm"]),
             line("Low", days["temperature_min_c"], COLOURS["cold"]),
             line("Normal high", days["normal_temperature_max_c"], COLOURS["muted"], dashed=True),
             line("Normal low", days["normal_temperature_min_c"], COLOURS["muted"], dashed=True),
