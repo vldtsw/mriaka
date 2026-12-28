@@ -225,7 +225,7 @@ def test_today_among_the_years(cfg):
     assert [d["value"] for d in dots["data"]] == [[-14.14, 1], [-0.15, 1], [8.86, 1]]
     # Above the normal warm, below it cold: 2023 is below 0° but warm.
     assert [d["itemStyle"]["color"] for d in dots["data"]] == [COLOURS["cold"], COLOURS["warm"], COLOURS["warm"]]
-    assert dots["markLine"]["data"] == [{"xAxis": 0.5}]  # today
+    assert [end["coord"][0] for end in dots["markLine"]["data"][0]] == [0.5, 0.5]  # today
     assert (chart["xAxis"]["min"], chart["xAxis"]["max"]) == (-15, 10)
     assert chart["dataZoom"] == [] and chart["tooltip"]["formatter"] == "{b}"
 
@@ -268,7 +268,7 @@ def test_the_rain_of_this_day_among_the_years(cfg):
         ("2010: 10.0 mm", [10.413, 1]),
     ]
     assert (chart["xAxis"]["type"], chart["xAxis"]["min"], chart["xAxis"]["max"]) == ("log", 1.0, 20)
-    assert dots["markLine"]["data"] == [{"xAxis": 3.0}]
+    assert [end["coord"][0] for end in dots["markLine"]["data"][0]] == [3.0, 3.0]
 
 
 def test_the_rain_stripes_against_their_own_normal(cfg):

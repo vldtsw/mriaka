@@ -240,13 +240,7 @@ def today_place_option(
     low, high = (math.floor(min(values)), math.ceil(max(values))) if values else (-1, 1)
     line: dict[str, Any] = {"data": []}
     if today_mean is not None:
-        line = {
-            "silent": True,
-            "symbol": "none",
-            "lineStyle": {"color": COLOURS["accent"], "type": "solid", "width": 2},
-            "label": {"formatter": "today", "position": "end", "color": COLOURS["accent"]},
-            "data": [{"xAxis": round(today_mean, 1)}],
-        }
+        line = today_line(today_mean, tallest)
     option = base_option(
         [],
         xAxis={
@@ -272,9 +266,7 @@ def today_place_option(
                 "data": data,
                 "lineStyle": {"width": 0},
                 "symbol": "circle",
-                # The plot is ~85 px high on the h-32 block: smaller dots when a column is tall, so that they do not
-                # touch (5 Dec: 17 years in the tallest column, 5 px dots; a summer day varies less).
-                "symbolSize": max(3, min(7, 85 // tallest)),
+                "symbolSize": dot_size(tallest),
                 "emphasis": {"disabled": True},
                 "markLine": line,
             }
@@ -288,6 +280,28 @@ def today_place_option(
 
 # Room above the plot for the axis name "years" and the "today" label of the line.
 DOTS_TOP = 24
+DOTS_PLOT_PX = 85  # about the height of the plot on the h-32 block
+
+
+def dot_size(tallest: int) -> int:
+    """The dots of a dot chart in px: smaller when a column is tall, so that they do not touch (5 Dec: 17 years in
+    the tallest column, 5 px dots; a summer day varies less)."""
+    return max(3, min(7, DOTS_PLOT_PX // tallest))
+
+
+def today_line(value: float, tallest: int) -> dict[str, Any]:
+    """The vertical line at today's forecast on a dot chart. It starts at the lower edge of the first row of dots
+    (the row is at 1 year), not on the x axis, and ends at the top of the plot (years_axis)."""
+    top = tallest + 1
+    start = 1 - dot_size(tallest) / 2 * top / DOTS_PLOT_PX
+    x = round(value, 1)
+    return {
+        "silent": True,
+        "symbol": "none",
+        "lineStyle": {"color": COLOURS["accent"], "type": "solid", "width": 2},
+        "label": {"formatter": "today", "position": "end", "color": COLOURS["accent"]},
+        "data": [[{"coord": [x, round(start, 2)]}, {"coord": [x, top]}]],
+    }
 
 
 def years_axis(tallest: int) -> dict[str, Any]:
@@ -328,13 +342,7 @@ def rain_place_option(years: list[tuple[int, float]], today_mm: float | None, we
     end = next((e for e in RAIN_AXIS_ENDS_MM if e >= wettest), RAIN_AXIS_ENDS_MM[-1])
     line: dict[str, Any] = {"data": []}
     if today_mm is not None and today_mm >= wet_mm:
-        line = {
-            "silent": True,
-            "symbol": "none",
-            "lineStyle": {"color": COLOURS["accent"], "type": "solid", "width": 2},
-            "label": {"formatter": "today", "position": "end", "color": COLOURS["accent"]},
-            "data": [{"xAxis": round(today_mm, 1)}],
-        }
+        line = today_line(today_mm, tallest)
     option = base_option(
         [],
         xAxis={
@@ -354,7 +362,7 @@ def rain_place_option(years: list[tuple[int, float]], today_mm: float | None, we
                 "data": data,
                 "lineStyle": {"width": 0},
                 "symbol": "circle",
-                "symbolSize": max(3, min(7, 85 // tallest)),
+                "symbolSize": dot_size(tallest),
                 "itemStyle": {"color": COLOURS["cold"]},
                 "emphasis": {"disabled": True},
                 "markLine": line,
