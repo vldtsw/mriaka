@@ -513,6 +513,9 @@
     fill: var(--sky-star, #4b3f86);
     pointer-events: none;
   }
+  .city-lights { fill: #ffcf6a; fill-opacity: 0.8; }
+  /* The skyline beside the text fades at its left end: a phone's width and the text's length decide where it ends. */
+  .sky-city { mask-image: linear-gradient(to right, transparent, #000 14px); }
   .star-twinkle {
     animation: star-twinkle 4.5s ease-in-out infinite;
   }

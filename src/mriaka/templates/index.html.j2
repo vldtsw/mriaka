@@ -171,7 +171,7 @@
   <summary class="disclosure disclosure-sky gap-4">
   {# The sun (S9) and the moon (M8): their colours are in design.css (.sky-arc); --noon (0 at sunrise and sunset,
      1 at midday) mixes the colour of the sky under the arc. The box (y -1 to 49) and the padding of .disclosure-sky
-     make the card as high as the closed Tomorrow, 61 px (user, 2026-12-28); the arc's top (y 6) and the times' end (y 45) are about as far from its edges;
+     make the card as high as the closed Tomorrow, 61 px (user, 2026-12-28); the arc's top (y 6) and the times' end (y 41) are about as far from its edges;
      the midday sun's rays (to y -4.9) go 4 units past the box, still inside the card (user, 2026-12-08, canvas BG2). #}
   {% set phase = moon_phase_path(now.moon.lit_pct, now.moon.waxing) %}
   <svg width="96" height="50" viewBox="0 -1 96 50" aria-hidden="true" overflow="visible" class="sky-arc relative shrink-0"
@@ -224,15 +224,15 @@
     </g>
     {# The times of the arc's two ends (build.sky_lines): the sun's rise and set, or the moon's when the arc is the
        moon's (design canvas AJ1, user 2026-12-06). Under the arc, at its outer edges. #}
-    <text id="arc-start" x="0" y="45" text-anchor="start" font-size="11" fill="currentColor" fill-opacity=".8">{{ lines.arc[0] }}</text>
-    <text id="arc-end" x="96" y="45" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".8">{{ lines.arc[1] }}</text>
+    <text id="arc-start" x="0" y="41" text-anchor="start" font-size="11" fill="currentColor" fill-opacity=".8">{{ lines.arc[0] }}</text>
+    <text id="arc-end" x="96" y="41" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".8">{{ lines.arc[1] }}</text>
   </svg>
   {# The big line is the state of the sky (build.sky_lines; user, 2026-12-06): the sun's event by day; at night the
      event that comes first: the moon's when the arc is the moon's and its event comes before the sunrise, else the
      sunrise. It stands on the horizon, the line under it below the horizon, on the row of the arc's times (round
-     DH2, user 2026-12-17): the first grid row ends at the horizon, 32 px from the arc's top (viewBox y -1 to 31). #}
+     DH2, user 2026-12-17): the first grid row ends at the horizon, 28 px from the drawing's top (viewBox y -1 to 27). #}
   {# Spans, not p and div: a <summary> holds only phrasing content (each a block where it must be). #}
-  <span class="sky-lines relative grid grid-rows-[32px_auto] self-stretch whitespace-nowrap text-xs">
+  <span class="sky-lines relative grid grid-rows-[28px_auto] self-stretch whitespace-nowrap text-xs">
     <svg class="night-stars absolute inset-0 h-full w-full{{ ' hidden' if not night }}" overflow="visible" aria-hidden="true">{{ star_marks(night_stars.text) }}</svg>
     {# The big line in one line, the word muted, the value as the opened card's values (user 2026-12-17). #}
     {% set word, _, value = lines.head.partition(" ") %}
@@ -251,18 +251,22 @@
      (-ml-4 takes back the flex gap, so the layer never makes the text's place smaller), and the whole height (-my-2).
      Its <svg> starts 8 px after the text (0.5rem narrower than the layer; `left-2` does not work, an <svg> keeps its
      own 300 px width then) and cuts what would come nearer. A <span> with the <svg> in it: an <svg> alone is 150 px
-     high and made the card that high. In it: the stars at night, and a few faint roofs standing on the horizon at
-     the right (round DH2, user 2026-12-17), drawn from (the right edge, the horizon): 40 px from the layer's top
-     (8 px of -my-2 + the horizon's 32). #}
+     high and made the card that high. In it: the stars at night, and Kyiv's skyline on the horizon (round HJ4, user
+     2026-12-28), drawn from (the right edge, the horizon), 36 px from the layer's top (8 px of -my-2 + the
+     horizon's 28): three rows that overlap, the nearer the stronger: high-rises, then the TV tower, St Sophia
+     and the Lavra bell tower, then low houses. Each row is painted over the ones behind it together with all nearer
+     rows, so nothing shines through. A few lit windows at night, shown and hidden with the stars. #}
   <span class="relative block -my-2 -mr-4 -ml-4 min-w-0 flex-1 self-stretch" aria-hidden="true">
-    <svg class="absolute inset-y-0 right-0 h-full w-[calc(100%-0.5rem)]">
+    <svg class="sky-city absolute inset-y-0 right-0 h-full w-[calc(100%-0.5rem)]">
       <g class="night-stars{{ ' hidden' if not night }}">{{ star_marks(night_stars.beside) }}</g>
-      <svg x="100%" y="40" overflow="visible">
-        <g fill="currentColor" fill-opacity=".12">
-          <rect x="-108" y="-8" width="12" height="8" rx="1"/><rect x="-94" y="-12" width="8" height="12" rx="1"/>
-          <rect x="-84" y="-6" width="16" height="6" rx="1"/><rect x="-66" y="-10" width="8" height="10" rx="1"/>
-          <rect x="-54" y="-7" width="14" height="7" rx="1"/><rect x="-38" y="-9" width="8" height="9" rx="1"/>
+      <svg x="100%" y="36" overflow="visible">
+        <defs><path id="city-near" d="M-124 0V-5h14V0ZM-104 0V-5.5h13V0ZM-86 0V-4.5h10V0ZM-65 0V-4.5h12V0ZM-42 0V-4h12V0ZM-15 0V-5h13V0ZM-28 0V-3.5l5 -2l5 2V0Z"/><path id="city-mid" d="M-117 0V-9h12V0ZM-96 0V-8.5h11V0ZM-81 0V-10h7V0ZM-63 0V-8h7V0ZM-34.5 0V-8.5h5V0ZM-7 0V-8h5V0ZM-74.5 0L-71.4 -14H-71.9V-15.6H-71.2L-70.75 -27h.5L-69.8 -15.6H-69.1V-14H-69.6L-66.5 0H-67.9L-70.5 -11L-73.1 0ZM-52.5 0V-9.5H-46.5V-12.5H-40.5V-9.5H-34.5V0ZM-46 -12.5C-47.25 -16.075 -43.8 -16.4 -43.5 -19C-43.2 -16.4 -39.75 -16.075 -41 -12.5ZM-43.75 -18.4h.5v-2.4h-.5zM-51.2 -9.5C-52.05 -12.14 -49.8 -12.38 -49.5 -14.3C-49.2 -12.38 -46.95 -12.14 -47.8 -9.5ZM-39.2 -9.5C-40.05 -12.14 -37.8 -12.38 -37.5 -14.3C-37.2 -12.38 -34.95 -12.14 -35.8 -9.5ZM-24.5 0V-10H-22.6V-21H-17.4V-10H-15.5V0ZM-22.2 -21C-23.3 -23.75 -20.3 -24 -20 -26C-19.7 -24 -16.7 -23.75 -17.8 -21ZM-20.25 -25.4h.5v-2.4h-.5z"/></defs>
+        <g fill="currentColor">
+          <g opacity=".11"><path d="M-126 0V-14h12V0ZM-107 0V-18h11V0ZM-88 0V-13h9V0ZM-59 0V-17h9V0ZM-33 0V-17.5h8V0ZM-12.5 0V-15.5h8V0Z"/><use href="#city-mid"/><use href="#city-near"/></g>
+          <g opacity=".1"><use href="#city-mid"/><use href="#city-near"/></g>
+          <use href="#city-near" opacity=".12"/>
         </g>
+        <path class="night-stars city-lights{{ ' hidden' if not night }}" d="M-98.6 -15h1.2v1.5h-1.2zM-53 -14h1.2v1.5h-1.2zM-28.6 -14h1.2v1.5h-1.2zM-20.6 -8h1.2v1.5h-1.2zM-8 -12h1.2v1.5h-1.2z"/>
       </svg>
     </svg>
   </span>

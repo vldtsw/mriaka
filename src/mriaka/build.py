@@ -409,11 +409,11 @@ def wet_hour(next_wet_hour: dict[str, Any] | None, timezone: str, now_code: int 
     return {"icon": precipitation_icon(kind), "kind": kind, "text": text}
 
 
-# The small sun arc on the Now page (templates/index.html.j2): an ellipse from (6, 31) over the top (y 6) to (90, 31).
+# The small sun arc on the Now page (templates/index.html.j2): an ellipse from (6, 27) over the top (y 6) to (90, 27).
 # The only place of these numbers: the page draws the arc with arc_path() and writes them in `data-arc` for
-# static/now.js. 25 units high, so the arc, the midday sun's rays and the times fit the card
+# static/now.js. 21 units high, so the arc, the midday sun's rays and the times fit the card
 # centred without making it taller.
-ARC_CENTRE, ARC_RX, ARC_RY = (48.0, 31.0), 42.0, 25.0
+ARC_CENTRE, ARC_RX, ARC_RY = (48.0, 27.0), 42.0, 21.0
 
 
 def arc_path(x: float, y: float) -> str:
@@ -491,7 +491,7 @@ NIGHT_STARS: dict[str, dict[str, tuple[tuple[Any, ...], ...]]] = {
         "dots": ((24, 7, 0.7, 0.5), (73, -7, 0.7, 0.5), (134, -7, 1.0, 0.65), (146, 7, 0.7, 0.5)),
         "sparkles": ((108, -6, 2.2, None),),
     },
-    "beside": {"dots": ((-11, 93, 1.0, 0.65), (-32, 47, 1.0, 0.65)), "sparkles": ((-48, 74, 3.0, -2.2),)},
+    "beside": {"dots": ((-11, 93, 1.0, 0.65), (-30, 10, 1.0, 0.65)), "sparkles": ((-48, 74, 3.0, -2.2),)},
 }  # fmt: skip
 
 
