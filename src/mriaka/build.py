@@ -18,6 +18,7 @@ import itertools
 import json
 import math
 import os
+import random
 import re
 import shutil
 import time
@@ -824,6 +825,8 @@ HOURS_LABELS = range(2, 24, 4)  # the hours with a number and a time; each has t
 FALL_TOP, FALL_BOTTOM = 27.0, 84.0  # from under the clouds to the hills
 SUN_DAYS = (("sunrise", "sunset"), ("next_sunrise", "next_sunset"))
 FALL_PER_HOUR = 13  # the drops or flakes of an hour with a chance of 100 %
+FALL_TURNS = 8  # the drops or flakes fall in so many turns, one path each (design.css, .scene-fall)
+FALL_TRIES = 14  # the random places that a drop chooses from: more = more even, fewer = more by chance
 FALL_MIN_HOURS = 3  # the narrowest rain or snow: about as wide as a cloud
 
 
@@ -840,9 +843,10 @@ def cell_sky(hours: list[dict[str, Any]]) -> str:
 
 def hours_scene(hours: list[dict[str, Any]], sun: dict[str, Any], chance_min_pct: int, timezone: str) -> dict[str, Any]:
     """now.json's hours (the hour of now first) as the weather over the city: the signs of the sky (`signs`: x and
-    kind), what falls as SVG paths of dots and strokes (`snow`, `rain`: under its own hour, more of it for a higher
-    chance; a short one across its cloud), the hours on the ground (`labels`, `left` in %) and the same in words (`said`: only here the chance is a
-    number). Clear hours side by side have one sun or one moon in their middle, every cloud stands over its 4 hours."""
+    kind), what falls as SVG paths of dots and strokes, one per turn (`snow`, `rain`: under its own hour, more of it for
+    a higher chance; a short one across its cloud), the hours on the ground (`labels`, `left` in %) and the same in
+    words (`said`: only here the chance is a number). Clear hours side by side have one sun or one moon in their middle,
+    every cloud stands over its 4 hours."""
     step = (HOURS_W - 2 * HOURS_X0) / (len(hours) - 1)
     times = [datetime.fromisoformat(h["time"]) for h in hours]
     lit = [(datetime.fromisoformat(sun[a]), datetime.fromisoformat(sun[b])) for a, b in SUN_DAYS]
@@ -878,20 +882,30 @@ def hours_scene(hours: list[dict[str, Any]], sun: dict[str, Any], chance_min_pct
             most = max(amount(i) for i in under)
             bands.append((falls, cloud - FALL_MIN_HOURS / 2, FALL_MIN_HOURS, most * FALL_MIN_HOURS))
 
-    # The places are steps of two fixed fractions, not random: the same on every build, and no two flakes touch (each
-    # pair keeps the closest two farthest apart, of the ones tried). A wide band has a pair of its own: with the other
-    # one its strokes of rain join into long lines.
-    snow, rain, n = "", "", 0
+    # The places are random, but not anywhere: of a few random places each drop takes the one farthest from the others,
+    # so there are no lumps, and no rows either (steps of a fixed fraction stood in straight lines). One seed: the same
+    # places on every build. Up and down counts half, or strokes of rain one under another join into a long line.
+    rng = random.Random(4)
+    snow, rain = [""] * FALL_TURNS, [""] * FALL_TURNS
+    places: list[tuple[float, float]] = []
+
+    def room(place: tuple[float, float]) -> float:
+        return min((math.hypot(place[0] - x, (place[1] - y) / 2) for x, y in places), default=0)
+
     for falls, start, width, count in bands:
-        for k in range(1, count + 1):
-            n += 1
-            across, down = (n * 0.8449 % 1, n * 0.3018 % 1) if width == 1 else (k * 0.6044 % 1, k * 0.4528 % 1)
-            x = HOURS_X0 + (start + across * width) * step
-            y = FALL_TOP + down * (FALL_BOTTOM - FALL_TOP)
-            if falls == "snow" or (falls == "freezing rain" and n % 2):
-                snow += f"M{x:.1f} {y:.1f}v.01"
+        for _ in range(count):
+            tries = [
+                (HOURS_X0 + (start + rng.random() * width) * step, rng.uniform(FALL_TOP, FALL_BOTTOM))
+                for _ in range(FALL_TRIES)
+            ]
+            x, y = max(tries, key=room)
+            places.append((x, y))
+            turn = len(places) % FALL_TURNS
+            if falls == "snow" or (falls == "freezing rain" and len(places) % 2):
+                snow[turn] += f"M{x:.1f} {y:.1f}v.01"
             else:
-                rain += f"M{x:.1f} {y - 4:.1f}l-2.6 8"
+                long = rng.uniform(5, 9)
+                rain[turn] += f"M{x:.1f} {y - long / 2:.1f}l{-0.09 * long:.1f} {long:.1f}"
 
     labels = [
         {

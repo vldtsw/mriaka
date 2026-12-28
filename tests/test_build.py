@@ -654,9 +654,9 @@ def test_the_weather_over_the_city_stands_at_its_hours():
     # From 09:00 UTC, 380 units for 24 hours from x 16: the one hour of snow (60 %, from 15:00) falls across its
     # cloud, the 3 hours around 15:00.
     scene = hours_scene(NOW["hours"], SUN, 15, "Europe/Kyiv")
-    xs = [float(x) for x in re.findall(r"M([\d.]+) ", scene["snow"])]
+    xs = [float(x) for x in re.findall(r"M([\d.]+) ", "".join(scene["snow"]))]
     assert len(xs) == 24 and 16 + 4.5 * 380 / 24 <= min(xs) and max(xs) <= 16 + 7.5 * 380 / 24
-    assert scene["rain"] == "" and "up to 60% at 17:00" in scene["said"]
+    assert not any(scene["rain"]) and "up to 60% at 17:00" in scene["said"]
     assert [sign["kind"] for sign in scene["signs"]] == ["cloudy", "wet", *["cloudy"] * 4]
     # A clear day and night: one sun, one moon and the next sun, by our sunset and sunrise.
     clear = [h | {"weather_code": 0, "falls": None} for h in NOW["hours"]]

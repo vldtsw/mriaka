@@ -730,8 +730,25 @@
   .scene-moon { fill: #ffffff; }
   .scene-stars, .scene-snow, .scene-rain, .scene-fog, .scene-bolt { fill: none; stroke: #ffffff; stroke-linecap: round; }
   .scene-stars { stroke-width: 2.2; }
-  .scene-snow { stroke-width: 4; }
-  .scene-rain { stroke: var(--color-cold); stroke-width: 1.8; }
+  .scene-snow { stroke-width: 4; --fall-time: 5s; --fall-from: translateY(-8px); --fall-to: translateY(9px); }
+  .scene-rain { stroke: var(--color-cold); stroke-width: 1.8; --fall-time: 1.7s; --fall-from: translate(1px, -11px); --fall-to: translate(-1px, 11px); }
+  /* Rain and snow appear, fall a little way around their place and melt (round RA4, user 2026-12-28), so they stay in
+     their hour. They take turns (--turn, 0 to 1): some are always seen. One path per turn, not one per drop: 130 moving
+     drops kept a phone's processor busy. With "reduce motion" all of them stand still in their places. */
+  .scene-fall { animation: scene-fall var(--fall-time) linear calc(var(--fall-time) * var(--turn) * -1) infinite; }
+  /* Not all alike: the far turns are small and thin, the near ones (in front of the churches and the small hills) a
+     little larger. */
+  .scene-snow.scene-far { stroke-width: 2.8; }
+  .scene-snow.scene-near { stroke-width: 4.6; }
+  .scene-rain.scene-far { stroke-width: 1.3; }
+  @keyframes scene-fall {
+    0% { transform: var(--fall-from); opacity: 0; }
+    30%, 65% { opacity: 1; }
+    100% { transform: var(--fall-to); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scene-fall { animation: none; }
+  }
   .scene-fog { stroke: var(--cloud); stroke-width: 3.5; }
   .scene-bolt { stroke: var(--color-sun); stroke-width: 2.4; stroke-linejoin: round; }
   /* HTML over the drawing, so a time keeps its 12 px on every phone. */

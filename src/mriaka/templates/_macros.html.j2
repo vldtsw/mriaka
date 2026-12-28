@@ -20,16 +20,28 @@
   "wet": '<g class="scene-wet">' ~ SCENE_CLOUD ~ '</g>',
   "thunder": '<path class="scene-bolt" d="M1 5l-5 9h7l-4 9"/><g class="scene-wet">' ~ SCENE_CLOUD ~ '</g>',
 } %}
+{# What falls (build.hours_scene), a path per turn. Of every four turns one is near (larger flakes, `front`: painted over
+   the churches and the small hills) and one is far (small and thin). #}
+{% macro scene_falls(scene, front=false) %}
+{% for kind in ("rain", "snow") %}{% for d in scene[kind] %}{% set near = loop.index0 % 4 == 1 %}
+{% if d and near == front %}
+  <path class="scene-{{ kind }} scene-fall{{ " scene-near" if near }}{{ " scene-far" if loop.index0 % 4 == 3 }}" style="--turn: {{ loop.index0 / loop.length }}" d="{{ d }}"/>
+{% endif %}{% endfor %}{% endfor %}
+{% endmacro %}
 {% macro kyiv_skyline(scene) -%}
 <svg class="hero-city" viewBox="0 0 412 139" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-  {% if scene.rain %}<path class="scene-rain" d="{{ scene.rain }}"/>{% endif %}
-  {% if scene.snow %}<path class="scene-snow" d="{{ scene.snow }}"/>{% endif %}
+  {{- scene_falls(scene) }}
+  {# The two churches on the left and the small hills: a part of the rain and snow falls in front of them. #}
+  <g class="city-body"><path d="M18 92q7-24 14 0M92 86q8-28 16 0M232 82q7-24 14 0M372 78q7-24 14 0"/><rect x="48" y="70" width="28" height="14"/><rect x="58" y="60" width="8" height="11"/><rect x="150" y="60" width="44" height="24"/><rect x="165" y="46" width="14" height="15"/><rect x="152" y="54" width="8" height="7"/><rect x="184" y="54" width="8" height="7"/></g>
+  <g class="city-domes"><path d="M164 47Q172 30 180 47Z"/><rect x="171.5" y="24" width="1" height="7"/><path d="M151 55Q156 46 161 55Z"/><path d="M183 55Q188 46 193 55Z"/><path d="M57 61Q62 52 67 61Z"/></g>
+  <g class="city-windows"><rect x="158" y="66" width="3" height="6"/><rect x="170" y="66" width="3" height="6"/><rect x="183" y="66" width="3" height="6"/><rect x="60" y="73" width="3" height="5"/></g>
+  {{- scene_falls(scene, front=true) }}
+  {# The clouds, the ground and the bell tower: always in front of what falls. #}
   {% for sign in scene.signs %}<g transform="translate({{ sign.x }} 14)">{{ SCENE_SIGNS[sign.kind] | safe }}</g>{% endfor %}
-
   <rect class="city-body" y="109" width="412" height="30"/>
-  <g class="city-body"><path d="M0 110V88C40 80 80 78 120 82S220 76 260 78S360 72 412 76V110Z"/><path d="M18 92q7-24 14 0M92 86q8-28 16 0M232 82q7-24 14 0M372 78q7-24 14 0"/><rect x="48" y="70" width="28" height="14"/><rect x="58" y="60" width="8" height="11"/><rect x="150" y="60" width="44" height="24"/><rect x="165" y="46" width="14" height="15"/><rect x="152" y="54" width="8" height="7"/><rect x="184" y="54" width="8" height="7"/><rect x="308" y="40" width="24" height="40"/><rect x="312" y="24" width="16" height="17"/><rect x="315" y="13" width="10" height="12"/></g>
-  <g class="city-domes"><path d="M164 47Q172 30 180 47Z"/><rect x="171.5" y="24" width="1" height="7"/><path d="M151 55Q156 46 161 55Z"/><path d="M183 55Q188 46 193 55Z"/><path d="M315 13Q320 2 325 13Z"/><path d="M57 61Q62 52 67 61Z"/></g>
-  <g class="city-windows"><rect x="158" y="66" width="3" height="6"/><rect x="170" y="66" width="3" height="6"/><rect x="183" y="66" width="3" height="6"/><rect x="318" y="48" width="4" height="7"/><rect x="318" y="30" width="4" height="5"/><rect x="60" y="73" width="3" height="5"/></g>
+  <g class="city-body"><path d="M0 110V88C40 80 80 78 120 82S220 76 260 78S360 72 412 76V110Z"/><rect x="308" y="40" width="24" height="40"/><rect x="312" y="24" width="16" height="17"/><rect x="315" y="13" width="10" height="12"/></g>
+  <path class="city-domes" d="M315 13Q320 2 325 13Z"/>
+  <g class="city-windows"><rect x="318" y="48" width="4" height="7"/><rect x="318" y="30" width="4" height="5"/></g>
 </svg>
 {%- endmacro %}
 
