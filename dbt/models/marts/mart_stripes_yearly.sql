@@ -2,7 +2,8 @@
 -- 1991-2020 normal. ЦГО's year means (mart_cgo_yearly, 1881+); before its first year the mean of the 12 months of NOAA
 -- GHCN-Monthly, the same station: in 1881-1884 the two differ by 0.01 °C on average, so the series join without a
 -- correction (docs/sources.md «GHCNm v4»). Only years with 12 good months: 1814-1844 and 1854-1880; 1812 misses
--- January, July 1813 failed NOAA's check, 1845-1853 are a gap. The trend block stays on ЦГО alone (mart_cgo_yearly).
+-- January, July 1813 failed NOAA's check, 1845-1853 are a gap. The trend chart shows these years too; its
+-- sentence is fitted on ЦГО alone (mart_cgo_yearly).
 with cgo as (
     select
         year,

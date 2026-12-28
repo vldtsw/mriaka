@@ -55,7 +55,8 @@ YEARLY_SCHEMA = {
 
 
 def read_years(con: duckdb.DuckDBPyConnection, table: str = "mart_cgo_yearly") -> pl.DataFrame:
-    """The years of the trend; those of the stripes, with NOAA's before 1881: table="mart_stripes_yearly"."""
+    """ЦГО's years, for the sentence of the trend; with NOAA's before 1881, for the stripes and the trend chart:
+    table="mart_stripes_yearly"."""
     sql = f"select {', '.join(YEARLY_SCHEMA)} from {table} order by year"
     return read_rows(con, sql, YEARLY_SCHEMA, [])
 
@@ -263,16 +264,18 @@ def trend_lead(years: pl.DataFrame) -> str:
     return lead
 
 
-def trend_json(years: pl.DataFrame) -> dict[str, Any]:
-    """The block shows with TREND_MIN_YEARS years or more."""
-    if years.filter(pl.col("temperature_mean_c").is_not_null()).height < TREND_MIN_YEARS:
+def trend_json(official: pl.DataFrame, shown: pl.DataFrame) -> dict[str, Any]:
+    """The block shows with TREND_MIN_YEARS ЦГО years or more. The chart has all the `shown` years, with NOAA's before
+    1881; the sentence is fitted on ЦГО's `official` ones only: one line over the gap of 1845-1853 and the cooling of
+    1814-1844 would say little (+0.1° every 10 years since 1814)."""
+    if official.filter(pl.col("temperature_mean_c").is_not_null()).height < TREND_MIN_YEARS:
         return {"chart": TREND_CHART, "years": 0, "lead": ""}
     return {
         "chart": TREND_CHART,
-        "first_year": int(number(years["year"].min())),
-        "last_year": int(number(years["year"].max())),
-        "years": years.height,
-        "lead": trend_lead(years),
+        "first_year": int(number(shown["year"].min())),
+        "last_year": int(number(shown["year"].max())),
+        "years": shown.height,
+        "lead": trend_lead(official),
     }
 
 

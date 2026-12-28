@@ -576,8 +576,8 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
         usual_wet_day = read_usual_wet_day(con, today)
         updated_at = read_updated_at(con)
         months = export_cgo.read_last_months(con)
-        years = export_cgo.read_years(con)
-        stripe_years = export_cgo.read_years(con, "mart_stripes_yearly")
+        official_years = export_cgo.read_years(con)
+        all_years = export_cgo.read_years(con, "mart_stripes_yearly")
         rain_by_year = read_rain_years(con)
         seasons, season_days = read_seasons(con)
         air = read_air(con)
@@ -586,8 +586,8 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
     normal = payload["normal"]
     normal_years = f"{normal['first_year']}–{normal['last_year']}"
     payload["cgo"] = export_cgo.months_json(months, normal_years)
-    payload["stripes"] = export_cgo.stripes_json(stripe_years)
-    payload["trend"] = export_cgo.trend_json(years)
+    payload["stripes"] = export_cgo.stripes_json(all_years)
+    payload["trend"] = export_cgo.trend_json(official_years, all_years)
     today_mean = mean_or_none(on_this_day["today_min_c"], on_this_day["today_max_c"])
     payload["on_this_day"]["place"] = place_json(means, today_mean)
     record = on_this_day["record_precipitation_mm"]
@@ -609,14 +609,12 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
     if not months.is_empty():
         written.append(write_chart(site_root, export_cgo.MONTHS_CHART, export_cgo.months_chart(months)))
     # Both rows of stripes have the same first and last year, so a year is at the same place in both.
-    both = [*stripe_years["year"], *rain_differences["year"]]
+    both = [*all_years["year"], *rain_differences["year"]]
     axis = (min(both), max(both)) if both else None
-    if not stripe_years.is_empty():
-        written.append(
-            write_chart(site_root, export_cgo.STRIPES_CHART, export_cgo.stripes_chart(stripe_years, axis=axis))
-        )
+    if not all_years.is_empty():
+        written.append(write_chart(site_root, export_cgo.STRIPES_CHART, export_cgo.stripes_chart(all_years, axis=axis)))
     if payload["trend"]["years"]:
-        written.append(write_chart(site_root, export_cgo.TREND_CHART, export_cgo.trend_chart(years)))
+        written.append(write_chart(site_root, export_cgo.TREND_CHART, export_cgo.trend_chart(all_years)))
     if payload["rain_stripes"]["years"]:
         rain_chart = export_cgo.stripes_chart(
             rain_differences, "anomaly_mm", RAIN_STRIPE_COLOURS, " mm", digits=0, axis=axis

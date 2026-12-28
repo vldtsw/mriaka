@@ -178,7 +178,7 @@ the temperature has 2 votes, not 3.
   a bias, so they go nowhere else. The checks and the two excluded errors: [sources.md](sources.md#climuasd-stnv2-ukrainian-hydrometeorological-institute).
 - **Warming stripes before 1881 come from NOAA GHCN-Monthly** (`mart_stripes_yearly`): full years only, 1814–1844 and
   1854–1880. The two series agree at the seam (−0.01 °C in 1881–1884) but drift apart later, so NOAA stops where ЦГО
-  starts. The trend stays on ЦГО alone.
+  starts. The trend chart shows the same years; its sentence stays on ЦГО alone.
 - **Warming stripes since 1881 come from ЦГО's official year means** (`mart_cgo_yearly`), not from the daily consensus: one
   homogeneous series of one station, while the consensus changes its sources (ERA5 from 1940). Checked 2026-12-04:
   143 years 1881–2025; ЦГО gives no year value for 1981 and 1991 (each misses a month), so they are gaps; every year
@@ -209,12 +209,13 @@ the temperature has 2 votes, not 3.
   time, over all years since 2013. 2018 is left out in this model only, because it is false in the source
   ([sources.md](sources.md#air-quality)). Months and hours, not years: the CAMS model changed over the years, so a
   trend of the air would partly be a trend of the model.
-- **The trend block** (`export_cgo.trend_chart`, the same ЦГО year means): every year and the mean of the 10 years
+- **The trend block** (`export_cgo.trend_chart`, the years of the stripes, 1814+): every year and the mean of the 10 years
   around it, not one straight line: a line over 1881–2025 gives +0.2° per 10 years and hides the speed-up, so the
   sentence gives the straight trend since 1976 too (+0.7° per 10 years; +0.1° before it). 1976 is the least-squares
   best split into two straight lines (each split year 1920–2005 tried, 2026-12-15; 1985 fits as well, 1976 was kept).
   It is a fixed constant (`TREND_BREAK_YEAR`), not found again on each run, so the sentence does not jump when a new
-  year moves the best split. A 10-year mean needs 8 of its years (`ROLLING_MIN_YEARS`): ЦГО has no 1981 and 1991,
+  year moves the best split. The sentence is fitted on ЦГО's years only: over 1814–2025 one line crosses the gap of
+  1845–1853 and the cooling of 1814–1844 and gives a weak +0.1° (2026-12-28). A 10-year mean needs 8 of its years (`ROLLING_MIN_YEARS`): ЦГО has no 1981 and 1991,
   and the line ends 4-5 years before the last year.
 
 ## Data quality

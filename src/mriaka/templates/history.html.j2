@@ -193,7 +193,7 @@
   {% endcall %}
   {% call chart_info("trend", "Years · mean temperature") %}
     <p>The mean temperature of each year and of the 10 years around it, against the official {{ normal_years }} normal.</p>
-    <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>.</p>
+    <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>, {{ provider_link("noaa") }} (before 1881).</p>
   {% endcall %}
 </section>
 {% endif %}

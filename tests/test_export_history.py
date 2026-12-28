@@ -200,8 +200,9 @@ def test_the_trend_of_the_years():
     means = [7.0 + 0.01 * (y - 1950) if y < 1976 else 7.0 + 0.07 * (y - 1976) for y in years]
     frame = pl.DataFrame({"year": years, "temperature_mean_c": means, "normal_temperature_mean_c": [8.0] * len(years)})
 
-    assert trend_json(frame)["lead"].endswith(", +0.7° since 1976")
-    assert trend_json(frame.filter(pl.col("year") < 1980))["lead"] == "+0.1° every 10 years since 1950"  # 4 years since
+    assert trend_json(frame, frame)["lead"].endswith(", +0.7° since 1976")
+    old = frame.filter(pl.col("year") < 1980)
+    assert trend_json(old, frame)["lead"] == "+0.1° every 10 years since 1950"  # 4 years since
     rolling = rolling_means(frame)
     # 1985 takes 1981-1990 without the missing 1981 (9 years, 7.7°); a gap taken as 0° would pull it down.
     assert rolling[1985 - 1950] == 7.7

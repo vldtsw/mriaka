@@ -341,7 +341,7 @@ under CC BY-NC (not checked).
   before 1881 join the ЦГО series without a correction, but the two must not be mixed after 1885.
 - **Wrong values exist:** July 1813 = 56.8 °C (the readings of ClimUAsd give about 18 °C); August 2026 = 26.5 °C against
   22.6 °C at ЦГО. NOAA's quality flag marks both ("R" and "S").
-- **In use for** the warming stripes before 1881 (`mart_stripes_yearly`): the 58 years with 12 months without a flag.
+- **In use for** the warming stripes and the chart of the year means before 1881 (`mart_stripes_yearly`): the 58 years with 12 months without a flag.
 - **Terms:** the metadata page (NCEI C00950) asks to cite Menne et al. 2017, doi:10.7289/V5XW4GTH; no limit on the use
   was found there (2026-12-28).
 
