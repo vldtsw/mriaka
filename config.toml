@@ -245,6 +245,53 @@ url = "https://seasonal-api.open-meteo.com/v1/seasonal"
 models = ["ecmwf_seas5_ensemble_mean"]
 monthly = ["temperature_2m_anomaly", "precipitation_anomaly"]
 
+[sources.open_meteo_air_current]
+title = "Open-Meteo Air Quality"
+provider = "open_meteo"
+schedule = "hourly"   # hourly values (interval = 3600 s); CAMS itself has one new run a day, ~11:30 UTC (2026-12-28)
+url = "https://air-quality-api.open-meteo.com/v1/air-quality"
+# CAMS European air quality model (~11 km), sent as domains=. A model, not a sensor (docs/sources.md «Air quality»).
+model = "cams_europe"
+# european_aqi = the worst of the single-pollutant indices: 0-20 good, 20-40 fair, 40-60 moderate, 60-80 poor,
+# 80-100 very poor, > 100 extremely poor (open-meteo.com/en/docs/air-quality-api). Concentrations: µg/m³.
+current = [
+    "european_aqi",
+    "pm2_5",
+    "pm10",
+    "nitrogen_dioxide",
+    "ozone",
+    "sulphur_dioxide",
+]
+
+[sources.open_meteo_air_archive]
+title = "Open-Meteo Air Quality archive"
+provider = "open_meteo"
+schedule = "daily"
+url = "https://air-quality-api.open-meteo.com/v1/air-quality"
+# "cams_europe" from 2013; the global domain has data for Kyiv only from 2022-08-04 (checked 2026-12-28).
+model = "cams_europe"
+start_date = "2013-01-01"   # the API refuses an earlier start_date
+lag_days = 1
+# µg/m³; pollen: grains/m³. First data for Kyiv (checked 2026-12-28): the index, PM, NO2 and O3 2013; SO2 and CO
+# 2016; dust and ammonia 2018; pollen autumn 2020, only in its season until 2023.
+# Left out: olive pollen (at most 2 in Kyiv) and us_aqi (a second index of the same values).
+hourly = [
+    "european_aqi",
+    "pm2_5",
+    "pm10",
+    "nitrogen_dioxide",
+    "ozone",
+    "sulphur_dioxide",
+    "carbon_monoxide",
+    "ammonia",
+    "dust",
+    "alder_pollen",
+    "birch_pollen",
+    "grass_pollen",
+    "mugwort_pollen",
+    "ragweed_pollen",
+]
+
 [sources.met_norway]
 title = "MET Norway"
 provider = "met_norway"

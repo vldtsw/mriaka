@@ -13,6 +13,7 @@ import pytest
 import respx
 
 from mriaka.config import load_config
+from mriaka.ingest import open_meteo as om
 from mriaka.ingest.sources import open_meteo_archive as src
 from mriaka.ingest.storage import read_partition
 
@@ -51,7 +52,7 @@ def test_a_payload_not_in_utc_fails(cfg):
 
 @respx.mock
 def test_backfill_writes_one_file_per_year_and_is_idempotent(cfg, monkeypatch):
-    monkeypatch.setattr(src.time, "sleep", lambda s: None)
+    monkeypatch.setattr(om.time, "sleep", lambda s: None)
     route = respx.get(cfg["sources"][src.NAME]["url"]).mock(
         return_value=httpx.Response(200, json=PAYLOAD, headers={"X-RateLimit-Cost": "28.8"})
     )

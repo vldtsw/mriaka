@@ -20,7 +20,7 @@ def main() -> None:
     rn.add_argument("--only", default=None, metavar="NAME", help="run only this source, due or not")
     rn.add_argument("--dry-run", action="store_true", help="only print which sources are due; download nothing")
     bf = sub.add_parser("backfill", help="The full history of one archive source, one request (or file) per year.")
-    bf.add_argument("name", help="the source: open_meteo_archive, nasa_power or noaa_ghcnh")
+    bf.add_argument("name", help="the source: open_meteo_archive, open_meteo_air_archive, nasa_power or noaa_ghcnh")
     bf.add_argument("--from-year", type=int, default=None, help="default: the source's start_date in config.toml")
     bf.add_argument("--to-year", type=int, default=datetime.now(UTC).year)
     args = parser.parse_args()

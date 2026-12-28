@@ -10,7 +10,12 @@ from mriaka.ingest.sources import ArchiveSource, Source
 
 ROOT = Path(__file__).resolve().parents[1]
 CFG = load_config(ROOT / "config.toml")
-ARCHIVES = {"open_meteo_archive", "nasa_power", "noaa_ghcnh"}  # the sources with a full-history backfill
+ARCHIVES = {
+    "open_meteo_archive",
+    "open_meteo_air_archive",
+    "nasa_power",
+    "noaa_ghcnh",
+}  # the sources with a full-history backfill
 
 
 ENABLED = sorted(name for name, src in CFG["sources"].items() if src.get("enabled", True))
