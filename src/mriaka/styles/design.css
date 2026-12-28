@@ -422,7 +422,7 @@
   .sky-line svg { flex: none; }
   /* The opened card's grid: the dial over all rows, the sun's and the moon's blocks in the second column, and at
      the right of each, on its level, a small block (.sky-aside): the day's change since yesterday by the sun's, the
-     phase by the moon's (user, 2026-12-18: the right part "looks empty"; "only at the level of the moon's lines, not
+     next full moon by the moon's (user, 2026-12-18: the right part "looks empty"; "only at the level of the moon's lines, not
      the whole height"). The 1fr rows above and below take the dial's extra height, so the blocks keep their 0.5rem
      gap and stand in the middle (a margin, not a row gap: a gap would also stand by the empty rows). Under 400 px
      (an iPhone of 390 px, a 360 px phone) the free width is 75 px or less, and the phase took four lines: each small
@@ -449,7 +449,7 @@
   }
   .sky-aside svg { grid-row: span 2; }
   .sky-change { grid-area: 2 / 3; }
-  .sky-phase { grid-area: 3 / 3; margin-top: 0.5rem; /* as the moon's block: the same middle */ }
+  .sky-phase { grid-area: 3 / 3; display: flex; margin-top: 0.5rem; /* as the moon's block: the same middle */ }
   @media (width < 400px) {
     .sky-details { grid-template-columns: auto 1fr; grid-template-rows: 1fr auto auto auto auto 1fr; }
     .sky-body-moon { grid-row: 4; }
@@ -468,8 +468,6 @@
   .moon-phase-lit { fill: #fff7dc; }
   .moon-phase-rim { stroke: currentColor; stroke-opacity: 0.45; }
   .year-light { stop-color: var(--color-sun); }
-  /* The year's curve under the groups, without a line over it (user 2026-12-17). */
-  .sky-year { padding-top: 0.5rem; }
   .dial-ring { stroke: currentColor; stroke-opacity: 0.2; }
   .dial-day { stroke: var(--color-sun); }
   .dial-moon { stroke: currentColor; stroke-opacity: 0.65; }
@@ -727,7 +725,7 @@
   /* The layout of that block: the city along the bottom edge with the hours on its ground, the text above it. The
      padding keeps the text over the clouds of the hours (their top is 133 px over the edge on the Pixel 7a). The city is
      first in the block and the text's box is positioned, so the text paints over the city. */
-  .hero-sky { position: relative; overflow: hidden; padding-bottom: 8.5rem; }
+  .hero-sky { position: relative; overflow: hidden; min-height: min-content; padding-bottom: 8.5rem; }
   .hero-sky > div { position: relative; }
   .hero-city { position: absolute; inset: auto 0 0; display: block; width: 100%; height: auto; overflow: visible; }
   .hero-city .city-body { fill: var(--city); }

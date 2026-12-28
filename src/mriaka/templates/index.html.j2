@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import day_column, kyiv_skyline, page_header, popover_card, temperature_pair, temp_gradient, warnings_button, warnings_list %}
+{% from "_macros.html.j2" import day_column, kyiv_skyline, page_header, temperature_pair, temp_gradient, warnings_button, warnings_list %}
 {% from "_icons.html.j2" import icon, ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The Now page (the colour blocks are the .surface-* variants of styles/design.css): data from site/data/now.json. #}
@@ -65,6 +65,74 @@
 </section>
 {% if now.warnings %}{{ warnings_list(now.warnings, tz, today.date) }}{% endif %}
 
+{% set t = now.tomorrow %}
+{# Tomorrow, the left of the card's two blocks (sheet TD1; its layout sheet TE4, user 2026-12-18: two full lines
+   left an empty band before the 7 days): one row of the 28 px icon (the size of the hour cells), a small "Tomorrow"
+   over the range (as "7 days" over its bars) and the two badges. No wind (user, 2026-12-06). Badges, not words (design canvas AK3, AM3 and AO4, user 2026-12-07): a red arrow up or a blue arrow down with the
+   degrees against today (a grey "±0°" when the same, design canvas AQ2: "= today" read badly and pushed the
+   next badge to a second line); a blue badge with a snowflake or a drop, the amount and the
+   chance from 15 % (as the hours), or a grey "dry". The words stay for a screen reader. #}
+{% set diff = t.temperature_max_c | compared_with_today(today.temperature_max_c) %}
+{% set wet = t.weather_code | precipitation_badge(t.precipitation_mm, t.precipitation_probability_pct, now.probability_min_pct) %}
+{% set line %}
+  <span class="flex min-w-0 flex-1 items-center gap-2">
+  <span class="flex-none opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.row, t.weather_code | weather_label) }}</span>
+  <span class="flex flex-col">
+  <span class="text-xs leading-4 text-sec">Tomorrow</span>
+  {{ temperature_pair(t.temperature_min_c, t.temperature_max_c) }}
+  </span>
+  {#- ml-1: 12 px from the range to the badges, 4 px more than the row's gap (user, 2026-12-18). #}
+  <span class="ml-1 flex flex-wrap items-center gap-1">
+    {%- if diff == 0 %}
+    <span class="pill pill-plain num text-xs font-semibold text-sec">±0°<span class="sr-only"> as warm as today</span></span>
+    {%- elif diff is not none %}{% set warmer = diff > 0 %}
+    <span class="pill pill-{{ 'warm' if warmer else 'cold' }} num text-xs font-semibold text-{{ 'warm' if warmer else 'cold' }}">{{ icon("arrow", ICON_SIZE.badge, stroke_width=2.8, style="" if warmer else "transform: rotate(180deg)") }}{{ diff | abs }}°<span class="sr-only"> {{ 'warmer' if warmer else 'colder' }} than today</span></span>
+    {%- endif %}
+    {%- if wet %}
+    <span class="pill pill-cold num whitespace-nowrap text-xs font-semibold text-cold">{{ icon(wet.icon, ICON_SIZE.badge, label=wet.kind, stroke_width=2.4) }}{{ wet.amount }}
+      {%- if wet.amount and wet.chance %}<span class="px-0.5 font-normal" aria-hidden="true">·</span>{% endif %}
+      {%- if wet.chance %}<span class="sr-only"> chance </span>{{ wet.chance }}{% endif %}</span>
+    {%- else %}
+    <span class="pill pill-plain text-xs font-semibold text-sec">dry</span>
+    {%- endif %}
+  </span>
+  </span>
+{% endset %}
+{# A tap opens the week: today and the next 7 days as columns (design canvas WN1 without its hour strip; user,
+   2026-12-18: the 7 days page went into this card, and the card no longer shows tomorrow's hours), with <details>:
+   no JavaScript. The days come from daily.json (without it the card is the plain Tomorrow block). The whole card is
+   the tap target: the padding is on the <summary>, not on the card. The closed card says what opens (sheet TD1,
+   user 2026-12-18: a bare chevron said only that something does): at the right, after a thin line, "7 days" over a
+   small bar of each of the next 7 days on the week's scale (design.css .week-mini), then the chevron. #}
+{% set week = daily.days if daily is defined else [] %}
+{# The card's paper takes a tint when tomorrow is 2° or more warmer or colder than today (build.tomorrow_tint). #}
+<section aria-label="Tomorrow and the next days" class="card surface-third {{ diff | tomorrow_tint }} page-block py-0">
+  <h2 class="sr-only">Tomorrow and the next days</h2>
+  {% if week %}
+  <details class="group" name="now-card" data-one-open>
+    <summary class="disclosure">
+      {{- line }}
+      <span class="my-0.5 w-px self-stretch bg-line" aria-hidden="true"></span>
+      <span class="flex flex-col items-center gap-1 px-1">
+        <span class="whitespace-nowrap text-xs font-semibold text-sec">7 days</span>
+        <span class="week-mini" aria-hidden="true">
+        {%- for day in week[1:] %}{% set c = day.temperature_column %}
+          <span><span class="temp-bar" style="bottom: {{ c.left }}%; height: {{ c.width }}%; background: {{ temp_gradient(c.stops) }}"></span></span>
+        {%- endfor %}
+        </span>
+      </span>
+      {{- icon("chevron", ICON_SIZE.control, cls="-ml-2 flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) }}
+    </summary>
+    <div class="grid pb-2" style="grid-template-columns: repeat({{ week | length }}, minmax(0, 1fr))">
+    {% for day in week %}
+      <div class="day-col">{{ day_column(day, week[0].date, daily.zero_pct, loop.first, daily.probability_min_pct) }}</div>
+    {% endfor %}
+    </div>
+  </details>
+  {% else %}
+  <div class="flex items-center py-2">{{ line }}</div>
+  {% endif %}
+</section>
 {# The sun, the moon and the text are right at build time; static/now.js moves them to the time the page is opened.
    By day the arc shows the sun; at night the moon, in its phase, between its own rise and set. The background follows
    the hour (design.css .sky-card, build.sky_state); static/now.js moves it too.
@@ -94,7 +162,7 @@
   {% endmacro %}
   {# A tap opens the details (round CV1, user 2026-12-15), with <details> as Tomorrow: no JavaScript. The whole closed
      card is the tap target: the padding is on the <summary>, not on the card. #}
-  <details class="group" data-keeps-hero>
+  <details class="group" name="now-card" data-one-open>
   <summary class="disclosure gap-4 py-1">
   {# The sun (S9) and the moon (M8): their colours are in design.css (.sky-arc); --noon (0 at sunrise and sunset,
      1 at midday) mixes the colour of the sky under the arc. The box (y -1 to 56) has the dashed arc's top (y 5) and the
@@ -238,144 +306,44 @@
     </div>
     {% endif %}
     <div class="sky-body sky-body-moon{{ ' hidden' if not d.moon }}" id="moon-group"><p class="sr-only">Moon</p>{{ events("moon", d.moon) }}</div>
-    {# Always shown (user, 2026-12-18): the phase and the next full moon, also when both moon times stand under the
-       arc; at the right of the moon's times, on their level (user, 2026-12-18: the right part of the card "looks
-       empty"; "only at the level of the moon's lines, not the whole height"). The moon in its phase is drawn here
-       only, not on the dial (user, 2026-12-18). #}
+    {# At the right of the moon's times, on their level: the moon in its phase (drawn here only) and the next full moon.
+       The phase's name is for a screen reader only: the drawing shows it (user, 2026-12-28). #}
     <div class="sky-aside sky-phase">
       <svg viewBox="-8 -8 16 16" width="20" height="20" aria-hidden="true"><circle r="7" class="moon-phase-disc"/><path d="{{ moon_phase_path(now.moon.lit_pct, now.moon.waxing, 7) }}" class="moon-phase-lit"/><circle r="7" class="moon-phase-rim" fill="none" stroke-width=".6"/></svg>
-      <p>{{ now.moon.phase }}</p>
-      <p><span class="text-muted">full</span> <span class="num whitespace-nowrap text-sm font-semibold">{{ d.full_moon }}</span></p>
+      <p><span class="sr-only">{{ now.moon.phase }}, </span><span class="text-muted">full</span> <span class="num whitespace-nowrap text-sm font-semibold">{{ d.full_moon }}</span></p>
     </div>
-  </div>
-  {# The day's length over the year (round DA9 as SD2, user 2026-12-17), half a year each side of today: how far the
-     days still shrink or grow. No title: the hours on the y axis say what it is; today only a dot (its length is in the closed card); the daylight a gold area
-     under the curve, as the sky under the arc (build.year_curve). The same all day: now.js leaves it. #}
-  {% set year = year_curve(now.sun.year, now.sun.year_marks, tz) %}
-  <div class="sky-year relative pb-3 text-xs">
-    {# The marks of the year (the solstices, the equinoxes, the Earth nearest to and farthest from the Sun) as buttons
-       over the SVG, each opening its card (after the section: a popover must not sit in a colour block). #}
-    <div class="relative">
-    <svg viewBox="0 0 {{ year.w }} {{ year.h }}" width="100%" aria-hidden="true" class="block overflow-visible" font-size="10">
-      <defs><linearGradient id="year-light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="year-light" stop-opacity=".45"/><stop offset="1" class="year-light" stop-opacity=".05"/></linearGradient></defs>
-      {% for y, h in year.hours %}<line x1="{{ year.axis }}" x2="{{ year.w }}" y1="{{ y }}" y2="{{ y }}" stroke="currentColor" stroke-opacity=".12"/><text x="{{ year.axis - 4 }}" y="{{ y + 3.5 }}" text-anchor="end" fill="currentColor" fill-opacity=".7">{{ h }}</text>{% endfor %}
-      <path d="{{ year.fill }}" fill="url(#year-light)"/>
-      <path d="{{ year.path }}" class="dial-day" fill="none" stroke-width="2" stroke-linejoin="round"/>
-      {% for x, m in year.months %}<text x="{{ x }}" y="{{ year.h - 2 }}" text-anchor="middle" fill="currentColor" fill-opacity=".7">{{ m }}</text>{% endfor %}
-      <circle cx="{{ year.today[0] }}" cy="{{ year.today[1] }}" r="4" fill="currentColor"/>
-    </svg>
-    {% for m in year.marks %}
-    <button type="button" popovertarget="{{ m.id }}" aria-label="{{ m.name }}, {{ m.date }}" style="left: {{ m.left }}%; top: {{ m.top }}%"
-            class="year-mark absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center text-muted hover:text-text">
-      <svg viewBox="-5 -5 10 10" width="10" height="10" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="1.3">
-        {%- if m.symbol == "solstice" %}<path d="M0 -4.5L4.5 0L0 4.5L-4.5 0Z" stroke="none"/>
-        {%- elif m.symbol == "equinox" %}<circle r="4" fill="none"/><path d="M0 -4A4 4 0 0 1 0 4Z" stroke="none"/>
-        {%- elif m.symbol == "perihelion" %}<circle r="4" fill="none"/><circle r="1.6" stroke="none"/>
-        {%- else %}<circle r="4" fill="none"/>{% endif -%}
-      </svg>
-    </button>
-    {% endfor %}
-    </div>
-    <p class="sr-only">{{ year.said }}</p>
   </div>
   </details>
 </section>
-{% for m in year.marks %}
-{% call popover_card(m.id, m.name ~ " · " ~ m.date) %}<p class="mt-1 text-pretty">{{ m.text }}</p>{% endcall %}
-{% endfor %}
 <script src="static/now.js"></script>
 
-{% set t = now.tomorrow %}
-{# Tomorrow, the left of the card's two blocks (sheet TD1; its layout sheet TE4, user 2026-12-18: two full lines
-   left an empty band before the 7 days): one row of the 28 px icon (the size of the hour cells), a small "Tomorrow"
-   over the range (as "7 days" over its bars) and the two badges. No wind (user, 2026-12-06). Badges, not words (design canvas AK3, AM3 and AO4, user 2026-12-07): a red arrow up or a blue arrow down with the
-   degrees against today (a grey "±0°" when the same, design canvas AQ2: "= today" read badly and pushed the
-   next badge to a second line); a blue badge with a snowflake or a drop, the amount and the
-   chance from 15 % (as the hours), or a grey "dry". The words stay for a screen reader. #}
-{% set diff = t.temperature_max_c | compared_with_today(today.temperature_max_c) %}
-{% set wet = t.weather_code | precipitation_badge(t.precipitation_mm, t.precipitation_probability_pct, now.probability_min_pct) %}
-{% set line %}
-  <span class="flex min-w-0 flex-1 items-center gap-2">
-  <span class="flex-none opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.row, t.weather_code | weather_label) }}</span>
-  <span class="flex flex-col">
-  <span class="text-xs leading-4 text-sec">Tomorrow</span>
-  {{ temperature_pair(t.temperature_min_c, t.temperature_max_c) }}
-  </span>
-  {#- ml-1: 12 px from the range to the badges, 4 px more than the row's gap (user, 2026-12-18). #}
-  <span class="ml-1 flex flex-wrap items-center gap-1">
-    {%- if diff == 0 %}
-    <span class="pill pill-plain num text-xs font-semibold text-sec">±0°<span class="sr-only"> as warm as today</span></span>
-    {%- elif diff is not none %}{% set warmer = diff > 0 %}
-    <span class="pill pill-{{ 'warm' if warmer else 'cold' }} num text-xs font-semibold text-{{ 'warm' if warmer else 'cold' }}">{{ icon("arrow", ICON_SIZE.badge, stroke_width=2.8, style="" if warmer else "transform: rotate(180deg)") }}{{ diff | abs }}°<span class="sr-only"> {{ 'warmer' if warmer else 'colder' }} than today</span></span>
-    {%- endif %}
-    {%- if wet %}
-    <span class="pill pill-cold num whitespace-nowrap text-xs font-semibold text-cold">{{ icon(wet.icon, ICON_SIZE.badge, label=wet.kind, stroke_width=2.4) }}{{ wet.amount }}
-      {%- if wet.amount and wet.chance %}<span class="px-0.5 font-normal" aria-hidden="true">·</span>{% endif %}
-      {%- if wet.chance %}<span class="sr-only"> chance </span>{{ wet.chance }}{% endif %}</span>
-    {%- else %}
-    <span class="pill pill-plain text-xs font-semibold text-sec">dry</span>
-    {%- endif %}
-  </span>
-  </span>
-{% endset %}
-{# A tap opens the week: today and the next 7 days as columns (design canvas WN1 without its hour strip; user,
-   2026-12-18: the 7 days page went into this card, and the card no longer shows tomorrow's hours), with <details>:
-   no JavaScript. The days come from daily.json (without it the card is the plain Tomorrow block). The whole card is
-   the tap target: the padding is on the <summary>, not on the card. The closed card says what opens (sheet TD1,
-   user 2026-12-18: a bare chevron said only that something does): at the right, after a thin line, "7 days" over a
-   small bar of each of the next 7 days on the week's scale (design.css .week-mini), then the chevron. #}
-{% set week = daily.days if daily is defined else [] %}
-{# The card's paper takes a tint when tomorrow is 2° or more warmer or colder than today (build.tomorrow_tint). #}
-<section aria-label="Tomorrow and the next days" class="card surface-third {{ diff | tomorrow_tint }} page-block py-0">
-  <h2 class="sr-only">Tomorrow and the next days</h2>
-  {% if week %}
-  <details class="group" data-keeps-hero>
-    <summary class="disclosure">
-      {{- line }}
-      <span class="my-0.5 w-px self-stretch bg-line" aria-hidden="true"></span>
-      <span class="flex flex-col items-center gap-1 px-1">
-        <span class="whitespace-nowrap text-xs font-semibold text-sec">7 days</span>
-        <span class="week-mini" aria-hidden="true">
-        {%- for day in week[1:] %}{% set c = day.temperature_column %}
-          <span><span class="temp-bar" style="bottom: {{ c.left }}%; height: {{ c.width }}%; background: {{ temp_gradient(c.stops) }}"></span></span>
-        {%- endfor %}
-        </span>
-      </span>
-      {{- icon("chevron", ICON_SIZE.control, cls="-ml-2 flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) }}
-    </summary>
-    <div class="grid pb-2" style="grid-template-columns: repeat({{ week | length }}, minmax(0, 1fr))">
-    {% for day in week %}
-      <div class="day-col">{{ day_column(day, week[0].date, daily.zero_pct, loop.first, daily.probability_min_pct) }}</div>
-    {% endfor %}
-    </div>
-  </details>
-  {% else %}
-  <div class="flex items-center py-2">{{ line }}</div>
-  {% endif %}
-</section>
-{# The top block takes the free height of the screen (flex-1). An opened card (the sun card, Tomorrow: data-keeps-hero)
-   took that free height away: the top block shrank, and the card grew up and down, not only down (user, 2026-12-14).
-   So, at the tap that opens the first of them, the top block keeps the height it has as a fixed size; at the tap that
-   closes the last one, it goes back to the flex share (the page is then as high as before, so it gets the same
-   height). The click comes before the browser opens the <details>, so no frame is drawn with the smaller block.
-   Without JavaScript the cards still open, only with that shift. #}
+{# One card is open at a time (`name`: the browser closes the other one, also without JavaScript), and all of it is on
+   the screen, over the menu (user, 2026-12-28); the details under the cards may need a scroll. The top block keeps
+   its height when a card opens; only when the card does not fit, it gives as much as is missing, down to its text and
+   the city, and on a very small phone the page then scrolls by the rest. The tap is handled here, not by the browser:
+   all of it is done before the next frame, so nothing is seen to jump. #}
 <script>
 {
+  const GAP = 6;  // px between the opened card and the menu
   const hero = document.querySelector("[data-hero]");
-  const cards = document.querySelectorAll("[data-keeps-hero]");
-  cards.forEach((card) => card.querySelector("summary").addEventListener("click", () => {
-    // The top block goes back to its flex share only when the last open card closes.
-    const others = [...cards].some((other) => other !== card && other.open);
-    if (card.open) {
-      if (!others) hero.style.flex = hero.style.height = "";
-      return;
-    }
-    if (others) return;
+  const cards = [...document.querySelectorAll("[data-one-open]")];
+  // The menu is read at the tap: it stands after this script in the page.
+  const missing = (card) => card.getBoundingClientRect().bottom + GAP - document.querySelector(".nav-bar").getBoundingClientRect().top;
+  cards.forEach((card) => card.querySelector("summary").addEventListener("click", (event) => {
+    event.preventDefault();
+    const open = !card.open;
+    cards.forEach((other) => { other.open = false; });
+    hero.style.flex = hero.style.height = "";
+    if (!open) return;
     // getBoundingClientRect is in screen px; a style is in CSS px: divide by the zoom of a wide window (design.css),
     // read as static/charts.js reads it: the --zoom that base.html.j2 sets.
     const zoom = Number(document.documentElement.style.getPropertyValue("--zoom")) || 1;
-    hero.style.height = `${hero.getBoundingClientRect().height / zoom}px`;
+    const height = hero.getBoundingClientRect().height;
     hero.style.flex = "none";
+    hero.style.height = `${height / zoom}px`;
+    card.open = true;
+    if (missing(card) > 0) hero.style.height = `${(height - missing(card)) / zoom}px`;
+    if (missing(card) > 0) window.scrollBy(0, missing(card));
   }));
 }
 </script>

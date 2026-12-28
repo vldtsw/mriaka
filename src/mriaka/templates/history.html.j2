@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import page_header, section_head, chart, chart_canvas, chart_info, legend_key, provider_link, record_scale with context %}
+{% from "_macros.html.j2" import page_header, section_head, chart, chart_canvas, chart_info, legend_key, popover_card, provider_link, record_scale with context %}
 {# The History page: data from site/data/history.json and the charts site/data/charts/history-*.json. One rule for
    every section (user, 2026-12-07): the title with its range of years on the right, one takeaway sentence, the
    chart. No line under the title; how the numbers are made is in the ⓘ card of each section (chart_info). #}
@@ -121,6 +121,43 @@
   {% endcall %}
 </section>
 {% endif %}
+
+{# The day's length over the year (round DA9 as SD2, user 2026-12-17; on Now's sun card until 2026-12-28), half a year
+   each side of today, the dot: how far the days still shrink or grow. The daylight is a gold area under the curve
+   (build.year_curve). The marks of the year (the solstices, the equinoxes, the Earth nearest to and farthest from
+   the Sun) are buttons over the SVG, each opening its card. #}
+{% set sun = now.sun %}
+{% set year = year_curve(sun.year, sun.year_marks, tz) %}
+<section aria-labelledby="light-title" class="section">
+  <div class="card text-xs">
+    {{ section_head("light-title", "Day length", "today " ~ (sun.day_length_min | duration)) }}
+    <div class="relative">
+    <svg viewBox="0 0 {{ year.w }} {{ year.h }}" width="100%" aria-hidden="true" class="block overflow-visible" font-size="10">
+      <defs><linearGradient id="year-light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="year-light" stop-opacity=".45"/><stop offset="1" class="year-light" stop-opacity=".05"/></linearGradient></defs>
+      {% for y, h in year.hours %}<line x1="{{ year.axis }}" x2="{{ year.w }}" y1="{{ y }}" y2="{{ y }}" stroke="currentColor" stroke-opacity=".12"/><text x="{{ year.axis - 4 }}" y="{{ y + 3.5 }}" text-anchor="end" fill="currentColor" fill-opacity=".7">{{ h }}</text>{% endfor %}
+      <path d="{{ year.fill }}" fill="url(#year-light)"/>
+      <path d="{{ year.path }}" class="dial-day" fill="none" stroke-width="2" stroke-linejoin="round"/>
+      {% for x, m in year.months %}<text x="{{ x }}" y="{{ year.h - 2 }}" text-anchor="middle" fill="currentColor" fill-opacity=".7">{{ m }}</text>{% endfor %}
+      <circle cx="{{ year.today[0] }}" cy="{{ year.today[1] }}" r="4" fill="currentColor"/>
+    </svg>
+    {% for m in year.marks %}
+    <button type="button" popovertarget="{{ m.id }}" aria-label="{{ m.name }}, {{ m.date }}" style="left: {{ m.left }}%; top: {{ m.top }}%"
+            class="year-mark absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center text-muted hover:text-text">
+      <svg viewBox="-5 -5 10 10" width="10" height="10" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+        {%- if m.symbol == "solstice" %}<path d="M0 -4.5L4.5 0L0 4.5L-4.5 0Z" stroke="none"/>
+        {%- elif m.symbol == "equinox" %}<circle r="4" fill="none"/><path d="M0 -4A4 4 0 0 1 0 4Z" stroke="none"/>
+        {%- elif m.symbol == "perihelion" %}<circle r="4" fill="none"/><circle r="1.6" stroke="none"/>
+        {%- else %}<circle r="4" fill="none"/>{% endif -%}
+      </svg>
+    </button>
+    {% endfor %}
+    </div>
+    <p class="sr-only">{{ year.said }}</p>
+  </div>
+</section>
+{% for m in year.marks %}
+{% call popover_card(m.id, m.name ~ " · " ~ m.date) %}<p class="mt-1 text-pretty">{{ m.text }}</p>{% endcall %}
+{% endfor %}
 
 {% if history.cgo.months %}
 {% set c = history.cgo %}
