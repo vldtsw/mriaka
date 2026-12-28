@@ -824,6 +824,7 @@ HOURS_LABELS = range(2, 24, 4)  # the hours with a number and a time; each has t
 FALL_TOP, FALL_BOTTOM = 27.0, 84.0  # from under the clouds to the hills
 SUN_DAYS = (("sunrise", "sunset"), ("next_sunrise", "next_sunset"))
 FALL_PER_HOUR = 13  # the drops or flakes of an hour with a chance of 100 %
+FALL_MIN_HOURS = 3  # the narrowest rain or snow: about as wide as a cloud
 
 
 def cell_sky(hours: list[dict[str, Any]]) -> str:
@@ -840,7 +841,7 @@ def cell_sky(hours: list[dict[str, Any]]) -> str:
 def hours_scene(hours: list[dict[str, Any]], sun: dict[str, Any], chance_min_pct: int, timezone: str) -> dict[str, Any]:
     """now.json's hours (the hour of now first) as the weather over the city: the signs of the sky (`signs`: x and
     kind), what falls as SVG paths of dots and strokes (`snow`, `rain`: under its own hour, more of it for a higher
-    chance), the hours on the ground (`labels`, `left` in %) and the same in words (`said`: only here the chance is a
+    chance; a short one across its cloud), the hours on the ground (`labels`, `left` in %) and the same in words (`said`: only here the chance is a
     number). Clear hours side by side have one sun or one moon in their middle, every cloud stands over its 4 hours."""
     step = (HOURS_W - 2 * HOURS_X0) / (len(hours) - 1)
     times = [datetime.fromisoformat(h["time"]) for h in hours]
@@ -860,17 +861,34 @@ def hours_scene(hours: list[dict[str, Any]], sun: dict[str, Any], chance_min_pct
         one = kind.removesuffix("-night") in NIGHT_FORMS
         signs += [{"kind": kind, "x": x_of(i)} for i in ([sum(at) / len(at)] if one else at)]
 
-    # The places are steps of two fixed fractions, not random: the same on every build, and no two flakes touch (this
-    # pair keeps the closest two farthest apart, of the ones tried).
-    snow, rain, n = "", "", 0
-    for i, h in enumerate(hours[:-1]):
-        if h["falls"] is None:
+    # What falls as bands: kind, first hour, width in hours, drops or flakes. One or two hours of a kind alone are only
+    # a few strokes, in a gap between two clouds or cut off at the edge, so they fall across the whole cloud over them.
+    def amount(i: int) -> int:
+        return max(3, round((hours[i]["precipitation_probability_pct"] or 0) / 100 * FALL_PER_HOUR))
+
+    bands: list[tuple[str, float, int, int]] = []
+    for falls, group in itertools.groupby(range(len(hours) - 1), key=lambda i: hours[i]["falls"]):
+        wet = list(group)
+        if falls is None:
             continue
-        for _ in range(max(3, round((h["precipitation_probability_pct"] or 0) / 100 * FALL_PER_HOUR))):
+        if len(wet) >= FALL_MIN_HOURS:
+            bands += [(falls, i, 1, amount(i)) for i in wet]
+            continue
+        for cloud, under in itertools.groupby(wet, key=lambda i: HOURS_LABELS[i // 4]):
+            most = max(amount(i) for i in under)
+            bands.append((falls, cloud - FALL_MIN_HOURS / 2, FALL_MIN_HOURS, most * FALL_MIN_HOURS))
+
+    # The places are steps of two fixed fractions, not random: the same on every build, and no two flakes touch (each
+    # pair keeps the closest two farthest apart, of the ones tried). A wide band has a pair of its own: with the other
+    # one its strokes of rain join into long lines.
+    snow, rain, n = "", "", 0
+    for falls, start, width, count in bands:
+        for k in range(1, count + 1):
             n += 1
-            x = HOURS_X0 + (i + n * 0.8449 % 1) * step
-            y = FALL_TOP + n * 0.3018 % 1 * (FALL_BOTTOM - FALL_TOP)
-            if h["falls"] == "snow" or (h["falls"] == "freezing rain" and n % 2):
+            across, down = (n * 0.8449 % 1, n * 0.3018 % 1) if width == 1 else (k * 0.6044 % 1, k * 0.4528 % 1)
+            x = HOURS_X0 + (start + across * width) * step
+            y = FALL_TOP + down * (FALL_BOTTOM - FALL_TOP)
+            if falls == "snow" or (falls == "freezing rain" and n % 2):
                 snow += f"M{x:.1f} {y:.1f}v.01"
             else:
                 rain += f"M{x:.1f} {y - 4:.1f}l-2.6 8"
