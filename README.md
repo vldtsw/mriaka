@@ -5,7 +5,7 @@
 
 *A puddle-sized data lake for Kyiv weather.* (*мряка*, "mriaka", is Ukrainian for drizzle.)
 
-A fast, mobile-first weather site for **Kyiv** that combines 11 free weather sources into one consensus
+A fast, mobile-first weather site for **Kyiv** that combines 13 free sources into one consensus
 forecast, with a long climate archive (back to 1881). There is no server: a scheduled data pipeline
 (Python + DuckDB + dbt) precomputes everything, and GitHub Pages serves static files at no cost.
 
@@ -44,12 +44,12 @@ On a phone the site installs as an app (PWA) and works offline ([front end](docs
 flowchart TB
     CRON(["⏱ <b>Cloudflare Worker</b><br/>every 20 min · :17 :37 :57"])
 
-    subgraph SRC["11 free sources · each downloaded only when it is due"]
+    subgraph SRC["13 free sources · each downloaded only when it is due"]
         direction TB
         S1["<b>Now</b><br/>Open-Meteo current<br/>MET Norway<br/><i>every run</i>"]
-        S2["<b>Forecast</b><br/>Open-Meteo<br/>7 models<br/><i>hourly</i>"]
+        S2["<b>Forecast</b><br/>Open-Meteo<br/>7 models<br/>air quality now<br/><i>hourly</i>"]
         S3["<b>Months ahead</b><br/>EC46 · GEFS · GEM<br/>SEAS5<br/><i>daily · monthly</i>"]
-        S4["<b>Archives</b><br/>ERA5 · NASA POWER<br/>NOAA 33345 · ЦГО<br/><i>daily · monthly</i>"]
+        S4["<b>Archives</b><br/>ERA5 · NASA POWER<br/>NOAA 33345 · ЦГО<br/>air quality<br/><i>daily · monthly</i>"]
     end
 
     subgraph RUN["GitHub Actions · pipeline.yml"]
@@ -219,6 +219,7 @@ docs/                                # architecture, data model, sources, front 
 |---|---|---|
 | [Open-Meteo](https://open-meteo.com/) — Archive (ERA5), Forecast, Ensemble, Seasonal | History, current weather, forecasts | [CC BY 4.0](https://open-meteo.com/en/licence); free API for non-commercial use |
 | [MET Norway](https://api.met.no/) | Current weather and forecast | CC BY 4.0 ([terms of service](https://api.met.no/doc/TermsOfService)) |
+| [CAMS](https://atmosphere.copernicus.eu/) European air quality (Copernicus, ENSEMBLE), through [Open-Meteo](https://open-meteo.com/en/docs/air-quality-api) | Air quality now and its hourly history since 2013: collected, not on a page yet | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [NASA POWER](https://power.larc.nasa.gov/) | History: rain and wind (from 1981) | Cited as described at [power.larc.nasa.gov/docs/referencing](https://power.larc.nasa.gov/docs/referencing/) |
 | [NOAA NCEI](https://www.ncei.noaa.gov/) — GHCNh, GHCN-Daily (station 33345) | Measured history (from 1881) | Public domain |
 | [ЦГО ім. Б. Срезневського](https://cgo-sreznevskyi.kyiv.ua/) (Kyiv Central Geophysical Observatory) | Monthly data and the official 1991–2020 normals | Use allowed with a link to the source |

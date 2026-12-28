@@ -1,6 +1,6 @@
 # Architecture
 
-How the data gets from 11 sources to a static site every 20 minutes, at no cost, and why each part is built this way.
+How the data gets from 13 sources to a static site every 20 minutes, at no cost, and why each part is built this way.
 The data model is in [data-model.md](data-model.md); the sources are in [sources.md](sources.md).
 
 ## Overview
@@ -14,8 +14,9 @@ Cloudflare Worker (cron 17,37,57 * * * *) --workflow_dispatch--> pipeline.yml (o
   1. check out the `data` branch       -> data/raw/ (raw Parquet from earlier runs)
   2. ingest the sources that are due   -> data/raw/source=<name>/...
        every run (20 min)    Open-Meteo current, MET Norway (the "now" sources)
-       hourly (:17)          Open-Meteo Forecast
-       daily (06:17 UTC)     Open-Meteo Archive (ERA5), NASA POWER, NOAA GHCNh, EC46, Ensemble GEFS/GEM
+       hourly (:17)          Open-Meteo Forecast, air quality now
+       daily (06:17 UTC)     Open-Meteo Archive (ERA5), NASA POWER, NOAA GHCNh, EC46, Ensemble GEFS/GEM,
+                             the air quality archive
        monthly (the 6th)     ЦГО, SEAS5, NOAA GHCN-Daily
   3. replace the `data` branch with one new commit
   4. dbt source freshness              -> stale sources become warnings on the page
@@ -25,7 +26,9 @@ Cloudflare Worker (cron 17,37,57 * * * *) --workflow_dispatch--> pipeline.yml (o
   8. deploy (second job)               -> GitHub Pages
 ```
 
-The full history (backfill) ran once, locally; the data was checked and then pushed to the `data` branch.
+The full history (backfill) ran once, locally; the data was checked and then pushed to the `data` branch. The air
+quality archive needs no such push: each run first downloads the years it does not have, so a run that stops halfway is
+completed by the next one.
 
 ## Ingest
 
@@ -58,7 +61,7 @@ A second run with the same range adds no rows. How each source picks up late dat
 
 | Pattern | Sources | How |
 |---|---|---|
-| **Upsert window** (`storage.replace_window`) | Open-Meteo Archive | The daily run downloads the last 30 days, reads the year file, replaces the rows in the window `[start, end)` by the key `(source, point/station, time)` and writes the whole year back. A plain overwrite would delete the rest of the year. In early January the window touches two years (on 10 January: 11 December – 10 January), so both files are rewritten. |
+| **Upsert window** (`storage.replace_window`) | Open-Meteo Archive, the air quality archive | The daily run downloads the last 30 days, reads the year file, replaces the rows in the window `[start, end)` by the key `(source, point/station, time)` and writes the whole year back. A plain overwrite would delete the rest of the year. In early January the window touches two years (on 10 January: 11 December – 10 January), so both files are rewritten. |
 | **Whole years again** (`storage.refresh_years`) | NASA POWER (70 days), NOAA GHCNh (30 days) | A year is one cheap request or file, so the run downloads every year the window touches and overwrites those files: simpler than an upsert. ERA5 stays on the window, because a year of ERA5 costs ~29 Open-Meteo calls against 2.4 for 30 days. NASA needs 70 days because MERRA-2 replaces GEOS-IT about a month after the month ends. |
 | **Whole series** | ЦГО, GHCN-Daily, SEAS5 | One page or one file has the whole series, so the monthly run reads everything again. |
 | **Newest only** | Forecasts, current | Overwrite the single file. |
@@ -94,6 +97,7 @@ every run:
 |---|---|---|---|
 | Now: the weather now | Open-Meteo current, MET Norway; the other models from the hourly forecast, interpolated to now | every run (20 min) | `current=` changes at :00, :15, :30, :45 |
 | Now: the next hours and days | the forecast consensus | hourly (MET Norway: every run, gated by `Expires`) | a model gives a new run only every 3–12 h (below); with 7 models a new run arrives about every hour |
+| No page yet | air quality: now, and the hourly archive | hourly, daily | hourly values; the CAMS model has one new run a day |
 | Months | EC46, Ensemble, SEAS5 | daily, monthly | EC46 updates daily, SEAS5 monthly |
 | History | archives | daily, monthly | the archives come 3–6 days late |
 

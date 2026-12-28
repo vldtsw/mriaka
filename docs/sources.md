@@ -15,6 +15,7 @@ How the sources are combined into one mean is in [data-model.md](data-model.md).
 | Forecast, 1–16 days | Open-Meteo Forecast (ECMWF IFS, AIFS, GFS, ICON, GEM, JMA, UKMO), MET Norway | 8 |
 | Outlook, up to 45 days | Open-Meteo Seasonal EC46, Open-Meteo Ensemble GEFS and GEM | 3 |
 | Outlook, 6 months | Open-Meteo Seasonal SEAS5 (monthly anomalies) | 1 |
+| Air quality, now and 2013+ | Open-Meteo Air Quality (CAMS Europe, hourly); stored, not on a page yet | 1 |
 
 - **No source needs an API key.** Five providers are in use: Open-Meteo, MET Norway, NASA POWER, NOAA NCEI, ЦГО.
 - **One independent model = one vote** ([the rules of the mean](data-model.md#the-rules-of-the-mean)). The KNMI and DMI models on Open-Meteo are probably filled with ECMWF for Kyiv, so they
@@ -212,6 +213,28 @@ merged (not checked).
   ECMWF's own model climate, not the 1991–2020 normal; the page says so.
 - The ECMWF Ensemble is not used: it would be a second ECMWF vote.
 
+## Air quality
+
+Open-Meteo Air Quality API, `https://air-quality-api.open-meteo.com/v1/air-quality`, checked 2026-12-28. **A model, not a
+sensor:** the CAMS European air quality ENSEMBLE (Copernicus), about 11 km, grid point (50.5, 30.5).
+
+- **Always `domains=cams_europe`.** `cams_global` has data only from 2022-08-04; `auto` gave the same yearly figures as
+  `cams_europe`.
+- **Updates:** one new run a day, about 11:30 UTC, 4 days ahead (`cams_europe/static/meta.json`). The values are hourly
+  (`interval` = 3600), so an hourly download is enough.
+- **History from 2013-01-01** (an earlier `start_date` is "out of allowed range"). In the backfill 2013–2026: 122 616
+  hours, no gaps, no duplicates, 2 MB, 511 calls. The index, PM2.5, PM10, NO₂ and O₃ are there from 2013, SO₂ and CO
+  from 2016, dust and ammonia from 2018, pollen from October 2020 (only in its season until 2023).
+- **`european_aqi`** is the worst of the single-pollutant indices: 0–20 good, 20–40 fair, 40–60 moderate, 60–80 poor,
+  80–100 very poor, above 100 extremely poor (docs). It uses 1-hour concentrations: PM2.5 on the bands
+  0–5–15–50–90–140 µg/m³ reproduces its index with a mean difference of 0.23 points; the older bands or a 24-hour mean
+  miss it by 4.8–9.3.
+- **Before the history goes on a page, check two things** (causes not checked): 2018 is much higher than its neighbours
+  (mean PM2.5 21 against 12 in 2017 and 16 in 2019, SO₂ 9 against 2 and 4), with the jump in January 2018; and the docs
+  name a reanalysis from 2013 and forecasts from October 2023, so the series may have a seam.
+- **Credit:** the docs ask to name the "CAMS ENSEMBLE data provider" and Open-Meteo; the CAMS data is under CC BY 4.0
+  (ads.atmosphere.copernicus.eu/licences/cc-by). Both belong in the Open-Meteo credit (config.toml).
+
 ## Open-Meteo terms and budget
 
 - **Non-commercial only:** "You may only use the free API services for non-commercial purposes." (/en/terms)
@@ -224,7 +247,7 @@ merged (not checked).
   a link next to any location Open-Meteo data are displayed" (/en/licence).
 - **CORS:** with an `Origin` header the answer has `access-control-allow-origin: *`.
 - **Daily budget** (measured `X-RateLimit-Cost`): Forecast 24 × 13.8 ≈ 331 + current 72 × 1.1 ≈ 79 (every run,
-  every 20 minutes) + archive 2.4 + Ensemble 66.9 + EC46 1.0 ≈ **480 of 10 000 calls a day (4.8 %)**; SEAS5 once a month.
+  every 20 minutes) + archive 2.4 + Ensemble 66.9 + EC46 1.0 + air quality 24 × 1.0 + 3.0 ≈ **507 of 10 000 calls a day (5.1 %)**; SEAS5 once a month.
 
 ## Evaluated but not used
 
