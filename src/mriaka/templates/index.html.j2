@@ -281,7 +281,7 @@
   {# The opened card (round MF7 beside the dial of ME4 on MD3, user 2026-12-18): the 24-hour dial at the left, beside it
      the sun's and the moon's next rise and set (build.sky_details), each on its own line as a glyph (a gold half sun
      or a cream crescent on the horizon, an arrow up or down), the time and when ("tomorrow", a weekday); a gold bar
-     by the sun's lines, a silver one by the moon's; at their right the moon's phase and the next full moon. No
+     by the sun's lines, a silver one by the moon's; at the right the moon's phase and the next full moon. No
      countdowns, no day's length and no time that stands under the arc (round SC1): the closed card shows them; a
      body with nothing left loses its block. static/now.js keeps the times at the moment. #}
   {% set d = sky_details(now.sun, now.moon, c.time, tz, arc_pass(now.sun, sun, moon)[1]) %}
@@ -307,24 +307,18 @@
       <circle cx="{{ dial.c }}" cy="{{ dial.c }}" r="3" fill="currentColor"/>
     </svg>
     <div class="sky-body sky-body-sun{{ ' hidden' if not d.sun }}" id="sun-group"><p class="sr-only">Sun</p>{{ events("sun", d.sun) }}</div>
-    {# Opposite the sun's lines: how much longer or shorter today is than yesterday (user, 2026-12-18), as the phase
-       opposite the moon's; none when the same. One look with the phase block (round KA3, user 2026-12-18): the disc
-       of the moon's size and rim, muted words and the bold number ("Shorter day / by 2 min"
-       as "Waxing gibbous / full 24 Dec"). #}
+    {# Under the sun's lines: how much longer or shorter today is than yesterday (user, 2026-12-18); none when the
+       same. Muted words and the bold number, as "full 24 Dec" under the moon. #}
     {% set change = day_change(now.sun) %}
     {% if change %}
-    <div class="sky-aside sky-change">
-      <svg viewBox="-8 -8 16 16" width="{{ ICON_SIZE.detail }}" height="{{ ICON_SIZE.detail }}" aria-hidden="true"><circle r="7" class="fill-sun"/><circle r="7" class="moon-phase-rim" fill="none" stroke-width=".6"/></svg>
-      <p class="text-muted">{{ change[1] | capitalize }}</p>
-      <p><span class="text-muted">by</span> <span class="num whitespace-nowrap text-sm font-semibold">{{ change[0] }}</span></p>
-    </div>
+    <p class="sky-change"><span class="text-muted">{{ change[1] | capitalize }} by</span> <span class="num text-sm font-semibold">{{ change[0] }}</span></p>
     {% endif %}
     <div class="sky-body sky-body-moon{{ ' hidden' if not d.moon }}" id="moon-group"><p class="sr-only">Moon</p>{{ events("moon", d.moon) }}</div>
-    {# At the right of the moon's times, on their level: the moon in its phase (drawn here only) and the next full moon.
-       The phase's name is for a screen reader only: the drawing shows it (user, 2026-12-28). #}
-    <div class="sky-aside sky-phase">
-      <svg viewBox="-8 -8 16 16" width="{{ ICON_SIZE.detail }}" height="{{ ICON_SIZE.detail }}" aria-hidden="true"><circle r="7" class="moon-phase-disc"/><path d="{{ moon_phase_path(now.moon.lit_pct, now.moon.waxing, 7) }}" class="moon-phase-lit"/><circle r="7" class="moon-phase-rim" fill="none" stroke-width=".6"/></svg>
-      <p><span class="sr-only">{{ now.moon.phase }}, </span><span class="text-muted">full</span> <span class="num whitespace-nowrap text-sm font-semibold">{{ d.full_moon }}</span></p>
+    {# At the right, over the card's whole height: the moon in its phase, big (drawn here only), and the next full moon
+       under it (sheet SK8). The phase's name is for a screen reader only: the drawing shows it (user, 2026-12-28). #}
+    <div class="sky-phase">
+      <svg viewBox="-8 -8 16 16" aria-hidden="true"><circle r="7" class="moon-phase-disc"/><path d="{{ moon_phase_path(now.moon.lit_pct, now.moon.waxing, 7) }}" class="moon-phase-lit"/><circle r="7" class="moon-phase-rim" fill="none" stroke-width=".35"/></svg>
+      <p><span class="sr-only">{{ now.moon.phase }}, </span><span class="text-muted">full</span> <span class="num text-sm font-semibold">{{ d.full_moon }}</span></p>
     </div>
   </div>
   </details>
