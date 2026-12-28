@@ -27,6 +27,7 @@ def cfg(tmp_path):
     2024 (the min only).
     mart_cgo_monthly: 14 months from Oct 2025, the newest without a mean yet; anomalies −2° … +10°.
     mart_cgo_yearly: 1881–2025 with only five years, so 1883 and 1885–2023 are gaps.
+    mart_stripes_yearly: the same years (the older ones of NOAA have a dbt unit test).
     mart_daily: today's forecast for 4 Dec only (−1° … 2°, 3 mm).
     mart_rain_daily: 4 Dec of 1881 (0 mm), 1995 (0.5), 2000 (1.0), 2005 (4.0), 2010 (10.0) and 2026 (this year, not
     counted); three wet days near it (1999-12-08 2 mm, 2001-11-30 3 mm) or not (2003-12-20, 16 days away).
@@ -74,6 +75,7 @@ def cfg(tmp_path):
             from (values (1881, -3.4), (1882, -1.0), (1884, 0.3), (2024, 2.4), (2025, 1.4))
                 as t(year, anomaly_temperature_mean_c)
         """)
+        con.execute("create table mart_stripes_yearly as from mart_cgo_yearly")
         con.execute("""
             create table mart_daily as
             select date '2026-12-04' as kyiv_date, 'forecast' as kind, -1.0::double as temperature_min_c,
@@ -271,8 +273,10 @@ def test_the_rain_stripes_against_their_own_normal(cfg):
     # The normal is the mean of the years in 1991–2020 (1995 and 2000), not of all the years.
     assert stripes["normal_mm"] == 650
     stripes_data, values = (series["data"] for series in chart["series"])
-    assert (values[0], values[5], values[1]) == (-150, 50, None)  # whole mm; 1991 a gap
-    assert RAIN_STRIPE_COLOURS.index(stripes_data[0]["itemStyle"]["color"]) < 4  # 1990, drier: a brown
+    # The axis is the one of the temperature stripes, 1881–2025, so a year is at the same place in both rows.
+    assert chart["xAxis"]["data"] == json.loads(paths[4].read_text())["xAxis"]["data"]
+    assert (values[109], values[114], values[110]) == (-150, 50, None)  # whole mm; 1991 a gap
+    assert RAIN_STRIPE_COLOURS.index(stripes_data[109]["itemStyle"]["color"]) < 4  # 1990, drier: a brown
     assert chart["tooltip"]["formatter"] == "{b0}: {c1} mm from normal"
 
 

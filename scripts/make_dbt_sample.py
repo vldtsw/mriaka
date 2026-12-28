@@ -10,6 +10,7 @@ schema of a raw source changes, then commit the new files.
 - NOAA GHCN-Daily (one file, 1881+): only the rows from 2000 on. "On this day" needs a station record (high, low
   and rain) on every calendar day: a not-null contract. GHCN-Daily has gaps (rain is sparse since ~2010), so 2000+
   covers all 366 days (2005+: rain on 365 days, 2010+: on 240).
+- ClimUAsd (one file, 1856-1880): the last two years.
 - Every other source (one small file: the newest forecast, the ЦГО tables): as it is.
 
 CI builds the normals on the sample years: dbt build --vars '{normal_first_year: 2025, normal_last_year: 2025}'.
@@ -24,7 +25,7 @@ from pathlib import Path
 import duckdb
 
 # One-file sources that are too big to copy whole: the rows to keep, as a SQL condition.
-ROW_FILTERS = {"noaa_ghcnd": "year(date) >= 2000"}
+ROW_FILTERS = {"noaa_ghcnd": "year(date) >= 2000", "uhmi_climuasd": "year(orig_date) >= 1879"}
 
 
 def sample_source(source_dir: Path, out_dir: Path, from_year: int) -> list[Path]:

@@ -10,17 +10,19 @@ How the sources are combined into one mean is in [data-model.md](data-model.md).
 
 | Need | Sources | Votes |
 |---|---|---|
-| Archive | Open-Meteo Archive (ERA5, 1940+, hourly), NASA POWER (1981+, daily, rain and wind only), NOAA station 33345 (1881+), ЦГО (monthly data and normals) | station, ERA5, NASA POWER: up to 3 |
+| Archive | Open-Meteo Archive (ERA5, 1940+, hourly), NASA POWER (1981+, daily, rain and wind only), NOAA station 33345 (1881+), ЦГО (monthly data and normals); before 1881, for History only: NOAA GHCN-Monthly and UHMI ClimUAsd | station, ERA5, NASA POWER: up to 3 |
 | Now | Open-Meteo `current=` (ICON), the other 6 Open-Meteo Forecast models and MET Norway at the time of now | 8 |
 | Forecast, 1–16 days | Open-Meteo Forecast (ECMWF IFS, AIFS, GFS, ICON, GEM, JMA, UKMO), MET Norway | 8 |
 | Outlook, up to 45 days | Open-Meteo Seasonal EC46, Open-Meteo Ensemble GEFS and GEM | 3 |
 | Outlook, 6 months | Open-Meteo Seasonal SEAS5 (monthly anomalies) | 1 |
 | Air quality, now and 2013+ | Open-Meteo Air Quality (CAMS Europe, hourly): the value now is on Now, the history is stored, not on a page yet | 1 |
 
-- **No source needs an API key.** Five providers are in use: Open-Meteo, MET Norway, NASA POWER, NOAA NCEI, ЦГО.
+- **No source needs an API key.** Six providers are in use: Open-Meteo, MET Norway, NASA POWER, NOAA NCEI, ЦГО, UHMI.
 - **One independent model = one vote** ([the rules of the mean](data-model.md#the-rules-of-the-mean)). The KNMI and DMI models on Open-Meteo are probably filled with ECMWF for Kyiv, so they
   are not used (not checked).
 - **Not used:** WeatherNext and Ogimet (licence terms, see [below](#evaluated-but-not-used)).
+- **Kyiv before 1881** is in use since 2026-12-28; the station's rain gaps are checked, not built yet
+  ([below](#older-data-for-kyiv-and-the-stations-gaps-checked-2026-12-28)).
 
 ## Archive
 
@@ -298,19 +300,97 @@ Candidates, all **not checked** unless marked:
 
 To check before the start: tile limits, attribution, speed on a phone, radar coverage of Ukraine.
 
-## Later: older data for Kyiv and the station's gaps
+## Older data for Kyiv and the station's gaps (checked 2026-12-28)
 
-What the site has today: the station's daily max, min and rain from 1881 (GHCN-Daily, large gaps after 2005, ends
-2025-08-24), its monthly mean from 1881 (ЦГО), ERA5 from 1940 and NASA POWER from 1981 ([Archive](#archive)).
-Candidates for the years before 1881 and for the gaps after 2005, all **not checked** (first years, gaps, licence,
-how to download):
-- **ECA&D** (European Climate Assessment & Dataset): daily station series, Kyiv among them; the main candidate for
-  the gaps after 2005. Its licence may allow only non-commercial use.
-- **NOAA 20th Century Reanalysis (20CRv3)**: a global grid from about 1836; Kyiv's grid point before 1881. A model,
-  not a thermometer.
-- **Berkeley Earth**: monthly temperature for the station and the grid, maybe before 1881; monthly only.
-- **NOAA GHCNm v4**: monthly station series, maybe longer than GHCN-Daily.
-- Kyiv's observations before 1881 (ЦГО or university archives): probably only on paper or in PDF.
+What the site had before this check: the station's daily max, min and rain from 1881 (GHCN-Daily, large gaps after 2005, ends
+2025-08-24; GHCNh fills most temperature gaps), its monthly mean from 1881 (ЦГО), ERA5 from 1940 and NASA POWER from
+1981 ([Archive](#archive)). In the pipeline since then: GHCNm v4 and
+ClimUAsd-stn.v2; the others are not.
+
+| Source | What it adds for Kyiv | Quality | Terms | Recommendation |
+|---|---|---|---|---|
+| **GHCNm v4** (NOAA) | monthly mean, 1812–May 1845 and 1854–today | joins ЦГО at 1881 with no step | no limit on the use found; asks for a citation | **In use:** the warming stripes of 1814–1844 and 1854–1880, with a visible gap |
+| **ClimUAsd-stn.v2** (UHMI) | readings 3–4 times a day, 1812–1819, 1823–1825, 1837–1841, 1856–1880 | 1856–1880 good; the dates of 1812–1825 are 12 days late | free "for scientific research"; the paper is CC BY | **In use:** 1856–1880 for the records "on this day", only on days with no other station data |
+| **ECA&D**, station 252 | daily rain 2006–2012 (1 944 days); almost no new temperature days | temperature good; rain before the 1950s too low | "strictly for use in non-commercial research and education projects only" | **Ask eca@knmi.nl first**, then only rain 2006–2012 |
+| **ClimUAd** (UHMI) | 0.1° grid, daily max, min, mean, rain, 1946–2020 | data not checked | not found | Fallback for rain 2013–2020 |
+| **20CRv3** (NOAA) | a model, every 3 hours, from 1806 | not checked: the PSL server did not answer in 45–50 s | not checked | Only to verify old readings |
+| **HCLIM** (PANGAEA 940724) | monthly series | Kyiv not looked up; GHCNm already covers these years | CC BY 4.0 | No |
+| **HadISD** | hourly, from 1932 | the same station; ends 2025-08-24 like GHCN-Daily | not checked | No |
+| **Berkeley Earth** | monthly | not checked: the site answered 403 | not checked | No |
 
 Not candidates: Ogimet (licence, [above](#evaluated-but-not-used)); Meteostat probably repackages the NOAA data
-under CC BY-NC.
+under CC BY-NC (not checked).
+
+### GHCNm v4
+
+- `ncei.noaa.gov/pub/data/ghcn/v4/ghcnm.tavg.latest.qcu.tar.gz` (46 MB, all stations, rebuilt daily), fixed-width
+  text, id `UPM00033345`, hundredths of °C. `qcu` = unadjusted, `qcf` = adjusted for breaks; `qcu` was checked.
+- **Coverage before 1881:** every month from February 1812 to May 1845, nothing until the end of 1853, every month of
+  1854–1880.
+- **Against ЦГО** (ЦГО − GHCNm): −0.01 °C in 1881–1884, −0.12 in 1885–1889, then −0.2 to −0.5 per decade. So the years
+  before 1881 join the ЦГО series without a correction, but the two must not be mixed after 1885.
+- **Wrong values exist:** July 1813 = 56.8 °C (the readings of ClimUAsd give about 18 °C); August 2026 = 26.5 °C against
+  22.6 °C at ЦГО. NOAA's quality flag marks both ("R" and "S").
+- **In use for** the warming stripes before 1881 (`mart_stripes_yearly`): the 58 years with 12 months without a flag.
+- **Terms:** the metadata page (NCEI C00950) asks to cite Menne et al. 2017, doi:10.7289/V5XW4GTH; no limit on the use
+  was found there (2026-12-28).
+
+### ClimUAsd-stn.v2 (Ukrainian Hydrometeorological Institute)
+
+- `uhmi.org.ua/data_repo/ClimUAsd-stn.v2.zip` (23 MB): the digitised earliest readings of 12 Ukrainian stations,
+  1808–1880, as SEF text files (`sef/UA-UHMI_Kyiv_*_ta.tsv`, `_p.tsv` for pressure) and Excel, with a metadata PDF.
+  Values are in °C, times in UTC; the `Meta` column keeps the original value (°R before 1870), time and date.
+  Cite doi.org/10.15407/uhmi.report.04.2025 and doi.org/10.1002/gdj3.70050.
+- **Kyiv** (50.45 N, 30.50 E, 183 m; "not relocated during 1812-1880"): 46 354 temperature readings; pressure from
+  1837. Local hours: morning / midday / evening (1812–1825), 6, 14, 22 (1837–1841), 7, 12, 14, 21 (1856–1869), 7, 13, 21
+  (1870–1880).
+- **The dates of 1812–1825 are 12 days late.** The authors converted them from the Julian calendar, but the originals
+  seem to be Gregorian already. Use `orig.date` for these years:
+
+  | Check, 1812–1825 | Dates as in the file | `orig.date` (12 days earlier) |
+  |---|---|---|
+  | months more than 1 °C away from GHCNm (without July 1813) | 86 of 116 | 2 of 117 |
+  | daily correlation with Kherson, 1812–1819 | −0.12 | 0.59 |
+  | daily correlation with Poltava, 1823–1825 | −0.08 | 0.41 |
+  | monthly correlation with Warsaw / Vilnius (GHCNm) | 0.42 / 0.46 | 0.74 / 0.73 |
+
+  Prague (ECA&D) agrees: the best match is at −13 days there and at −1 day in 1837–1880. From 1837 on the dates are
+  right. Not X: a mean of ClimUAsd and GHCNm for these years, because it would mix right dates with wrong ones.
+- **Not for monthly means:** the mean of the readings is above GHCNm by 0.25 °C in 1870–1880 (the reading hours explain
+  about 0.2, from ERA5 1991–2020) and by 0.88 °C in 1856–1869 (the hours explain about 0.2; the rest is unknown).
+- **For the records "on this day" (1856–1880, 9 068 days):** a third choice after GHCN-Daily and GHCNh, only for a day
+  with no other station data (today all of them: the station starts on 1881-01-01). A reading is never above the
+  day's real max or below its real min, so a record from it can only be too cautious.
+
+  | Check | Result |
+  |---|---|
+  | calendar days that change | 64 of 366: 13 record highs, 53 record lows (two days get both) |
+  | size of the change | lows: median 2.3 °C, 39 of 53 by at least 1 °C; highs: 0.1–1.8 °C, 5 of 13 by at least 1 °C |
+  | what the reading hours miss (ERA5 1991–2020, monthly averages) | the min is 0.2–0.7 °C too high, the max 0.4–1.7 °C too low |
+  | are the lows real | on 47 of 53, a neighbour (Poltava, Luhansk, Kamianets-Podilskyi) was also more than 5 °C below its usual minimum of that day |
+  | digitising errors | one clear one among the candidates: 1871-04-10 13:00 = −12.5 °C between 5.1 and 7.5 (a lost sign) |
+
+  The coldest value becomes −33.1 °C (1868-01-27) instead of −32.2 °C. The 6 lows no neighbour confirms were checked by
+  hand (2026-12-28): 1862-01-13, 1864-05-05, 1870-12-20, 1870-12-21 and 1876-01-01 stay, the cold lasts 3–4 readings
+  and the days around it; 1858-04-23 (0.1, −3.1, 4.0, −3.1) is left out. Not for the chart "today among the
+  years": its max would be too low against the later years.
+
+### ECA&D (station 252)
+
+- `knmi-ecad-assets-prd.s3.amazonaws.com/download/ECA_blend_{tx,tn,tg,rr}.zip` (tx: 839 MB, all stations). The server
+  supports range requests, so one station file can be read without the whole zip. Tenths of °C and mm, 1900–2012; no
+  valid value after 2012.
+- **Temperature: little to gain.** GHCN-Daily misses 1 158 max and 1 410 min of 2006–2012 that ECA&D has, but GHCNh
+  already fills them: only 4 max and 1 min are missing in `mart_station_daily`. ECA&D would only replace 3-hourly
+  extremes with thermometer ones. On common days it equals GHCN-Daily on 99.5–100 % before 2006 and 87–89 % after.
+- **Rain: 1 944 missing days of 2006–2012**, which ERA5 stands in for today. The year sums are plausible (449–743 mm).
+  Open: on the 613 common days of 2006–2012 only 42 % are equal (correlation 0.91, no day shift); find out why first.
+- **Not the rain before the 1950s:** 390–470 mm a year against 590–670 mm in GHCN-Daily, with 0 on many wet days.
+- **Policy** (ecad.eu/documents/ECAD_datapolicy.pdf): non-commercial research and education only; it says nothing
+  about passing on copies, so ask before the data goes to the public `data` branch.
+
+### ClimUAd (Ukrainian Hydrometeorological Institute)
+
+- 7 385 grid points from 178 homogenised stations, CSV, 1946–2020; the page's download button leads to a Google Drive
+  folder, so an automatic download is not simple. Cite doi.org/10.15407/uhmi.report.03.
+- A grid made from stations (Kyiv's is probably among them), so not an independent vote.

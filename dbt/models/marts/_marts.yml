@@ -130,7 +130,8 @@ models:
 
   - name: mart_on_this_day
     description: >
-      Records per calendar day (366 rows) of station 33345 (1881+, from mart_station_daily), with the year that set
+      Records per calendar day (366 rows) of station 33345 (1881+ from mart_station_daily, for the temperature also
+      the readings of 1856-1880 on days the station does not have), with the year that set
       each record (the first year when several share it), the first and last year with a temperature, and the normal
       of the day (from the consensus).
     config:
@@ -247,6 +248,33 @@ models:
         data_type: integer
         constraints: [{type: not_null}]
         data_tests: [unique]
+      - name: temperature_mean_c
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: normal_temperature_mean_c
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: anomaly_temperature_mean_c
+        data_type: double
+        constraints: [{type: not_null}]
+
+  - name: mart_stripes_yearly
+    description: >
+      The year means of the warming stripes, °C: ЦГО (1881+), before it the full years of NOAA GHCN-Monthly
+      (1814-1844, 1854-1880), with the official 1991-2020 normal of the year and the anomaly.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: year
+        data_type: integer
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: source
+        data_type: varchar
+        constraints: [{type: not_null}]
+        data_tests:
+          - accepted_values:
+              arguments: {values: [cgo, noaa_ghcnm]}
       - name: temperature_mean_c
         data_type: double
         constraints: [{type: not_null}]
@@ -744,6 +772,48 @@ unit_tests:
       rows:
         - {year: 2000, precipitation_mm: 16.0, precipitation_source: station, hot_days: 1, ice_days: null}
         - {year: 2001, precipitation_mm: 6.0, precipitation_source: era5, hot_days: null, ice_days: 2}
+
+  - name: a_reading_before_1881_sets_a_record_only_on_a_day_the_station_does_not_have
+    description: >
+      The reading of 1870 is the coldest on a day without station data, so it is the record low; the readings of
+      1880-12-28 are left out, because the station has that day (its own min and max win, also when they are milder).
+      The record rain and its year stay the station's.
+    model: mart_on_this_day
+    given:
+      - input: ref('mart_station_daily')
+        rows:
+          - {kyiv_date: 1880-12-28, calendar_day: 2000-12-28, year: 1880, temperature_min_c: -5.0, temperature_max_c: 1.0, precipitation_mm: 7.0}
+          - {kyiv_date: 1990-12-28, calendar_day: 2000-12-28, year: 1990, temperature_min_c: -9.0, temperature_max_c: 3.0, precipitation_mm: 2.0}
+      - input: ref('nrm_daily_early_readings')
+        rows:
+          - {kyiv_date: 1870-12-28, temperature_min_c: -20.0, temperature_max_c: -10.0}
+          - {kyiv_date: 1880-12-28, temperature_min_c: -30.0, temperature_max_c: 12.0}
+      - input: ref('mart_normals')
+        rows:
+          - {calendar_day: 2000-12-28, temperature_min_c: -4.0, temperature_max_c: 1.0}
+    expect:
+      rows:
+        - {record_low_c: -20.0, record_low_year: 1870, record_high_c: 3.0, record_high_year: 1990, record_precipitation_mm: 7.0, record_precipitation_year: 1880, first_year: 1870, years: 3}
+
+  - name: the_stripes_take_noaa_only_before_the_first_year_of_cgo_and_only_full_years
+    description: >
+      1879 has 12 good months of NOAA. 1880 has one that failed the check, so it is a gap. 1881 is ЦГО's.
+    model: mart_stripes_yearly
+    given:
+      - input: ref('mart_cgo_yearly')
+        rows:
+          - {year: 1881, temperature_mean_c: 5.5, normal_temperature_mean_c: 9.0}
+      - input: ref('stg_noaa_ghcnm')
+        format: sql
+        rows: |
+          select
+              'noaa_ghcnm' as source, 'UPM00033345' as station_id, y.year::smallint as year, m.month::tinyint as month,
+              6.0::double as value, not (y.year = 1880 and m.month = 7) as passed_qc, now() as ingested_at
+          from range(1879, 1882) as y(year), range(1, 13) as m(month)
+    expect:
+      rows:
+        - {year: 1879, source: noaa_ghcnm, temperature_mean_c: 6.0, anomaly_temperature_mean_c: -3.0}
+        - {year: 1881, source: cgo, temperature_mean_c: 5.5, anomaly_temperature_mean_c: -3.5}
 
   - name: a_winter_takes_december_of_the_year_before_and_a_season_needs_its_three_months
     description: >

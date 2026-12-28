@@ -1,7 +1,8 @@
 -- ЦГО, the official year means of the Kyiv station (1881+) with the official 1991-2020 normal of the year and the
--- anomaly: the warming stripes of the History page. One homogeneous series from one station, so a stripe never
--- changes because a source starts (the daily consensus gets ERA5 from 1940). ЦГО publishes no year value for a year
--- that misses a month (1981 and 1991, checked 2026-12-04): such a year has no row, and the page shows a gap.
+-- anomaly: the trend of the History page and, with older years before it, the warming stripes (mart_stripes_yearly).
+-- One homogeneous series from one station, so a year never changes because a source starts (the daily consensus gets
+-- ERA5 from 1940). ЦГО publishes no year value for a year that misses a month (1981 and 1991, checked 2026-12-04):
+-- such a year has no row, and the page shows a gap.
 with observed as (
     select
         cast(year as integer) as year,

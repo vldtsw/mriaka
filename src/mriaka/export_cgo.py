@@ -1,10 +1,10 @@
 """The ЦГО (CGO) blocks of the History page: the last 12 months, the trend and the warming stripes of the official
 Kyiv station.
 
-Reads mart_cgo_monthly and mart_cgo_yearly (read only, through the connection that export_history.py opens) and makes
+Reads mart_cgo_monthly, mart_cgo_yearly and mart_stripes_yearly (read only, through the connection that export_history.py opens) and makes
 the page text and the ECharts options site/data/charts/history-months.json, history-trend.json and
 history-stripes.json. ЦГО is the Central Geophysical Observatory: its monthly means are the official record of the
-station, with the official 1991–2020 normal, so these blocks use it alone.
+station, with the official 1991–2020 normal, so these blocks use it alone; only the stripes have older years, from NOAA.
 """
 
 from __future__ import annotations
@@ -54,8 +54,9 @@ YEARLY_SCHEMA = {
 }
 
 
-def read_years(con: duckdb.DuckDBPyConnection) -> pl.DataFrame:
-    sql = f"select {', '.join(YEARLY_SCHEMA)} from mart_cgo_yearly order by year"
+def read_years(con: duckdb.DuckDBPyConnection, table: str = "mart_cgo_yearly") -> pl.DataFrame:
+    """The years of the trend; those of the stripes, with NOAA's before 1881: table="mart_stripes_yearly"."""
+    sql = f"select {', '.join(YEARLY_SCHEMA)} from {table} order by year"
     return read_rows(con, sql, YEARLY_SCHEMA, [])
 
 
@@ -144,12 +145,13 @@ def stripes_chart(
     colours: tuple[str, ...] = STRIPE_COLOURS,
     unit: str = "°",
     digits: int = 1,
+    axis: tuple[int, int] | None = None,
 ) -> dict[str, Any]:
-    """One full-height bar per year from the first to the last year, no gaps between bars; a year without a value
-    (ЦГО has none for 1981 and 1991) has no bar. The tooltip reads the anomaly from a second, invisible series,
+    """One full-height bar per year from the first to the last year (or of `axis`), no gaps between bars; a year
+    without a value (1845-1853; ЦГО has none for 1981 and 1991) has no bar. The tooltip reads the anomaly from a second, invisible series,
     because every bar has the same height. The rain stripes of History use it too, with their own colours."""
     anomalies = dict(zip(years["year"], years[column], strict=True))
-    first, last = min(anomalies), max(anomalies)
+    first, last = axis or (min(anomalies), max(anomalies))
     scale = STRIPE_SPREAD * number(years[column].std())
     labels = [str(y) for y in range(first, last + 1)]
     stripes, values = [], []

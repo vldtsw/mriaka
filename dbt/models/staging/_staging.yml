@@ -97,6 +97,18 @@ models:
       - unique:
           column_name: "cast(date as varchar) || '|' || element"
 
+  - name: stg_noaa_ghcnm
+    description: Station 33345 monthly means (GHCN-Monthly v4, unadjusted), one row per month; `passed_qc` = blank flag.
+    data_tests:
+      - unique:
+          column_name: "make_date(year, month, 1)"
+
+  - name: stg_uhmi_climuasd
+    description: The readings of the Kyiv station at fixed hours, 1856-1880 (ClimUAsd-stn.v2), one row per reading.
+    columns:
+      - name: time_utc
+        data_tests: [not_null, unique]
+
   - name: stg_cgo
     description: ЦГО monthly values (`kind` = observed) and 1991-2020 normals (`kind` = normal_1991_2020).
     data_tests:

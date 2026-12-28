@@ -98,6 +98,19 @@ sources:
             warn_after: {count: 33, period: day}
         meta:
           external_location: "read_parquet('data/raw/source=noaa_ghcnd/data.parquet')"
+      - name: noaa_ghcnm
+        description: NOAA GHCN-Monthly v4 (unadjusted), station UPM00033345, one row per month since 1812.
+        config:
+          freshness:
+            warn_after: {count: 33, period: day}
+        meta:
+          external_location: "read_parquet('data/raw/source=noaa_ghcnm/data.parquet')"
+      - name: uhmi_climuasd
+        description: >
+          ClimUAsd-stn.v2 (Ukrainian Hydrometeorological Institute), the readings of the Kyiv station 1856-1880. No
+          freshness: the archive never changes, so an old copy is as good as a new one.
+        meta:
+          external_location: "read_parquet('data/raw/source=uhmi_climuasd/data.parquet')"
       - name: cgo
         description: ЦГО monthly values and 1991-2020 normals of the Kyiv station, from its web page (monthly run).
         config:

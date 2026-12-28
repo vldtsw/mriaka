@@ -12,10 +12,10 @@ session is `TimeZone: UTC`, because the default zone differs between a laptop an
 
 | Layer | Materialized | Models | What it does |
 |---|---|---|---|
-| `staging` | view | one `stg_<source>` per raw source (11), seed `met_norway_symbols` | Clear names with units (`temperature_c`, `wind_speed_kmh`), no conversion. Quality rules become columns (GHCNh `temperature_is_valid`, GHCN-Daily `passed_qc`). Every hourly model gives `precipitation_start_utc`. |
-| `normalized` | table | `nrm_hourly`, `nrm_daily_by_model`, `nrm_daily_station`, `nrm_daily_observed`, `nrm_daily_ensemble` | Common units (°C, mm, cm of snow, hPa, %, **m/s**), Kyiv time and Kyiv days, daily values per model and per station, all observed sources in one shape. |
+| `staging` | view | one `stg_<source>` per raw source (13; the two air quality sources have none yet), seed `met_norway_symbols` | Clear names with units (`temperature_c`, `wind_speed_kmh`), no conversion. Quality rules become columns (GHCNh `temperature_is_valid`, GHCN-Daily `passed_qc`). Every hourly model gives `precipitation_start_utc`. |
+| `normalized` | table | `nrm_hourly`, `nrm_daily_by_model`, `nrm_daily_station`, `nrm_daily_early_readings`, `nrm_daily_observed`, `nrm_daily_ensemble` | Common units (°C, mm, cm of snow, hPa, %, **m/s**), Kyiv time and Kyiv days, daily values per model and per station, all observed sources in one shape. |
 | `consensus` | table | macro `daily_consensus`; `cns_daily_forecast`, `cns_daily_observed`, `cns_hourly_forecast`, `cns_daily_extended` | The equal mean of the independent votes with its low and high. One macro for forecast and past, so the rules live in one place. |
-| `marts` | table, enforced contract | `mart_now`, `mart_hourly`, `mart_daily`, `mart_normals`, `mart_station_daily`, `mart_on_this_day`, `mart_rain_daily`, `mart_climate_yearly`, `mart_cgo_monthly`, `mart_cgo_yearly`, `mart_cgo_seasonal`, `mart_extended`, `mart_extended_weekly`, `mart_seasonal` | What the pages read. |
+| `marts` | table, enforced contract | `mart_now`, `mart_hourly`, `mart_daily`, `mart_normals`, `mart_station_daily`, `mart_on_this_day`, `mart_rain_daily`, `mart_climate_yearly`, `mart_cgo_monthly`, `mart_cgo_yearly`, `mart_stripes_yearly`, `mart_cgo_seasonal`, `mart_extended`, `mart_extended_weekly`, `mart_seasonal` | What the pages read. |
 
 **Why from zero:** each Actions run starts on a clean machine; at this size a full build is simpler and safer than
 a stored database with incremental `merge`. Measured: 107 nodes at the time in 3.38 s inside dbt (`run_results.json`,
@@ -166,13 +166,20 @@ the temperature has 2 votes, not 3.
   NASA decision the difference is −0.14…−0.51 °C each month (January −3.44 against −3.2); it is largest in summer
   (April −0.51, July −0.50), because ERA5 is cooler than the station in summer (July max 25.32 against 26.33). The
   station's own normal ((t min + t max) / 2) matches ЦГО within 0.1 °C every month.
-- **Records "on this day" come only from the station** (1881+), not from the consensus: a mean of 2–3 sources is
+- **Records "on this day" come only from the station**, not from the consensus: a mean of 2–3 sources is
   smoother than one, so the years with one source (1881–1939) would win the records unfairly. A shared record
   belongs to the first year. The normal next to it comes from the consensus. `mart_station_daily` (one row per
-  station day, with its calendar day) is the one input of the records and of the History chart "today among the
+  station day, with its calendar day, 1881+) is the input of the records and of the History chart "today among the
   years" (which uses only the years with both values, as the mean of the two). `last_year` is the newest year with
   a temperature for the day (2025 for 4 December, a year with the min only: see the 7-block rule above).
-- **Warming stripes come from ЦГО's official year means** (`mart_cgo_yearly`), not from the daily consensus: one
+- **Temperature records also count 1856–1880** (`nrm_daily_early_readings`, 2026-12-28): the lowest and highest of 3–4
+  readings a day, only for a day `mart_station_daily` does not have. Readings at fixed hours miss the real extremes,
+  so such a record can only be too cautious; in a mean, a normal or "today among the years" the same readings would be
+  a bias, so they go nowhere else. The checks and the two excluded errors: [sources.md](sources.md#climuasd-stnv2-ukrainian-hydrometeorological-institute).
+- **Warming stripes before 1881 come from NOAA GHCN-Monthly** (`mart_stripes_yearly`): full years only, 1814–1844 and
+  1854–1880. The two series agree at the seam (−0.01 °C in 1881–1884) but drift apart later, so NOAA stops where ЦГО
+  starts. The trend stays on ЦГО alone.
+- **Warming stripes since 1881 come from ЦГО's official year means** (`mart_cgo_yearly`), not from the daily consensus: one
   homogeneous series of one station, while the consensus changes its sources (ERA5 from 1940). Checked 2026-12-04:
   143 years 1881–2025; ЦГО gives no year value for 1981 and 1991 (each misses a month), so they are gaps; every year
   value matches the mean of its 12 months within 0.05 °C (rounding at the source). The reference is ЦГО's official
@@ -228,10 +235,11 @@ the temperature has 2 votes, not 3.
 - **Singular tests** (`dbt/tests/`, 9): no missing day since 1940 (the first ERA5 day; earlier days have real gaps), sane
   values, a sane UV index now, no negative air quality index, 366 normals, the official normal, known MET symbols, one row of current weather, one row
   per year of this day.
-- **Unit tests** (12) for the rules that are easy to break without notice: both DST changes, the complete 23-hour day,
+- **Unit tests** (14) for the rules that are easy to break without notice: both DST changes, the complete 23-hour day,
   the station rule GHCN-Daily → GHCNh, the consensus rules, the 29 February normal, "now" as the mean of current and
   every model at the time of now, the spread of the daily mean over New Year, this day by year over New Year and with
-  too few days, the ЦГО year means against the official normal. Unit tests of `mart_normals`
+  too few days, the ЦГО year means against the official normal, the
+  readings before 1881 in the records, NOAA's years in the stripes. Unit tests of `mart_normals`
   set their own period (`overrides: vars`), so they do not depend on the vars of the run.
 - **Source freshness** (`dbt source freshness` on `ingested_at`, `warn_after` only): Open-Meteo current 45 minutes
   (it runs every 20 minutes, so two missed runs), MET Norway and the hourly forecast 1 hour, the air quality now 3 hours (its archive 48), daily 24

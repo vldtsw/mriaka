@@ -6,7 +6,7 @@
 *A puddle-sized data lake for Kyiv weather.* (*мряка*, "mriaka", is Ukrainian for drizzle.)
 
 A fast, mobile-first weather site for **Kyiv** that combines 15 free sources into one consensus
-forecast, with a long climate archive (back to 1881). There is no server: a scheduled data pipeline
+forecast, with a long climate archive (back to 1814). There is no server: a scheduled data pipeline
 (Python + DuckDB + dbt) precomputes everything, and GitHub Pages serves static files at no cost.
 
 **Stack:** Python 3.12, `uv`, `httpx`, Polars, Parquet, DuckDB, dbt-core + dbt-duckdb, `pytest`, `ruff`, `mypy`,
@@ -24,7 +24,7 @@ forecast, with a long climate archive (back to 1881). There is no server: a sche
 <p>
   <img src="docs/screenshots/now.webp" width="200" alt="Now: the temperature on its sky over the Kyiv skyline, the next hours, the sun card, tomorrow, wind, pressure and humidity">
   <img src="docs/screenshots/months.webp" width="200" alt="Months: the 45-day outlook against the normal, a daily chart of highs and lows, then week by week">
-  <img src="docs/screenshots/history.webp" width="200" alt="History: the record low and high of this day since 1881 as a scale with the normal and today, today's place among the years, and the same for rain and snow">
+  <img src="docs/screenshots/history.webp" width="200" alt="History: the record low and high of this day as a scale with the normal and today, today's place among the years, and the same for rain and snow">
 </p>
 
 *Phone screenshots of the three main pages, 16 December 2026.*
@@ -33,7 +33,7 @@ forecast, with a long climate archive (back to 1881). There is no server: a sche
 |---|---|
 | **Now** | The weather now, the next 12 hours as weather over the city, the sun and the moon, tomorrow; a tap opens the next 7 days as columns with a bar from min to max |
 | **Months** | The next 45 days week by week against the normal (EC46, GEFS, GEM), 6 months ahead (SEAS5) |
-| **History** | This day since 1881, temperature and rain: records, normal, today's place among the years; the day's length over the year; the last 12 months, the warming trend, stripes of temperature and rain, the seasons then and now |
+| **History** | This day in history (temperature since 1856, rain since 1881): records, normal, today's place among the years; the day's length over the year; the last 12 months, the warming trend, stripes of temperature (since 1814) and rain, the seasons then and now |
 | **Sources** / **How it works** | Every source with its licence; the pipeline and the rules of the mean |
 
 On a phone the site installs as an app (PWA) and works offline ([front end](docs/frontend.md#pwa)).

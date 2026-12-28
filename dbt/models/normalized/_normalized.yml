@@ -37,6 +37,14 @@ models:
               arguments:
                 values: [noaa_ghcnd, noaa_ghcnh]
 
+  - name: nrm_daily_early_readings
+    description: >
+      The lowest and highest reading of each Kyiv day 1856-1880, without the digitising errors, °C. Only for the
+      records of mart_on_this_day: readings at fixed hours miss the day's real extremes.
+    columns:
+      - name: kyiv_date
+        data_tests: [not_null, unique]
+
   - name: nrm_daily_observed
     description: >
       The observed votes in one shape, one row per (Kyiv day, model): ERA5 (complete days), station 33345, NASA POWER.
