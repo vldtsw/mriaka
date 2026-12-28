@@ -807,18 +807,20 @@ def year_curve(points: list[dict[str, Any]], marks: list[dict[str, Any]], timezo
     }
 
 
-# The next 24 hours over the city of Now's weather block (round HF4, user 2026-12-28; before, a chart in a block of its
-# own). x is the time, from the hour of now at HOURS_X0 to the same hour tomorrow; the units are those of the city's
+# The next 12 hours over the city of Now's weather block (round HF4, user 2026-12-28; before, a chart in a block of its
+# own). x is the time, from the hour of now at HOURS_X0 to 12 hours later; the units are those of the city's
 # drawing (_macros.html.j2, kyiv_skyline), 412 wide. The hours stand on the ground, not in the sky with the weather:
 # there they crowded it, and the ground takes white text by day and at night.
 HOURS_W, HOURS_X0 = 412.0, 16.0
-HOURS_LABELS = range(2, 24, 4)  # the hours with a number and a time; each has the sky of the 4 hours around it
+HOURS_SHOWN = 12  # now.json has 24: export.py also looks in them for the next rain of today
+HOURS_STEP = 2  # from one number and time to the next; 6 fit the width
+HOURS_LABELS = range(HOURS_STEP // 2, HOURS_SHOWN, HOURS_STEP)  # each has the sky of the 2 hours around it
 FALL_TOP, FALL_BOTTOM = 27.0, 84.0  # from under the clouds to the hills
 SUN_DAYS = (("sunrise", "sunset"), ("next_sunrise", "next_sunset"))
-FALL_PER_HOUR = 13  # the drops or flakes of an hour with a chance of 100 %
+FALL_PER_HOUR = 26  # the drops or flakes of an hour with a chance of 100 %
 FALL_TURNS = 8  # the drops or flakes fall in so many turns, one path each (design.css, .scene-fall)
 FALL_TRIES = 14  # the random places that a drop chooses from: more = more even, fewer = more by chance
-FALL_MIN_HOURS = 3  # the narrowest rain or snow: about as wide as a cloud
+FALL_MIN_HOURS = 1.5  # the narrowest rain or snow: about as wide as a cloud
 
 
 def cell_sky(hours: list[dict[str, Any]]) -> str:
@@ -837,7 +839,8 @@ def hours_scene(hours: list[dict[str, Any]], sun: dict[str, Any], chance_min_pct
     kind), what falls as SVG paths of dots and strokes, one per turn (`snow`, `rain`: under its own hour, more of it for
     a higher chance; a short one across its cloud), the hours on the ground (`labels`, `left` in %) and the same in
     words (`said`: only here the chance is a number). Clear hours side by side have one sun or one moon in their middle,
-    every cloud stands over its 4 hours."""
+    every cloud stands over its 2 hours."""
+    hours = hours[: HOURS_SHOWN + 1]
     step = (HOURS_W - 2 * HOURS_X0) / (len(hours) - 1)
     times = [datetime.fromisoformat(h["time"]) for h in hours]
     lit = [(datetime.fromisoformat(sun[a]), datetime.fromisoformat(sun[b])) for a, b in SUN_DAYS]
@@ -847,7 +850,7 @@ def hours_scene(hours: list[dict[str, Any]], sun: dict[str, Any], chance_min_pct
 
     cells = []
     for i in HOURS_LABELS:
-        sky = cell_sky(hours[i - 2 : i + 2])
+        sky = cell_sky(hours[i - HOURS_STEP // 2 : i + HOURS_STEP // 2])
         night = not any(rise <= times[i] < down for rise, down in lit)
         cells.append((f"{sky}-night" if night and sky in NIGHT_FORMS else sky, i))
     signs = []
@@ -856,12 +859,12 @@ def hours_scene(hours: list[dict[str, Any]], sun: dict[str, Any], chance_min_pct
         one = kind.removesuffix("-night") in NIGHT_FORMS
         signs += [{"kind": kind, "x": x_of(i)} for i in ([sum(at) / len(at)] if one else at)]
 
-    # What falls as bands: kind, first hour, width in hours, drops or flakes. One or two hours of a kind alone are only
-    # a few strokes, in a gap between two clouds or cut off at the edge, so they fall across the whole cloud over them.
+    # What falls as bands: kind, first hour, width in hours, drops or flakes. One hour of a kind alone is only
+    # a few strokes, in a gap between two clouds or cut off at the edge, so it falls across the whole cloud over it.
     def amount(i: int) -> int:
-        return max(3, round((hours[i]["precipitation_probability_pct"] or 0) / 100 * FALL_PER_HOUR))
+        return max(6, round((hours[i]["precipitation_probability_pct"] or 0) / 100 * FALL_PER_HOUR))
 
-    bands: list[tuple[str, float, int, int]] = []
+    bands: list[tuple[str, float, float, int]] = []
     for falls, group in itertools.groupby(range(len(hours) - 1), key=lambda i: hours[i]["falls"]):
         wet = list(group)
         if falls is None:
@@ -869,9 +872,9 @@ def hours_scene(hours: list[dict[str, Any]], sun: dict[str, Any], chance_min_pct
         if len(wet) >= FALL_MIN_HOURS:
             bands += [(falls, i, 1, amount(i)) for i in wet]
             continue
-        for cloud, under in itertools.groupby(wet, key=lambda i: HOURS_LABELS[i // 4]):
+        for cloud, under in itertools.groupby(wet, key=lambda i: HOURS_LABELS[i // HOURS_STEP]):
             most = max(amount(i) for i in under)
-            bands.append((falls, cloud - FALL_MIN_HOURS / 2, FALL_MIN_HOURS, most * FALL_MIN_HOURS))
+            bands.append((falls, cloud - FALL_MIN_HOURS / 2, FALL_MIN_HOURS, round(most * FALL_MIN_HOURS)))
 
     # The places are random, but not anywhere: of a few random places each drop takes the one farthest from the others,
     # so there are no lumps, and no rows either (steps of a fixed fraction stood in straight lines). One seed: the same

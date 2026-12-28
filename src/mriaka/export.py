@@ -70,7 +70,7 @@ DAYS_PROBABILITY_MIN_PCT = 30
 # The least distance from 0 °C (°C) at which a day's bar has its full colour (column_stops).
 FULL_COLOUR_MIN_C = 3.0
 
-HOURS_AHEAD = 24  # the Now page: the next 24 hours over the city (build.hours_scene)
+HOURS_AHEAD = 24  # the Now page: the next rain of today, and the hours over the city (build.hours_scene shows 12)
 
 NOW_SCHEMA = {
     "time_utc": pl.Datetime("us", "UTC"),

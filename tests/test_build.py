@@ -651,17 +651,18 @@ def test_the_year_curve_spans_the_shortest_to_the_longest_day():
 
 
 def test_the_weather_over_the_city_stands_at_its_hours():
-    # From 09:00 UTC, 380 units for 24 hours from x 16: the one hour of snow (60 %, from 15:00) falls across its
-    # cloud, the 3 hours around 15:00.
+    # From 09:00 UTC, 380 units for 12 hours from x 16: the one hour of snow (60 %, from 15:00) falls across its
+    # cloud, 1.5 hours wide around 16:00.
     scene = hours_scene(NOW["hours"], SUN, 15, "Europe/Kyiv")
     xs = [float(x) for x in re.findall(r"M([\d.]+) ", "".join(scene["snow"]))]
-    assert len(xs) == 24 and 16 + 4.5 * 380 / 24 <= min(xs) and max(xs) <= 16 + 7.5 * 380 / 24
+    assert len(xs) == 24 and 16 + 6.25 * 380 / 12 <= min(xs) and max(xs) <= 16 + 7.75 * 380 / 12
     assert not any(scene["rain"]) and "up to 60% at 17:00" in scene["said"]
-    assert [sign["kind"] for sign in scene["signs"]] == ["cloudy", "wet", *["cloudy"] * 4]
-    # A clear day and night: one sun, one moon and the next sun, by our sunset and sunrise.
+    assert [sign["kind"] for sign in scene["signs"]] == [*["cloudy"] * 3, "wet", *["cloudy"] * 2]
+    # Clear hours: one sun and one moon by our sunset, then the moon and the next sun by the next sunrise.
     clear = [h | {"weather_code": 0, "falls": None} for h in NOW["hours"]]
-    signs = hours_scene(clear, SUN, 15, "Europe/Kyiv")["signs"]
-    assert [sign["kind"] for sign in signs] == ["clear", "clear-night", "clear"]
+    for hours, kinds in ((clear, ["clear", "clear-night"]), (clear[12:], ["clear-night", "clear"])):
+        signs = hours_scene(hours, SUN, 15, "Europe/Kyiv")["signs"]
+        assert [sign["kind"] for sign in signs] == kinds
 
 
 def test_the_marks_of_the_year_come_at_the_published_times():

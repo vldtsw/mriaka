@@ -63,9 +63,9 @@
       {%- if wet_next.time and not wet_next.now %} id="wet" data-from="{{ wet_next.time }}" data-then="{{ (dict(wet_next, now=true) | wet_hour(tz, c.weather_code) or {"text": ""}).text }}"{% endif %}><span class="text-cold">{{ icon(wet.icon, ICON_SIZE.text, label=wet.kind, stroke_width=2.4, cls="inline-block align-[-3px]") }}</span> <span>{{ wet.text }}</span></p>{% endif %}
   </div>
   </div>
-  {# The next 24 hours, on the ground of the city; their weather is in the sky over them (build.hours_scene, round
+  {# The next 12 hours, on the ground of the city; their weather is in the sky over them (build.hours_scene, round
      HF4). No visible title (2026-12-14): the times say what it is; a screen reader hears one sentence. #}
-  <p class="sr-only">Next 24 hours. {{ scene.said }}</p>
+  <p class="sr-only">Next 12 hours. {{ scene.said }}</p>
   <ul class="hero-hours" aria-hidden="true">
     {% for l in scene.labels %}<li style="left: {{ l.left }}%"><span class="num text-sm font-semibold">{{ l.temperature_c | signed }}°</span><span class="text-xs">{{ l.time }}</span></li>
     {% endfor %}
@@ -155,7 +155,7 @@
          {%- if sky %} data-sky='{{ now.sun.sky | tojson }}'
          style="--day-pos: {{ sky.day_pos }}; --night-pos: {{ sky.night_pos }}; --glow: {{ sky.glow }}"{% endif %}
          class="card surface-second{{ (' sky-card ' ~ ('sky-night' if sky.night else 'sky-day')) if sky else '' }} sky-instant page-block relative overflow-hidden py-0">
-  {# A hidden heading per block, as Next 24 hours: a screen reader jumps between the blocks by heading. #}
+  {# A hidden heading per block, as Next 12 hours: a screen reader jumps between the blocks by heading. #}
   <h2 class="sr-only">Sunrise and sunset</h2>
   {# Stars at night (T3), under the arc and the text; static/now.js hides them by day. No star stands behind a text
      (user, 2026-12-06: one sat on the sunrise time): each layer of stars belongs to the part it keeps clear of
