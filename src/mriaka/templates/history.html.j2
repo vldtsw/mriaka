@@ -130,7 +130,7 @@
 {% set year = year_curve(sun.year, sun.year_marks, tz) %}
 <section aria-labelledby="light-title" class="section">
   <div class="card text-xs">
-    {{ section_head("light-title", "Day length", "today " ~ (sun.day_length_min | duration)) }}
+    {{ section_head("light-title", "Day length", "today " ~ (sun.day_length_min | duration), info="light") }}
     <div class="relative">
     <svg viewBox="0 0 {{ year.w }} {{ year.h }}" width="100%" aria-hidden="true" class="block overflow-visible" font-size="10">
       <defs><linearGradient id="year-light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="year-light" stop-opacity=".45"/><stop offset="1" class="year-light" stop-opacity=".05"/></linearGradient></defs>
@@ -154,6 +154,10 @@
     </div>
     <p class="sr-only">{{ year.said }}</p>
   </div>
+  {% call chart_info("light", "Day length") %}
+    <p>From sunrise to sunset, counted while any edge of the Sun is above the horizon. Tap a mark under the curve to see what happens on that day.</p>
+    <p>Data: calculated from the date and the location of Kyiv (NOAA formulas).</p>
+  {% endcall %}
 </section>
 {% for m in year.marks %}
 {% call popover_card(m.id, m.name ~ " · " ~ m.date) %}<p class="mt-1 text-pretty">{{ m.text }}</p>{% endcall %}
