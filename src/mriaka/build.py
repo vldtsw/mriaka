@@ -34,7 +34,7 @@ from mriaka.charts import COLOURS
 from mriaka.config import attributed_providers, load_config
 from mriaka.export_common import dbt_var, whole_degrees
 from mriaka.ingest.storage import atomic_write
-from mriaka.weather_codes import icon_name, weather, word_beyond_icon
+from mriaka.weather_codes import NIGHT_FORMS, icon_name, weather, word_beyond_icon
 
 PACKAGE = Path(__file__).parent
 TEMPLATES = PACKAGE / "templates"
@@ -121,13 +121,13 @@ def environment() -> Environment:
     env.filters["weather_icon"] = icon_name
     env.globals["sun_state"] = sun_state
     env.globals["sky_state"] = sky_state
-    env.globals["than_normal"] = than_normal
     env.globals["weather_sky"] = weather_sky
     env.globals["moon_state"] = moon_state
     env.globals["sky_lines"] = sky_lines
     env.globals["day_change"] = day_change
     env.globals["arc_pass"] = arc_pass
     env.globals["year_curve"] = year_curve
+    env.globals["hours_scene"] = hours_scene
     env.globals["sky_details"] = sky_details
     env.globals["dial_point"] = dial_point
     env.globals["dial"] = {"c": DIAL_C, "r": DIAL_R, "width": DIAL_WIDTH, "moon_r": DIAL_MOON_R, "hand": DIAL_HAND}
@@ -235,36 +235,6 @@ def weather_sky(code: int | None, is_day: bool) -> str:
     else:
         sky, dark = WEATHER_SKIES[name]
     return f"{sky} surface-sky-dark" if dark else sky
-
-
-# The pill under Now's temperature: today's mean temperature ((min + max) / 2) against the 1991-2020 normal of the
-# date. Its words follow the step, not the rounded difference: a day inside the 30-70 % band of the same dates in 30
-# years (mart_normals) is "Near normal" even at -1.7° (user, 2026-12-15: "2° colder than usual" beside the colour of a
-# usual day read as a contradiction; "As usual" was unclear). No colour on the pill since then. The same words as the
-# 45-day card of Months (export_months.outlook_verdict).
-def than_normal(today: dict[str, Any], normal: dict[str, float] | None) -> str | None:
-    """The words of today against the normal: "3° colder than normal" below the 30 % point of 30 years, "3° warmer
-    than normal" above the 70 % point, else "Near normal". None without a normal or a temperature for today: no pill."""
-    step = normal_step(today, normal)
-    if step is None:
-        return None
-    if step["kind"] == "near":
-        return "Near normal"
-    return f"{abs(step['degrees'])}° {'warmer' if step['kind'] == 'warm' else 'colder'} than normal"
-
-
-def normal_step(day: dict[str, Any], normal: dict[str, float] | None) -> dict[str, Any] | None:
-    """A day's mean ((min + max) / 2) against the normal of its date: `kind` "near" inside the 30-70 % band of the
-    same dates in 30 years, else "warm" or "cold"; `degrees` the signed whole difference, at least ±1 for an unusual
-    day (never "0° colder"). None without a normal or a temperature."""
-    low, high = day.get("temperature_min_c"), day.get("temperature_max_c")
-    if normal is None or low is None or high is None:
-        return None
-    anomaly = (low + high) / 2 - normal["temperature_mean_c"]
-    if normal["mean_anomaly_p30_c"] < anomaly <= normal["mean_anomaly_p70_c"]:  # a value on a cut: the step below
-        return {"kind": "near", "degrees": round(anomaly)}
-    degrees = max(1, abs(round(anomaly)))
-    return {"kind": "warm" if anomaly > 0 else "cold", "degrees": degrees if anomaly > 0 else -degrees}
 
 
 def duration(minutes: float) -> str:
@@ -804,6 +774,91 @@ def year_curve(points: list[dict[str, Any]], marks: list[dict[str, Any]], timezo
         "months": months,
         "said": f"Day length over the year: today {duration(today['min'])}, shortest {said(shortest)}, longest "
         f"{said(longest)}.",
+    }
+
+
+# The next 24 hours over the city of Now's weather block (round HF4, user 2026-12-28; before, a chart in a block of its
+# own). x is the time, from the hour of now at HOURS_X0 to the same hour tomorrow; the units are those of the city's
+# drawing (_macros.html.j2, kyiv_skyline), 412 wide. The hours stand on the ground, not in the sky with the weather:
+# there they crowded it, and the ground takes white text by day and at night.
+HOURS_W, HOURS_X0 = 412.0, 16.0
+HOURS_LABELS = range(2, 24, 4)  # the hours with a number and a time; each has the sky of the 4 hours around it
+FALL_TOP, FALL_BOTTOM = 27.0, 84.0  # from under the clouds to the hills
+SUN_DAYS = (("sunrise", "sunset"), ("next_sunrise", "next_sunset"))
+FALL_PER_HOUR = 13  # the drops or flakes of an hour with a chance of 100 %
+
+
+def cell_sky(hours: list[dict[str, Any]]) -> str:
+    """The sky of a few hours as one sign: "thunder" or "wet" when something falls in one of them, else the most
+    common of clear, partly, cloudy and fog (the cloudier one of two that are as common)."""
+    if any(h["falls"] for h in hours):
+        return "thunder" if any(icon_name(h["weather_code"]) == "thunder" for h in hours) else "wet"
+    order = ["clear", "partly", "cloudy", "fog"]
+    # A code of rain without a chance or an amount to show is a cloud.
+    names = [name if (name := icon_name(h["weather_code"])) in order else "cloudy" for h in hours]
+    return max(order, key=lambda name: (names.count(name), order.index(name)))
+
+
+def hours_scene(hours: list[dict[str, Any]], sun: dict[str, Any], chance_min_pct: int, timezone: str) -> dict[str, Any]:
+    """now.json's hours (the hour of now first) as the weather over the city: the signs of the sky (`signs`: x and
+    kind), what falls as SVG paths of dots and strokes (`snow`, `rain`: under its own hour, more of it for a higher
+    chance), the hours on the ground (`labels`, `left` in %) and the same in words (`said`: only here the chance is a
+    number). Clear hours side by side have one sun or one moon in their middle, every cloud stands over its 4 hours."""
+    step = (HOURS_W - 2 * HOURS_X0) / (len(hours) - 1)
+    times = [datetime.fromisoformat(h["time"]) for h in hours]
+    lit = [(datetime.fromisoformat(sun[a]), datetime.fromisoformat(sun[b])) for a, b in SUN_DAYS]
+
+    def x_of(hour: float) -> float:
+        return round(HOURS_X0 + hour * step, 1)
+
+    cells = []
+    for i in HOURS_LABELS:
+        sky = cell_sky(hours[i - 2 : i + 2])
+        night = not any(rise <= times[i] < down for rise, down in lit)
+        cells.append((f"{sky}-night" if night and sky in NIGHT_FORMS else sky, i))
+    signs = []
+    for kind, run in itertools.groupby(cells, key=lambda cell: cell[0]):
+        at = [i for _, i in run]
+        one = kind.removesuffix("-night") in NIGHT_FORMS
+        signs += [{"kind": kind, "x": x_of(i)} for i in ([sum(at) / len(at)] if one else at)]
+
+    # The places are steps of two fixed fractions, not random: the same on every build, and no two flakes touch (this
+    # pair keeps the closest two farthest apart, of the ones tried).
+    snow, rain, n = "", "", 0
+    for i, h in enumerate(hours[:-1]):
+        if h["falls"] is None:
+            continue
+        for _ in range(max(3, round((h["precipitation_probability_pct"] or 0) / 100 * FALL_PER_HOUR))):
+            n += 1
+            x = HOURS_X0 + (i + n * 0.8449 % 1) * step
+            y = FALL_TOP + n * 0.3018 % 1 * (FALL_BOTTOM - FALL_TOP)
+            if h["falls"] == "snow" or (h["falls"] == "freezing rain" and n % 2):
+                snow += f"M{x:.1f} {y:.1f}v.01"
+            else:
+                rain += f"M{x:.1f} {y - 4:.1f}l-2.6 8"
+
+    labels = [
+        {
+            "left": round(x_of(i) / HOURS_W * 100, 2),
+            "temperature_c": hours[i]["temperature_c"],
+            "time": local_time(hours[i]["time"], timezone),
+        }
+        for i in HOURS_LABELS
+    ]
+    said = ", ".join(f"{whole_degrees(label['temperature_c'])}° at {label['time']}" for label in labels)
+    likely = max(hours, key=lambda h: h["precipitation_probability_pct"] or 0)
+    top = likely["precipitation_probability_pct"] or 0
+    chance = (
+        f"up to {top}% at {local_time(likely['time'], timezone)}"
+        if top >= chance_min_pct
+        else f"under {chance_min_pct}%"
+    )
+    return {
+        "signs": signs,
+        "snow": snow,
+        "rain": rain,
+        "labels": labels,
+        "said": f"Temperature: {said}. Chance of rain or snow: {chance}.",
     }
 
 

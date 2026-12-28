@@ -5,7 +5,7 @@
       dark colours from here for the charts.
    2. Components (@layer components): the shapes that repeat on the pages: `page-frame`, `nav-bar`, `page-block`,
       `section`, `card`, `disclosure`, `icon-button`, `section-title`, `note`, `chart-caption`, `legend`,
-      `normal-band`, `rows`, `data-table`, `hour-cell`, `temp-bar`, `chance-badge`, `pill` (`pill-warm`, `pill-cold`, `pill-plain`), `step-pill`, `range-dot` (a day's
+      `normal-band`, `rows`, `data-table`, `temp-bar`, `chance-badge`, `pill` (`pill-warm`, `pill-cold`, `pill-plain`), `range-dot` (a day's
       "−4° · 0°"; markup: the macro `temperature_pair`), the days of Now's Tomorrow card (`week-mini`,
       `day-col` and its parts; markup: the macro `day_column`), and the drawings of Now: `sky-arc` (the sun and the
       moon), `sky-card` (`sky-day`, `sky-night`, `sky-instant`). A template writes `class="card"`, not a long list
@@ -73,8 +73,7 @@
      only where it means something: cold, rain and snow, the sky of Now's weather block). */
   --color-bg: #101113;       /* page (graphite; #17191d until round CM3, 2026-12-15: the cards did not stand out) */
   --color-card: #2b2e34;     /* cards, charts */
-  --color-night: #202226;    /* hour cells after sunset: halfway from the card to the page; by day a cell is
-                                `bg-card` (2026-12-15: a lighter cell looked selected) */
+  --color-night: #202226;    /* a darker card: halfway from the card to the page */
   --color-nav: #0a0b0c;      /* bottom menu */
   --color-line: #3e4147;     /* borders */
   --color-line-2: #60646c;   /* dashed lines */
@@ -85,7 +84,7 @@
   --color-sun: #f2b632;      /* the sun's own gold in the drawings (the sun card, its icons): the same on every
                                 block, where --color-accent changes */
   --color-cold: #bfd8ff;     /* temperatures below 0 °C, rain and snow */
-  --color-rain: #4fd1e8;     /* the chance badge of Now's hours and of its days (aqua): apart from the
+  --color-rain: #4fd1e8;     /* the chance badge of Now's days (aqua): apart from the
                                 temperature blue */
   --color-warm: #ffa37a;     /* temperatures of 25 °C and more */
   --color-warn: #f5c46b;     /* the "data is not fresh" note */
@@ -224,7 +223,7 @@
     background: var(--color-card);
     padding: 0.75rem 1rem;
   }
-  /* The title of a section or a card ("Next hours", "Week by week"). */
+  /* The title of a section or a card ("Week by week"). */
   .section-title {
     font-size: var(--text-sm);
     line-height: 1.5;
@@ -297,23 +296,7 @@
     font-weight: 400;
     text-align: left;
   }
-  /* One hour of a forecast (Now: the next hours): a small rounded cell, its
-     lines centred, darker after sunset (`hour_cell` in _macros.html.j2).
-     88 px high: the hours, the sun card under them and Tomorrow are 88 : 66 : 44 px, 4 : 3 : 2, a step down in
-     the order they matter (round CJ4, user 2026-12-15; before, 80 : 73 : 44). */
-  .hour-cell {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.125rem;
-    border-radius: var(--radius-card);
-    padding: 0.5rem 0;
-    --block-bg: var(--color-card);
-    background: var(--block-bg);
-  }
-  /* An hour after sunset (sun.py: the sun under the horizon). */
-  .hour-night { --block-bg: var(--color-night); }
-  /* The chance of rain or snow of an hour (Now, from 15 %): an aqua pill on the top right corner of the icon (design
+  /* The chance of rain or snow (Now's days, from 15 %): an aqua pill on the top right corner of the icon (design
      canvas, round Y1; user, 2026-12-06), so it takes no line of the cell and stays away from the temperature. Its
      parent is the icon's `relative` box (28 px); 14 px to the right of it is the cell's edge. The ring in the
      cell's colour cuts it off the icon.
@@ -331,7 +314,7 @@
     font-size: var(--text-2xs);
     white-space: nowrap;
   }
-  /* The ring is the colour of what the badge sits on: `--block-bg`, set by the hour cell and the paper block. */
+  /* The ring is the colour of what the badge sits on: `--block-bg`, set by the paper block; else a card. */
   .chance-badge { box-shadow: 0 0 0 1.5px var(--block-bg, var(--color-card)); }
 
   /* A day's amount of rain or snow under its icon: as small as the chance badge's digits (user, 2026-12-14). */
@@ -692,16 +675,6 @@
      4.5:1 on plain paper). */
   .tomorrow-warmer { --color-third: #fae3cf; --color-muted: #66525d; --color-chance: #2b47b8; }
   .tomorrow-colder { --color-third: #dfe8f9; --color-muted: #66525d; --color-chance: #2b47b8; }
-  /* The pill "3° colder than normal" (build.than_normal): a tint of the block's text colour (ink on a light sky,
-     white on a dark one). Words only, no colour of a step (user, 2026-12-15). */
-  .step-pill {
-    border-radius: 9999px;
-    padding: 0.125rem 0.75rem;
-    font-size: var(--text-sm);
-    line-height: var(--text-sm--line-height);
-    background: color-mix(in srgb, var(--color-text) 12%, transparent);
-  }
-
   /* The weather block of Now is the sky of the weather now over a drawing of Kyiv (the design canvas, round CK2;
      user, 2026-12-15): build.weather_sky picks one `sky-w-*` class from the weather icon and the hour. A sky is two
      colours, top and bottom; a light sky takes the ink below, a dark one (at night, a thunderstorm) adds
@@ -719,6 +692,9 @@
     --color-line: color-mix(in srgb, #132032 15%, transparent);
     --color-line-2: #6b7685;
     --city-windows: transparent;
+    --city-text: #ffffff;    /* the hours on the ground */
+    --cloud: #f3f5f7;
+    --cloud-wet: #71829a;
     color: var(--color-text);
   }
   .surface-sky-dark {
@@ -732,13 +708,15 @@
     --color-line: color-mix(in srgb, #ffffff 15%, transparent);
     --color-line-2: #8a909a;
     --city-windows: #ffcf6a;
+    --cloud: #6c7582;
+    --cloud-wet: #4b586b;
     color: var(--color-text);
   }
   .sky-w-clear { --sky-top: #7fb3e8; --sky-low: #d2e5f6; --city: #4f6784; --city-domes: #d9a441; }
   .sky-w-partly { --sky-top: #98b6d3; --sky-low: #dbe5ee; --city: #566a82; --city-domes: #c9a050; }
   .sky-w-cloudy { --sky-top: #a9b1ba; --sky-low: #dcdfe3; --city: #5f6874; --city-domes: #b8995a; }
   .sky-w-snow { --sky-top: #aab3bd; --sky-low: #e2e5e8; --city: #66707c; --city-domes: #b8995a; }
-  .sky-w-fog { --sky-top: #b9bec4; --sky-low: #e6e8ea; --city: #8b929b; --city-domes: #b8a477; }
+  .sky-w-fog { --sky-top: #b9bec4; --sky-low: #e6e8ea; --city: #8b929b; --city-domes: #b8a477; --city-text: #132032; }
   .sky-w-rain { --sky-top: #a1aab4; --sky-low: #c9ced4; --city: #5a636e; --city-domes: #a88d52; }
   .sky-w-thunder { --sky-top: #2f3640; --sky-low: #464e5a; --city: #1c2027; --city-domes: #6d5a35; }
   .sky-w-clear-night { --sky-top: #0f1522; --sky-low: #27314a; --city: #070a12; --city-domes: #6d5a35; }
@@ -746,14 +724,37 @@
   .sky-w-cloudy-night { --sky-top: #1f242b; --sky-low: #3a414b; --city: #0b0d10; --city-domes: #6d5a35; }
   .sky-w-thunder-night { --sky-top: #15181d; --sky-low: #30353e; --city: #050607; --city-domes: #6d5a35; }
 
-  /* The layout of that block: the city along the bottom edge (its own 84 px under the text), the text above it. The
-     city is first in the block and the text's box is positioned, so the text paints over the city. */
-  .hero-sky { position: relative; overflow: hidden; padding-bottom: 5.25rem; }
+  /* The layout of that block: the city along the bottom edge with the hours on its ground, the text above it. The
+     padding keeps the text over the clouds of the hours (their top is 133 px over the edge on the Pixel 7a). The city is
+     first in the block and the text's box is positioned, so the text paints over the city. */
+  .hero-sky { position: relative; overflow: hidden; padding-bottom: 8.5rem; }
   .hero-sky > div { position: relative; }
-  .hero-city { position: absolute; inset: auto 0 0; display: block; width: 100%; height: auto; }
+  .hero-city { position: absolute; inset: auto 0 0; display: block; width: 100%; height: auto; overflow: visible; }
   .hero-city .city-body { fill: var(--city); }
   .hero-city .city-domes { fill: var(--city-domes); }
   .hero-city .city-windows { fill: var(--city-windows); }
+  /* The weather of the next hours over the city (build.hours_scene): behind the city, in the colours of the sky. */
+  .scene-cloud { fill: var(--cloud); }
+  .scene-wet .scene-cloud { fill: var(--cloud-wet); }
+  .scene-sun { fill: var(--color-sun); }
+  .scene-moon { fill: #ffffff; }
+  .scene-stars, .scene-snow, .scene-rain, .scene-fog, .scene-bolt { fill: none; stroke: #ffffff; stroke-linecap: round; }
+  .scene-stars { stroke-width: 2.2; }
+  .scene-snow { stroke-width: 4; }
+  .scene-rain { stroke: var(--color-cold); stroke-width: 1.8; }
+  .scene-fog { stroke: var(--cloud); stroke-width: 3.5; }
+  .scene-bolt { stroke: var(--color-sun); stroke-width: 2.4; stroke-linejoin: round; }
+  /* HTML over the drawing, so a time keeps its 12 px on every phone. */
+  .hero-hours { position: absolute; inset: auto 0 0.625rem; height: 2rem; color: var(--city-text); }
+  .hero-hours li {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1rem;
+    transform: translateX(-50%);
+  }
+  .hero-hours span { line-height: inherit; }
   /* The day and the night icon of a clear or partly cloudy sky; static/now.js shows one (the `hidden` attribute). */
   .hero-icon { display: flex; }
   .hero-icon[hidden] { display: none; }
@@ -768,10 +769,8 @@
     padding-right: 0.05em;
     font-variant-numeric: tabular-nums;
   }
-  /* A `short:` screen (an iPhone app): 21 px lower in all, 112 px digits and 8 px less over the city; with CI's
-     sample day (a rain line under the range) Now was 16 px too high there. */
+  /* A `short:` screen (an iPhone app): 112 px digits; the page is higher than the screen there else. */
   @media (max-height: 52rem) {
-    .hero-sky { padding-bottom: 4.75rem; }
     .hero-temp { font-size: var(--text-hero-short); }
   }
 
@@ -783,7 +782,7 @@
      horizon near both ends (--glow). The night is a layer over the day (::before), so the switch at the sunset is a
      2 s fade of that layer: a gradient itself cannot fade. By day the text is ink, at night white: no colour lets both
      reach 4.5:1, so the text turns at one moment too. The stars are dark by day (after sunset), light at night. */
-  /* 66 px high (round CJ4, see .hour-cell): its content is 57 px, centred (`items-center`, `py-1`). */
+  /* 66 px high (round CJ4): its content is 57 px, centred (`items-center`, `py-1`). */
   .sky-card {
     min-height: 4.125rem;
     --day-pos: 0.5;

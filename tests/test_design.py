@@ -129,7 +129,7 @@ def sky_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
                 yield f"{step} {t} on {end}", resolve(text[t], tokens), end, WCAG_AA
 
     # Now's weather block: every sky build.weather_sky can give (a missing class would leave the block without a
-    # background), its text on both colours and on the step pill's tint of that text.
+    # background) and its text on both colours.
     light, dark = surface_colours(css, "surface-sky"), surface_colours(css, "surface-sky-dark")
     for day, code in itertools.product((True, False), CODES):
         sky, *more = weather_sky(code, day).split()
@@ -139,7 +139,11 @@ def sky_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
         for end in stops:
             for t in TEXT_TOKENS:
                 yield f"{sky} {t} on {end}", resolve(text[t], tokens), end, WCAG_AA
-            yield f"{sky} pill on {end}", text["sec"], mix(text["text"], end, 0.12), WCAG_AA
+        # The hours on the ground: the sky's own colour of the text, else the one of every sky.
+        ground, hours = (re.search(rf"--{name}:\s*(#[0-9a-f]{{6}})", block(css, sky)) for name in ("city", "city-text"))
+        hours = hours or re.search(r"--city-text:\s*(#[0-9a-f]{6})", block(css, "surface-sky"))
+        assert ground and hours, sky
+        yield f"{sky} hours on the ground", hours.group(1), ground.group(1), WCAG_AA
 
     # The Tomorrow card on its warm and cold paper: the text, the amounts of the opened days and the badges' text on
     # their tints.

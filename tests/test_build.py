@@ -18,6 +18,7 @@ from mriaka.build import (
     compared_with_today,
     day_change,
     fill_measures,
+    hours_scene,
     measure_site,
     moon_state,
     precipitation_badge,
@@ -28,7 +29,6 @@ from mriaka.build import (
     sky_lines,
     sky_state,
     sun_state,
-    than_normal,
     uv_text,
     year_curve,
 )
@@ -94,17 +94,6 @@ SUN = {
     "year_marks": [{**m, "time": to_utc_text(m["time"])} for m in season_marks(date(2026, 6, 4), date(2027, 6, 5))],
 }
 
-# The normal of 4 Dec and the spread of the daily mean around it (mart_normals; the real numbers of 5 Dec).
-NORMAL = {
-    "temperature_min_c": -4.84,
-    "temperature_max_c": 2.58,
-    "temperature_mean_c": -1.13,
-    "mean_anomaly_p10_c": -7.17,
-    "mean_anomaly_p30_c": -1.29,
-    "mean_anomaly_p70_c": 2.54,
-    "mean_anomaly_p90_c": 4.96,
-}
-
 # The moon of 4–5 Dec 2026 in Kyiv (astral, checked against the US Naval Observatory): a waning crescent.
 MOON = {
     "events": [
@@ -150,17 +139,16 @@ NOW = {
     },
     "hours": [
         {
-            "time": f"2026-12-04T{10 + i:02d}:00:00Z",
+            "time": f"2026-12-{4 + (9 + i) // 24:02d}T{(9 + i) % 24:02d}:00:00Z",
             "temperature_c": -3.0 - i / 2,
-            "weather_code": 71 if i == 5 else 3,
-            "precipitation_probability_pct": {4: 14, 5: 60}.get(i, 0 if i else None),
-            "is_day": 10 + i < 14,
+            "weather_code": 71 if i == 6 else 3,
+            "precipitation_probability_pct": {5: 14, 6: 60}.get(i, 0 if i else None),
+            "falls": "snow" if i == 6 else None,
         }
-        for i in range(6)
+        for i in range(25)
     ],
     "sun": SUN,
     "moon": MOON,
-    "normal": NORMAL,
     "tomorrow": {
         "date": "2026-12-05",
         "temperature_min_c": -8.0,
@@ -434,11 +422,9 @@ def test_history_without_a_forecast(site):
 
 
 def test_a_chance_of_rain_or_snow_is_shown_only_from_15_percent(site):
-    # Now's hours and the days of its Tomorrow card: 14 % and 0 % are not shown.
+    # The days of Now's Tomorrow card: 14 % and 0 % are not shown.
     pattern = r"chance of rain or snow </span>(\d+)%"
     now = render(page("index.html"), site, DATA)
-    cells = now.split('id="hours-title"')[1].split("</section>")[0]
-    assert re.findall(pattern, cells) == ["60"]
     days = now.split('aria-label="Tomorrow and the next days"')[1].split("</section>")[0]
     assert DAILY["probability_min_pct"] == 15
     assert re.findall(pattern, days) == [str(c) for c in CHANCES if c is not None and c >= 15]
@@ -650,6 +636,19 @@ def test_the_year_curve_spans_the_shortest_to_the_longest_day():
     assert "shortest 7 h 5" in curve["said"] and " Dec, longest 16 h " in curve["said"] and " Jun." in curve["said"]
 
 
+def test_the_weather_over_the_city_stands_at_its_hours():
+    # From 09:00 UTC, 380 units for 24 hours from x 16: the 60 % of snow in the hour from 15:00 falls between its ends.
+    scene = hours_scene(NOW["hours"], SUN, 15, "Europe/Kyiv")
+    xs = [float(x) for x in re.findall(r"M([\d.]+) ", scene["snow"])]
+    assert len(xs) == 8 and 16 + 6 * 380 / 24 <= min(xs) and max(xs) <= 16 + 7 * 380 / 24
+    assert scene["rain"] == "" and "up to 60% at 17:00" in scene["said"]
+    assert [sign["kind"] for sign in scene["signs"]] == ["cloudy", "wet", *["cloudy"] * 4]
+    # A clear day and night: one sun, one moon and the next sun, by our sunset and sunrise.
+    clear = [h | {"weather_code": 0, "falls": None} for h in NOW["hours"]]
+    signs = hours_scene(clear, SUN, 15, "Europe/Kyiv")["signs"]
+    assert [sign["kind"] for sign in signs] == ["clear", "clear-night", "clear"]
+
+
 def test_the_marks_of_the_year_come_at_the_published_times():
     # The solstices and equinoxes from astral, the perihelion and aphelion from Meeus (astral's distance missed the
     # aphelion of 2026 by 32 h). Published (checked 2026-12-17): December solstice 2026 20:50 UTC (NZ Nautical
@@ -675,33 +674,6 @@ def test_every_id_is_unique_and_every_popover_button_opens_a_card(site):
         assert len(ids) == len(set(ids)), (p.file, sorted(i for i in set(ids) if ids.count(i) > 1))
         cards = set(re.findall(r'\sid="([^"]+)" popover', html))
         assert set(re.findall(r'popovertarget="([^"]+)"', html)) <= cards, p.file
-
-
-# A simple normal for the pill: mean 0°, the usual band from −2 to 2° (the 30 and 70 % points).
-SIMPLE_NORMAL = {
-    "temperature_mean_c": 0.0,
-    **{f"mean_anomaly_p{p}_c": c for p, c in ((10, -4), (30, -2), (70, 2), (90, 4))},
-}
-
-
-@pytest.mark.parametrize(
-    ("mean", "text"),
-    [
-        (-2.0, "2° colder than normal"),  # on a cut: the step below
-        (-1.67, "Near normal"),  # rounds to 2°, but inside the usual band (Now on 15 Dec 2026)
-        (2.0, "Near normal"),
-        (2.4, "2° warmer than normal"),
-    ],
-)
-def test_the_words_of_today_against_the_normal_follow_its_step(mean, text):
-    today = {"date": "2026-12-04", "temperature_min_c": mean - 3, "temperature_max_c": mean + 3}
-    assert than_normal(today, SIMPLE_NORMAL) == text
-
-
-def test_no_words_without_a_normal_or_a_temperature():
-    today = {"date": "2026-12-04", "temperature_min_c": None, "temperature_max_c": 1.0}
-    assert than_normal(today, SIMPLE_NORMAL) is None
-    assert than_normal({**today, "temperature_min_c": 0.0}, None) is None
 
 
 def kyiv(day: int, hm: str) -> str:

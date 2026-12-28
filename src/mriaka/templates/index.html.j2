@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import day_column, hour_cell, kyiv_skyline, page_header, popover_card, temperature_pair, temp_gradient, warnings_button, warnings_list %}
+{% from "_macros.html.j2" import day_column, kyiv_skyline, page_header, popover_card, temperature_pair, temp_gradient, warnings_button, warnings_list %}
 {% from "_icons.html.j2" import icon, ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The Now page (the colour blocks are the .surface-* variants of styles/design.css): data from site/data/now.json. #}
@@ -14,21 +14,21 @@
 {% set night = sun.x is none %}
 {% set moon = moon_state(now.moon, c.time, tz) %}
 {% set lines = sky_lines(now.sun, sun, moon, tz) %}
-{% set usual = than_normal(today, now.normal) %}
 {% set sky = sky_state(now.sun.sky, c.time) %}
 {{ page_header(now.location, now.updated_at, tz) }}
 
 {# The weather block: the sky of the weather now over Kyiv (round CK2, build.weather_sky; user, 2026-12-15).
-   flex-1: the block takes the free height of the screen; at most 27rem (26rem until the header became one line on
-   every screen, 2026-12-16: an empty band of 10 px on the Pixel 7a app), so a tall screen does not get a huge empty
+   flex-1: the block takes the free height of the screen; at most 32rem (less leaves an empty
+   band over the footer of the Pixel 7a app), so a tall screen does not get a huge empty
    card; the text stands in the middle of the sky above the city. The temperature is centred (user, 2026-12-15); the
    weather icon is small, in the line under it (round CL4: in the card's corner or over the number it did not look
    good). #}
 {# Day or night: the sun at the build time (export.py); static/now.js turns the sky and the icon at the sunset and
    the sunrise, at the same minute as the sun card. #}
 {% set air = weather_sky(c.weather_code, c.is_day) %}
-<section aria-label="The weather now" data-hero data-sky-day="{{ weather_sky(c.weather_code, true) }}" data-sky-night="{{ weather_sky(c.weather_code, false) }}" class="surface-sky {{ air }} hero-sky page-block flex max-h-108 flex-1 flex-col justify-center rounded-hero px-6 pt-4 text-center">
-  {{ kyiv_skyline() }}
+{% set scene = hours_scene(now.hours, now.sun, now.probability_min_pct, tz) %}
+<section aria-label="The weather now" data-hero data-sky-day="{{ weather_sky(c.weather_code, true) }}" data-sky-night="{{ weather_sky(c.weather_code, false) }}" class="surface-sky {{ air }} hero-sky page-block flex max-h-128 flex-1 flex-col justify-center rounded-hero px-6 pt-4 text-center">
+  {{ kyiv_skyline(scene) }}
   {# The stale-data icon in the top right corner, 12 px from the edges. #}
   {% if now.warnings %}{{ warnings_button(cls="absolute top-3 right-3") }}{% endif %}
   <div class="flex flex-col items-center">
@@ -36,7 +36,7 @@
   <p class="hero-temp">{{ temp_text }}°</p>
   {# The icon, then the weather in words only when the word says more than the icon ("Freezing rain", not "Clear";
      user, 2026-12-06); a screen reader still hears the icon's label. All in small letters, "freezing rain · feels
-     like −9°" (user, 2026-12-07): a note, not a sentence, as "❄ from 06:00" and "1° colder than normal". Small and
+     like −9°" (user, 2026-12-07): a note, not a sentence, as "❄ from 06:00". Small and
      muted: a note under the temperature, less than today's min … max below it (user, 2026-12-06). #}
   {%- set feels = ("feels like " ~ (c.apparent_temperature_c | signed) ~ "°") if c.apparent_temperature_c is not none else "" %}
   {%- set words = [c.weather_code | word_beyond_icon | lower, feels] | select | join(" · ") %}
@@ -48,34 +48,22 @@
   {%- endif %}{% if words %}<span>{{ words }}</span>{% endif %}</p>
   {# No visible "Today": the place under the temperature says it (user, 2026-12-05); a screen reader still hears it.
      Today's min … max is the second thing to read after the temperature (user, 2026-12-06): the biggest text under
-     it; the rain line after it and the pill stay small and plain. #}
+     it; the rain line after it stays small and plain. #}
   <p class="mt-1 text-muted"><span class="sr-only">Today </span>
     {{- temperature_pair(today.temperature_min_c, today.temperature_max_c, "text-xl") }}
     {#- The kind as an icon, as on the Tomorrow badge (user, 2026-12-07); a screen reader hears the word. Only a gap
         before it, no " · " (sheet DE2, user 2026-12-16): the range's own dot means "to"; the blue icon parts the note. #}
     {%- set wet = today.next_wet_hour | wet_hour(tz, c.weather_code) %}{% if wet %}<span class="ml-3 whitespace-nowrap text-sm"><span class="text-cold">{{ icon(wet.icon, ICON_SIZE.text, label=wet.kind, stroke_width=2.4, cls="inline-block align-[-3px]") }}</span> {{ wet.text }}</span>{% endif %}</p>
-  {# Today against the normal of the date, in words only (build.than_normal). Plain weight in the secondary colour: a
-     note, not the focus. #}
-  {% if usual %}<p class="step-pill mt-2 text-sec">{{ usual }}</p>{% endif %}
   </div>
+  {# The next 24 hours, on the ground of the city; their weather is in the sky over them (build.hours_scene, round
+     HF4). No visible title (2026-12-14): the times say what it is; a screen reader hears one sentence. #}
+  <p class="sr-only">Next 24 hours. {{ scene.said }}</p>
+  <ul class="hero-hours" aria-hidden="true">
+    {% for l in scene.labels %}<li style="left: {{ l.left }}%"><span class="num text-sm font-semibold">{{ l.temperature_c | signed }}°</span><span class="text-xs">{{ l.time }}</span></li>
+    {% endfor %}
+  </ul>
 </section>
 {% if now.warnings %}{{ warnings_list(now.warnings, tz, today.date) }}{% endif %}
-
-{# The cells stand on the page as tiles, with no card round them (round CI5, 2026-12-15); the cells' text is centred
-   in them (data-centred, scripts/screens.py). No visible title (2026-12-14): the hour in every cell says what the row is,
-   as the place under the temperature says "Today"; a screen reader still hears "Next hours". #}
-<section aria-labelledby="hours-title" class="page-block" data-centred>
-  <h2 id="hours-title" class="sr-only">Next hours</h2>
-  <ol class="grid grid-cols-6 gap-2">
-  {# The chance of rain or snow from 15 %, as on the days of the Tomorrow card: a badge on the icon's corner (user, 2026-12-06; before, a
-     line under the icon that every cell kept, empty without rain or snow). No line under the temperature (user,
-     2026-12-06: the wind went; an amount of rain in only some cells was not clear either); the icon says rain or
-     snow, the wind of now is in the details below. The hour in full, "17:00" (user, 2026-12-10; before, "17"). #}
-  {% for h in now.hours %}
-    {{ hour_cell(h, h.time | local_time(tz), chance_min=now.probability_min_pct) }}
-  {% endfor %}
-  </ol>
-</section>
 
 {# The sun, the moon and the text are right at build time; static/now.js moves them to the time the page is opened.
    By day the arc shows the sun; at night the moon, in its phase, between its own rise and set. The background follows
@@ -91,7 +79,7 @@
          {%- if sky %} data-sky='{{ now.sun.sky | tojson }}'
          style="--day-pos: {{ sky.day_pos }}; --night-pos: {{ sky.night_pos }}; --glow: {{ sky.glow }}"{% endif %}
          class="card surface-second{{ (' sky-card ' ~ ('sky-night' if sky.night else 'sky-day')) if sky else '' }} sky-instant page-block relative overflow-hidden py-0">
-  {# A hidden heading per block, as Next hours: a screen reader jumps between the blocks by heading. #}
+  {# A hidden heading per block, as Next 24 hours: a screen reader jumps between the blocks by heading. #}
   <h2 class="sr-only">Sunrise and sunset</h2>
   {# Stars at night (T3), under the arc and the text; static/now.js hides them by day. No star stands behind a text
      (user, 2026-12-06: one sat on the sunrise time): each layer of stars belongs to the part it keeps clear of

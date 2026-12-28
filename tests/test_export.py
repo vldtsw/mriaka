@@ -12,6 +12,7 @@ from mriaka.export import (
     DAYS_AHEAD,
     export_daily,
     export_now,
+    falling,
     kyiv_today,
     next_wet_hour,
     temperature_bar,
@@ -44,14 +45,6 @@ def cfg(tmp_path):
                    case when i < 2 then 1 else 7 end as temperature_sources,
                    case when i < 2 then 'era5' else 'ecmwf_ifs025,gfs_seamless' end as source_names
             from range(20) as t(i)
-        """)
-        # 5 Dec: the real values of the mart (2026-12-05); 4 Dec: the same normal, 1° colder.
-        con.execute("""
-            create table mart_normals as
-            select 12 as month, d as day, -4.84 - (5 - d) as temperature_min_c, 2.58 - (5 - d) as temperature_max_c,
-                   -1.13 - (5 - d) as temperature_mean_c, -7.17 as mean_anomaly_p10_c, -1.29 as mean_anomaly_p30_c,
-                   2.54 as mean_anomaly_p70_c, 4.96 as mean_anomaly_p90_c
-            from (values (4), (5)) as t(d)
         """)
         con.execute("""
             create table stg_open_meteo_forecast as
@@ -140,23 +133,23 @@ def test_now_updated_is_the_newest_download_on_the_page(cfg, current_ingested_at
 
 def test_now_has_the_chance_of_rain_or_snow_of_each_hour(cfg):
     now = json.loads(export_now(cfg, now=datetime(2026, 12, 4, 9, 40, tzinfo=UTC)).read_text())
-    # From 10:00 UTC (i = 10): 42.6 % → whole 43; i = 11 has no model with the chance; then 5 %.
-    assert [h["precipitation_probability_pct"] for h in now["hours"]][:3] == [43, None, 5]
+    # From the hour of now, 09:00 UTC (i = 9), to the same hour tomorrow: 42.6 % → whole 43; i = 11 has no model
+    # with the chance; then 5 %.
+    assert (len(now["hours"]), now["hours"][0]["time"]) == (25, "2026-12-04T09:00:00Z")
+    assert [h["precipitation_probability_pct"] for h in now["hours"]][:4] == [43, 43, None, 5]
     assert now["probability_min_pct"] == 15  # the page shows a chance from 15 % on, as on the days
 
 
-def test_now_has_the_normal_of_today_and_the_sky_marks(cfg):
+def test_rain_or_snow_falls_by_the_chance_or_the_amount():
+    # (chance, mm, code): the kind of a cloudy hour with a chance is that of the nearest wet hour; 12 % with 0.5 mm
+    # falls too (few models give a chance), a code of snow alone (5 %, no amount) does not.
+    rows = [(42.0, 0.0, 3), (30.0, 0.0, 71), (5.0, 0.0, 71), (12.0, 0.5, 61), (None, None, None)]
+    names = ["precipitation_probability_pct", "precipitation_mm", "weather_code"]
+    assert falling(pl.DataFrame(rows, schema=names, orient="row")) == ["snow", "snow", None, "rain", None]
+
+
+def test_now_has_the_sky_marks(cfg):
     now = json.loads(export_now(cfg, now=datetime(2026, 12, 4, 9, 40, tzinfo=UTC)).read_text())
-    # The Kyiv date 4 Dec, not 5 Dec: its normal is 1° colder in the fixture.
-    assert now["normal"] == {
-        "temperature_min_c": -5.84,
-        "temperature_max_c": 1.58,
-        "temperature_mean_c": -2.13,
-        "mean_anomaly_p10_c": -7.17,
-        "mean_anomaly_p30_c": -1.29,
-        "mean_anomaly_p70_c": 2.54,
-        "mean_anomaly_p90_c": 4.96,
-    }
     sky = now["sun"]["sky"]
     # From the night before 4 Dec to the sunrise of 5 Dec; the card turns at the sunsets (3 and 4 Dec 15:55 Kyiv =
     # 13:55 UTC) and the sunrises (4 Dec 07:40, 5 Dec 07:41 Kyiv), the same moments as the weather block (day here).
@@ -169,12 +162,6 @@ def test_now_has_the_normal_of_today_and_the_sky_marks(cfg):
     ]
     assert now["now"]["is_day"] is True
     assert all(m["time"].endswith("Z") for m in sky)
-
-
-def test_without_a_normal_for_today_now_has_none(cfg):
-    with duckdb.connect(cfg["storage"]["database"]) as con:
-        con.execute("delete from mart_normals")
-    assert json.loads(export_now(cfg, now=datetime(2026, 12, 4, 9, 40, tzinfo=UTC)).read_text())["normal"] is None
 
 
 def hours_of_today(mm: list[float]) -> pl.DataFrame:

@@ -20,7 +20,7 @@ traps.
 
 | Page | Content | Data |
 |---|---|---|
-| **Now** (`index.html`) | The weather now on its sky, today's min … max and the next rain; the next 6 hours; the sun and the moon (a tap opens a 24-hour dial, the next rises and sets, the moon's phase and the next full moon, and the day's length over the year); Tomorrow (a tap opens today and the next 7 days as columns: the icon with the chance of rain or snow as a badge, the day's amount, a vertical bar from the lowest to the highest on the week's scale with a dashed 0° line, the wind); details in 2 columns | `mart_now`, `mart_hourly`, `mart_daily` |
+| **Now** (`index.html`) | The weather now on its sky, today's min … max and the next rain; under it, over Kyiv's skyline, the next 24 hours from left to right (clouds, the sun or the moon, rain and snow falling at their hour, denser for a higher chance; the temperatures and times on the ground); the sun and the moon (a tap opens a 24-hour dial, the next rises and sets, the moon's phase and the next full moon, and the day's length over the year); Tomorrow (a tap opens today and the next 7 days as columns: the icon with the chance of rain or snow as a badge, the day's amount, a vertical bar from the lowest to the highest on the week's scale with a dashed 0° line, the wind); details in 2 columns | `mart_now`, `mart_hourly`, `mart_daily` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with a strip that fades as the runs disagree; two small tables: weeks as a forecast bar over the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | This day first: "On this day" for temperature (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot) and its twin for rain and snow (the dry years, the record, a usual wet day and today on a scale, the wet years as dots on a log axis of mm); then the climate: the observatory's last 12 months against the official normal, every year's mean with its 10-year mean, stripes of every year's temperature and rain since 1881, and the seasons of the first and the last 30 years with their hot and ice days | `mart_on_this_day`, `mart_station_daily`, `mart_rain_daily`, `mart_climate_yearly`, `mart_daily`, `mart_cgo_monthly`, `mart_cgo_yearly`, `mart_cgo_seasonal` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences on one phone screen (one card, a row per provider); the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
@@ -92,10 +92,6 @@ Rules that every page follows:
   4.5:1, 3:1 for a shape; a gradient on both ends), and that every variant sets all text colours again. Where no blue
   or orange passes (the gold-to-coral block), the temperatures are ink and the number carries the meaning.
   **Colour is never the only signal:** the number is always next to it.
-- **Now's pill "3° colder than normal" compares today with the normal of the date, not of the season**
-  (`build.than_normal`): a whole winter of "colder" would say nothing. Its words follow the step (the 30 and 70 %
-  points of 30 years), not the rounded difference: −1.67° read "2° colder" beside the colour of a usual day (cut
-  −1.76°, 2026-12-15), so a day inside the band reads "Near normal", and the pill has no colour.
 - **One pair of temperature colours per block** (user, 2026-12-18): every temperature graphic (the bars of Now's
   days and Months, History's record scale, a Tomorrow badge) takes the block's `--color-temp-cold` /
   `--color-temp-warm`, bright like the lines of the charts; the numbers keep `--color-cold` / `--color-warm`
@@ -104,7 +100,7 @@ Rules that every page follows:
   Near 0 °C a bar fades towards transparent (`.temp-bar`, sheet DM2), so 1° and 7° look different on any block;
   the stops in °C are `export.COLUMN_STOPS_C` (Now's days: full from ±8 °C, a step at 0 °C) and `BAR_STOPS_C` (Months).
 - **One night on Now: the sun under the horizon** (user, 2026-12-18), from `sun.py` for every block: the weather
-  block's sky and icon, the hour cells and the sun card all turn at the sunset and the sunrise, and `static/now.js`
+  block's sky and icon, the sun and the moon of the next hours and the sun card all turn at the sunset and the sunrise, and `static/now.js`
   turns the weather block and the card at the same minute while the page is open. Not the source's `is_day` (a
   15-minute step, so the weather block went dark up to 15 min after the sunset), and not a later switch in the
   twilight (the card stayed pink until 16:54 under a dark weather block on a cloudy 17 Dec). The twilight is a

@@ -5,8 +5,28 @@
 {# Kyiv on the horizon of Now's weather block (round BZ1/CK2): a hill, a small church, a church with three domes and
    the Lavra bell tower, in the three colours of the sky (design.css .hero-city). The drawing is 412 units wide, as
    the Pixel 7a; `slice` keeps its bottom on the block's edge on any width. #}
-{% macro kyiv_skyline() -%}
-<svg class="hero-city" viewBox="0 0 412 110" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+{# The weather of the next hours behind the city (`scene`: build.hours_scene) and the ground under it, where the page
+   puts the hours. A sign stands at (0, 0) of its own group; the sun of a partly clear sky looks out from behind its cloud. #}
+{% set SCENE_CLOUD = '<path class="scene-cloud" d="M-17 8a8 8 0 0 1 1-16a11.700 11.700 0 0 1 22-3a9.500 9.500 0 0 1 10 19Z"/>' %}
+{% set SCENE_SUN = '<circle class="scene-sun" r="11"/>' %}
+{% set SCENE_MOON = '<path class="scene-moon" d="M4-11.500A11.500 11.500 0 1 0 11.500 5A9.500 9.500 0 0 1 4-11.500Z"/>' %}
+{% set SCENE_SIGNS = {
+  "clear": SCENE_SUN,
+  "clear-night": SCENE_MOON ~ '<path class="scene-stars" d="M-34-8v.01M-23 12v.01M27-10v.01M38 6v.01M22 17v.01"/>',
+  "partly": '<g transform="translate(8 -7)">' ~ SCENE_SUN ~ '</g><g transform="translate(-3 4)">' ~ SCENE_CLOUD ~ '</g>',
+  "partly-night": '<g transform="translate(8 -7)">' ~ SCENE_MOON ~ '</g><g transform="translate(-3 4)">' ~ SCENE_CLOUD ~ '</g>',
+  "cloudy": SCENE_CLOUD,
+  "fog": '<path class="scene-fog" d="M-16-7h28M-11 0h28M-16 7h28"/>',
+  "wet": '<g class="scene-wet">' ~ SCENE_CLOUD ~ '</g>',
+  "thunder": '<path class="scene-bolt" d="M1 5l-5 9h7l-4 9"/><g class="scene-wet">' ~ SCENE_CLOUD ~ '</g>',
+} %}
+{% macro kyiv_skyline(scene) -%}
+<svg class="hero-city" viewBox="0 0 412 139" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+  {% if scene.rain %}<path class="scene-rain" d="{{ scene.rain }}"/>{% endif %}
+  {% if scene.snow %}<path class="scene-snow" d="{{ scene.snow }}"/>{% endif %}
+  {% for sign in scene.signs %}<g transform="translate({{ sign.x }} 14)">{{ SCENE_SIGNS[sign.kind] | safe }}</g>{% endfor %}
+
+  <rect class="city-body" y="109" width="412" height="30"/>
   <g class="city-body"><path d="M0 110V88C40 80 80 78 120 82S220 76 260 78S360 72 412 76V110Z"/><path d="M18 92q7-24 14 0M92 86q8-28 16 0M232 82q7-24 14 0M372 78q7-24 14 0"/><rect x="48" y="70" width="28" height="14"/><rect x="58" y="60" width="8" height="11"/><rect x="150" y="60" width="44" height="24"/><rect x="165" y="46" width="14" height="15"/><rect x="152" y="54" width="8" height="7"/><rect x="184" y="54" width="8" height="7"/><rect x="308" y="40" width="24" height="40"/><rect x="312" y="24" width="16" height="17"/><rect x="315" y="13" width="10" height="12"/></g>
   <g class="city-domes"><path d="M164 47Q172 30 180 47Z"/><rect x="171.5" y="24" width="1" height="7"/><path d="M151 55Q156 46 161 55Z"/><path d="M183 55Q188 46 193 55Z"/><path d="M315 13Q320 2 325 13Z"/><path d="M57 61Q62 52 67 61Z"/></g>
   <g class="city-windows"><rect x="158" y="66" width="3" height="6"/><rect x="170" y="66" width="3" height="6"/><rect x="183" y="66" width="3" height="6"/><rect x="318" y="48" width="4" height="7"/><rect x="318" y="30" width="4" height="5"/><rect x="60" y="73" width="3" height="5"/></g>
@@ -224,9 +244,8 @@ linear-gradient({{ angle }}, var(--color-temp-cold) {{ stops[0] }}%, var(--temp-
 {%- endmacro %}
 
 
-{# The chance of rain or snow as a badge on the top right corner of a weather icon (design.css .chance-badge), the
-   same on Now's hours and on the columns of its days (user, 2026-12-18: "as on Now"). The parent is the icon's `relative`
-   box. #}
+{# The chance of rain or snow as a badge (design.css .chance-badge) on the weather icon of a day; its parent is the
+   icon's `relative` box. #}
 {% macro chance(pct) -%}
 <span class="chance-badge num leading-none font-semibold"><span class="sr-only">chance of rain or snow </span>{{ pct }}%</span>
 {%- endmacro %}
@@ -257,23 +276,6 @@ linear-gradient({{ angle }}, var(--color-temp-cold) {{ stops[0] }}%, var(--temp-
   <span class="day-high num {{ day.temperature_max_c | temperature_class }}" style="bottom: {{ c.left + c.width }}%"><span class="sr-only">highest </span>{{ day.temperature_max_c | signed }}°</span>
 </span></span>
 <span class="num whitespace-nowrap text-xs text-sec">{% if day.wind_speed_ms is not none %}{{ "%.0f" | format(day.wind_speed_ms) }}<span class="text-muted"> m/s</span>{% else %}–{% endif %}<span class="sr-only"> wind</span></span>
-{%- endmacro %}
-
-
-{# One hour of a forecast (Now: the next hours), design.css .hour-cell: the time, the icon, the temperature.
-   `chance_min`: show the
-   chance of rain or snow from this % as a badge on the icon's corner (Now; design.css .chance-badge), so a cell
-   without it has no empty line. #}
-{% macro hour_cell(h, time_label, chance_min=none) -%}
-<li class="hour-cell{{ ' hour-night' if not h.is_day }}">
-  <time datetime="{{ h.time }}" class="note">{{ time_label }}</time>
-  {% set icon_html = weather_icon(h.weather_code | weather_icon(h.is_day), ICON_SIZE.row, h.weather_code | weather_label) %}
-  {% set pct = h.precipitation_probability_pct %}
-  {% if chance_min is none or pct is none or pct < chance_min %}{{ icon_html }}{% else %}
-  <span class="relative flex justify-center">{{ icon_html }}{{ chance(pct) }}</span>
-  {% endif %}
-  <span class="num text-base font-semibold {{ h.temperature_c | temperature_class }}">{{ h.temperature_c | signed }}°</span>
-</li>
 {%- endmacro %}
 
 

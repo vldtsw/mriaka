@@ -13,7 +13,6 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
-from zoneinfo import ZoneInfo
 
 import duckdb
 import polars as pl
@@ -35,6 +34,7 @@ from mriaka.export_common import (
 from mriaka.export_history import export_history
 from mriaka.export_months import export_months
 from mriaka.sun import is_daylight, moon_summary, sky_marks, sun_summary
+from mriaka.weather_codes import weather
 
 DAYS_AHEAD = 7  # today + 7 days
 
@@ -70,7 +70,7 @@ PROBABILITY_MIN_PCT = 15
 # ±8 °C, lighter towards 0 °C, a step at 0 °C (the colours: design.css .temp-bar).
 COLUMN_STOPS_C = (-8.0, 0.0, 0.0, 8.0)
 
-HOURS_AHEAD = 6  # the Now page: the next 6 hours
+HOURS_AHEAD = 24  # the Now page: the next 24 hours over the city (build.hours_scene)
 
 NOW_SCHEMA = {
     "time_utc": pl.Datetime("us", "UTC"),
@@ -87,16 +87,6 @@ NOW_SCHEMA = {
     "weather_code": pl.Int64,
     "sources": pl.Int64,
     "ingested_at": pl.Datetime("us", "UTC"),
-}
-
-NORMAL_SCHEMA = {
-    "temperature_min_c": pl.Float64,
-    "temperature_max_c": pl.Float64,
-    "temperature_mean_c": pl.Float64,
-    "mean_anomaly_p10_c": pl.Float64,
-    "mean_anomaly_p30_c": pl.Float64,
-    "mean_anomaly_p70_c": pl.Float64,
-    "mean_anomaly_p90_c": pl.Float64,
 }
 
 HOURLY_SCHEMA = {
@@ -191,14 +181,6 @@ def read_now(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
     return now.row(0, named=True)
 
 
-def read_normal(con: duckdb.DuckDBPyConnection, day: date) -> dict[str, float] | None:
-    """The 1991-2020 normal of a calendar day and the spread of the daily mean around it (mart_normals); None when the
-    mart has no row for it (a database without the normals: the page then shows no "than normal" line)."""
-    sql = f"select {', '.join(NORMAL_SCHEMA)} from mart_normals where month = ? and day = ?"
-    rows = read_rows(con, sql, NORMAL_SCHEMA, [day.month, day.day])
-    return {name: round(value, 2) for name, value in rows.row(0, named=True).items()} if rows.height else None
-
-
 def read_hours(con: duckdb.DuckDBPyConnection, first: datetime, last: datetime) -> pl.DataFrame:
     """The hourly consensus from `first` to `last` (UTC, both included), oldest first."""
     sql = f"select {', '.join(HOURLY_SCHEMA)} from mart_hourly where time_utc between ? and ? order by time_utc"
@@ -229,23 +211,35 @@ def next_wet_hour(hours: pl.DataFrame, today: date) -> dict[str, Any] | None:
     }
 
 
+def falling(hours: pl.DataFrame) -> list[str | None]:
+    """What falls in each hour, for the drawing over the city: "rain", "snow", "freezing rain" or None. It falls from
+    a chance of PROBABILITY_MIN_PCT on, or with wet_hour_mm (the rain line under the temperature counts the mm, so
+    "snow from 18:00" has its snow also when few models give a chance). The kind is the hour's own code, else that of
+    the nearest hour with one: the code flips between cloudy and light snow from hour to hour at the same chance."""
+    kinds = [weather(code).kind if code is not None else None for code in hours["weather_code"]]
+    known = [i for i, kind in enumerate(kinds) if kind]
+    wet_mm = dbt_var("wet_hour_mm")
+    falls: list[str | None] = []
+    for i, (chance, mm) in enumerate(hours.select("precipitation_probability_pct", "precipitation_mm").iter_rows()):
+        wet = (whole_percent(chance) or 0) >= PROBABILITY_MIN_PCT or (mm or 0) >= wet_mm
+        falls.append((kinds[min(known, key=lambda k: abs(k - i))] if known else "rain") if wet else None)
+    return falls
+
+
 def now_json(
     now: dict[str, Any],
     hours: pl.DataFrame,
     days: pl.DataFrame,
     sun: dict[str, Any],
     moon: dict[str, Any],
-    daylight: list[bool],
     updated_at: datetime,
     location: dict[str, Any],
     warnings: list[dict[str, str | None]],
-    normal: dict[str, float] | None = None,
     sky: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """The Now page: the weather now, the rest of today, the next HOURS_AHEAD hours, the sun, the moon and tomorrow.
-    Times are UTC text; the page shows them in Kyiv time."""
+    """The Now page: the weather now, the rest of today, the hour of now and the next HOURS_AHEAD, the sun, the moon and
+    tomorrow. Times are UTC text; the page shows them in Kyiv time."""
     today, tomorrow = days.row(0, named=True), days.row(1, named=True)
-    next_hours = hours.slice(1, HOURS_AHEAD)  # hours[0] is the hour of now
     return {
         "location": location["name"],
         "timezone": location["timezone"],
@@ -282,9 +276,9 @@ def now_json(
                 "weather_code": row["weather_code"],
                 # The chance of rain or snow in the hour that starts here, whole % as on the days.
                 "precipitation_probability_pct": whole_percent(row["precipitation_probability_pct"]),
-                "is_day": is_day,
+                "falls": kind,
             }
-            for row, is_day in zip(next_hours.iter_rows(named=True), daylight, strict=True)
+            for row, kind in zip(hours.iter_rows(named=True), falling(hours), strict=True)
         ],
         "sun": {
             "sunrise": to_utc_text(sun["sunrise"]),
@@ -302,8 +296,6 @@ def now_json(
             "year": sun["year"],
             "year_marks": [{**m, "time": to_utc_text(m["time"])} for m in sun["year_marks"]],
         },
-        # Today's normal (1991-2020) and the spread of the daily mean: the colour of the top card (build.anomaly_step).
-        "normal": normal,
         "moon": {
             "events": [{"time": to_utc_text(t), "kind": kind} for t, kind in moon["events"]],
             "lit_pct": moon["lit_pct"],
@@ -329,14 +321,12 @@ def now_json(
 def export_now(cfg: dict[str, Any], now: datetime) -> Path:
     """Write site/data/now.json (the Now page)."""
     location = cfg["location"]
-    zone = ZoneInfo(location["timezone"])
     today = kyiv_today(now, location["timezone"])
     now_hour = now.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
     with duckdb.connect(cfg["storage"]["database"], read_only=True) as con:
         current = read_now(con)
-        hours = read_hours(con, now_hour, now_hour + timedelta(hours=24))
+        hours = read_hours(con, now_hour, now_hour + timedelta(hours=HOURS_AHEAD))
         days = read_daily(con, today, today + timedelta(days=1))
-        normal = read_normal(con, today)
         # "Updated" on Now: the newest download it shows. The current weather comes every 20 minutes, the forecast
         # (the next hours) every hour, so the forecast time alone would stay at :17 all hour.
         updated_at = max(read_updated_at(con), current["ingested_at"].replace(microsecond=0))
@@ -348,11 +338,10 @@ def export_now(cfg: dict[str, Any], now: datetime) -> Path:
     # Day or night of the weather block: the sun at the build time (sun.py), as the hours and the sun card, not the
     # source's `is_day` (a 15-minute step: on 18 Dec 15:45 day and 16:00 night, sunset 15:54; user, 2026-12-18).
     current = {**current, "is_day": is_daylight(now, lat, lon, today)}
-    daylight = [is_daylight(t, lat, lon, t.astimezone(zone).date()) for t in hours.slice(1, HOURS_AHEAD)["time_utc"]]
     warnings = read_warnings(Path(cfg["storage"]["freshness"]), cfg["sources"])
     sun, moon = sun_summary(today, lat, lon), moon_summary(now, lat, lon)
     sky = sky_marks(today, lat, lon, location["timezone"])
-    payload = now_json(current, hours, days, sun, moon, daylight, updated_at, location, warnings, normal, sky)
+    payload = now_json(current, hours, days, sun, moon, updated_at, location, warnings, sky)
     return write_json(cfg, "now", payload)
 
 

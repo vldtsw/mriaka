@@ -31,7 +31,7 @@ forecast, with a long climate archive (back to 1881). There is no server: a sche
 
 | Page | Content |
 |---|---|
-| **Now** | The weather now, the next 6 hours, the sun and the moon, tomorrow; a tap opens the next 7 days as columns with a bar from min to max |
+| **Now** | The weather now, the next 24 hours as weather over the city, the sun and the moon, tomorrow; a tap opens the next 7 days as columns with a bar from min to max |
 | **Months** | The next 45 days week by week against the normal (EC46, GEFS, GEM), 6 months ahead (SEAS5) |
 | **History** | This day since 1881, temperature and rain: records, normal, today's place among the years; the last 12 months, the warming trend, stripes of temperature and rain, the seasons then and now |
 | **Sources** / **How it works** | Every source with its licence; the pipeline and the rules of the mean |
