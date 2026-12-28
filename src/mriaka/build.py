@@ -120,6 +120,7 @@ def environment() -> Environment:
     env.filters["weather_label"] = lambda code: weather(code).label
     env.filters["word_beyond_icon"] = word_beyond_icon
     env.filters["weather_icon"] = icon_name
+    env.globals["detail_lines"] = detail_lines
     env.globals["temp_gradient"] = temp_gradient
     env.globals["sun_state"] = sun_state
     env.globals["sky_state"] = sky_state
@@ -342,6 +343,91 @@ def air_text(european_aqi: float | None) -> str:
     shown = int(european_aqi + 0.5)  # the index is never negative
     level = next((name for top, name in AIR_LEVELS if shown <= top), "Extreme")
     return f"{shown} · {level}"
+
+
+# The line "about now" on the cards of Now's details (a tap on a row, user 2026-12-28): the number of the row in everyday
+# words, above the card's fixed explanation (templates/index.html.j2). Each takes the number as the row shows it, so
+# the two never disagree, and gives None without a value: the card then has only the explanation.
+UV_ADVICE = {
+    # WHO: no protection is needed up to 2; shade, a shirt, sunscreen and a hat from 3; from 8 stay in at midday.
+    "Low": "no sunscreen needed.",
+    "Moderate": "hat and sunscreen, shade at midday.",
+    "High": "hat, sunscreen, shade at midday.",
+    "Very high": "stay out of the midday sun.",
+    "Extreme": "stay out of the midday sun, skin burns in minutes.",
+}
+AIR_ADVICE = {
+    "Good": "open the window.",
+    "Fair": "fine for a walk or a run.",
+    "Moderate": "fine for a walk; take it easier if you have asthma.",
+    "Poor": "better to run another day.",
+    "Very poor": "keep it short outside and close the window.",
+    "Extreme": "stay in if you can and close the window.",
+}
+
+
+def advice(level_text: str, tips: dict[str, str]) -> str | None:
+    """'Low: no sunscreen needed.' for the row's '0 · Low' (uv_text, air_text); None for its '–'."""
+    level = level_text.partition(" · ")[2]
+    return f"{level}: {tips[level]}" if level else None
+
+
+def feels_line(temperature_c: float, apparent_c: float | None) -> str | None:
+    """'It is 0°, but feels like −3°.'"""
+    if apparent_c is None:
+        return None
+    real, felt = whole_degrees(temperature_c), whole_degrees(apparent_c)
+    return f"It is {real}° and feels like {felt}°." if real == felt else f"It is {real}°, but feels like {felt}°."
+
+
+INDOOR_C = 21
+INDOOR_LINE_BELOW_C = 15  # warmer outside: nobody heats the air, so the line says nothing
+
+
+def vapour_pressure(temperature_c: float) -> float:
+    """The most water vapour the air can hold, as its pressure in hPa (the Magnus formula)."""
+    return 6.112 * math.exp(17.62 * temperature_c / (243.12 + temperature_c))
+
+
+def indoor_humidity_line(temperature_c: float, humidity_pct: float | None) -> str | None:
+    """How dry the air of now gets in a heated room: the same water, more room for it. None on a warm day."""
+    if humidity_pct is None or temperature_c >= INDOOR_LINE_BELOW_C:
+        return None
+    indoor = round(humidity_pct * vapour_pressure(temperature_c) / vapour_pressure(INDOOR_C))
+    return f"Indoors, at {INDOOR_C}°, this air is {'only ' if indoor < 40 else ''}about {indoor} % humid."
+
+
+def pressure_line(change_3h_hpa: float | None) -> str | None:
+    """'1 mm lower than 3 hours ago.'"""
+    if change_3h_hpa is None:
+        return None
+    mm = round(change_3h_hpa * MMHG_PER_HPA)
+    return f"{abs(mm)} mm {'higher' if mm > 0 else 'lower'} than 3 hours ago." if mm else "Steady for the last 3 hours."
+
+
+def water_line(precipitation_mm: float | None) -> str | None:
+    """'About 3 litres of water on every square metre.': 1 mm is 1 litre on 1 m²."""
+    if precipitation_mm is None:
+        return None
+    shown = float(f"{precipitation_mm:.1f}")
+    if shown == 0:
+        return "Dry all day."
+    if shown < 1:
+        return "Less than a litre of water on every square metre."
+    litres = round(shown)
+    return f"About {litres} litre{'' if litres == 1 else 's'} of water on every square metre."
+
+
+def detail_lines(now: dict[str, Any], today: dict[str, Any]) -> dict[str, str | None]:
+    """The line "about now" of each card of Now's details."""
+    return {
+        "wind": feels_line(now["temperature_c"], now["apparent_temperature_c"]),
+        "humidity": indoor_humidity_line(now["temperature_c"], now["relative_humidity_pct"]),
+        "pressure": pressure_line(now["pressure_change_3h_hpa"]),
+        "air": advice(air_text(now["european_aqi"]), AIR_ADVICE),
+        "precipitation": water_line(today["precipitation_mm"]),
+        "uv": advice(uv_text(now["uv_index"]), UV_ADVICE),
+    }
 
 
 def precipitation_icon(kind: str) -> str:

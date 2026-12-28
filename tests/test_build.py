@@ -18,6 +18,7 @@ from mriaka.build import (
     build_site,
     compared_with_today,
     day_change,
+    detail_lines,
     fill_measures,
     hours_scene,
     measure_site,
@@ -499,12 +500,43 @@ def test_air_text_uses_the_european_levels(european_aqi, text):
     assert air_text(european_aqi) == text
 
 
+@pytest.mark.parametrize(
+    ("changes", "lines"),
+    [
+        (  # frost; the levels are those of the whole numbers in the rows
+            {"temperature_c": 0.3, "apparent_temperature_c": -3.0, "relative_humidity_pct": 95.0, "uv_index": 2.5},
+            {
+                "wind": "It is 0°, but feels like −3°.",
+                "humidity": "Indoors, at 21°, this air is only about 24 % humid.",
+                "pressure": "1 mm lower than 3 hours ago.",
+                "uv": "Moderate: hat and sunscreen, shade at midday.",
+            },
+        ),
+        (  # heat, no change of pressure
+            {"temperature_c": 29.8, "apparent_temperature_c": 30.2, "pressure_change_3h_hpa": 0.3},
+            {
+                "wind": "It is 30° and feels like 30°.",
+                "humidity": None,
+                "pressure": "Steady for the last 3 hours.",
+            },
+        ),
+        (  # a source is down
+            {"apparent_temperature_c": None, "pressure_change_3h_hpa": None, "european_aqi": None, "uv_index": None},
+            {"wind": None, "pressure": None, "air": None, "uv": None},
+        ),
+    ],
+)
+def test_the_lines_about_now_on_the_detail_cards(changes, lines):
+    now = NOW["now"] | {"pressure_change_3h_hpa": -1.4} | changes
+    assert detail_lines(now, NOW["today"]).items() >= lines.items()
+
+
 def test_the_pressure_is_shown_in_millimetres_of_mercury(site):
     # User, 2026-12-06: mm Hg, not hPa; the data stays in hPa. 1013.25 hPa is the standard atmosphere, 760 mm Hg.
     assert pressure_text(1013.25) == "760 mm Hg"
     assert pressure_text(None) == "–"
     html = render(page("index.html"), site, DATA)
-    assert re.search(r"Pressure</dt>\s*<dd[^>]*>771 mm Hg</dd>", html)  # 1028 hPa
+    assert re.search(r"Pressure</button></dt>\s*<dd[^>]*>771 mm Hg</dd>", html)  # 1028 hPa
     assert "hPa" not in html
 
 

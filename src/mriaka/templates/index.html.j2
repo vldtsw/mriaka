@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import day_column, kyiv_skyline, page_header, temperature_pair, warnings_button, warnings_list %}
+{% from "_macros.html.j2" import day_column, kyiv_skyline, page_header, popover_card, temperature_pair, warnings_button, warnings_list %}
 {% from "_icons.html.j2" import icon, ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The Now page (the colour blocks are the .surface-* variants of styles/design.css): data from site/data/now.json. #}
@@ -362,25 +362,48 @@
 <section aria-label="Details" class="mx-title mt-stack">
   <h2 class="sr-only">Details</h2>
   <dl class="grid grid-cols-2 gap-x-6">
-    {% macro detail(label, value, icon_name, cls="text-muted", style="", icon_label=none) %}
-    <div class="flex items-center gap-2 border-b border-line py-2 short:py-1.5">
+    {# A tap on a row opens its card (popover_card, no JavaScript). The button is the label, and its ::after covers the
+       whole row: one <button> around a <dt> and a <dd> is not valid HTML. #}
+    {% macro detail(id, label, value, icon_name, cls="text-muted", style="", icon_label=none) %}
+    <div class="relative flex items-center gap-2 border-b border-line py-2 short:py-1.5">
       {# A <div> in a <dl> may hold only <dt> and <dd>, so the icon is inside the <dt>. #}
-      <dt class="flex items-center gap-2 whitespace-nowrap text-sm text-muted">
-        <span class="{{ cls }}">{{ icon(icon_name, ICON_SIZE.detail, label=icon_label, stroke_width=2, style=style) }}</span>{{ label }}</dt>
+      <dt class="whitespace-nowrap text-sm text-muted">
+        <button type="button" popovertarget="detail-{{ id }}" class="flex cursor-pointer items-center gap-2 after:absolute after:inset-0">
+          <span class="{{ cls }}">{{ icon(icon_name, ICON_SIZE.detail, label=icon_label, stroke_width=2, style=style) }}</span>{{ label }}</button></dt>
       <dd class="num ml-auto whitespace-nowrap text-sm">{{ value }}</dd>
     </div>
     {% endmacro %}
+    {% set wind = "%.0f m/s" | format(c.wind_speed_ms) ~ (" " ~ (c.wind_direction_deg | compass) if c.wind_direction_deg is not none else "") %}
+    {% set humidity = "%.0f %%" | format(c.relative_humidity_pct) %}
+    {% set precipitation = "%.1f mm" | format(today.precipitation_mm) if today.precipitation_mm is not none else "–" %}
     {# The arrow points where the wind blows TO: the wind from NW blows to SE. #}
-    {{ detail("Wind", "%.0f m/s %s" | format(c.wind_speed_ms, c.wind_direction_deg | compass) if c.wind_direction_deg is not none else "%.0f m/s" | format(c.wind_speed_ms),
+    {{ detail("wind", "Wind", wind,
               "arrow", "text-muted", "transform: rotate(%ddeg)" | format(((c.wind_direction_deg or 0) + 180) % 360), "wind from " ~ (c.wind_direction_deg | compass) if c.wind_direction_deg is not none else none) }}
-    {{ detail("Humidity", "%.0f %%" | format(c.relative_humidity_pct), "drop", "text-cold") }}
+    {{ detail("humidity", "Humidity", humidity, "drop", "text-cold") }}
     {# One fixed icon, not an arrow of the 3-hour trend: a sideways arrow for "steady" read as a mistake. #}
-    {{ detail("Pressure", c.pressure_msl_hpa | pressure_text, "barometer") }}
+    {{ detail("pressure", "Pressure", c.pressure_msl_hpa | pressure_text, "barometer") }}
     {# The European index of the CAMS model, not a sensor (docs/sources.md). No row for the clouds: the sky shows them. #}
-    {{ detail("Air", c.european_aqi | air_text, "air") }}
-    {{ detail("Precip. today", ("%.1f mm" | format(today.precipitation_mm) if today.precipitation_mm is not none else "–"), "gauge", "text-cold") }}
+    {{ detail("air", "Air", c.european_aqi | air_text, "air") }}
+    {{ detail("precipitation", "Precip. today", precipitation, "gauge", "text-cold") }}
     {# The UV index of GFS, the only model with it (docs/sources.md); 0 at night. The sun icon of the "Now" tab. #}
-    {{ detail("UV index", c.uv_index | uv_text, "now", "text-accent") }}
+    {{ detail("uv", "UV index", c.uv_index | uv_text, "now", "text-accent") }}
   </dl>
+  {# The cards: the row's number, a line about now (build.detail_lines), then what the number means, in everyday words
+     (user, 2026-12-28). #}
+  {% set lines_now = detail_lines(c, today) %}
+  {% macro detail_card(id, title, value) %}
+  {% set text = caller() %}
+  {% call popover_card("detail-" ~ id, title) %}
+    <p class="num text-xl text-text">{{ value }}</p>
+    {% if lines_now[id] %}<p class="mt-1 text-pretty text-text">{{ lines_now[id] }}</p>{% endif %}
+    <p class="mt-2 text-pretty">{{ text }}</p>
+  {% endcall %}
+  {% endmacro %}
+  {% call detail_card("wind", "Wind", wind) %}Your body keeps a thin coat of warm air around you, and the wind blows it off. That is why 0° in a strong wind bites harder than a calm −5°.{% endcall %}
+  {% call detail_card("humidity", "Humidity", humidity) %}Think of air as a glass: the percent says how full it is, and warm air is a bigger glass. 80&nbsp;% at 25° is almost 5 times more water than 80&nbsp;% at 0°, so summer feels sticky.{% endcall %}
+  {% call detail_card("pressure", "Pressure", c.pressure_msl_hpa | pressure_text) %}The change tells more than the number. Falling pressure often brings clouds and rain; rising pressure often clears the sky.{% endcall %}
+  {% call detail_card("air", "Air", c.european_aqi | air_text) %}Lower is better. On calm, cold days warm air can sit over the city like a lid, and smoke and exhaust stay under it. Wind and rain clean the air.{% endcall %}
+  {% call detail_card("precipitation", "Precip. today", precipitation) %}This is the whole day, from midnight to midnight. 1&nbsp;mm hardly wets the ground, 5&nbsp;mm calls for an umbrella, 20&nbsp;mm leaves big puddles. As snow, 1&nbsp;mm is roughly 1&nbsp;cm.{% endcall %}
+  {% call detail_card("uv", "UV index", c.uv_index | uv_text) %}You can't feel UV: the warmth of the sun is something else. A cool, bright day in May can burn you faster than a hot evening in July. From 3 up, protect your skin.{% endcall %}
 </section>
 {% endblock %}
