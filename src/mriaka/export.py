@@ -303,6 +303,7 @@ def now_json(
             "day_length_min": sun["day_length_min"],
             "next_day_length_min": sun["next_day_length_min"],
             "day_length_change_s": sun["day_length_change_s"],
+            "week_change_s": sun["week_change_s"],
             "last_night_length_min": sun["last_night_length_min"],
             "night_length_min": sun["night_length_min"],
             # The points of the card's background strip (sun.sky_marks); the page interpolates between them.

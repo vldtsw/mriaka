@@ -130,7 +130,7 @@
 {% set year = year_curve(sun.year, sun.year_marks, tz) %}
 <section aria-labelledby="light-title" class="section">
   <div class="card text-xs">
-    {{ section_head("light-title", "Day length", "today " ~ (sun.day_length_min | duration), info="light") }}
+    {{ section_head("light-title", "Day length", "today " ~ (sun.day_length_min | duration), lead=week_change(sun), info="light") }}
     <div class="relative">
     <svg viewBox="0 0 {{ year.w }} {{ year.h }}" width="100%" aria-hidden="true" class="block overflow-visible" font-size="10">
       <defs><linearGradient id="year-light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="year-light" stop-opacity=".45"/><stop offset="1" class="year-light" stop-opacity=".05"/></linearGradient></defs>

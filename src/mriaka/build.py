@@ -128,6 +128,7 @@ def environment() -> Environment:
     env.globals["moon_state"] = moon_state
     env.globals["sky_lines"] = sky_lines
     env.globals["day_change"] = day_change
+    env.globals["week_change"] = week_change
     env.globals["arc_pass"] = arc_pass
     env.globals["year_curve"] = year_curve
     env.globals["hours_scene"] = hours_scene
@@ -293,6 +294,16 @@ def day_change(now_sun: dict[str, Any]) -> tuple[str, str] | None:
         return None
     step = f"{abs(change)} s" if abs(change) < 60 else f"{round(abs(change) / 60)} min"
     return step, "longer day" if change > 0 else "shorter day"
+
+
+def week_change(now_sun: dict[str, Any]) -> str:
+    """The lead of History's Day length: how much longer or shorter the day will be in 7 days than today. Under half a
+    minute (a week over a solstice) it says that the length stays the same, not "0 min"."""
+    change = now_sun["week_change_s"]
+    minutes = round(abs(change) / 60)
+    if not minutes:
+        return "The day stays about the same over the next 7 days"
+    return f"The day gets {duration(minutes)} {'longer' if change > 0 else 'shorter'} over the next 7 days"
 
 
 COMPASS = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")

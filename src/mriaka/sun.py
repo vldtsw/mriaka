@@ -36,16 +36,17 @@ def day_length(day: date, latitude: float, longitude: float) -> timedelta:
 
 def sun_summary(today: date, latitude: float, longitude: float) -> dict[str, Any]:
     """What the Now page shows about the sun on the local date `today`: the times (UTC), the day length in minutes,
-    and how much longer (+) or shorter (−) the day is than yesterday, in seconds. The length of tomorrow's
-    day too: after sunset the page shows the coming day, not the one that has ended. The two nights around today:
-    the one that ends at today's sunrise (`last_night_length_min`, the page shows it before the sunrise) and the one
-    that starts at today's sunset (`night_length_min`). A night is not 24 h minus a day: in December each day is
-    about a minute shorter than the one before."""
+    and how much longer (+) or shorter (−) the day is than yesterday, and will be in 7 days than today, in seconds.
+    The length of tomorrow's day too: after sunset the page shows the coming day, not the one that has ended. The two
+    nights around today: the one that ends at today's sunrise (`last_night_length_min`, the page shows it before the
+    sunrise) and the one that starts at today's sunset (`night_length_min`). A night is not 24 h minus a day: in
+    December each day is about a minute shorter than the one before."""
     sunrise, sunset = sun_times(today, latitude, longitude)
     previous_sunset = sun_times(today - timedelta(days=1), latitude, longitude)[1]
     next_sunrise, next_sunset = sun_times(today + timedelta(days=1), latitude, longitude)
     length = sunset - sunrise
     change = length - day_length(today - timedelta(days=1), latitude, longitude)
+    week_change = day_length(today + timedelta(days=7), latitude, longitude) - length
     return {
         "sunrise": sunrise,
         "sunset": sunset,
@@ -54,6 +55,7 @@ def sun_summary(today: date, latitude: float, longitude: float) -> dict[str, Any
         "day_length_min": round(length.total_seconds() / 60),
         "next_day_length_min": round((next_sunset - next_sunrise).total_seconds() / 60),
         "day_length_change_s": round(change.total_seconds()),
+        "week_change_s": round(week_change.total_seconds()),
         "last_night_length_min": round((sunrise - previous_sunset).total_seconds() / 60),
         "night_length_min": round((next_sunrise - sunset).total_seconds() / 60),
         "year": year_of_days(today, latitude, longitude),

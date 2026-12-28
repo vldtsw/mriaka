@@ -33,6 +33,7 @@ from mriaka.build import (
     sun_state,
     temp_gradient,
     uv_text,
+    week_change,
     year_curve,
 )
 from mriaka.charts import base_option
@@ -90,6 +91,7 @@ SUN = {
     "day_length_min": 495,
     "next_day_length_min": 493,
     "day_length_change_s": -118,
+    "week_change_s": -580,
     "last_night_length_min": 945,
     "night_length_min": 947,
     "sky": [{**m, "time": to_utc_text(m["time"])} for m in sky_marks(date(2026, 12, 4), 50.45, 30.52, "Europe/Kyiv")],
@@ -660,6 +662,18 @@ def test_the_big_line_of_the_sun_card_is_the_state_of_the_sky():
 def test_the_day_says_its_change_since_yesterday(change_s: int, said: tuple[str, str] | None) -> None:
     # Near the solstices the change is under a minute: whole minutes would say 0.
     assert day_change({**SUN, "day_length_change_s": change_s}) == said
+
+
+@pytest.mark.parametrize(
+    ("change_s", "said"),
+    [
+        (428, "The day gets 7 min longer over the next 7 days"),
+        (-128, "The day gets 2 min shorter over the next 7 days"),
+        (-13, "The day stays about the same over the next 7 days"),  # a week over the June solstice
+    ],
+)
+def test_the_day_length_says_its_change_over_the_next_7_days(change_s: int, said: str) -> None:
+    assert week_change({**SUN, "week_change_s": change_s}) == said
 
 
 def test_the_opened_sun_card_shows_what_comes_next():
