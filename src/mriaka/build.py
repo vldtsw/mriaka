@@ -110,7 +110,6 @@ def environment() -> Environment:
     env.filters["value_font"] = value_font
     env.filters["duration"] = duration
     env.filters["compass"] = compass
-    env.filters["pressure_trend"] = pressure_trend
     env.filters["pressure_text"] = pressure_text
     env.filters["uv_text"] = uv_text
     env.filters["precipitation_badge"] = precipitation_badge
@@ -300,16 +299,6 @@ COMPASS = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
 def compass(degrees: float) -> str:
     """Where the wind comes FROM, as one of 8 points: 319° -> 'NW'."""
     return COMPASS[round(degrees / 45) % 8]
-
-
-# The pressure tendency over 3 hours. Our rule: a change below 1 hPa is "steady" (not checked against a standard).
-PRESSURE_STEADY_HPA = 1.0
-
-
-def pressure_trend(change_3h_hpa: float | None) -> str:
-    if change_3h_hpa is None or abs(change_3h_hpa) < PRESSURE_STEADY_HPA:
-        return "steady"
-    return "rising" if change_3h_hpa > 0 else "falling"
 
 
 # 1 mm Hg = 133.322 Pa, so 1 hPa = 100 / 133.322 mm Hg. The data stays in hPa (the unit of the sources); only the page
