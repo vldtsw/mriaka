@@ -261,7 +261,7 @@ models:
   - name: mart_stripes_yearly
     description: >
       The year means of the warming stripes, °C: ЦГО (1881+), before it the full years of NOAA GHCN-Monthly
-      (1814-1844, 1854-1880), with the official 1991-2020 normal of the year and the anomaly.
+      (1814-1844, 1854-1880), and ЦГО with one month of NOAA in 1981 and 1991; with the official 1991-2020 normal of the year and the anomaly.
     config:
       contract: {enforced: true}
     columns:
@@ -274,7 +274,7 @@ models:
         constraints: [{type: not_null}]
         data_tests:
           - accepted_values:
-              arguments: {values: [cgo, noaa_ghcnm]}
+              arguments: {values: [cgo, noaa_ghcnm, cgo_noaa_ghcnm]}
       - name: temperature_mean_c
         data_type: double
         constraints: [{type: not_null}]
@@ -358,7 +358,7 @@ models:
   - name: mart_rain_daily
     description: >
       Rain and snow of every day as one series (mm): the station's day in the years mart_climate_yearly takes from
-      the station, else ERA5's day, without an offset. "This day in every year" of the History page.
+      the station and in its incomplete years before ERA5 starts, else ERA5's day, without an offset. "This day in every year" of the History page.
     config:
       contract: {enforced: true}
     columns:
@@ -847,6 +847,8 @@ unit_tests:
       - input: ref('mart_cgo_yearly')
         rows:
           - {year: 1881, temperature_mean_c: 5.5, normal_temperature_mean_c: 9.0}
+      - input: ref('mart_cgo_monthly')
+        rows: []
       - input: ref('stg_noaa_ghcnm')
         format: sql
         rows: |
@@ -858,6 +860,63 @@ unit_tests:
       rows:
         - {year: 1879, source: noaa_ghcnm, temperature_mean_c: 6.0, anomaly_temperature_mean_c: -3.0}
         - {year: 1881, source: cgo, temperature_mean_c: 5.5, anomaly_temperature_mean_c: -3.5}
+
+  - name: a_stripe_year_with_one_month_missing_at_cgo_takes_it_from_noaa
+    description: >
+      NOAA is 6.0 in every month, ЦГО 5.0. 1981 misses January at ЦГО: 6.0 - 1.0 fills it. 1982 misses two months and
+      stays a gap; 1984, after the last ЦГО year, is not over yet.
+    model: mart_stripes_yearly
+    given:
+      - input: ref('mart_cgo_yearly')
+        rows:
+          - {year: 1980, temperature_mean_c: 5.0, normal_temperature_mean_c: 9.0}
+          - {year: 1983, temperature_mean_c: 5.0, normal_temperature_mean_c: 9.0}
+      - input: ref('mart_cgo_monthly')
+        format: sql
+        rows: |
+          select
+              y.year::integer as year, m.month::integer as month, make_date(y.year, m.month, 1) as month_start,
+              5.0::double as temperature_mean_c, null::double as precipitation_mm,
+              null::double as normal_temperature_mean_c, null::double as normal_precipitation_mm,
+              null::double as anomaly_temperature_mean_c, null::double as anomaly_precipitation_mm
+          from range(1980, 1985) as y(year), range(1, 13) as m(month)
+          where not (y.year = 1981 and m.month = 1) and not (y.year = 1982 and m.month <= 2)
+              and not (y.year = 1984 and m.month = 12)
+      - input: ref('stg_noaa_ghcnm')
+        format: sql
+        rows: |
+          select
+              'noaa_ghcnm' as source, 'UPM00033345' as station_id, y.year::smallint as year, m.month::tinyint as month,
+              6.0::double as value, true as passed_qc, now() as ingested_at
+          from range(1980, 1985) as y(year), range(1, 13) as m(month)
+    expect:
+      rows:
+        - {year: 1980, source: cgo, temperature_mean_c: 5.0}
+        - {year: 1981, source: cgo_noaa_ghcnm, temperature_mean_c: 5.0}
+        - {year: 1983, source: cgo, temperature_mean_c: 5.0}
+
+  - name: the_rain_of_a_day_takes_an_incomplete_station_year_only_before_era5
+    description: >
+      1938 is incomplete and before ERA5: the station's day. 1995 is an ERA5 year. 2026 has no source yet: no row.
+    model: mart_rain_daily
+    given:
+      - input: ref('mart_climate_yearly')
+        rows:
+          - {year: 1995, precipitation_source: era5}
+          - {year: 2026, precipitation_source: null}
+      - input: ref('mart_station_daily')
+        rows:
+          - {kyiv_date: 1938-12-28, year: 1938, precipitation_mm: 2.0}
+          - {kyiv_date: 1995-12-28, year: 1995, precipitation_mm: 3.0}
+          - {kyiv_date: 2026-12-01, year: 2026, precipitation_mm: 4.0}
+      - input: ref('nrm_daily_observed')
+        rows:
+          - {kyiv_date: 1940-01-01, model: era5, precipitation_mm: 0.0}
+          - {kyiv_date: 1995-12-28, model: era5, precipitation_mm: 5.0}
+    expect:
+      rows:
+        - {kyiv_date: 1938-12-28, precipitation_mm: 2.0, source: station}
+        - {kyiv_date: 1995-12-28, precipitation_mm: 5.0, source: era5}
 
   - name: a_winter_takes_december_of_the_year_before_and_a_season_needs_its_three_months
     description: >

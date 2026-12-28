@@ -179,9 +179,11 @@ the temperature has 2 votes, not 3.
 - **Warming stripes before 1881 come from NOAA GHCN-Monthly** (`mart_stripes_yearly`): full years only, 1814–1844 and
   1854–1880. The two series agree at the seam (−0.01 °C in 1881–1884) but drift apart later, so NOAA stops where ЦГО
   starts. The trend chart shows the same years; its sentence stays on ЦГО alone.
+  ЦГО misses one month in 1981 (January) and 1991 (April): NOAA's month fills it there, shifted by the mean difference
+  of the year's other 11 months (error of the year mean on known months: 0.013 °C on average, 0.045 at most).
 - **Warming stripes since 1881 come from ЦГО's official year means** (`mart_cgo_yearly`), not from the daily consensus: one
   homogeneous series of one station, while the consensus changes its sources (ERA5 from 1940). Checked 2026-12-04:
-  143 years 1881–2025; ЦГО gives no year value for 1981 and 1991 (each misses a month), so they are gaps; every year
+  143 years 1881–2025; ЦГО gives no year value for 1981 and 1991 (each misses a month), so `mart_cgo_yearly` has no row; every year
   value matches the mean of its 12 months within 0.05 °C (rounding at the source). The reference is ЦГО's official
   1991–2020 year normal (9.0 °C).
 - **The rain of a year splices the station and ERA5** (`mart_climate_yearly`, 2026-12-15). The station's PRCP is
@@ -194,7 +196,8 @@ the temperature has 2 votes, not 3.
 - **The rain of this day in every year** (`mart_rain_daily`) uses the same split, the station's day or ERA5's day,
   without an offset (24 mm a year is 0.07 mm a day). A dry day is "under 1 mm", never "0 mm": ERA5 drizzles.
   On the 23 660 common days of 1940–2005 ERA5 had exactly 0 mm on 44 % of the days and the station on 58 %; under
-  1 mm: 67 % and 73 %. The record of the day stays the station's (`mart_on_this_day`), as for temperature.
+  1 mm: 67 % and 73 %. Before 1940 an incomplete station year gives its days too (1884 and 1938, both without
+  January), though it has no year sum. The record of the day stays the station's (`mart_on_this_day`), as for temperature.
 - **Hot and ice days** (`mart_climate_yearly`): a hot day has a station max ≥ 30 °C (June–August), an ice day a max
   < 0 °C (December of the year before to February). A season counts only when `complete_season_share` (90 %) of its
   days have a max: since 2022 NOAA often misses the 12 UTC report, and a half winter would show half the ice days.
@@ -215,8 +218,8 @@ the temperature has 2 votes, not 3.
   best split into two straight lines (each split year 1920–2005 tried, 2026-12-15; 1985 fits as well, 1976 was kept).
   It is a fixed constant (`TREND_BREAK_YEAR`), not found again on each run, so the sentence does not jump when a new
   year moves the best split. The sentence is fitted on ЦГО's years only: over 1814–2025 one line crosses the gap of
-  1845–1853 and the cooling of 1814–1844 and gives a weak +0.1° (2026-12-28). A 10-year mean needs 8 of its years (`ROLLING_MIN_YEARS`): ЦГО has no 1981 and 1991,
-  and the line ends 4-5 years before the last year.
+  1845–1853 and the cooling of 1814–1844 and gives a weak +0.1° (2026-12-28). A 10-year mean needs 8 of its years (`ROLLING_MIN_YEARS`): the gap of 1845–1853
+  breaks the line, and it ends 4-5 years before the last year.
 
 ## Data quality
 

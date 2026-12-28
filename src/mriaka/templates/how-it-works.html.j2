@@ -106,7 +106,7 @@
   {# Rows of the card, as the pipeline's: a gold line icon, then a title and one short line (design canvas rounds BP, BR4, BS3,
      user 2026-12-08: five long sentences were a wall of text; tiles two in a row until 2026-12-14, when the section
      became one card). History is the last row, with a timeline of
-     when each source starts; its dots stand at their years on a line from 1881 to 2026. The details (NASA's colder
+     when each source starts; its dots stand at their years on a line from 1812 to today. The details (NASA's colder
      winters, the clock-change days) are in docs/data-model.md. #}
   {% set rules = [
     ("One model, one vote", "Every source has the same weight.", '<path d="M5 9h14M5 15h14"/>'),
@@ -138,7 +138,7 @@
         {% for dot in site.timeline %}{% set left, year, name = dot.left, dot.year, dot.name %}
         <li class="absolute top-0 flex flex-col {{ 'items-start' if left == 0 else 'items-end -translate-x-full' if left == 100 else 'items-center -translate-x-1/2' }}" style="left: {{ left }}%">
           <span aria-hidden="true" class="size-2.5 rounded-full bg-accent"></span>
-          {# Two lines, the year over the name: on one line the 1881 label ran into "1940 ERA5".
+          {# Two lines, the year over the name: on one line the first label ran into "1940 ERA5".
              The names: build.TIMELINE_SOURCES. #}
           <span class="num mt-1 text-xs text-text">{{ year or "today" }}</span>
           {% if year %}<span class="whitespace-nowrap text-xs text-sec">{{ name }}</span>{% endif %}

@@ -479,7 +479,16 @@ def seasons_json(seasons: pl.DataFrame, days: pl.DataFrame) -> dict[str, Any]:
         lead = f"Every season is {span} warmer than in {names[0]}"
     else:
         lead = f"{names[1]} against {names[0]}"
-    return {"periods": names, "period_years": SEASON_PERIOD_YEARS, "lead": lead, "seasons": tiles}
+    # The station misses too many days of the newest winters for a count (mart_climate_yearly): the ⓘ card names the
+    # last counted one. None when the period is counted to its end.
+    frost_last = days.filter(pl.col("ice_days").is_not_null() & pl.col("year").is_between(*periods[1]))["year"].max()
+    return {
+        "periods": names,
+        "period_years": SEASON_PERIOD_YEARS,
+        "lead": lead,
+        "seasons": tiles,
+        "frost_last_year": None if frost_last == last else frost_last,
+    }
 
 
 def air_time(month: int, hour: int) -> str:

@@ -1077,7 +1077,7 @@ def site_context(cfg: dict[str, Any]) -> dict[str, Any]:
 # The Kyiv weather station whose records History shows (NOAA names it "KIEV"; ghcnd-stations.txt, 2026-12-08).
 STATION_WMO = 33345
 # How it works' timeline of when each source starts: the source in config.toml and its name on the line.
-TIMELINE_SOURCES = (("noaa_ghcnh", "Kyiv weather station"), ("open_meteo_archive", "ERA5"), ("nasa_power", "NASA"))
+TIMELINE_SOURCES = (("noaa_ghcnm", "Kyiv weather station"), ("open_meteo_archive", "ERA5"), ("nasa_power", "NASA"))
 
 
 def source_timeline(cfg: dict[str, Any], today: date) -> list[dict[str, Any]]:

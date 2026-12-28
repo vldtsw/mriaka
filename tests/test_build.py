@@ -213,6 +213,7 @@ HISTORY = {
     "seasons": {
         "periods": ["1882–1911", "1997–2026"],
         "period_years": 30,
+        "frost_last_year": 2022,
         "lead": "Every season is 1.9–2.8° warmer than in 1882–1911",
         "seasons": [
             {

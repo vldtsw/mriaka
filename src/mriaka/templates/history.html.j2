@@ -116,7 +116,7 @@
            "h-32", "mt-0 rounded-t-none", lead=r.lead) }}
   {% endif %}
   {% call chart_info("rain", "On this day · rain and snow") %}
-    <p>Up to 2005 this is the station {{ site.station_wmo }}, and after that ERA5, because the station's record has gaps. A day under {{ "%g" | format(r.wet_mm) }} mm counts as dry, because ERA5 rarely shows exactly 0.</p>
+    <p>The station {{ site.station_wmo }}, or ERA5 in the years when its data has gaps (all since 2006); the record is always the station's. A day under {{ "%g" | format(r.wet_mm) }} mm counts as dry, because ERA5 rarely shows exactly 0.</p>
     <p>Data: {{ provider_link("noaa") }}, {{ provider_link("open_meteo") }} (ERA5).</p>
   {% endcall %}
 </section>
@@ -193,7 +193,7 @@
   {% endcall %}
   {% call chart_info("trend", "Years · mean temperature") %}
     <p>The mean temperature of each year and of the 10 years around it, against the official {{ normal_years }} normal.</p>
-    <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>, {{ provider_link("noaa") }} (before 1881).</p>
+    <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>, {{ provider_link("noaa") }} (before 1881 and one month of 1981 and 1991).</p>
   {% endcall %}
 </section>
 {% endif %}
@@ -218,8 +218,8 @@
   </figure>
   {% call chart_info("stripes", "Warm and cold, wet and dry years") %}
     <p>One stripe per year against the {{ normal_years }} normal: the "warming stripes" of
-      <a href="https://showyourstripes.info/">Ed Hawkins</a>. Rain (brown drier, green wetter): the station to 2005, then ERA5 less its mean excess over the station.</p>
-    <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>, {{ provider_link("noaa") }} (rain; temperature before 1881), {{ provider_link("open_meteo") }} (ERA5).</p>
+      <a href="https://showyourstripes.info/">Ed Hawkins</a>. Rain (brown drier, green wetter): the station, or ERA5 less its mean excess over it in years with gaps (all since 2006).</p>
+    <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>, {{ provider_link("noaa") }} (rain; temperature before 1881 and one month of 1981 and 1991), {{ provider_link("open_meteo") }} (ERA5).</p>
   {% endcall %}
 </section>
 {% endif %}
@@ -243,7 +243,7 @@
     </ul>
   </div>
   {% call chart_info("seasons", "Seasons") %}
-    <p>The mean of each season in the first and the last {{ se.period_years }} years, with winter from December to February. The days are counted per year by the station's thermometer: hot ones reach 30° or more, frosty ones stay below 0° all day.</p>
+    <p>The mean of each season in the first and the last {{ se.period_years }} years, with winter from December to February. The days are counted per year by the station's thermometer: hot ones reach 30° or more, frosty ones stay below 0° all day{% if se.frost_last_year %} (counted up to the winter of {{ se.frost_last_year }}){% endif %}.</p>
     <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>, {{ provider_link("noaa") }} (station {{ site.station_wmo }}).</p>
   {% endcall %}
 </section>
