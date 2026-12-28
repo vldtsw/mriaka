@@ -409,11 +409,11 @@ def wet_hour(next_wet_hour: dict[str, Any] | None, timezone: str, now_code: int 
     return {"icon": precipitation_icon(kind), "kind": kind, "text": text}
 
 
-# The small sun arc on the Now page (templates/index.html.j2): an ellipse from (6, 27) over the top (y 6) to (90, 27).
+# The small sun arc on the Now page (templates/index.html.j2): an ellipse from (6, 30) over the top (y 6) to (90, 30).
 # The only place of these numbers: the page draws the arc with arc_path() and writes them in `data-arc` for
-# static/now.js. 21 units high, so the arc, the midday sun's rays and the times fit the card
+# static/now.js. 24 units high, so the arc, the midday sun's rays and the times fit the card
 # centred without making it taller.
-ARC_CENTRE, ARC_RX, ARC_RY = (48.0, 27.0), 42.0, 21.0
+ARC_CENTRE, ARC_RX, ARC_RY = (48.0, 30.0), 42.0, 24.0
 
 
 def arc_path(x: float, y: float) -> str:
