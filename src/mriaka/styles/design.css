@@ -300,6 +300,8 @@
   /* The closed Tomorrow card's preview of the next 7 days (sheet TD1, user 2026-12-18): a 4 px bar per day on a faint
      track, the same place on the week's scale and the same colours as the opened columns. */
   .week-mini { display: flex; gap: 3px; height: 1.375rem; }
+  /* On the narrowest phones (360 px) the badges need the room of the thin line before "7 days". */
+  @media (max-width: 379px) { .week-rule { display: none; } }
   /* "7 days" over the bars: the digits end about 3 px inside the line box, so the box goes up by that much and the ink
      is as far from the card's top edge as the bars are from its bottom edge. */
   .week-title { margin-top: -0.1875rem; margin-bottom: 0.25rem; line-height: 1rem; }
@@ -386,6 +388,11 @@
     padding: 0.0625rem 0.5rem 0.0625rem 0.3125rem;
     vertical-align: 0.0625rem;
   }
+  /* Tomorrow's rain or snow: with no room for both (a narrow phone, "−12° · −10°"), the chance wraps to a second row,
+     which is cut off, so the badge never runs into "7 days". The opened card shows the chance (from 30 %).
+     The margin lets "0.9 mm · 41%" fit on 360 px. */
+  .pill-wet { flex-wrap: wrap; align-content: flex-start; min-width: 0; margin-right: -0.125rem; height: 1.125rem; overflow: hidden; }
+  .pill-part { display: inline-flex; align-items: center; gap: 0.125rem; }
   .pill-warm { background: color-mix(in srgb, var(--color-temp-warm) 16%, transparent); }
   .pill-cold { background: color-mix(in srgb, var(--color-temp-cold) 14%, transparent); }
   .pill-plain { background: color-mix(in srgb, var(--color-ink) 8%, transparent); padding-left: 0.5rem; }

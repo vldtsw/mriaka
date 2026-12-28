@@ -87,16 +87,15 @@
   {{ temperature_pair(t.temperature_min_c, t.temperature_max_c) }}
   </span>
   {#- ml-1: 12 px from the range to the badges, 4 px more than the row's gap (user, 2026-12-18). #}
-  <span class="ml-1 flex flex-wrap items-center gap-1">
+  <span class="ml-1 flex min-w-0 flex-wrap items-center gap-1">
     {%- if diff == 0 %}
     <span class="pill pill-plain num text-xs font-semibold text-sec">±0°<span class="sr-only"> as warm as today</span></span>
     {%- elif diff is not none %}{% set warmer = diff > 0 %}
     <span class="pill pill-{{ 'warm' if warmer else 'cold' }} num text-xs font-semibold text-{{ 'warm' if warmer else 'cold' }}">{{ icon("arrow", ICON_SIZE.badge, stroke_width=2.8, style="" if warmer else "transform: rotate(180deg)") }}{{ diff | abs }}°<span class="sr-only"> {{ 'warmer' if warmer else 'colder' }} than today</span></span>
     {%- endif %}
     {%- if wet %}
-    <span class="pill pill-cold num whitespace-nowrap text-xs font-semibold text-cold">{{ icon(wet.icon, ICON_SIZE.badge, label=wet.kind, stroke_width=2.4) }}{{ wet.amount }}
-      {%- if wet.amount and wet.chance %}<span class="px-0.5 font-normal" aria-hidden="true">·</span>{% endif %}
-      {%- if wet.chance %}<span class="sr-only"> chance </span>{{ wet.chance }}{% endif %}</span>
+    <span class="pill pill-cold pill-wet num whitespace-nowrap text-xs font-semibold text-cold"><span class="pill-part">{{ icon(wet.icon, ICON_SIZE.badge, label=wet.kind, stroke_width=2.4) }}{{ wet.amount or wet.chance }}</span>
+      {%- if wet.amount and wet.chance %}<span class="pill-part"><span class="px-0.5 font-normal" aria-hidden="true">·</span><span class="sr-only"> chance </span>{{ wet.chance }}</span>{% endif %}</span>
     {%- else %}
     <span class="pill pill-plain text-xs font-semibold text-sec">dry</span>
     {%- endif %}
@@ -108,7 +107,8 @@
    no JavaScript. The days come from daily.json (without it the card is the plain Tomorrow block). The whole card is
    the tap target: the padding is on the <summary>, not on the card. The closed card says what opens (sheet TD1,
    user 2026-12-18: a bare chevron said only that something does): at the right, after a thin line, "7 days" over a
-   small bar of each of the next 7 days on the week's scale (design.css .week-mini), then the chevron. #}
+   small bar of each of the next 7 days on the week's scale (design.css .week-mini), then the chevron,
+   with as much room before it as after it (user, 2026-12-28; so too on the sun card). #}
 {% set week = daily.days if daily is defined else [] %}
 {# The card's paper takes a tint when tomorrow is 2° or more warmer or colder than today (build.tomorrow_tint). #}
 <section aria-label="Tomorrow and the next days" class="card surface-third {{ diff | tomorrow_tint }} page-block py-0">
@@ -117,8 +117,8 @@
   <details class="group" name="now-card" data-one-open>
     <summary class="disclosure">
       {{- line }}
-      <span class="my-0.5 w-px self-stretch bg-line" aria-hidden="true"></span>
-      <span class="flex flex-col items-center px-1">
+      <span class="week-rule -ml-0.5 my-0.5 w-px self-stretch bg-line" aria-hidden="true"></span>
+      <span class="flex flex-col items-center">
         <span class="week-title whitespace-nowrap text-xs font-semibold text-sec">7 days</span>
         <span class="week-mini" aria-hidden="true">
         {%- for day in week[1:] %}{% set c = day.temperature_column %}
@@ -126,7 +126,7 @@
         {%- endfor %}
         </span>
       </span>
-      {{- icon("chevron", ICON_SIZE.control, cls="-ml-2 flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) }}
+      {{- icon("chevron", ICON_SIZE.control, cls="ml-2 flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) }}
     </summary>
     <div class="grid pb-2" style="grid-template-columns: repeat({{ week | length }}, minmax(0, 1fr))">
     {% for day in week %}
@@ -171,7 +171,7 @@
   <summary class="disclosure disclosure-sky gap-4">
   {# The sun (S9) and the moon (M8): their colours are in design.css (.sky-arc); --noon (0 at sunrise and sunset,
      1 at midday) mixes the colour of the sky under the arc. The box (y -1 to 49) and the padding of .disclosure-sky
-     make the card as high as the closed Tomorrow, 61 px (user, 2026-12-28); the arc's top (y 6) and the times' end (y 42) are about as far from its edges;
+     make the card as high as the closed Tomorrow, 61 px (user, 2026-12-28); the arc's top (y 6) and the times' end (y 43) are about as far from its edges;
      the midday sun's rays (to y -4.9) go 4 units past the box, still inside the card (user, 2026-12-08, canvas BG2). #}
   {% set phase = moon_phase_path(now.moon.lit_pct, now.moon.waxing) %}
   <svg width="96" height="50" viewBox="0 -1 96 50" aria-hidden="true" overflow="visible" class="sky-arc relative shrink-0"
@@ -224,25 +224,26 @@
     </g>
     {# The times of the arc's two ends (build.sky_lines): the sun's rise and set, or the moon's when the arc is the
        moon's (design canvas AJ1, user 2026-12-06). Under the arc, at its outer edges. #}
-    <text id="arc-start" x="0" y="42" text-anchor="start" font-size="11" fill="currentColor" fill-opacity=".8">{{ lines.arc[0] }}</text>
-    <text id="arc-end" x="96" y="42" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".8">{{ lines.arc[1] }}</text>
+    <text id="arc-start" x="0" y="43" text-anchor="start" font-size="11" fill="currentColor" fill-opacity=".8">{{ lines.arc[0] }}</text>
+    <text id="arc-end" x="96" y="43" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".8">{{ lines.arc[1] }}</text>
   </svg>
   {# The big line is the state of the sky (build.sky_lines; user, 2026-12-06): the sun's event by day; at night the
      event that comes first: the moon's when the arc is the moon's and its event comes before the sunrise, else the
      sunrise. It stands on the horizon, the line under it below the horizon, on the row of the arc's times (round
      DH2, user 2026-12-17): the first grid row ends at the horizon, 31 px from the drawing's top (viewBox y -1 to 30), so
-     the chevron stands clear above it (user, 2026-12-28). #}
+     the chevron stands clear above it (user, 2026-12-28); the ink of both lines is 4 px from it. #}
   {# Spans, not p and div: a <summary> holds only phrasing content (each a block where it must be). #}
-  <span class="sky-lines relative grid grid-rows-[31px_auto] self-stretch whitespace-nowrap text-xs">
+  <span class="sky-lines relative grid grid-rows-[31px_1px_auto] self-stretch whitespace-nowrap text-xs">
     <svg class="night-stars absolute inset-0 h-full w-full{{ ' hidden' if not night }}" overflow="visible" aria-hidden="true">{{ star_marks(night_stars.text) }}</svg>
-    {# The big line in one line, the word muted, the value as the opened card's values (user 2026-12-17). #}
+    {# The big line in one line, the word muted, the value as the opened card's values (user 2026-12-17);
+       both lines in the font of the numbers, only the value larger and bold (round HL1, user 2026-12-28). #}
     {% set word, _, value = lines.head.partition(" ") %}
-    <span class="block self-end pb-0.5"><span id="sky-word" class="text-muted">{{ word }}</span> <span id="sky-head" class="num text-sm font-semibold">{{ value }}</span></span>
-    <span class="block">
+    <span class="block self-end"><span id="sky-word" class="num text-muted">{{ word }}</span> <span id="sky-head" class="num text-sm font-semibold">{{ value }}</span></span>
+    <span class="row-start-3 block">
       {# Only while the moon's event is the big line: the sunrise (design canvas BI2, user 2026-12-08); by day the
          day's length. At most one of the two has text. #}
       <span id="sky-next" class="block num text-muted empty:hidden">{{ lines.next }}</span>
-      <span id="sky-length" class="block text-muted empty:hidden">{{ lines.length }}</span>
+      <span id="sky-length" class="block num text-muted empty:hidden">{{ lines.length }}</span>
     </span>
     {# The arc is aria-hidden: a screen reader hears its two times here. #}
     {% set body = "Moon" if lines.arc_of == "moon" else "Sun" %}
@@ -256,18 +257,19 @@
      2026-12-28), drawn from (the right edge, the horizon), 39 px from the layer's top (8 px of -my-2 + the
      horizon's 31): three rows that overlap, the nearer the stronger: high-rises, then the TV tower, St Sophia
      and the Lavra bell tower, then low houses. Each row is painted over the ones behind it together with all nearer
-     rows, so nothing shines through. A few lit windows at night, shown and hidden with the stars. #}
+     rows, so nothing shines through. A few lit windows at night, shown and hidden with the stars.
+     It ends 15.5 px before the right edge: as much room before the chevron as after it. #}
   <span class="relative block -my-2 -mr-4 -ml-4 min-w-0 flex-1 self-stretch" aria-hidden="true">
     <svg class="sky-city absolute inset-y-0 right-0 h-full w-[calc(100%-0.5rem)]">
       <g class="night-stars{{ ' hidden' if not night }}">{{ star_marks(night_stars.beside) }}</g>
       <svg x="100%" y="39" overflow="visible">
-        <defs><path id="city-near" d="M-124 0V-5h14V0ZM-104 0V-5.5h13V0ZM-86 0V-4.5h10V0ZM-65 0V-4.5h12V0ZM-42 0V-4h12V0ZM-15 0V-5h13V0ZM-28 0V-3.5l5 -2l5 2V0Z"/><path id="city-mid" d="M-117 0V-9h12V0ZM-96 0V-8.5h11V0ZM-81 0V-10h7V0ZM-63 0V-8h7V0ZM-34.5 0V-8.5h5V0ZM-7 0V-8h5V0ZM-74.5 0L-71.4 -14H-71.9V-15.6H-71.2L-70.75 -27h.5L-69.8 -15.6H-69.1V-14H-69.6L-66.5 0H-67.9L-70.5 -11L-73.1 0ZM-52.5 0V-9.5H-46.5V-12.5H-40.5V-9.5H-34.5V0ZM-46 -12.5C-47.25 -16.075 -43.8 -16.4 -43.5 -19C-43.2 -16.4 -39.75 -16.075 -41 -12.5ZM-43.75 -18.4h.5v-2.4h-.5zM-51.2 -9.5C-52.05 -12.14 -49.8 -12.38 -49.5 -14.3C-49.2 -12.38 -46.95 -12.14 -47.8 -9.5ZM-39.2 -9.5C-40.05 -12.14 -37.8 -12.38 -37.5 -14.3C-37.2 -12.38 -34.95 -12.14 -35.8 -9.5ZM-24.5 0V-10H-22.6V-21H-17.4V-10H-15.5V0ZM-22.2 -21C-23.3 -23.75 -20.3 -24 -20 -26C-19.7 -24 -16.7 -23.75 -17.8 -21ZM-20.25 -25.4h.5v-2.4h-.5z"/></defs>
+        <defs><path id="city-near" d="M-124 0V-5h14V0ZM-104 0V-5.5h13V0ZM-86 0V-4.5h10V0ZM-65 0V-4.5h12V0ZM-42 0V-4h12V0ZM-28 0V-3.5l5 -2l5 2V0Z"/><path id="city-mid" d="M-117 0V-9h12V0ZM-96 0V-8.5h11V0ZM-81 0V-10h7V0ZM-63 0V-8h7V0ZM-34.5 0V-8.5h5V0ZM-74.5 0L-71.4 -14H-71.9V-15.6H-71.2L-70.75 -27h.5L-69.8 -15.6H-69.1V-14H-69.6L-66.5 0H-67.9L-70.5 -11L-73.1 0ZM-52.5 0V-9.5H-46.5V-12.5H-40.5V-9.5H-34.5V0ZM-46 -12.5C-47.25 -16.075 -43.8 -16.4 -43.5 -19C-43.2 -16.4 -39.75 -16.075 -41 -12.5ZM-43.75 -18.4h.5v-2.4h-.5zM-51.2 -9.5C-52.05 -12.14 -49.8 -12.38 -49.5 -14.3C-49.2 -12.38 -46.95 -12.14 -47.8 -9.5ZM-39.2 -9.5C-40.05 -12.14 -37.8 -12.38 -37.5 -14.3C-37.2 -12.38 -34.95 -12.14 -35.8 -9.5ZM-24.5 0V-10H-22.6V-21H-17.4V-10H-15.5V0ZM-22.2 -21C-23.3 -23.75 -20.3 -24 -20 -26C-19.7 -24 -16.7 -23.75 -17.8 -21ZM-20.25 -25.4h.5v-2.4h-.5z"/></defs>
         <g fill="currentColor">
-          <g opacity=".11"><path d="M-126 0V-14h12V0ZM-107 0V-18h11V0ZM-88 0V-13h9V0ZM-59 0V-17h9V0ZM-33 0V-17.5h8V0ZM-12.5 0V-15.5h8V0Z"/><use href="#city-mid"/><use href="#city-near"/></g>
+          <g opacity=".11"><path d="M-126 0V-14h12V0ZM-107 0V-18h11V0ZM-88 0V-13h9V0ZM-59 0V-17h9V0ZM-33 0V-17.5h8V0Z"/><use href="#city-mid"/><use href="#city-near"/></g>
           <g opacity=".1"><use href="#city-mid"/><use href="#city-near"/></g>
           <use href="#city-near" opacity=".12"/>
         </g>
-        <path class="night-stars city-lights{{ ' hidden' if not night }}" d="M-98.6 -15h1.2v1.5h-1.2zM-53 -14h1.2v1.5h-1.2zM-28.6 -14h1.2v1.5h-1.2zM-20.6 -8h1.2v1.5h-1.2zM-8 -12h1.2v1.5h-1.2z"/>
+        <path class="night-stars city-lights{{ ' hidden' if not night }}" d="M-98.6 -15h1.2v1.5h-1.2zM-53 -14h1.2v1.5h-1.2zM-28.6 -14h1.2v1.5h-1.2zM-20.6 -8h1.2v1.5h-1.2z"/>
       </svg>
     </svg>
   </span>
