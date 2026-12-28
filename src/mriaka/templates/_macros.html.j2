@@ -265,7 +265,7 @@ linear-gradient({{ angle }}, var(--color-temp-cold) {{ stops[0] }}%, var(--temp-
 {% set wet = day.weather_code | precipitation_badge(day.precipitation_mm) %}
 <span class="text-xs text-sec">{{ label.split(" ")[0] }}</span>
 <time datetime="{{ day.date }}" class="num text-sm font-semibold">{{ day.date[8:] | int }}</time>
-<span class="relative mt-0.5 flex justify-center">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label) }}{% endif %}
+<span class="relative mt-0.5 flex justify-center">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label, in_row=true) }}{% endif %}
   {%- if pct is not none and pct >= chance_min %}{{ chance(pct) }}{% endif %}</span>
 <span class="day-amount num min-h-3 whitespace-nowrap font-semibold">{% if wet and wet.amount %}<span class="sr-only">rain or snow over the day </span>{{ wet.amount }}{% endif %}</span>
 <span class="day-plot"><span class="day-scale">

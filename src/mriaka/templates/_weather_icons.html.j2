@@ -34,9 +34,12 @@
   "thunder": '<g class="stroke-accent" mask="url(#wx-cloud-up-mask)"><path class="wx-flash" d="M13 14.5l-2 4h3l-2 4"/></g>' ~ CLOUD_UP,
 } %}
 
-{% macro weather_icon(name, size=24, label=none, hero=false) -%}
+{# `in_row`: the icon stands in a row of days, so every cloud stands on the line of the clouds with rain or snow (the
+   cloud of `cloudy` 3.6 units higher, `partly` with its sun or moon 5.1); alone, an icon is centred. #}
+{% set ROW_LIFT = {"cloudy": 3.6, "partly": 5.1, "partly-night": 5.1} %}
+{% macro weather_icon(name, size=24, label=none, hero=false, in_row=false) -%}
 {% set paths = WEATHER_PATHS[name] | replace("-mask)", "-mask-hero)") if hero else WEATHER_PATHS[name] -%}
-<svg {% if hero %}class="wx-hero" {% endif %}width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"{% if label %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true"{% endif %}>{{ paths | safe }}</svg>
+<svg {% if hero %}class="wx-hero" {% endif %}width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"{% if in_row %} overflow="visible"{% endif %}{% if label %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true"{% endif %}>{% if in_row and name in ROW_LIFT %}<g transform="translate(0 -{{ ROW_LIFT[name] }})">{{ paths | safe }}</g>{% else %}{{ paths | safe }}{% endif %}</svg>
 {%- endmacro %}
 
 {# Once per page (base.html.j2): the masks of the two clouds that stand in front of a shape (the small cloud of
