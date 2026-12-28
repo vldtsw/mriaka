@@ -224,8 +224,8 @@
     </g>
     {# The times of the arc's two ends (build.sky_lines): the sun's rise and set, or the moon's when the arc is the
        moon's (design canvas AJ1, user 2026-12-06). Under the arc, at its outer edges. #}
-    <text id="arc-start" x="0" y="43" text-anchor="start" font-size="11" fill="currentColor" fill-opacity=".8">{{ lines.arc[0] }}</text>
-    <text id="arc-end" x="96" y="43" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".8">{{ lines.arc[1] }}</text>
+    <text id="arc-start" x="0" y="43" text-anchor="start" class="num" font-size="10" fill="currentColor" fill-opacity=".8">{{ lines.arc[0] }}</text>
+    <text id="arc-end" x="96" y="43" text-anchor="end" class="num" font-size="10" fill="currentColor" fill-opacity=".8">{{ lines.arc[1] }}</text>
   </svg>
   {# The big line is the state of the sky (build.sky_lines; user, 2026-12-06): the sun's event by day; at night the
      event that comes first: the moon's when the arc is the moon's and its event comes before the sunrise, else the
@@ -235,15 +235,15 @@
   {# Spans, not p and div: a <summary> holds only phrasing content (each a block where it must be). #}
   <span class="sky-lines relative grid grid-rows-[31px_1px_auto] self-stretch whitespace-nowrap text-xs">
     <svg class="night-stars absolute inset-0 h-full w-full{{ ' hidden' if not night }}" overflow="visible" aria-hidden="true">{{ star_marks(night_stars.text) }}</svg>
-    {# The big line in one line, the word muted, the value as the opened card's values (user 2026-12-17);
-       both lines in the font of the numbers, only the value larger and bold (round HL1, user 2026-12-28). #}
+    {# Both lines are a word and its value: the word in the text font, muted, the value in the font of the numbers.
+       The big line's value is as the opened card's values, larger and bold. static/now.js splits them the same way. #}
     {% set word, _, value = lines.head.partition(" ") %}
-    <span class="block self-end"><span id="sky-word" class="num text-muted">{{ word }}</span> <span id="sky-head" class="num text-sm font-semibold">{{ value }}</span></span>
-    <span class="row-start-3 block">
+    <span class="block self-end"><span id="sky-word" class="text-muted">{{ word }}</span> <span id="sky-head" class="num text-sm font-semibold">{{ value }}</span></span>
+    {% set word, _, value = (lines.next or lines.length).partition(" ") %}
+    <span class="row-start-3 block text-muted">
       {# Only while the moon's event is the big line: the sunrise (design canvas BI2, user 2026-12-08); by day the
-         day's length. At most one of the two has text. #}
-      <span id="sky-next" class="block num text-muted empty:hidden">{{ lines.next }}</span>
-      <span id="sky-length" class="block num text-muted empty:hidden">{{ lines.length }}</span>
+         day's length; else empty. #}
+      <span id="sky-small-word">{{ word }}</span> <span id="sky-small-value" class="num">{{ value }}</span>
     </span>
     {# The arc is aria-hidden: a screen reader hears its two times here. #}
     {% set body = "Moon" if lines.arc_of == "moon" else "Sun" %}
@@ -376,10 +376,10 @@
     {% endmacro %}
     {# The arrow points where the wind blows TO: the wind from NW blows to SE. #}
     {{ detail("Wind", "%.0f m/s %s" | format(c.wind_speed_ms, c.wind_direction_deg | compass) if c.wind_direction_deg is not none else "%.0f m/s" | format(c.wind_speed_ms),
-              "arrow", "text-accent", "transform: rotate(%ddeg)" | format(((c.wind_direction_deg or 0) + 180) % 360), "wind from " ~ (c.wind_direction_deg | compass) if c.wind_direction_deg is not none else none) }}
+              "arrow", "text-muted", "transform: rotate(%ddeg)" | format(((c.wind_direction_deg or 0) + 180) % 360), "wind from " ~ (c.wind_direction_deg | compass) if c.wind_direction_deg is not none else none) }}
     {{ detail("Humidity", "%.0f %%" | format(c.relative_humidity_pct), "drop", "text-cold") }}
-    {{ detail("Pressure", c.pressure_msl_hpa | pressure_text, "arrow", "text-muted",
-              {"falling": "transform: rotate(180deg)", "rising": "", "steady": "transform: rotate(90deg)"}[trend], "pressure " ~ trend) }}
+    {# An arrow over a ground line, so it does not read as the wind's: down to it, up from it, or along it. #}
+    {{ detail("Pressure", c.pressure_msl_hpa | pressure_text, "pressure-" ~ trend, icon_label="pressure " ~ trend) }}
     {{ detail("Clouds", "%.0f %%" | format(c.cloud_cover_pct), "cloud") }}
     {{ detail("Precip. today", ("%.1f mm" | format(today.precipitation_mm) if today.precipitation_mm is not none else "–"), "gauge", "text-cold") }}
     {# The UV index of GFS, the only model with it (docs/sources.md); 0 at night. The sun icon of the "Now" tab. #}

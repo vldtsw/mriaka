@@ -20,16 +20,18 @@
   const moon = document.getElementById("moon");
   const moonPath = document.getElementById("moon-path");
   // The text of the card (build.sky_lines): the big line, the day's length by day, the arc's two times.
-  const head = document.getElementById("sky-head");
-  const word = document.getElementById("sky-word");
-  // The big line as word over value: "Sunset" over "in 3 h 53 min" (the template splits it the same way).
-  const setHead = (text) => {
-    const space = text.indexOf(" ");
-    word.textContent = text.slice(0, space);
-    head.textContent = text.slice(space + 1);
+  // A line is a word and its value, "Sunset" and "in 3 h 53 min" (the template splits it the same way); "" empties it.
+  const lineSetter = (wordId, valueId) => {
+    const word = document.getElementById(wordId);
+    const value = document.getElementById(valueId);
+    return (text) => {
+      const [first, ...rest] = text.split(" ");
+      word.textContent = first;
+      value.textContent = rest.join(" ");
+    };
   };
-  const nextLine = document.getElementById("sky-next");
-  const length = document.getElementById("sky-length");
+  const setHead = lineSetter("sky-word", "sky-head");
+  const setSmall = lineSetter("sky-small-word", "sky-small-value");
   const arcStart = document.getElementById("arc-start");
   const arcEnd = document.getElementById("arc-end");
   const arcSaid = document.getElementById("arc-said");
@@ -216,10 +218,9 @@
     // The moon's event as the big line puts the sunrise in the small line under it (build.sky_lines `next`).
     const sunriseIn = `Sunrise in ${duration(next - at)}`;
     const moonFirst = moonArc && moonNow.time !== undefined && moonNow.time < next;
-    nextLine.textContent = moonFirst ? sunriseIn : "";
-    // By day the day's length; at night nothing (build.sky_lines).
+    // By day the day's length; at night else nothing (build.sky_lines).
+    setSmall(moonFirst ? sunriseIn : day ? `Day ${block.dataset.day}` : "");
     const today = day || at < sunrise;
-    length.textContent = day ? `Day ${block.dataset.day}` : "";
     // The two times under the arc (build.arc_pass): the opened card leaves them out.
     const ends = day ? [sunrise, sunset] : moonArc ? [moonNow.rise, moonNow.set]
       : today ? [sunrise, sunset] : [nextSunrise, nextSunset];

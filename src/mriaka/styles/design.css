@@ -82,7 +82,7 @@
   --color-muted: #9fa3aa;    /* labels */
   --color-accent: #f2b632;   /* the active menu item, the sun: gold */
   --color-sun: #f2b632;      /* the sun's own gold in the drawings (the sun card, its icons): the same on every
-                                block, where --color-accent changes */
+                                block, where --color-accent changes; darker only on the sun card by day (.sky-day) */
   --color-cold: #bfd8ff;     /* temperatures below 0 °C, rain and snow */
   --color-warm: #ffa37a;     /* temperatures of 25 °C and more */
   --color-warn: #f5c46b;     /* the "data is not fresh" note */
@@ -715,7 +715,8 @@
   .sky-w-clear { --sky-top: #7fb3e8; --sky-low: #d2e5f6; --city: #4f6784; --city-domes: #d9a441; }
   .sky-w-partly { --sky-top: #98b6d3; --sky-low: #dbe5ee; --city: #566a82; --city-domes: #c9a050; }
   .sky-w-cloudy { --sky-top: #a9b1ba; --sky-low: #dcdfe3; --city: #5f6874; --city-domes: #b8995a; }
-  .sky-w-snow { --sky-top: #aab3bd; --sky-low: #e2e5e8; --city: #66707c; --city-domes: #b8995a; }
+  /* Darker than the cloudy sky: the white flakes must be seen on it. */
+  .sky-w-snow { --sky-top: #9ba6b2; --sky-low: #bfc7d0; --city: #66707c; --city-domes: #b8995a; }
   .sky-w-fog { --sky-top: #b9bec4; --sky-low: #e6e8ea; --city: #8b929b; --city-domes: #b8a477; --city-text: #132032; }
   .sky-w-rain { --sky-top: #a1aab4; --sky-low: #c9ced4; --city: #5a636e; --city-domes: #a88d52; }
   .sky-w-thunder { --sky-top: #2f3640; --sky-low: #464e5a; --city: #1c2027; --city-domes: #6d5a35; }
@@ -799,7 +800,7 @@
      horizon near both ends (--glow). The night is a layer over the day (::before), so the switch at the sunset is a
      2 s fade of that layer: a gradient itself cannot fade. By day the text is ink, at night white: no colour lets both
      reach 4.5:1, so the text turns at one moment too. The stars are dark by day (after sunset), light at night. */
-  /* 58 px high, as the closed Tomorrow: its content is 50 px, centred (`items-center`, `py-1`). */
+  /* 61 px high, as the closed Tomorrow (.disclosure, .disclosure-sky). */
   .sky-card {
     --day-pos: 0.5;
     --night-pos: 0.5;
@@ -830,6 +831,7 @@
     --color-sec: #4a304b;
     --color-muted: #5a3f5e;
     --color-line-2: #9a85ae;
+    --color-sun: #b06a00;    /* the page's gold is 1.0-1.2:1 on this strip: the dial and the bar were not seen */
     --sky-star: #4b3f86;
     --sky-moon-base: #dcc9f0;
     color: var(--color-text);
