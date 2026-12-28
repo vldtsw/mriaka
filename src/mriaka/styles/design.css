@@ -662,7 +662,10 @@
      `surface-sky-dark`. The city (`hero-city`) takes its colours from the sky: the hill and the walls, the domes, and
      the windows, lit only at night. tests/test_design.py checks the text on both colours of every sky. */
   .surface-sky {
-    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-low) 100%);
+    /* The lowest 1rem is the city's ground: the drawing over it can end a part of a pixel above the edge, and the light
+       sky showed there as a white line (user, 2026-12-28). */
+    background: var(--city)
+      linear-gradient(180deg, var(--sky-top) 0%, var(--sky-low) calc(100% - 1rem), var(--city) 0) no-repeat;
     --color-text: #132032;
     --color-sec: #1f2d40;
     --color-muted: #2a394d;
