@@ -5,7 +5,7 @@
       dark colours from here for the charts.
    2. Components (@layer components): the shapes that repeat on the pages: `page-frame`, `nav-bar`, `page-block`,
       `section`, `card`, `disclosure`, `icon-button`, `section-title`, `note`, `chart-caption`, `legend`,
-      `normal-band`, `rows`, `data-table`, `temp-bar`, `chance-badge`, `pill` (`pill-warm`, `pill-cold`, `pill-plain`), `range-dot` (a day's
+      `normal-band`, `rows`, `data-table`, `temp-bar`, `pill` (`pill-warm`, `pill-cold`, `pill-plain`), `range-dot` (a day's
       "−4° · 0°"; markup: the macro `temperature_pair`), the days of Now's Tomorrow card (`week-mini`,
       `day-col` and its parts; markup: the macro `day_column`), and the drawings of Now: `sky-arc` (the sun and the
       moon), `sky-card` (`sky-day`, `sky-night`, `sky-instant`). A template writes `class="card"`, not a long list
@@ -16,10 +16,10 @@
       weather icons and the temperature colours become the block's own colours. Use: `class="card surface-main"`.
       A block also sets its own graphic tokens where the page's are too light on it: `--color-temp-*` (every
       temperature graphic), `--color-scale-*` (the marks of History's record scale) and `--color-chance` (the
-      amount of rain or snow as text).
+      chance of rain or snow as text).
 
    Inside this file a few gaps are off the spacing scale on purpose, measured on the drawings they belong to: the
-   chance badge's 3 px padding, the 3 px between the closed Tomorrow card's bars, a pill's 1 and 5 px that centre
+   3 px between the closed Tomorrow card's bars, a pill's 1 and 5 px that centre
    its icon, the 3 and 6 px of the sun card's lines. A new value takes a step of the scale. Each animation keeps its
    own reduced-motion rule next to it, so a component's rules stay together.
 
@@ -57,8 +57,8 @@
 
   /* Text: five sizes in the templates (Tailwind's text-xs 12, text-sm 14, text-base 16, text-lg 18, text-xl 20 px;
      18 for the big numbers of History's records and season tiles) and two weights, font-normal and font-semibold.
-     Two more only here, each for one kind of thing: --text-2xs (10 px: a short number on a mark, the chance badge,
-     a day's amount, the 0° of the days) and --text-hero (Now's big temperature). The font and the weight come from
+     Two more only here, each for one kind of thing: --text-2xs (10 px: a short number on a mark, a day's chance
+     of rain or snow, the 0° of the days) and --text-hero (Now's big temperature). The font and the weight come from
      the role of the text:
      a title: the system font, 600 (`section-title`, `font-semibold`); the title of an item in a section, one size
      up (`item-title`);
@@ -84,8 +84,6 @@
   --color-sun: #f2b632;      /* the sun's own gold in the drawings (the sun card, its icons): the same on every
                                 block, where --color-accent changes */
   --color-cold: #bfd8ff;     /* temperatures below 0 °C, rain and snow */
-  --color-rain: #4fd1e8;     /* the chance badge of Now's days (aqua): apart from the
-                                temperature blue */
   --color-warm: #ffa37a;     /* temperatures of 25 °C and more */
   --color-warn: #f5c46b;     /* the "data is not fresh" note */
 
@@ -296,30 +294,6 @@
     font-weight: 400;
     text-align: left;
   }
-  /* The chance of rain or snow (Now's days, from 15 %): an aqua pill on the top right corner of the icon (design
-     canvas, round Y1; user, 2026-12-06), so it takes no line of the cell and stays away from the temperature. Its
-     parent is the icon's `relative` box (28 px); 14 px to the right of it is the cell's edge. The ring in the
-     cell's colour cuts it off the icon.
-     10 px, 2 px below the icon's top (design canvas, round BL1; user, 2026-12-08): at 12 px and 5 px above the icon
-     it covered the hour. --text-2xs, as a day's amount (.day-amount) and the 0° of the days: a short number, not
-     a line. */
-  .chance-badge {
-    position: absolute;
-    top: 0.125rem;
-    right: -0.875rem;
-    border-radius: 9999px;
-    padding: 0 0.1875rem;
-    background: var(--color-rain);
-    color: var(--color-bg);
-    font-size: var(--text-2xs);
-    white-space: nowrap;
-  }
-  /* The ring is the colour of what the badge sits on: `--block-bg`, set by the paper block; else a card. */
-  .chance-badge { box-shadow: 0 0 0 1.5px var(--block-bg, var(--color-card)); }
-
-  /* A day's amount of rain or snow under its icon: as small as the chance badge's digits (user, 2026-12-14). */
-  .day-amount { color: var(--color-chance); font-size: var(--text-2xs); line-height: 0.75rem; }
-
   /* The closed Tomorrow card's preview of the next 7 days (sheet TD1, user 2026-12-18): a 4 px bar per day on a faint
      track, the same place on the week's scale and the same colours as the opened columns. */
   .week-mini { display: flex; gap: 3px; height: 1.375rem; }
@@ -331,10 +305,10 @@
   }
   .week-mini .temp-bar { position: absolute; inset-inline: 0; min-height: 3px; border-radius: 9999px; }
 
-  /* The days of Now's opened Tomorrow card as columns (design canvas DI2 with the 0° line of DI1, user 2026-12-17;
-     round WN1, user 2026-12-18; markup: the macro day_column). The plot has 20 px over and under its scale for the values; on the scale (the
-     week, from its lowest to its highest) the faint track of the whole week, the day's bar and a dashed line at 0 °C.
-     The values sit at the bar's ends: placed by `bottom` in %, moved by their own height, so they keep their size. */
+  /* The days of Now's opened Tomorrow card as columns (design canvas HG6, user 2026-12-28; markup: the macro
+     day_column). The plot has room over and under its scale for the values; on the scale (the week, from its lowest
+     to its highest) the day's bar and a dashed line at 0 °C. The values sit at the bar's ends: placed by `bottom` in
+     %, moved by their own height, so they keep their size. */
   .day-col {
     display: flex;
     min-width: 0;
@@ -342,25 +316,30 @@
     align-items: center;
     padding-block: 0.25rem;
   }
-  /* 96 px (round WN1): the opened card stays short; the week's scale still tells the days apart. */
-  .day-plot { position: relative; align-self: stretch; height: 6rem; margin-block: 0.125rem; }
-  .day-scale { position: absolute; inset: 1.25rem 0; }
-  .day-track,
+  .day-chance { color: var(--color-chance); font-size: var(--text-2xs); line-height: 1rem; }
+  .day-plot { position: relative; align-self: stretch; height: 5.75rem; margin-top: 0.125rem; }
+  .day-scale { position: absolute; inset: 1.5rem 0 1.25rem; }
   .day-bar {
     position: absolute;
     left: 50%;
     width: 0.625rem;
+    min-height: 0.375rem;
     margin-left: -0.3125rem;
     border-radius: 9999px;
   }
-  .day-track { inset-block: 0; background: color-mix(in srgb, var(--color-ink) 8%, transparent); /* as .week-mini */ }
-  .day-bar { min-height: 0.375rem; }
   /* A temperature bar (the days of Now, Months' weeks): its gradient (export_common.temperature_bar) goes from the
      block's --color-temp-* in full to a faded one near 0 °C (sheet DM2, user 2026-12-17). Faded towards
      transparent, not to a colour of each block: it works on any block. */
   .temp-bar {
     --temp-cold-near: color-mix(in srgb, var(--color-temp-cold) 45%, transparent);
     --temp-warm-near: color-mix(in srgb, var(--color-temp-warm) 45%, transparent);
+  }
+  /* The days' bars (also the small ones of the closed card) are paler near 0 °C than Months' bars: the gradient must
+     be seen inside each short column (user, 2026-12-28). */
+  .day-bar,
+  .week-mini .temp-bar {
+    --temp-cold-near: color-mix(in srgb, var(--color-temp-cold) 20%, var(--block-bg));
+    --temp-warm-near: color-mix(in srgb, var(--color-temp-warm) 20%, var(--block-bg));
   }
   .day-zero { position: absolute; inset-inline: 0; border-top: 1px dashed var(--color-line-2); }
   /* "0°" at the line's left end, on the block's colour so the dashes stop before it. */
@@ -378,13 +357,17 @@
   .day-low {
     position: absolute;
     left: 50%;
-    font-size: var(--text-sm);
-    line-height: 1rem;
-    font-weight: 600;
+    /* A 2 px edge of the paper around the digits: the 0° line stops only where it meets them. Not a background: the
+       box is taller than the digits, and it cut the line under numbers that do not touch it (user, 2026-12-28). */
+    text-shadow:
+      2px 0 var(--block-bg), -2px 0 var(--block-bg), 0 2px var(--block-bg), 0 -2px var(--block-bg),
+      1.5px 1.5px var(--block-bg), -1.5px 1.5px var(--block-bg), 1.5px -1.5px var(--block-bg),
+      -1.5px -1.5px var(--block-bg);
+    line-height: 1.25rem;
     white-space: nowrap;
   }
-  .day-high { transform: translate(-50%, -0.25rem); }
-  .day-low { transform: translate(-50%, calc(100% + 0.25rem)); }
+  .day-high { transform: translate(-50%, -0.125rem); }
+  .day-low { transform: translate(-50%, calc(100% + 0.0625rem)); }
 
   /* The badges of the Tomorrow card (design canvas AK3 and AM3, user 2026-12-07): warmer than today (a red arrow
      up), colder (a blue arrow down) or rain and snow (blue), and a grey one for "±0°" and "dry". A light tint of
@@ -556,11 +539,11 @@
   .wx-flake.wx-late-1 { animation-delay: -0.8s; }
   .wx-flake.wx-late-2 { animation-delay: -1.6s; }
   .wx-hero .wx-spin { transform-origin: 12px 12px; animation: sun-rays-turn var(--sun-turn) linear infinite; }
-  .wx-hero .wx-spin-small { transform-origin: 8px 8px; animation: sun-rays-turn var(--sun-turn) linear infinite; }
+  .wx-hero .wx-spin-small { transform-origin: 5.6px 6.2px; animation: sun-rays-turn var(--sun-turn) linear infinite; }
   .wx-hero .wx-rock { transform-origin: 12px 12px; animation: wx-rock 5s ease-in-out infinite alternate; }
-  /* The moon behind the small cloud rocks around its lower horn, which stays under the cloud: rocked around its
+  /* The moon behind the cloud rocks around its lower horn, which stays under the cloud: rocked around its
      middle, the horn came out beside the cloud as a loose dot (2026-12-14). */
-  .wx-hero .wx-rock-small { transform-origin: 12px 9.5px; animation: wx-rock 5s ease-in-out infinite alternate; }
+  .wx-hero .wx-rock-small { transform-origin: 10.2px 7.9px; animation: wx-rock 5s ease-in-out infinite alternate; }
   .wx-hero .wx-float, .wx-float-mask { animation: wx-float 6s ease-in-out infinite; }
   .wx-hero .wx-fog { animation: wx-drift 3s ease-in-out infinite alternate; }
   .wx-hero .wx-fog-back { animation-direction: alternate-reverse; }
@@ -637,7 +620,7 @@
     color: var(--color-text);
   }
   .surface-third {
-    /* --block-bg: the colour a small mark cuts itself off with (.chance-badge, .day-zero); a Tomorrow tint below
+    /* --block-bg: the colour a small mark cuts itself off with (.day-zero); a Tomorrow tint below
        changes --color-third, and this follows it. */
     --block-bg: var(--color-third);
     background: var(--color-third);
@@ -654,7 +637,7 @@
     --color-temp-cold: #3f6ff0;
     --color-temp-warm: #d94a1c;
     --color-scale-normal: #ffffff;
-    /* A day's amount of rain or snow as text (the opened Tomorrow card): the temperature blue is 4.2:1 on paper, too
+    /* The chance of rain or snow of a day as text (the opened Tomorrow card): the temperature blue is 4.2:1 on paper, too
        low for text; this one is 5.2:1. */
     --color-chance: #3558d8;
     --color-scale-today: var(--color-bg);

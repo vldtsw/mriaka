@@ -119,6 +119,7 @@ def environment() -> Environment:
     env.filters["weather_label"] = lambda code: weather(code).label
     env.filters["word_beyond_icon"] = word_beyond_icon
     env.filters["weather_icon"] = icon_name
+    env.globals["temp_gradient"] = temp_gradient
     env.globals["sun_state"] = sun_state
     env.globals["sky_state"] = sky_state
     env.globals["weather_sky"] = weather_sky
@@ -198,6 +199,43 @@ def temperature_class(value: float) -> str:
     if value >= HEAT_FROM_C:
         return "text-warm"
     return "text-text"
+
+
+def temp_gradient(stops: list[float], angle: str = "0deg") -> str:
+    """The fill of a temperature bar (design.css .temp-bar): full blue up to the first of the four stops (the % along
+    the bar, export_common.temperature_bar), pale at the two middle ones, full red from the last; `angle` 0deg for a
+    standing bar, 90deg for a lying one.
+    Every stop written here is between 0 and 100 %, with the colour that the scale has there: with stops outside the
+    bar a day of 3 … 6 °C was one flat pale colour on a real screen (2026-12-28; probably Firefox, not reproduced),
+    and right in Chromium."""
+
+    def colour(side: str, share: float) -> str:
+        return f"color-mix(in srgb, var(--color-temp-{side}) {share * 100:.0f}%, var(--temp-{side}-near))"
+
+    cold, pale_cold, pale_warm, warm = stops
+    pieces = [
+        (-math.inf, cold, ("cold", 1.0), ("cold", 1.0)),
+        (cold, pale_cold, ("cold", 1.0), ("cold", 0.0)),
+        (pale_cold, pale_warm, ("cold", 0.0), ("warm", 0.0)),
+        (pale_warm, warm, ("warm", 0.0), ("warm", 1.0)),
+        (warm, math.inf, ("warm", 1.0), ("warm", 1.0)),
+    ]
+    marks: list[str] = []
+    for start, end, first, last in pieces:
+        low, high = max(start, 0.0), min(end, 100.0)
+        if low >= high:
+            continue
+        for at in (low, high):
+            if first == last:
+                side, share = first
+            elif first[0] == last[0]:
+                side, share = first[0], first[1] + (last[1] - first[1]) * (at - start) / (end - start)
+            else:  # between the two pale stops: the pale colour of the nearer one
+                side, share = (first if at - start < end - at else last)[0], 0.0
+            mark = f"{colour(side, share)} {at:g}%"
+            if mark not in marks[-1:]:
+                marks.append(mark)
+    return f"linear-gradient({angle}, {', '.join(marks)})"
 
 
 def value_font(text: str) -> str:

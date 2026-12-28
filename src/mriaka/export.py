@@ -62,13 +62,13 @@ DAILY_SCHEMA = {
     "source_names": pl.String,
 }
 
-# The days (and Now's hours) show the chance of rain or snow on the icon only from this % on (user, 2026-12-05): a
-# smaller chance would only fill the line with numbers.
+# Now shows the chance of rain or snow only from this % on (user, 2026-12-05): a smaller chance would only fill the
+# line with numbers. The columns of the 7 days need more (user, 2026-12-28): there the temperature is the accent.
 PROBABILITY_MIN_PCT = 15
+DAYS_PROBABILITY_MIN_PCT = 30
 
-# The colour stops (°C) of a day's bar (sheet DM2, user 2026-12-17): the frost blue and the warm brown in full from
-# ±8 °C, lighter towards 0 °C, a step at 0 °C (the colours: design.css .temp-bar).
-COLUMN_STOPS_C = (-8.0, 0.0, 0.0, 8.0)
+# The least distance from 0 °C (°C) at which a day's bar has its full colour (column_stops).
+FULL_COLOUR_MIN_C = 3.0
 
 HOURS_AHEAD = 24  # the Now page: the next 24 hours over the city (build.hours_scene)
 
@@ -107,6 +107,20 @@ def read_daily(con: duckdb.DuckDBPyConnection, first: date, last: date) -> pl.Da
     return read_rows(con, sql, DAILY_SCHEMA, [first, last])
 
 
+def column_stops(week_low: float, week_high: float) -> tuple[float, float, float, float]:
+    """The colour stops (°C) of the days' bars, on the week's own range (user, 2026-12-28): the frost blue in full at
+    the week's lowest, the warm red in full at its highest, both palest at 0 °C with a step there (the colours:
+    design.css .temp-bar). A week on one side of 0 °C is palest at its end nearest to 0 °C. A side that hardly passes
+    0 °C stays pale: −0.5 °C, shown as "0°", must not be the full frost blue."""
+    palest = min(max(0.0, week_low), week_high)
+    return (
+        min(week_low, palest - FULL_COLOUR_MIN_C),
+        palest,
+        palest,
+        max(week_high, palest + FULL_COLOUR_MIN_C),
+    )
+
+
 def to_json(
     days: pl.DataFrame,
     updated_at: datetime,
@@ -117,13 +131,14 @@ def to_json(
     # .item() of a one-value frame: Series.min() is typed as any scalar (a date too), which mypy cannot pass as float.
     week_low = float(days.select(pl.col("temperature_min_c").min()).item())
     week_high = float(days.select(pl.col("temperature_max_c").max()).item())
+    stops = column_stops(week_low, week_high)
     return {
         "location": location["name"],
         "timezone": location["timezone"],
         "updated_at": to_utc_text(updated_at),
         "warnings": warnings,
         "wet_day_mm": dbt_var("wet_day_mm"),  # a wet day: this much in one model's day
-        "probability_min_pct": PROBABILITY_MIN_PCT,
+        "probability_min_pct": DAYS_PROBABILITY_MIN_PCT,
         # Where 0 °C sits on the week's scale (the dashed line of the columns), none when the week does not cross it.
         "zero_pct": round(-week_low / (week_high - week_low) * 100, 1) if week_low < 0 < week_high else None,
         "days": [
@@ -139,7 +154,7 @@ def to_json(
                 "temperature_max_c_high": round_or_none(row["temperature_max_c_high"]),
                 "temperature_sources": row["temperature_sources"],
                 "temperature_column": temperature_bar(
-                    row["temperature_min_c"], row["temperature_max_c"], week_low, week_high, COLUMN_STOPS_C
+                    row["temperature_min_c"], row["temperature_max_c"], week_low, week_high, stops
                 ),
                 "precipitation_mm": round_or_none(row["precipitation_mm"]),
                 "precipitation_sources": row["precipitation_sources"],

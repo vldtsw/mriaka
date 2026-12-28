@@ -205,13 +205,6 @@
 {%- endmacro %}
 
 
-
-{# The fill of a temperature bar (`.temp-bar`): cold to warm, faded near 0 °C, at the export's stops in % along the
-   bar (`export.COLUMN_STOPS_C`, `BAR_STOPS_C`); `angle` 0deg for a standing bar, 90deg for a lying one. #}
-{% macro temp_gradient(stops, angle="0deg") -%}
-linear-gradient({{ angle }}, var(--color-temp-cold) {{ stops[0] }}%, var(--temp-cold-near) {{ stops[1] }}%, var(--temp-warm-near) {{ stops[2] }}%, var(--color-temp-warm) {{ stops[3] }}%)
-{%- endmacro %}
-
 {# A day's lowest and highest temperature in a line of text, "−4° · 0°" (Now's today line and Tomorrow); a row of a
    list with a bar is `temperature_range` above. Each number in its temperature colour, the centred dot (`.range-dot`)
    between them; why a dot, not "…" or a dash: docs/frontend.md «A day's range». One line of markup, no spaces between
@@ -244,38 +237,23 @@ linear-gradient({{ angle }}, var(--color-temp-cold) {{ stops[0] }}%, var(--temp-
 {%- endmacro %}
 
 
-{# The chance of rain or snow as a badge (design.css .chance-badge) on the weather icon of a day; its parent is the
-   icon's `relative` box. #}
-{% macro chance(pct) -%}
-<span class="chance-badge num leading-none font-semibold"><span class="sr-only">chance of rain or snow </span>{{ pct }}%</span>
-{%- endmacro %}
-
-
-{# One day as a column of Now's opened Tomorrow card (design canvas DI2 with the 0° line of DI1, sheet DM2; round
-   WN1 without its hour strip, user 2026-12-18: the 7 days page went into this card): the day and its date; the icon
-   with the chance of rain or snow from `chance_min` as a badge on its corner, as Now's hours, and the day's amount
-   under it (build.precipitation_badge); then the bar of the day's lowest to highest on the week's scale
-   (export.temperature_bar, the colours by degrees) with the values at its ends; the wind under it. `zero_pct`: the
-   height of 0 °C on the week's scale, none when the week does not cross it; its "0°" only on the `first` column.
-   The parts: design.css «.day-*». #}
+{# One day as a column of Now's opened Tomorrow card (design canvas HG6, user 2026-12-28: before, 8 things per day were
+   equally loud). The temperature is the accent: both numbers as large as Tomorrow's, the highest bold, the lowest quiet, at the
+   ends of the day's bar on the week's scale (export_common.temperature_bar). Over it the icon and, from `chance_min`
+   on, the chance of rain or snow as plain text. No date, mm or wind. `zero_pct`: the height of 0 °C on the week's
+   scale, none when the week does not reach it; its "0°" only on the `first` column. The parts: design.css «.day-*». #}
 {% macro day_column(day, today, zero_pct, first, chance_min) -%}
-{% set label = day.date | day_label(today, short=True) %}
 {% set pct = day.precipitation_probability_pct %}
 {% set c = day.temperature_column %}
-{% set wet = day.weather_code | precipitation_badge(day.precipitation_mm) %}
-<span class="text-xs text-sec">{{ label.split(" ")[0] }}</span>
-<time datetime="{{ day.date }}" class="num text-sm font-semibold">{{ day.date[8:] | int }}</time>
-<span class="relative mt-0.5 flex justify-center">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label, in_row=true) }}{% endif %}
-  {%- if pct is not none and pct >= chance_min %}{{ chance(pct) }}{% endif %}</span>
-<span class="day-amount num min-h-3 whitespace-nowrap font-semibold">{% if wet and wet.amount %}<span class="sr-only">rain or snow over the day </span>{{ wet.amount }}{% endif %}</span>
+<time datetime="{{ day.date }}" class="text-xs text-sec">{{ (day.date | day_label(today, short=True)).split(" ")[0] }}</time>
+<span class="mt-0.5 flex min-h-7 justify-center">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label, in_row=true) }}{% endif %}</span>
+<span class="day-chance num min-h-4 font-semibold">{% if pct is not none and pct >= chance_min %}<span class="sr-only">chance of rain or snow </span>{{ pct }}%{% endif %}</span>
 <span class="day-plot"><span class="day-scale">
-  <span class="day-track"></span>
   {% if zero_pct is not none %}<span class="day-zero" style="bottom: {{ zero_pct }}%">{% if first %}<span aria-hidden="true">0°</span>{% endif %}</span>{% endif %}
   <span class="day-bar temp-bar" style="bottom: {{ c.left }}%; height: {{ c.width }}%; background: {{ temp_gradient(c.stops) }}"></span>
-  <span class="day-low num {{ day.temperature_min_c | temperature_class }}" style="bottom: {{ c.left }}%"><span class="sr-only">lowest </span>{{ day.temperature_min_c | signed }}°</span>
-  <span class="day-high num {{ day.temperature_max_c | temperature_class }}" style="bottom: {{ c.left + c.width }}%"><span class="sr-only">highest </span>{{ day.temperature_max_c | signed }}°</span>
+  <span class="day-high num text-base font-semibold" style="bottom: {{ c.left + c.width }}%"><span class="sr-only">highest </span>{{ day.temperature_max_c | signed }}°</span>
+  <span class="day-low num text-base text-muted" style="bottom: {{ c.left }}%"><span class="sr-only">lowest </span>{{ day.temperature_min_c | signed }}°</span>
 </span></span>
-<span class="num whitespace-nowrap text-xs text-sec">{% if day.wind_speed_ms is not none %}{{ "%.0f" | format(day.wind_speed_ms) }}<span class="text-muted"> m/s</span>{% else %}–{% endif %}<span class="sr-only"> wind</span></span>
 {%- endmacro %}
 
 

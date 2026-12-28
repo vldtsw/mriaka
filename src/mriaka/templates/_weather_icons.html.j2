@@ -12,19 +12,17 @@
    cloud 11.6 high, and a moon next to a cloud looked a size bigger (user, 2026-12-06). The cloud with rain, snow or
    thunder (CLOUD_UP) is the same cloud, 3.6 units higher, so every cloud on the site has one size (design round Z2). #}
 {% set CLOUD_PATH = "M5.96 18.5h11.2a4.48 4.48 0 0 0 .67-8.9A6.72 6.72 0 0 0 5.06 10.88 3.92 3.92 0 0 0 5.96 18.5z" %}
-{% set SMALL_CLOUD_PATH = "M9 20h8a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.3 13.6 3 3 0 0 0 9 20z" %}
 {% set CLOUD = '<path class="stroke-sec wx-float" d="' ~ CLOUD_PATH ~ '"/>' %}
 {% set CLOUD_UP_PATH = "M5.96 14.9h11.2a4.48 4.48 0 0 0 .67-8.9A6.72 6.72 0 0 0 5.06 7.28 3.92 3.92 0 0 0 5.96 14.9z" %}
 {% set CLOUD_UP = '<path class="stroke-sec wx-float" d="' ~ CLOUD_UP_PATH ~ '"/>' %}
-{% set SMALL_CLOUD = '<path class="stroke-sec wx-float" d="' ~ SMALL_CLOUD_PATH ~ '"/>' %}
 {# A shape behind a cloud (the sun, the moon, the lightning) is cut by a mask of that cloud (weather_icon_defs): the
    clouds are lines without a fill, so without it the shape shows through (user, 2026-12-14: the moon did). The sun
    has all 8 rays, so a turning ray goes under the cloud and comes out again. #}
 {% set WEATHER_PATHS = {
   "clear": '<g class="stroke-accent"><circle cx="12" cy="12" r="4"/><path class="wx-spin" d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></g>',
   "clear-night": '<path class="stroke-sec wx-rock" d="M19.04 13.96A7.2 7.2 0 1 1 10.04 4.96a5.85 5.85 0 0 0 9 9z"/>',
-  "partly": '<g class="stroke-accent" mask="url(#wx-cloud-mask)"><circle cx="8" cy="8" r="3"/><path class="wx-spin-small" d="M8 2.5v1M8 12.5v1M2.5 8h1M12.5 8h1M4.1 4.1l.7.7M11.2 11.2l.7.7M4.1 11.9l.7-.7M11.2 4.8l.7-.7"/></g>' ~ SMALL_CLOUD,
-  "partly-night": '<g class="stroke-sec" mask="url(#wx-cloud-mask)"><path class="wx-rock-small" d="M12 9.5A5 5 0 1 1 6.5 3a4 4 0 0 0 5.5 6.5z"/></g>' ~ SMALL_CLOUD,
+  "partly": '<g class="stroke-accent" mask="url(#wx-cloud-mask)"><circle cx="5.6" cy="6.2" r="3.2"/><path class="wx-spin-small" d="M5.6.5v1M5.6 10.9v1M-.1 6.2h1M10.3 6.2h1M1.6 2.2l.7.7M8.9 9.5l.7.7M1.6 10.2l.7-.7M8.9 2.9l.7-.7"/></g>' ~ CLOUD,
+  "partly-night": '<g class="stroke-sec" mask="url(#wx-cloud-mask)"><path class="wx-rock-small" d="M10.2 7.9A5 5 0 1 1 4.7 1.4a4 4 0 0 0 5.5 6.5z"/></g>' ~ CLOUD,
   "cloudy": CLOUD,
   "fog": '<g class="stroke-sec"><path class="wx-fog" d="M4 7h16"/><path class="wx-fog wx-fog-back" d="M6 12h12"/><path class="wx-fog" d="M4 17h16"/></g>',
   "drizzle": CLOUD_UP ~ '<g class="stroke-cold" stroke-width="2.2"><path class="wx-drop" d="M9 18v.5"/><path class="wx-drop wx-late-1" d="M13 18v.5"/><path class="wx-drop wx-late-2" d="M17 18v.5"/><path class="wx-drop wx-late-3" d="M11 21v.5"/><path class="wx-drop wx-late-4" d="M15 21v.5"/></g>',
@@ -34,20 +32,20 @@
   "thunder": '<g class="stroke-accent" mask="url(#wx-cloud-up-mask)"><path class="wx-flash" d="M13 14.5l-2 4h3l-2 4"/></g>' ~ CLOUD_UP,
 } %}
 
-{# `in_row`: the icon stands in a row of days, so every cloud stands on the line of the clouds with rain or snow (the
-   cloud of `cloudy` 3.6 units higher, `partly` with its sun or moon 5.1); alone, an icon is centred. #}
-{% set ROW_LIFT = {"cloudy": 3.6, "partly": 5.1, "partly-night": 5.1} %}
+{# `in_row`: the icon stands in a row of days, so its cloud is as high as the clouds with rain or snow (CLOUD_UP);
+   alone, an icon is centred. #}
+{% set ROW_LIFTED = ("cloudy", "partly", "partly-night") %}
 {% macro weather_icon(name, size=24, label=none, hero=false, in_row=false) -%}
 {% set paths = WEATHER_PATHS[name] | replace("-mask)", "-mask-hero)") if hero else WEATHER_PATHS[name] -%}
-<svg {% if hero %}class="wx-hero" {% endif %}width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"{% if in_row %} overflow="visible"{% endif %}{% if label %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true"{% endif %}>{% if in_row and name in ROW_LIFT %}<g transform="translate(0 -{{ ROW_LIFT[name] }})">{{ paths | safe }}</g>{% else %}{{ paths | safe }}{% endif %}</svg>
+<svg {% if hero %}class="wx-hero" {% endif %}width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"{% if in_row %} overflow="visible"{% endif %}{% if label %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true"{% endif %}>{% if in_row and name in ROW_LIFTED %}<g transform="translate(0 -3.6)">{{ paths | safe }}</g>{% else %}{{ paths | safe }}{% endif %}</svg>
 {%- endmacro %}
 
-{# Once per page (base.html.j2): the masks of the two clouds that stand in front of a shape (the small cloud of
+{# Once per page (base.html.j2): the masks of the two clouds that stand in front of a shape (the cloud of
    partly and partly-night, the raised cloud of thunder). The cloud's shape, 1 unit wider, cuts the shape behind it;
    the hero's masks float with the hero's cloud. Not `display: none` (a mask there is not drawn): a box of 0 px. #}
 {% macro weather_icon_defs() -%}
 <svg class="absolute size-0 overflow-hidden" aria-hidden="true" focusable="false"><defs>
-  {%- for id, path in [("wx-cloud-mask", SMALL_CLOUD_PATH), ("wx-cloud-up-mask", CLOUD_UP_PATH)] %}
+  {%- for id, path in [("wx-cloud-mask", CLOUD_PATH), ("wx-cloud-up-mask", CLOUD_UP_PATH)] %}
   {%- for suffix, cls in [("", ""), ("-hero", "wx-float-mask")] %}
   <mask id="{{ id ~ suffix }}" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><path{% if cls %} class="{{ cls }}"{% endif %} d="{{ path }}" fill="#000" stroke="#000" stroke-width="3.5"/></mask>
   {%- endfor %}

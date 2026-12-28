@@ -72,13 +72,9 @@ def strip_colours(stops: list[str], samples: int = 8) -> list[str]:
 
 
 def page_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
-    """The page colours and the chance badge of Now's hours."""
+    """The page colours."""
     for bg, t in itertools.product(("bg", "card", "night"), TEXT_TOKENS):
         yield f"page {t} on {bg}", tokens[t], tokens[bg], WCAG_AA
-    yield "chance badge digits", tokens["bg"], tokens["rain"], WCAG_AA
-    for cell in ("card", "night"):
-        yield f"chance badge on {cell}", tokens["rain"], tokens[cell], WCAG_GRAPHIC
-    assert tokens["rain"] != tokens["cold"], "the chance badge has a colour of its own, not the temperature blue"
 
 
 def surface_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
@@ -113,8 +109,8 @@ def surface_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
         if mark:
             yield f"{pill} {mark}", resolve(third[mark], tokens), tinted, WCAG_GRAPHIC
 
-    # A day's amount of rain or snow (.day-amount) on the paper of the Tomorrow card (its tints: sky_checks).
-    yield "surface-third amount", resolve(third["chance"], tokens), tokens["third"], WCAG_AA
+    # A day's chance of rain or snow (.day-chance) on the paper of the Tomorrow card (its tints: sky_checks).
+    yield "surface-third chance", resolve(third["chance"], tokens), tokens["third"], WCAG_AA
 
 
 def sky_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:

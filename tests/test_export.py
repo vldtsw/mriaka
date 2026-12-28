@@ -112,7 +112,7 @@ def test_export_writes_today_and_the_next_7_days(cfg):
     assert data["warnings"] == []
     today = data["days"][0]  # i = 7: a chance of 19.4 %
     assert (today["precipitation_probability_pct"], today["probability_sources"]) == (19, 6)
-    assert data["probability_min_pct"] == 15
+    assert data["probability_min_pct"] == 30
 
 
 @pytest.mark.parametrize(

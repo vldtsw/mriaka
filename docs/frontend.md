@@ -20,7 +20,7 @@ traps.
 
 | Page | Content | Data |
 |---|---|---|
-| **Now** (`index.html`) | The weather now on its sky, today's min … max and the next rain; under it, over Kyiv's skyline, the next 24 hours from left to right (clouds, the sun or the moon, rain and snow falling at their hour, denser for a higher chance; the temperatures and times on the ground); Tomorrow (a tap opens today and the next 7 days as columns: the icon with the chance of rain or snow as a badge, the day's amount, a vertical bar from the lowest to the highest on the week's scale with a dashed 0° line, the wind); the sun and the moon (a tap opens a 24-hour dial, the next rises and sets and the next full moon); details in 2 columns | `mart_now`, `mart_hourly`, `mart_daily` |
+| **Now** (`index.html`) | The weather now on its sky, today's min … max and the next rain; under it, over Kyiv's skyline, the next 24 hours from left to right (clouds, the sun or the moon, rain and snow falling at their hour, denser for a higher chance; the temperatures and times on the ground); Tomorrow (a tap opens today and the next 7 days as columns: the icon, the chance of rain or snow and a vertical bar from the lowest to the highest on the week's scale, with a dashed 0° line); the sun and the moon (a tap opens a 24-hour dial, the next rises and sets and the next full moon); details in 2 columns | `mart_now`, `mart_hourly`, `mart_daily` |
 | **Months** | The 45-day outlook (EC46 + GEFS + GEM) with a strip that fades as the runs disagree; two small tables: weeks as a forecast bar over the normal, the next 6 months against SEAS5's own usual weather | `mart_extended*`, `mart_seasonal` |
 | **History** | This day first: "On this day" for temperature (the station's records since 1881 as a scale, with the normal and today's forecast on it, and today among all the years as a dot plot) and its twin for rain and snow (the dry years, the record, a usual wet day and today on a scale, the wet years as dots on a log axis of mm), and the day's length over the year; then the climate: the observatory's last 12 months against the official normal, every year's mean with its 10-year mean, stripes of every year's temperature and rain since 1881, and the seasons of the first and the last 30 years with their hot and ice days | `mart_on_this_day`, `mart_station_daily`, `mart_rain_daily`, `mart_climate_yearly`, `mart_daily`, `mart_cgo_monthly`, `mart_cgo_yearly`, `mart_cgo_seasonal` |
 | **Sources** (`sources.html`), **How it works** (`how-it-works.html`) | Full credits and licences on one phone screen (one card, a row per provider); the pipeline in 5 steps, the enabled sources and their schedule (from `config.toml`), the rules of the mean | config |
@@ -49,7 +49,7 @@ Rules that every page follows:
   `build.sun_state`, `moon_state`, `sky_lines`, `sky_details` and `sky_state`. **A change to one of them needs the same change in `now.js`.** `scripts/screens.py` opens Now at the moment it was built for and fails when `now.js` changes the card's text or classes there.
 - **One threshold, one place.** The wet hour (`wet_hour_mm`), the wet day and the normal period are dbt vars that the
   export reads from `dbt_project.yml`, so a page never says "0.1 mm" next to "dry"
-  ([data-model.md](data-model.md#the-rules-of-the-mean)). The chance of rain or snow shows from 15 % on every page
+  ([data-model.md](data-model.md#the-rules-of-the-mean)). The chance of rain or snow shows from 15 % (in the columns of the 7 days from 30 %) on every page
   (`export.PROBABILITY_MIN_PCT`); "near normal" is one rule (`export_common.NEAR_NORMAL_C`).
 - **Compare what the page shows.** A colour or a badge is decided by the rounded value next to it (frost blue from a
   shown "−1°", "↑ 4°" between "0°" and "−4°"), so the two never disagree.
@@ -98,7 +98,7 @@ Rules that every page follows:
   (4.5:1). Not the text colours for a bar: on lavender they are a dark brown and indigo, and a +7° day looked
   dark. A graphic has no 3:1 floor (the bars' orange is 2.0:1 on lavender): its number always stands next to it.
   Near 0 °C a bar fades towards transparent (`.temp-bar`, sheet DM2), so 1° and 7° look different on any block;
-  the stops in °C are `export.COLUMN_STOPS_C` (Now's days: full from ±8 °C, a step at 0 °C) and `BAR_STOPS_C` (Months).
+  the stops in °C are `export.column_stops` (Now's days: full at the week's lowest and highest, a step at 0 °C) and `BAR_STOPS_C` (Months).
 - **One night on Now: the sun under the horizon** (user, 2026-12-18), from `sun.py` for every block: the weather
   block's sky and icon, the sun and the moon of the next hours and the sun card all turn at the sunset and the sunrise, and `static/now.js`
   turns the weather block and the card at the same minute while the page is open. Not the source's `is_day` (a

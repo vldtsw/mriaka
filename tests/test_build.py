@@ -29,19 +29,20 @@ from mriaka.build import (
     sky_lines,
     sky_state,
     sun_state,
+    temp_gradient,
     uv_text,
     year_curve,
 )
 from mriaka.charts import base_option
 from mriaka.config import load_config
-from mriaka.export import COLUMN_STOPS_C, temperature_bar
+from mriaka.export import column_stops, temperature_bar
 from mriaka.export_common import to_utc_text
 from mriaka.sun import moon_events, moon_summary, season_marks, sky_marks, year_of_days
 
 CONFIG = Path(__file__).resolve().parents[1] / "config.toml"
 
 
-CHANCES = [42, 14, 0, None, 100, 55, 60, 30]  # the chance of rain or snow of the 8 days, %
+CHANCES = [42, 29, 0, None, 100, 55, 60, 30]  # the chance of rain or snow of the 8 days, %
 
 DAILY = {
     "location": "Kyiv",
@@ -49,7 +50,7 @@ DAILY = {
     "updated_at": "2026-12-04T09:17:03Z",
     "warnings": [],
     "wet_day_mm": 1.0,
-    "probability_min_pct": 15,
+    "probability_min_pct": 30,
     "zero_pct": 38.3,  # 0 °C on the week −4.6 … 7.4
     "days": [
         {
@@ -63,7 +64,7 @@ DAILY = {
             "temperature_max_c_high": 1.6 + i,
             "temperature_sources": 7,
             # The week −4.6 … 7.4 (the lowest min, the highest max of these 8 days)
-            "temperature_column": temperature_bar(-4.6 + i, 0.4 + i, -4.6, 7.4, COLUMN_STOPS_C),
+            "temperature_column": temperature_bar(-4.6 + i, 0.4 + i, -4.6, 7.4, column_stops(-4.6, 7.4)),
             "precipitation_mm": 0.0 if i == 2 else 1.0,
             "precipitation_sources": 7,
             "wet_sources": 0 if i == 2 else 3,
@@ -359,7 +360,7 @@ def test_every_page_links_the_credits_only_from_the_footer(site):
 
 
 def test_a_missing_field_fails_the_build(site):
-    broken = {**DAILY, "days": [{k: v for k, v in DAILY["days"][0].items() if k != "wind_speed_ms"}]}
+    broken = {**DAILY, "days": [{k: v for k, v in DAILY["days"][0].items() if k != "weather_code"}]}
     with pytest.raises(UndefinedError):
         render(page("index.html"), site, {"daily": broken, "now": NOW})
 
@@ -421,13 +422,26 @@ def test_history_without_a_forecast(site):
     assert "today <span" not in html.split('id="rain-title"')[1].split("</section>")[0]
 
 
-def test_a_chance_of_rain_or_snow_is_shown_only_from_15_percent(site):
-    # The days of Now's Tomorrow card: 14 % and 0 % are not shown.
+def test_a_bars_gradient_stays_inside_the_bar():
+    # Stops outside 0 … 100 % were one flat colour on a real screen, but not in Chromium, so no shot shows it.
+    def shares(stops):
+        return re.findall(r"--color-temp-(\w+)\) (\d+)%, var\(--temp-\w+-near\)\) ([\d.-]+)%", temp_gradient(stops))
+
+    # A day of 3 … 6 °C in a week of 0 … 6 °C, then one across 0 °C, then a week of one temperature.
+    assert shares([-200.0, -100.0, -100.0, 100.0]) == [("warm", "50", "0"), ("warm", "100", "100")]
+    assert shares([-50.0, 50.0, 50.0, 150.0]) == [
+        ("cold", "50", "0"), ("cold", "0", "50"), ("warm", "0", "50"), ("warm", "50", "100"),
+    ]  # fmt: skip
+    assert shares([0.0, 0.0, 0.0, 0.0]) == [("warm", "100", "0"), ("warm", "100", "100")]
+
+
+def test_the_days_show_a_chance_of_rain_or_snow_only_from_30_percent(site):
+    # The days of Now's Tomorrow card: a smaller chance is not shown.
     pattern = r"chance of rain or snow </span>(\d+)%"
     now = render(page("index.html"), site, DATA)
     days = now.split('aria-label="Tomorrow and the next days"')[1].split("</section>")[0]
-    assert DAILY["probability_min_pct"] == 15
-    assert re.findall(pattern, days) == [str(c) for c in CHANCES if c is not None and c >= 15]
+    assert DAILY["probability_min_pct"] == 30
+    assert re.findall(pattern, days) == [str(c) for c in CHANCES if c is not None and c >= 30]
 
 
 @pytest.mark.parametrize(
