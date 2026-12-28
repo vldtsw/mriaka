@@ -231,9 +231,19 @@ sensor:** the CAMS European air quality ENSEMBLE (Copernicus), about 11 km, grid
   80–100 very poor, above 100 extremely poor (docs). It uses 1-hour concentrations: PM2.5 on the bands
   0–5–15–50–90–140 µg/m³ reproduces its index with a mean difference of 0.23 points; the older bands or a 24-hour mean
   miss it by 4.8–9.3.
-- **Before the history goes on a page, check two things** (causes not checked): 2018 is much higher than its neighbours
-  (mean PM2.5 21 against 12 in 2017 and 16 in 2019, SO₂ 9 against 2 and 4), with the jump in January 2018; and the docs
-  name a reanalysis from 2013 and forecasts from October 2023, so the series may have a seam.
+- **2018 must not be compared with other years** (checked 2026-12-28 against 4 points 45–65 km around Kyiv). The extra
+  of the Kyiv cell over them is 7–14 µg/m³ of PM2.5 in every month of 2018, against 1–4 in 2017 and 2–5 in 2019–2020.
+  It is there for SO₂ too, but not for NO₂, and it begins and ends with the calendar year. Weather does not do that;
+  probably the model got other emissions for 2018 (its documentation was not readable, so not confirmed). No ground
+  measurements of 2018 were found to compare with.
+- **2022 is not "the war" either:** the extra NO₂ of Kyiv fell already in January 2022 (6.7 against 10.6 a year before),
+  before the invasion. October 2023 (reanalysis → forecasts): no step in PM2.5, NO₂ lower (13.0 → 8.8), cause not checked.
+- **Attacks and their fires are not in the model.** On 2026-07-03, after the large attack, seven Sensor.Community sensors
+  near Kyiv rose in the morning, five of them to 37–79 µg/m³ (hourly PM2.5); the model had at most 17. On 24 known days of
+  attacks and fires (2020–2025) the model's daily mean is not regularly higher than on the 60 days around them. Smoke needs
+  sensors: `archive.sensor.community/<date>/<date>_sds011_sensor_<id>.csv` (older years: `/<year>/<date>/….csv.gz`). A few
+  sensors can miss a fire: two of them showed nothing on 2025-06-10 and 06-17, when a study with 94 sites
+  (doi.org/10.3390/urbansci9110477) found local peaks.
 - **Credit:** the docs ask to name the "CAMS ENSEMBLE data provider" and Open-Meteo; the CAMS data is under CC BY 4.0
   (ads.atmosphere.copernicus.eu/licences/cc-by). Both belong in the Open-Meteo credit (config.toml).
 
