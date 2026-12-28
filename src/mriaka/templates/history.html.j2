@@ -116,7 +116,7 @@
            "h-32", "mt-0 rounded-t-none", lead=r.lead) }}
   {% endif %}
   {% call chart_info("rain", "On this day · rain and snow") %}
-    <p>The station {{ site.station_wmo }} to 2005; since then its record has gaps, so ERA5. A dry day is under {{ "%g" | format(r.wet_mm) }} mm: ERA5 rarely shows exactly 0.</p>
+    <p>Up to 2005 this is the station {{ site.station_wmo }}, and after that ERA5, because the station's record has gaps. A day under {{ "%g" | format(r.wet_mm) }} mm counts as dry, because ERA5 rarely shows exactly 0.</p>
     <p>Data: {{ provider_link("noaa") }}, {{ provider_link("open_meteo") }} (ERA5).</p>
   {% endcall %}
 </section>
@@ -239,7 +239,7 @@
     </ul>
   </div>
   {% call chart_info("seasons", "Seasons") %}
-    <p>The mean of each season in the first and the last {{ se.period_years }} years; winter is December to February. The days are a year's count, with a max of 30° or more or below 0° all day, from the station's thermometer.</p>
+    <p>The mean of each season in the first and the last {{ se.period_years }} years, with winter from December to February. The days are counted per year by the station's thermometer: hot ones reach 30° or more, frosty ones stay below 0° all day.</p>
     <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>, {{ provider_link("noaa") }} (station {{ site.station_wmo }}).</p>
   {% endcall %}
 </section>

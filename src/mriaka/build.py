@@ -740,14 +740,16 @@ YEAR_MARKS_GAP = 15.0
 # What each mark of the year says when tapped (user, 2026-12-17: "so one can tap and see what it is"): a name, a
 # symbol in the row (design.css .year-mark) and at most two sentences.
 YEAR_MARKS = {
-    "december_solstice": ("December solstice", "solstice", "The shortest day of the year: from here the days grow longer."),
-    "march_equinox": ("March equinox", "equinox", "Day and night are about 12 h each; until September the day is longer."),
-    "june_solstice": ("June solstice", "solstice", "The longest day of the year: from here the days grow shorter."),
-    "september_equinox": ("September equinox", "equinox", "Day and night are about 12 h each; until March the night is longer."),
-    "perihelion": ("Perihelion", "perihelion", ("The Earth is nearest to the Sun, {d} million km away. It is winter here all the "
-                   "same: the seasons come from the tilt of the Earth's axis, not from the distance.")),
-    "aphelion": ("Aphelion", "aphelion", ("The Earth is farthest from the Sun, {d} million km away. It is summer here all the "
-                 "same: the seasons come from the tilt of the Earth's axis, not from the distance.")),
+    "december_solstice": ("December solstice", "solstice", "The shortest day of the year. After it, the light slowly comes back."),
+    "march_equinox": ("March equinox", "equinox", ("Day and night are almost equal, about 12 hours each. From here the days "
+                      "win until September.")),
+    "june_solstice": ("June solstice", "solstice", "The longest day of the year. After it, the days slowly get shorter."),
+    "september_equinox": ("September equinox", "equinox", ("Day and night are almost equal again, about 12 hours each. From "
+                          "here the nights win until March.")),
+    "perihelion": ("Perihelion", "perihelion", ("The Earth is at its closest to the Sun, {d} million km away. It is still "
+                   "winter here, because the seasons come from the tilt of the Earth's axis, not from the distance.")),
+    "aphelion": ("Aphelion", "aphelion", ("The Earth is at its farthest from the Sun, {d} million km away. It is still "
+                 "summer here, because the seasons come from the tilt of the Earth's axis, not from the distance.")),
 }  # fmt: skip
 
 

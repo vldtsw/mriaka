@@ -39,7 +39,7 @@
     {# No key: every mark of the chart is in its legend (user, 2026-12-14). #}
     {% set ends = o.models | selectattr("last", "lt", o.last) | map(attribute="last") | list %}
     <p>The lines are the mean of {{ o.models | length }} models ({{ o.models | map(attribute="model") | join(", ") }}),
-      each run many times; the normal is {{ site.normal_years }}.{% if ends %} From {{ ends | min | day_label(m.today) }} fewer models vote.{% endif %}</p>
+      each run many times, next to the {{ site.normal_years }} normal.{% if ends %} From {{ ends | min | day_label(m.today) }} fewer models vote.{% endif %}</p>
     <p>Data: {{ provider_link("open_meteo") }}.</p>
   {% endcall %}
 </section>
