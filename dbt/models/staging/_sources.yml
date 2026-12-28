@@ -45,6 +45,24 @@ sources:
             warn_after: {count: 45, period: minute}
         meta:
           external_location: "read_parquet('data/raw/source=open_meteo_current/data.parquet')"
+      - name: open_meteo_air_current
+        description: >
+          Open-Meteo Air Quality, the CAMS European model: the index and 5 pollutants of the current hour, one row.
+          3 hours, not 1: the same limit as in mart_now, which then drops the value.
+        config:
+          freshness:
+            warn_after: {count: 3, period: hour}
+        meta:
+          external_location: "read_parquet('data/raw/source=open_meteo_air_current/data.parquet')"
+      - name: open_meteo_air_archive
+        description: >
+          Open-Meteo Air Quality, the CAMS European model: hourly from 2013, one file per year. 48 hours, not 24: no
+          page shows it yet, so one missed day is not worth a warning.
+        config:
+          freshness:
+            warn_after: {count: 48, period: hour}
+        meta:
+          external_location: "read_parquet('data/raw/source=open_meteo_air_archive/year=*/data.parquet', hive_partitioning = true)"
       - name: met_norway
         description: >
           MET Norway Locationforecast 2.0 (yr.no), the newest forecast for the point (50.45, 30.52): hourly for

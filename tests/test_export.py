@@ -70,7 +70,7 @@ def cfg(tmp_path):
             create table mart_now as
             select timestamptz '2026-12-04 09:15+00' as time_utc, true as is_day, -3.24 as temperature_c,
                    -7.38 as apparent_temperature_c, 87.4 as relative_humidity_pct,
-                   1028.3 as pressure_msl_hpa, -1.42 as pressure_change_3h_hpa, 100.0 as cloud_cover_pct,
+                   1028.3 as pressure_msl_hpa, -1.42 as pressure_change_3h_hpa, 49.2::double as european_aqi,
                    4.04 as wind_speed_ms, 319.4 as wind_direction_deg, 0.55::double as uv_index,
                    3 as weather_code, 2 as sources,
                    timestamptz '2026-12-04 09:37:05.48+00' as ingested_at

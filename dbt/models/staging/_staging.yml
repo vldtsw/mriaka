@@ -45,6 +45,28 @@ models:
           The UV index (WHO scale, 0 at night). Of the 7 forecast models only GFS has it, and best_match gives the
           GFS value (docs/sources.md).
 
+  - name: stg_open_meteo_air_current
+    description: The air quality now, one row. A model (CAMS Europe, ~11 km), not a sensor.
+    columns:
+      - name: time_utc
+        data_tests: [not_null, unique]
+      - name: european_aqi
+        description: >
+          The European air quality index, the worst of the single-pollutant indices: 0-20 good, 20-40 fair, 40-60
+          moderate, 60-80 poor, 80-100 very poor, above 100 extremely poor.
+      - name: ingested_at
+        data_tests: [not_null]
+
+  - name: stg_open_meteo_air_archive
+    description: >
+      The hourly air quality since 2013, one row per UTC hour, the same model. SO2 and CO start in 2016, dust and
+      ammonia in 2018, pollen in October 2020 (docs/sources.md).
+    columns:
+      - name: time_utc
+        data_tests: [not_null, unique]
+      - name: ingested_at
+        data_tests: [not_null]
+
   - name: stg_met_norway
     description: >
       The newest MET Norway forecast, one row per UTC time step. Precipitation and the weather symbol are for the

@@ -15,7 +15,7 @@ How the sources are combined into one mean is in [data-model.md](data-model.md).
 | Forecast, 1–16 days | Open-Meteo Forecast (ECMWF IFS, AIFS, GFS, ICON, GEM, JMA, UKMO), MET Norway | 8 |
 | Outlook, up to 45 days | Open-Meteo Seasonal EC46, Open-Meteo Ensemble GEFS and GEM | 3 |
 | Outlook, 6 months | Open-Meteo Seasonal SEAS5 (monthly anomalies) | 1 |
-| Air quality, now and 2013+ | Open-Meteo Air Quality (CAMS Europe, hourly); stored, not on a page yet | 1 |
+| Air quality, now and 2013+ | Open-Meteo Air Quality (CAMS Europe, hourly): the value now is on Now, the history is stored, not on a page yet | 1 |
 
 - **No source needs an API key.** Five providers are in use: Open-Meteo, MET Norway, NASA POWER, NOAA NCEI, ЦГО.
 - **One independent model = one vote** ([the rules of the mean](data-model.md#the-rules-of-the-mean)). The KNMI and DMI models on Open-Meteo are probably filled with ECMWF for Kyiv, so they

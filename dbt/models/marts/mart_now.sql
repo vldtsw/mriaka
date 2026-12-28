@@ -7,9 +7,17 @@
 --   code is a category, so it is the model's code for the hour that contains now.
 -- A model without the hour (MET Norway's file can start later) has no vote; `sources` counts the votes.
 -- Only Open-Meteo has "feels like" (apparent temperature) and day / night; the UV index has one source too (GFS, via
--- `current=`), so it is not a mean.
+-- `current=`), so it is not a mean. The air quality index has one source as well, the CAMS model.
 with current_weather as (
     select * from {{ ref('stg_open_meteo_current') }}
+),
+
+-- The air quality is a second request, which can fail alone: a value more than 3 hours older than the weather is not
+-- "now", so it is dropped (the page then shows "–").
+air as (
+    select air_current.european_aqi
+    from {{ ref('stg_open_meteo_air_current') }} as air_current
+    inner join current_weather on air_current.time_utc >= current_weather.time_utc - interval 3 hour
 ),
 
 -- The hour that contains the current weather, and how far into it `current=` is (0 at :00, 0.25 at :15).
@@ -127,6 +135,7 @@ select
     mean.wind_speed_ms,
     mean.wind_direction_deg,
     current_weather.uv_index,
+    air.european_aqi,
     most_common_code.weather_code,
     mean.sources,
     mean.source_names,
@@ -134,5 +143,6 @@ select
 from current_weather
 cross join mean
 cross join pressure_change
+left join air on true
 -- No code at all (no vote with one) keeps the row: a null code, not a missing "now".
 left join most_common_code on true

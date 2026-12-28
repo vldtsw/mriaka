@@ -80,6 +80,9 @@ dbt-core 1.12.8, dbt-duckdb 1.11.1, DuckDB 2.0.1.
   `current=`; the UV index too, and it is GFS's value, the only model that has it (added 2026-12-06, evidence in
   [sources.md](sources.md)). The page shows the UV index as a whole number with its WHO level ("1 · Low"; a half
   goes up, `build.uv_text`).
+- **Air quality on Now** has one source as well, the CAMS model ([sources.md](sources.md#air-quality)), a second request
+  that can fail alone. A value more than 3 hours older than the weather becomes null in `mart_now`, and the page shows
+  "–": an old index must not look like the air now.
 - **MET Norway symbols → WMO codes:** seed `met_norway_symbols` from MET's 41 symbols. Not exact: the WMO list has no
   sleet (sleet → snow of the same strength) and no thunderstorm with snow (any thunderstorm → 95, heavy → 97). A test
   checks that every symbol in the data has a code.
@@ -222,16 +225,16 @@ the temperature has 2 votes, not 3.
 ## Tests
 
 - **Data tests** (`not_null`, `unique`, `accepted_values`) and **enforced contracts** on every mart.
-- **Singular tests** (`dbt/tests/`, 8): no missing day since 1940 (the first ERA5 day; earlier days have real gaps), sane
-  values, a sane UV index now, 366 normals, the official normal, known MET symbols, one row of current weather, one row
+- **Singular tests** (`dbt/tests/`, 9): no missing day since 1940 (the first ERA5 day; earlier days have real gaps), sane
+  values, a sane UV index now, no negative air quality index, 366 normals, the official normal, known MET symbols, one row of current weather, one row
   per year of this day.
-- **Unit tests** (10) for the rules that are easy to break without notice: both DST changes, the complete 23-hour day,
+- **Unit tests** (12) for the rules that are easy to break without notice: both DST changes, the complete 23-hour day,
   the station rule GHCN-Daily → GHCNh, the consensus rules, the 29 February normal, "now" as the mean of current and
   every model at the time of now, the spread of the daily mean over New Year, this day by year over New Year and with
   too few days, the ЦГО year means against the official normal. Unit tests of `mart_normals`
   set their own period (`overrides: vars`), so they do not depend on the vars of the run.
 - **Source freshness** (`dbt source freshness` on `ingested_at`, `warn_after` only): Open-Meteo current 45 minutes
-  (it runs every 20 minutes, so two missed runs), MET Norway and the hourly forecast 1 hour, daily 24
+  (it runs every 20 minutes, so two missed runs), MET Norway and the hourly forecast 1 hour, the air quality now 3 hours (its archive 48), daily 24
   hours, monthly 33 days (run on the 6th; a month ≤ 31 days + 2). A stale source is a warning on the page, never a
   failed run.
 

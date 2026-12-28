@@ -97,7 +97,7 @@ every run:
 |---|---|---|---|
 | Now: the weather now | Open-Meteo current, MET Norway; the other models from the hourly forecast, interpolated to now | every run (20 min) | `current=` changes at :00, :15, :30, :45 |
 | Now: the next hours and days | the forecast consensus | hourly (MET Norway: every run, gated by `Expires`) | a model gives a new run only every 3–12 h (below); with 7 models a new run arrives about every hour |
-| No page yet | air quality: now, and the hourly archive | hourly, daily | hourly values; the CAMS model has one new run a day |
+| Now: the air quality; its hourly archive has no page yet | the CAMS model | hourly, daily | hourly values; the CAMS model has one new run a day |
 | Months | EC46, Ensemble, SEAS5 | daily, monthly | EC46 updates daily, SEAS5 monthly |
 | History | archives | daily, monthly | the archives come 3–6 days late |
 

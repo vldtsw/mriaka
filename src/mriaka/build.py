@@ -112,6 +112,7 @@ def environment() -> Environment:
     env.filters["compass"] = compass
     env.filters["pressure_text"] = pressure_text
     env.filters["uv_text"] = uv_text
+    env.filters["air_text"] = air_text
     env.filters["precipitation_badge"] = precipitation_badge
     env.filters["wet_hour"] = wet_hour
     env.filters["compared_with_today"] = compared_with_today
@@ -325,6 +326,21 @@ def uv_text(uv_index: float | None) -> str:
         return "–"
     shown = int(uv_index + 0.5)  # the index is never negative
     level = next((name for top, name in UV_LEVELS if shown <= top), "Extreme")
+    return f"{shown} · {level}"
+
+
+# The European air quality index (open-meteo.com/en/docs/air-quality-api): the upper value of each level.
+AIR_LEVELS = ((20, "Good"), (40, "Fair"), (60, "Moderate"), (80, "Poor"), (100, "Very poor"))
+
+
+def air_text(european_aqi: float | None) -> str:
+    """'49 · Moderate', '104 · Extreme'; '–' when there is no value. As in uv_text, the level is that of the whole
+    number shown; a bound belongs to the lower level (40 is "Fair"). The scale's own word above 100 is "Extremely
+    poor": it is wider than half a phone screen."""
+    if european_aqi is None:
+        return "–"
+    shown = int(european_aqi + 0.5)  # the index is never negative
+    level = next((name for top, name in AIR_LEVELS if shown <= top), "Extreme")
     return f"{shown} · {level}"
 
 

@@ -14,6 +14,7 @@ from mriaka.build import (
     YEAR_BOTTOM,
     YEAR_TOP,
     YEAR_W,
+    air_text,
     build_site,
     compared_with_today,
     day_change,
@@ -125,7 +126,7 @@ NOW = {
         "uv_index": 0.6,
         "pressure_msl_hpa": 1028.0,
         "pressure_change_3h_hpa": -1.4,
-        "cloud_cover_pct": 100.0,
+        "european_aqi": 49.0,
         "wind_speed_ms": 4.0,
         "wind_direction_deg": 319.0,
         "weather_code": 3,
@@ -482,6 +483,20 @@ def test_precipitation_badge(code, mm, chance, badge):
 )
 def test_uv_text_uses_the_who_levels(uv_index, text):
     assert uv_text(uv_index) == text
+
+
+@pytest.mark.parametrize(
+    ("european_aqi", "text"),
+    [
+        (20.0, "20 · Good"),  # a bound belongs to the lower level
+        (21.0, "21 · Fair"),
+        (100.0, "100 · Very poor"),
+        (101.0, "101 · Extreme"),
+        (None, "–"),
+    ],
+)
+def test_air_text_uses_the_european_levels(european_aqi, text):
+    assert air_text(european_aqi) == text
 
 
 def test_the_pressure_is_shown_in_millimetres_of_mercury(site):

@@ -219,7 +219,7 @@ docs/                                # architecture, data model, sources, front 
 |---|---|---|
 | [Open-Meteo](https://open-meteo.com/) — Archive (ERA5), Forecast, Ensemble, Seasonal | History, current weather, forecasts | [CC BY 4.0](https://open-meteo.com/en/licence); free API for non-commercial use |
 | [MET Norway](https://api.met.no/) | Current weather and forecast | CC BY 4.0 ([terms of service](https://api.met.no/doc/TermsOfService)) |
-| [CAMS](https://atmosphere.copernicus.eu/) European air quality (Copernicus, ENSEMBLE), through [Open-Meteo](https://open-meteo.com/en/docs/air-quality-api) | Air quality now and its hourly history since 2013: collected, not on a page yet | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [CAMS](https://atmosphere.copernicus.eu/) European air quality (Copernicus, ENSEMBLE), through [Open-Meteo](https://open-meteo.com/en/docs/air-quality-api) | Air quality now; its hourly history since 2013 is collected, not on a page yet | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [NASA POWER](https://power.larc.nasa.gov/) | History: rain and wind (from 1981) | Cited as described at [power.larc.nasa.gov/docs/referencing](https://power.larc.nasa.gov/docs/referencing/) |
 | [NOAA NCEI](https://www.ncei.noaa.gov/) — GHCNh, GHCN-Daily, GHCN-Monthly v4 (station 33345) | Measured history (from 1881; yearly temperature from 1814) | Public domain; [cite GHCN-Monthly](https://doi.org/10.7289/V5XW4GTH) |
 | [UHMI](https://uhmi.org.ua/data_repo/ClimUAsd-stn.v2) (Ukrainian Hydrometeorological Institute) — ClimUAsd-stn.v2 | Temperature records of 1856–1880 | Free for scientific research; cite the [data](https://doi.org/10.15407/uhmi.report.04.2025) and the [paper](https://doi.org/10.1002/gdj3.70050) |
