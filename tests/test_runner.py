@@ -76,7 +76,7 @@ def test_one_failure_does_not_stop_the_others(tmp_path, monkeypatch, calls, caps
 
     assert runner.run_sources(cfg, t("2026-12-06 06:17")) == 0  # one forecast source still worked
     assert calls == ["fake_a", "fake_b"]
-    assert "fake_a: ERROR RuntimeError: HTTP 503" in capsys.readouterr().out
+    assert "RuntimeError: HTTP 503" in capsys.readouterr().out
     assert set(runner.load_runs(tmp_path)) == {"fake_b"}  # a failed source stays due for the next run
 
 
@@ -88,3 +88,25 @@ def test_exit_code_1_when_every_hourly_source_failed(tmp_path, monkeypatch, call
 
     assert runner.run_sources(cfg, t("2026-12-06 06:17")) == 1
     assert calls == ["fake_a", "fake_b", "fake_daily"]  # the daily source still ran
+
+
+def test_a_long_run_leaves_the_other_sources_for_the_next_one(tmp_path, monkeypatch, calls):
+    # Else the job is stopped at 20 minutes, and nothing of the run is saved.
+    fake_source(monkeypatch, calls, "fake_a")
+    monkeypatch.setattr(runner, "RUN_BUDGET_S", -1.0)
+    assert runner.run_sources(make_cfg(tmp_path, fake_a="daily"), t("2026-12-08 06:17")) == 0
+    assert calls == []
+    assert runner.load_runs(tmp_path) == {}  # still due
+
+
+def test_problems_in_three_runs_of_a_day_are_frequent(tmp_path, monkeypatch, calls, capsys):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    fake_source(monkeypatch, calls, "fake_a", error=RuntimeError("down"))
+    cfg = make_cfg(tmp_path, fake_a="hourly")
+    # The first one is too old to count on 8 December.
+    for now in ("2026-12-06 09:17", "2026-12-08 07:17", "2026-12-08 08:17"):
+        runner.run_sources(cfg, t(now))
+    assert "frequent" not in capsys.readouterr().out
+    runner.run_sources(cfg, t("2026-12-08 09:17"))
+    assert "problems in 3 runs in the last 24 h (failed: RuntimeError ×3)" in capsys.readouterr().out

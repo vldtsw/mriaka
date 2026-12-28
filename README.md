@@ -183,6 +183,7 @@ src/mriaka/
     __main__.py                      # CLI: python -m mriaka.ingest run | backfill <name>
     runner.py                        # which sources are due, catch-up, one failure does not stop the others
     http.py                          # shared httpx client with retry/backoff
+    problems.py                      # the problems of the runs: history, warnings in Actions
     storage.py                       # atomic, idempotent Parquet writes; window replace by key
     open_meteo.py                    # what the Open-Meteo sources share: params, types, UTC check
     sources/<name>.py                # one module per source (11): fetch + to_frame + run
@@ -209,6 +210,7 @@ data/raw/                            # not in main (raw data goes to the `data` 
   source=<name>/year=YYYY/data.parquet   # archives
   source=<name>/data.parquet         # forecasts: only the newest one
   _runs.json                         # last success of each source
+  _problems.json                     # retries, slow answers and failures of the last two weeks
 docs/                                # architecture, data model, sources, front end, operations
   screenshots/                       # the phone screenshots in this README
 ```

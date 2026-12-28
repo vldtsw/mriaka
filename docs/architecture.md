@@ -204,6 +204,19 @@ since 11:19": `dbt source freshness` writes `dbt/target/sources.json`, and `expo
 The freshness limits live next to the source descriptions in dbt (`_sources.yml`), which is the idiomatic dbt tool for
 it.
 
+**What went wrong in a run** (`ingest/http.py`, `ingest/problems.py`, since 2026-12-28; before, two failed connections
+cost two minutes and the log gave no reason):
+- The log has one line per answer (status, seconds, size). A failed try says after how long, the error's text, and for
+  a failed connection whether the name resolved and to which address. From the runner's side the log cannot say *why*
+  a server does not answer, only which step failed: DNS, connection, answer, or an HTTP error with the server's reason.
+- Three limits keep one dead provider from using up the job's 20 minutes, after which nothing is saved: 10 s for a
+  connection, no new retry after 3 minutes in one request, no new source after 10 minutes in one run. A source that
+  is left out stays due for the next run.
+- Every retry, slow answer (over half of the provider's timeout) and failure is a warning or an error on the run's
+  page, next to a table of the sources with their times. They stay in `data/raw/_problems.json` for 14 days, on the
+  `data` branch: a source with problems in 3 runs within 24 hours gets the warning "frequent problems". One retry is
+  normal, and no single log shows that it happens every hour.
+
 **Audits** (2026-12-04): `zizmor` v1.33.1: no findings (the `pedantic` persona found 2 info items, jobs without
 `name:`, fixed). `actionlint` 1.7.12 + shellcheck 0.11.0: 0 findings. A control copy with an error in `steps.*` and
 `$undefined_var` in `run:` gave 2 findings, so shellcheck really checks the `run:` scripts.

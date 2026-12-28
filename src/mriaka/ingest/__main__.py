@@ -26,6 +26,7 @@ def main() -> None:
     args = parser.parse_args()
     # The retry warnings of http.py go through logging; the progress lines are prints, so both reach the run's log.
     logging.basicConfig(level=logging.INFO, format="%(name)s: %(levelname)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # http.py logs each answer itself, with its time and size
 
     cfg = load_config()
     if args.command == "run":

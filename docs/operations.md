@@ -9,6 +9,9 @@ locally are in the [README](../README.md#run-locally).
   all green. A `deploy code (no ingest)` run after each push to `main` is normal: it downloads nothing.
 - The `data` branch has exactly one commit.
 - "updated HH:MM" on Now is less than ~20 minutes old. A stale source shows as a warning icon in the header of Now.
+- A source is slow or often fails: open the run's page (`gh run view <id>`): the warnings and the table "Ingest". The
+  last two weeks: `git fetch origin data && git show origin/data:_problems.json` (no file = no problem yet). What is
+  logged: [architecture.md](architecture.md#github-actions), «What went wrong in a run».
 - A missed run is caught up by the next run (every source that is overdue runs).
 
 ## The Cloudflare Worker

@@ -11,12 +11,14 @@ sources have not run since today 06:00. ("If the load is sufficiently high enoug
 dropped." - GitHub Actions docs, "schedule" event.)
 
 State: data/raw/_runs.json = {source: time of its last success, UTC}. It lives next to the raw data, so it is saved
-in the `data` branch together with the data it describes.
+in the `data` branch together with the data it describes. The problems of the last two weeks are in _problems.json
+(problems.py).
 """
 
 from __future__ import annotations
 
 import json
+import time
 import traceback
 from collections import Counter
 from datetime import UTC, datetime, timedelta
@@ -25,6 +27,8 @@ from pathlib import Path
 from typing import Any, cast
 
 from mriaka.config import SCHEDULES
+from mriaka.ingest import problems
+from mriaka.ingest.http import take_problems
 from mriaka.ingest.sources import Source
 from mriaka.ingest.storage import atomic_write
 
@@ -32,6 +36,10 @@ SOURCES_PACKAGE = "mriaka.ingest.sources"
 RUNS_FILE = "_runs.json"
 # The sources the site needs from every run; when all of them fail, the run is red.
 FAST_SCHEDULES = ("every_run", "hourly")
+# After this long no other source starts; it stays due for the next run. The job is stopped at 20 minutes
+# (pipeline.yml), and then nothing of the run would be saved or shown: when a provider is down, each of its sources
+# waits for its own retries.
+RUN_BUDGET_S = 600.0
 
 
 def last_slot(schedule: str, now: datetime, schedules: dict[str, int]) -> datetime:
@@ -106,7 +114,7 @@ def run_sources(cfg: dict[str, Any], now: datetime, only: str | None = None, dry
     The "now" and hourly sources go first (what the Now page and the forecast show), then daily, then monthly;
     config order inside each. A failing source is logged and the others still run. The exit code is 1 only when
     every "now" or hourly source that ran failed (the site would have nothing new to show), or when the one source
-    asked for with only failed.
+    asked for with only failed. After RUN_BUDGET_S the remaining sources are left for the next run.
     """
     sources = cfg["sources"]
     raw_root = cfg["storage"]["raw_root"]
@@ -116,6 +124,8 @@ def run_sources(cfg: dict[str, Any], now: datetime, only: str | None = None, dry
     runs = load_runs(raw_root)
     counts: Counter[str] = Counter()
     fast_ran = fast_failed = 0
+    results: list[problems.SourceResult] = []
+    run_start = time.monotonic()
     mode = " (dry run: nothing is downloaded)" if dry_run else ""
     print(f"run: now={now:%Y-%m-%d %H:%M} UTC{mode}", flush=True)
 
@@ -133,7 +143,16 @@ def run_sources(cfg: dict[str, Any], now: datetime, only: str | None = None, dry
             counts["not due"] += 1
             continue
 
+        start = time.monotonic()
+        if not dry_run and start - run_start > RUN_BUDGET_S:
+            text = f"the run already took {start - run_start:.0f} s; {name} stays due for the next run"
+            print(f"{name}: deferred, {text}", flush=True)
+            results.append(problems.SourceResult(name, "deferred", error=text))
+            counts["deferred"] += 1
+            continue
+
         fast = schedule in FAST_SCHEDULES
+        take_problems()  # nothing of an earlier source
         try:
             module = load_source(name)
             if module is not None and not dry_run:
@@ -141,8 +160,11 @@ def run_sources(cfg: dict[str, Any], now: datetime, only: str | None = None, dry
                 module.run(cfg)
         # Any error of one source (a failed run or a broken import) is logged; it must not stop the others.
         except Exception as e:  # noqa: BLE001
-            print(f"{name}: ERROR {type(e).__name__}: {e}", flush=True)
+            took = time.monotonic() - start
+            print(f"{name}: ERROR after {took:.1f} s, {type(e).__name__}: {e}", flush=True)
             traceback.print_exc()
+            seen = [*take_problems(), f"failed: {type(e).__name__}"]
+            results.append(problems.SourceResult(name, "failed", took, seen, f"{type(e).__name__}: {e}"))
             counts["failed"] += 1
             fast_ran += fast
             fast_failed += fast
@@ -155,11 +177,17 @@ def run_sources(cfg: dict[str, Any], now: datetime, only: str | None = None, dry
             print(f"{name}: due ({schedule}; {reason}, slot {slot:%Y-%m-%d %H:%M})", flush=True)
             counts["due"] += 1
             continue
+        took = time.monotonic() - start
+        print(f"{name}: ok in {took:.1f} s", flush=True)
+        results.append(problems.SourceResult(name, "ok", took, take_problems()))
         fast_ran += fast
         runs[name] = now
         save_runs(raw_root, runs)  # after each success: a crash later keeps the earlier successes
         counts["ok"] += 1
 
     print("run: " + " ".join(f"{k.replace(' ', '_')}={v}" for k, v in sorted(counts.items())), flush=True)
+    if not dry_run:
+        history = problems.remember(raw_root, now, results)
+        problems.report(results, problems.frequent(history, now))
     all_fast_failed = fast_ran > 0 and fast_failed == fast_ran
     return 1 if all_fast_failed or (only is not None and counts["failed"]) else 0

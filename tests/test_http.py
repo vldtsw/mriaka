@@ -6,7 +6,8 @@ import httpx
 import pytest
 import respx
 
-from mriaka.ingest.http import get
+from mriaka.ingest import http
+from mriaka.ingest.http import get, take_problems
 
 URL = "https://api.test/v1/archive"
 PARAMS = {"latitude": 50.45}
@@ -48,3 +49,16 @@ def test_5xx_is_retried_max_retries_times_then_raised(waits):
         call(waits, max_retries=2)
     assert route.call_count == 3
     assert len(waits) == 2
+
+
+@respx.mock
+def test_a_dead_server_is_given_up_after_the_budget_and_leaves_a_trace(waits, monkeypatch):
+    # Without the budget every source of a dead provider waits for all its retries, and the job is stopped at 20 min.
+    monkeypatch.setattr(http, "RETRY_BUDGET_S", -1.0)
+    monkeypatch.setattr(http.socket, "getaddrinfo", lambda *a, **k: [(0, 0, 0, "", ("192.0.2.1", 443))])
+    route = respx.get(URL).mock(side_effect=httpx.ConnectTimeout("timed out"))
+    take_problems()
+    with pytest.raises(httpx.ConnectTimeout, match=r"192\.0\.2\.1; gave up after 1 tries"):
+        call(waits)
+    assert route.call_count == 1
+    assert take_problems() == ["ConnectTimeout"]
