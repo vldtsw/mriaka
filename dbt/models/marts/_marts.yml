@@ -329,6 +329,32 @@ models:
       - name: ice_days
         data_type: bigint
 
+  - name: mart_air_month_hour
+    description: >
+      The mean fine dust (PM2.5, µg/m³, the CAMS model) of each hour of the day in each month, in Kyiv time, over all
+      years since 2013 without 2018 (false in the model). The heat map of the History page.
+    config:
+      contract: {enforced: true}
+    data_tests:
+      - unique:
+          column_name: "month * 100 + hour_kyiv"
+    columns:
+      - name: month
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: hour_kyiv
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: pm2_5_ugm3
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: first_year
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: last_year
+        data_type: bigint
+        constraints: [{type: not_null}]
+
   - name: mart_rain_daily
     description: >
       Rain and snow of every day as one series (mm): the station's day in the years mart_climate_yearly takes from
@@ -772,6 +798,24 @@ unit_tests:
       rows:
         - {year: 2000, precipitation_mm: 16.0, precipitation_source: station, hot_days: 1, ice_days: null}
         - {year: 2001, precipitation_mm: 6.0, precipitation_source: era5, hot_days: null, ice_days: 2}
+
+  - name: the_air_of_an_hour_is_in_kyiv_time_and_without_2018
+    description: >
+      22:00 UTC on 31 December 2016 is midnight of 1 January 2017 in Kyiv, 21:00 UTC on 30 June is midnight of 1 July
+      (summer time). The hour of 2018 does not count, nor one without a value.
+    model: mart_air_month_hour
+    given:
+      - input: ref('stg_open_meteo_air_archive')
+        rows:
+          - {time_utc: "2016-12-31 22:00:00+00", pm2_5_ugm3: 10.0}
+          - {time_utc: "2018-01-05 22:00:00+00", pm2_5_ugm3: 90.0}
+          - {time_utc: "2019-01-05 22:00:00+00", pm2_5_ugm3: 20.0}
+          - {time_utc: "2020-01-05 22:00:00+00", pm2_5_ugm3: null}
+          - {time_utc: "2021-06-30 21:00:00+00", pm2_5_ugm3: 8.0}
+    expect:
+      rows:
+        - {month: 1, hour_kyiv: 0, pm2_5_ugm3: 15.0, first_year: 2017, last_year: 2019}
+        - {month: 7, hour_kyiv: 0, pm2_5_ugm3: 8.0, first_year: 2021, last_year: 2021}
 
   - name: a_reading_before_1881_sets_a_record_only_on_a_day_the_station_does_not_have
     description: >

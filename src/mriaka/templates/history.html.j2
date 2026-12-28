@@ -4,7 +4,7 @@
    every section (user, 2026-12-07): the title with its range of years on the right, one takeaway sentence, the
    chart. No line under the title; how the numbers are made is in the ⓘ card of each section (chart_info). #}
 {% block title %}{{ site.location }}: history{% endblock %}
-{% block description %}{{ site.location }}: this day in history since 1856, its temperature and its rain, then the climate: the last 12 months, every year since 1814 and the seasons.{% endblock %}
+{% block description %}{{ site.location }}: this day in history since 1856, its temperature and its rain, then the climate: the last 12 months, every year since 1814, the seasons and the air.{% endblock %}
 {# The first chart is just below the first screen: start the ECharts download with the HTML, as on Months. #}
 {% block preload %}<link rel="preload" href="static/vendor/echarts.min.js" as="script">{% endblock %}
 {% block main %}
@@ -245,6 +245,28 @@
   {% call chart_info("seasons", "Seasons") %}
     <p>The mean of each season in the first and the last {{ se.period_years }} years, with winter from December to February. The days are counted per year by the station's thermometer: hot ones reach 30° or more, frosty ones stay below 0° all day.</p>
     <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>, {{ provider_link("noaa") }} (station {{ site.station_wmo }}).</p>
+  {% endcall %}
+</section>
+{% endif %}
+
+{# The air by month and hour (round AR6): one cell per hour of the day in each month, lighter = more fine dust. #}
+{% set air = history.air %}
+{% if air.months %}
+<section aria-labelledby="air-title" class="section">
+  <div class="card">
+    {{ section_head("air-title", "Air · month and hour", air.first_year ~ "–" ~ air.last_year, lead=air.lead, info="air") }}
+    <div class="air-map note" role="img" aria-label="Fine dust by month and hour of the day, from {{ air.low_ugm3 }} to {{ air.high_ugm3 }} µg/m³. {{ air.lead }}.">
+      {% for m in air.months %}<span>{{ m.name }}</span>{% for share in m.hours %}<i style="--dust: {{ share }}%"></i>{% endfor %}
+
+      {% endfor %}
+      {% for hour in ("00:00", "06:00", "12:00", "18:00") %}<span class="air-hour num">{{ hour }}</span>{% endfor %}
+
+    </div>
+    <p class="chart-caption note flex items-center justify-center gap-2"><span class="num">{{ air.low_ugm3 }}</span><span class="air-scale" aria-hidden="true"></span><span><span class="num">{{ air.high_ugm3 }}</span> µg/m³ of fine dust</span></p>
+  </div>
+  {% call chart_info("air", "Air · month and hour") %}
+    <p>The mean fine dust (PM2.5) of each hour, from a model and not a sensor. 2018 is left out: its values are too high in the model.</p>
+    <p>Data: <a href="https://atmosphere.copernicus.eu/">CAMS</a> through {{ provider_link("open_meteo") }}.</p>
   {% endcall %}
 </section>
 {% endif %}

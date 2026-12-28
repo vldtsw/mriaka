@@ -272,6 +272,29 @@
   /* Months' Week by week (macros temperature_range with `normal`): the light band of the normal behind the forecast
      bar, in the row's own text colour, so it works on any block. */
   .normal-band { background: color-mix(in srgb, currentColor 16%, transparent); }
+  /* History's heat map of the air: a column of month names and 24 hours; --dust (0-100 %) is a cell's place between
+     the cleanest and the dustiest one, up to lavender. The lowest colour is a little lighter than the card: from
+     --color-night the scale passed the card's own colour, and the summer cells in between were not seen. */
+  .air-map, .air-scale { --dust-low: color-mix(in srgb, var(--color-second) 9%, var(--color-card)); }
+  .air-map {
+    display: grid;
+    grid-template-columns: 1.75rem repeat(24, minmax(0, 1fr));
+    grid-auto-rows: 0.875rem;
+    gap: 2px;
+    line-height: 0.875rem;
+  }
+  .air-map i {
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--color-second) var(--dust), var(--dust-low));
+  }
+  .air-hour { grid-column: span 6; margin-top: 0.25rem; }
+  .air-hour:nth-last-child(4) { grid-column: 2 / span 6; }
+  .air-scale {
+    width: 4rem;
+    height: 0.5rem;
+    border-radius: var(--radius-mark);
+    background: linear-gradient(to right, var(--dust-low), var(--color-second));
+  }
   /* A list whose items are divided by thin lines (a table body, a list of days). */
   .rows > * + * {
     border-top: 1px solid var(--color-line);

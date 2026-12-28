@@ -1,4 +1,4 @@
--- One row per UTC hour: the air quality of the CAMS European model, 2013 .. yesterday. Not on a page yet.
+-- One row per UTC hour: the air quality of the CAMS European model, 2013 .. yesterday.
 select
     source,
     model,

@@ -231,6 +231,14 @@ HISTORY = {
             },
         ],
     },
+    "air": {
+        "first_year": 2013,
+        "last_year": 2026,
+        "low_ugm3": 7,
+        "high_ugm3": 20,
+        "lead": "The dustiest air is on winter evenings, the cleanest on summer afternoons",
+        "months": [{"name": "Jan", "hours": [50] * 24}],
+    },
     "trend": {
         "chart": "history-trend",
         "first_year": 1881,

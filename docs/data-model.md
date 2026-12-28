@@ -12,10 +12,10 @@ session is `TimeZone: UTC`, because the default zone differs between a laptop an
 
 | Layer | Materialized | Models | What it does |
 |---|---|---|---|
-| `staging` | view | one `stg_<source>` per raw source (13; the two air quality sources have none yet), seed `met_norway_symbols` | Clear names with units (`temperature_c`, `wind_speed_kmh`), no conversion. Quality rules become columns (GHCNh `temperature_is_valid`, GHCN-Daily `passed_qc`). Every hourly model gives `precipitation_start_utc`. |
+| `staging` | view | one `stg_<source>` per raw source (15), seed `met_norway_symbols` | Clear names with units (`temperature_c`, `wind_speed_kmh`), no conversion. Quality rules become columns (GHCNh `temperature_is_valid`, GHCN-Daily `passed_qc`). Every hourly model gives `precipitation_start_utc`. |
 | `normalized` | table | `nrm_hourly`, `nrm_daily_by_model`, `nrm_daily_station`, `nrm_daily_early_readings`, `nrm_daily_observed`, `nrm_daily_ensemble` | Common units (°C, mm, cm of snow, hPa, %, **m/s**), Kyiv time and Kyiv days, daily values per model and per station, all observed sources in one shape. |
 | `consensus` | table | macro `daily_consensus`; `cns_daily_forecast`, `cns_daily_observed`, `cns_hourly_forecast`, `cns_daily_extended` | The equal mean of the independent votes with its low and high. One macro for forecast and past, so the rules live in one place. |
-| `marts` | table, enforced contract | `mart_now`, `mart_hourly`, `mart_daily`, `mart_normals`, `mart_station_daily`, `mart_on_this_day`, `mart_rain_daily`, `mart_climate_yearly`, `mart_cgo_monthly`, `mart_cgo_yearly`, `mart_stripes_yearly`, `mart_cgo_seasonal`, `mart_extended`, `mart_extended_weekly`, `mart_seasonal` | What the pages read. |
+| `marts` | table, enforced contract | `mart_now`, `mart_hourly`, `mart_daily`, `mart_normals`, `mart_station_daily`, `mart_on_this_day`, `mart_rain_daily`, `mart_climate_yearly`, `mart_cgo_monthly`, `mart_cgo_yearly`, `mart_stripes_yearly`, `mart_cgo_seasonal`, `mart_air_month_hour`, `mart_extended`, `mart_extended_weekly`, `mart_seasonal` | What the pages read. |
 
 **Why from zero:** each Actions run starts on a clean machine; at this size a full build is simpler and safer than
 a stored database with incremental `merge`. Measured: 107 nodes at the time in 3.38 s inside dbt (`run_results.json`,
@@ -205,6 +205,10 @@ the temperature has 2 votes, not 3.
   the next year's winter. The page compares the first 30 years that have all four seasons with the last 30
   (`export_history.seasons_json`), and the change is the difference of the rounded means, so the two numbers
   under it always add up.
+- **The air by month and hour** (`mart_air_month_hour`): the mean PM2.5 of each hour of the day in each month, Kyiv
+  time, over all years since 2013. 2018 is left out in this model only, because it is false in the source
+  ([sources.md](sources.md#air-quality)). Months and hours, not years: the CAMS model changed over the years, so a
+  trend of the air would partly be a trend of the model.
 - **The trend block** (`export_cgo.trend_chart`, the same ЦГО year means): every year and the mean of the 10 years
   around it, not one straight line: a line over 1881–2025 gives +0.2° per 10 years and hides the speed-up, so the
   sentence gives the straight trend since 1976 too (+0.7° per 10 years; +0.1° before it). 1976 is the least-squares
@@ -235,11 +239,11 @@ the temperature has 2 votes, not 3.
 - **Singular tests** (`dbt/tests/`, 9): no missing day since 1940 (the first ERA5 day; earlier days have real gaps), sane
   values, a sane UV index now, no negative air quality index, 366 normals, the official normal, known MET symbols, one row of current weather, one row
   per year of this day.
-- **Unit tests** (14) for the rules that are easy to break without notice: both DST changes, the complete 23-hour day,
+- **Unit tests** (15) for the rules that are easy to break without notice: both DST changes, the complete 23-hour day,
   the station rule GHCN-Daily → GHCNh, the consensus rules, the 29 February normal, "now" as the mean of current and
   every model at the time of now, the spread of the daily mean over New Year, this day by year over New Year and with
   too few days, the ЦГО year means against the official normal, the
-  readings before 1881 in the records, NOAA's years in the stripes. Unit tests of `mart_normals`
+  readings before 1881 in the records, NOAA's years in the stripes, the air in Kyiv time without 2018. Unit tests of `mart_normals`
   set their own period (`overrides: vars`), so they do not depend on the vars of the run.
 - **Source freshness** (`dbt source freshness` on `ingested_at`, `warn_after` only): Open-Meteo current 45 minutes
   (it runs every 20 minutes, so two missed runs), MET Norway and the hourly forecast 1 hour, the air quality now 3 hours (its archive 48), daily 24

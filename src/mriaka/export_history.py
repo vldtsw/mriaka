@@ -1,13 +1,13 @@
 """Export the History page: this calendar day in history (its temperature records and where today stands among all
 the years; its rain and snow the same way), then the climate: the official monthly series of the station
-(export_cgo.py), the rain of every year, and the seasons then and now.
+(export_cgo.py), the rain of every year, the seasons then and now, and the air by month and hour.
 
     uv run python -m mriaka.export_history [--now 2026-12-04T12:20]
 
 Reads data/mriaka.duckdb (read only) after `dbt build`: mart_on_this_day (the records of station 33345 and the
 normal of each calendar day), mart_station_daily (the station's days, for "today among the years"), mart_rain_daily
 (the rain of every day, for the rain of this day), mart_climate_yearly (the rain of every year, the hot and ice
-days), mart_cgo_monthly, mart_cgo_yearly and mart_cgo_seasonal. Writes site/data/history.json and the charts
+days), mart_cgo_monthly, mart_cgo_yearly, mart_cgo_seasonal and mart_air_month_hour. Writes site/data/history.json and the charts
 site/data/charts/history-this-day.json, history-rain-this-day.json, history-months.json, history-trend.json, history-stripes.json
 and history-rain-stripes.json.
 """
@@ -52,6 +52,7 @@ RAIN_COLUMN_STEP = 1.25
 RAIN_AXIS_ENDS_MM = (10, 20, 30, 50, 100, 200, 300)
 SEASONS = ("winter", "spring", "summer", "autumn")
 SEASON_PERIOD_YEARS = 30  # the Seasons block compares the first 30 years with the last 30
+PARTS_OF_DAY = ("nights", "mornings", "afternoons", "evenings")  # 6 hours each, from midnight
 COLUMN_C = 1.0  # "today among the years": the width of one column of dots, in °C
 
 ON_THIS_DAY_SCHEMA = {
@@ -74,6 +75,14 @@ DAY_BY_YEAR_SCHEMA = {"year": pl.Int64, "temperature_min_c": pl.Float64, "temper
 RAIN_BY_YEAR_SCHEMA = {"year": pl.Int64, "precipitation_mm": pl.Float64}
 
 SEASON_SCHEMA = {"season_year": pl.Int64, "season": pl.String, "temperature_mean_c": pl.Float64}
+
+AIR_SCHEMA = {
+    "month": pl.Int64,
+    "hour_kyiv": pl.Int64,
+    "pm2_5_ugm3": pl.Float64,
+    "first_year": pl.Int64,
+    "last_year": pl.Int64,
+}
 
 SEASON_DAYS_SCHEMA = {"year": pl.Int64, "hot_days": pl.Int64, "ice_days": pl.Int64}
 
@@ -143,6 +152,13 @@ def read_seasons(con: duckdb.DuckDBPyConnection) -> tuple[pl.DataFrame, pl.DataF
     seasons = read_rows(con, f"select {', '.join(SEASON_SCHEMA)} from mart_cgo_seasonal", SEASON_SCHEMA, [])
     sql = f"select {', '.join(SEASON_DAYS_SCHEMA)} from mart_climate_yearly"
     return seasons, read_rows(con, sql, SEASON_DAYS_SCHEMA, [])
+
+
+def read_air(con: duckdb.DuckDBPyConnection) -> pl.DataFrame:
+    """The mean fine dust of each hour in each month: 288 rows, January 00:00 first."""
+    return read_rows(
+        con, f"select {', '.join(AIR_SCHEMA)} from mart_air_month_hour order by month, hour_kyiv", AIR_SCHEMA, []
+    )
 
 
 def read_today_forecast(con: duckdb.DuckDBPyConnection, today: date) -> dict[str, float | None]:
@@ -466,6 +482,35 @@ def seasons_json(seasons: pl.DataFrame, days: pl.DataFrame) -> dict[str, Any]:
     return {"periods": names, "period_years": SEASON_PERIOD_YEARS, "lead": lead, "seasons": tiles}
 
 
+def air_time(month: int, hour: int) -> str:
+    """'winter evenings' for 20:00 in February."""
+    return f"{SEASONS[month % 12 // 3]} {PARTS_OF_DAY[hour // 6]}"
+
+
+def air_json(cells: pl.DataFrame) -> dict[str, Any]:
+    """The heat map of the fine dust: 12 months x 24 hours, each cell as its place (0-100) between the cleanest and
+    the dustiest cell, and a sentence that says when these two are. No block when a month or an hour is missing."""
+    if cells.height != 12 * 24:
+        return {"months": []}
+    ordered = cells.sort("pm2_5_ugm3")
+    cleanest, dustiest = ordered.row(0, named=True), ordered.row(-1, named=True)
+    low, high = cleanest["pm2_5_ugm3"], dustiest["pm2_5_ugm3"]
+    span = (high - low) or 1.0
+    shares = [round(100 * (value - low) / span) for value in cells["pm2_5_ugm3"]]
+    return {
+        "first_year": cells["first_year"].min(),
+        "last_year": cells["last_year"].max(),
+        "low_ugm3": round(low),
+        "high_ugm3": round(high),
+        "lead": f"The dustiest air is on {air_time(dustiest['month'], dustiest['hour_kyiv'])},"
+        f" the cleanest on {air_time(cleanest['month'], cleanest['hour_kyiv'])}",
+        "months": [
+            {"name": f"{date(2000, month, 1):%b}", "hours": shares[24 * (month - 1) : 24 * month]}
+            for month in range(1, 13)
+        ],
+    }
+
+
 def day_title(day: date) -> str:
     """'4 December'."""
     return f"{day.day} {day:%B}"
@@ -535,6 +580,7 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
         stripe_years = export_cgo.read_years(con, "mart_stripes_yearly")
         rain_by_year = read_rain_years(con)
         seasons, season_days = read_seasons(con)
+        air = read_air(con)
     warnings = read_warnings(Path(cfg["storage"]["freshness"]), cfg["sources"])
     payload = history_json(today, on_this_day, updated_at, location, warnings)
     normal = payload["normal"]
@@ -554,6 +600,7 @@ def export_history(cfg: dict[str, Any], now: datetime) -> list[Path]:
     )
     payload["rain_stripes"], rain_differences = rain_stripes_json(rain_by_year)
     payload["seasons"] = seasons_json(seasons, season_days)
+    payload["air"] = air_json(air)
     site_root = cfg["storage"]["site_root"]
     normal_mean = mean_or_none(on_this_day["normal_temperature_min_c"], on_this_day["normal_temperature_max_c"])
     this_day = write_chart(site_root, THIS_DAY_CHART, today_place_option(means, today_mean, normal_mean))

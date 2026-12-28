@@ -33,7 +33,7 @@ forecast, with a long climate archive (back to 1814). There is no server: a sche
 |---|---|
 | **Now** | The weather now, the next 12 hours as weather over the city, the sun and the moon, tomorrow; a tap opens the next 7 days as columns with a bar from min to max |
 | **Months** | The next 45 days week by week against the normal (EC46, GEFS, GEM), 6 months ahead (SEAS5) |
-| **History** | This day in history (temperature since 1856, rain since 1881): records, normal, today's place among the years; the day's length over the year; the last 12 months, the warming trend, stripes of temperature (since 1814) and rain, the seasons then and now |
+| **History** | This day in history (temperature since 1856, rain since 1881): records, normal, today's place among the years; the day's length over the year; the last 12 months, the warming trend, stripes of temperature (since 1814) and rain, the seasons then and now, the air by month and hour |
 | **Sources** / **How it works** | Every source with its licence; the pipeline and the rules of the mean |
 
 On a phone the site installs as an app (PWA) and works offline ([front end](docs/frontend.md#pwa)).
@@ -221,7 +221,7 @@ docs/                                # architecture, data model, sources, front 
 |---|---|---|
 | [Open-Meteo](https://open-meteo.com/) — Archive (ERA5), Forecast, Ensemble, Seasonal | History, current weather, forecasts | [CC BY 4.0](https://open-meteo.com/en/licence); free API for non-commercial use |
 | [MET Norway](https://api.met.no/) | Current weather and forecast | CC BY 4.0 ([terms of service](https://api.met.no/doc/TermsOfService)) |
-| [CAMS](https://atmosphere.copernicus.eu/) European air quality (Copernicus, ENSEMBLE), through [Open-Meteo](https://open-meteo.com/en/docs/air-quality-api) | Air quality now; its hourly history since 2013 is collected, not on a page yet | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [CAMS](https://atmosphere.copernicus.eu/) European air quality (Copernicus, ENSEMBLE), through [Open-Meteo](https://open-meteo.com/en/docs/air-quality-api) | Air quality now; its hourly history since 2013 (the air by month and hour) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [NASA POWER](https://power.larc.nasa.gov/) | History: rain and wind (from 1981) | Cited as described at [power.larc.nasa.gov/docs/referencing](https://power.larc.nasa.gov/docs/referencing/) |
 | [NOAA NCEI](https://www.ncei.noaa.gov/) — GHCNh, GHCN-Daily, GHCN-Monthly v4 (station 33345) | Measured history (from 1881; yearly temperature from 1814) | Public domain; [cite GHCN-Monthly](https://doi.org/10.7289/V5XW4GTH) |
 | [UHMI](https://uhmi.org.ua/data_repo/ClimUAsd-stn.v2) (Ukrainian Hydrometeorological Institute) — ClimUAsd-stn.v2 | Temperature records of 1856–1880 | Free for scientific research; cite the [data](https://doi.org/10.15407/uhmi.report.04.2025) and the [paper](https://doi.org/10.1002/gdj3.70050) |

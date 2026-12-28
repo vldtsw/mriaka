@@ -9,6 +9,7 @@ from mriaka.charts import COLOURS
 from mriaka.export_cgo import STRIPE_COLOURS, rolling_means, stripe_colour, trend_json, warmest_years
 from mriaka.export_history import (
     RAIN_STRIPE_COLOURS,
+    air_json,
     export_history,
     place_json,
     scale_part,
@@ -32,7 +33,7 @@ def cfg(tmp_path):
     mart_rain_daily: 4 Dec of 1881 (0 mm), 1995 (0.5), 2000 (1.0), 2005 (4.0), 2010 (10.0) and 2026 (this year, not
     counted); three wet days near it (1999-12-08 2 mm, 2001-11-30 3 mm) or not (2003-12-20, 16 days away).
     mart_climate_yearly: the rain of 1990 (500 mm), 1995 (700) and 2000 (600).
-    mart_cgo_seasonal: empty (seasons_json has its own test).
+    mart_cgo_seasonal and mart_air_month_hour: empty (seasons_json and air_json have their own tests).
     """
     database = tmp_path / "mriaka.duckdb"
     with duckdb.connect(database) as con:
@@ -99,6 +100,10 @@ def cfg(tmp_path):
         con.execute(
             "create table mart_cgo_seasonal as select 1900 as season_year, 'winter' as season, 1.0 as temperature_mean_c"
             " where false"
+        )
+        con.execute(
+            "create table mart_air_month_hour as select 1 as month, 0 as hour_kyiv, 1.0 as pm2_5_ugm3,"
+            " 2013 as first_year, 2026 as last_year where false"
         )
         con.execute(
             "create table stg_open_meteo_forecast as select timestamptz '2026-12-04 09:17:03+00' as ingested_at"
@@ -335,3 +340,24 @@ def test_warmest_years_never_cut_through_a_tie():
     assert warmest_years(years, 3)["year"].to_list() == [2024, 2007]  # the 3rd is one of three at +0.6: none
     assert warmest_years(years, 9)["year"].to_list()[:2] == [2024, 2007]
     assert warmest_years(years, 9).height == 5
+
+
+def test_the_air_says_when_it_is_cleanest_and_dustiest():
+    values = {(2, 20): 20.4, (7, 15): 7.4}  # every other cell: 10
+    cells = pl.DataFrame(
+        [
+            {"month": m, "hour_kyiv": h, "pm2_5_ugm3": values.get((m, h), 10.0), "first_year": 2013, "last_year": 2026}
+            for m in range(1, 13)
+            for h in range(24)
+        ]
+    )
+    data = air_json(cells)
+
+    assert data["lead"] == "The dustiest air is on winter evenings, the cleanest on summer afternoons"
+    assert (data["low_ugm3"], data["high_ugm3"]) == (7, 20)
+    assert (data["months"][1]["hours"][20], data["months"][6]["hours"][15], data["months"][0]["hours"][0]) == (
+        100,
+        0,
+        20,
+    )
+    assert air_json(cells.head(287)) == {"months": []}  # an hour without data: no block, not a wrong one
