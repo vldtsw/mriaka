@@ -5,7 +5,7 @@
 
 *A puddle-sized data lake for Kyiv weather.* (*мряка*, "mriaka", is Ukrainian for drizzle.)
 
-A fast, mobile-first weather site for **Kyiv** that combines 13 free sources into one consensus
+A fast, mobile-first weather site for **Kyiv** that combines 15 free sources into one consensus
 forecast, with a long climate archive (back to 1881). There is no server: a scheduled data pipeline
 (Python + DuckDB + dbt) precomputes everything, and GitHub Pages serves static files at no cost.
 
