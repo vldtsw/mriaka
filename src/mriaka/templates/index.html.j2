@@ -52,8 +52,13 @@
   <p class="mt-1 text-muted"><span class="sr-only">Today </span>
     {{- temperature_pair(today.temperature_min_c, today.temperature_max_c, "text-xl") }}
     {#- The kind as an icon, as on the Tomorrow badge (user, 2026-12-07); a screen reader hears the word. Only a gap
-        before it, no " · " (sheet DE2, user 2026-12-16): the range's own dot means "to"; the blue icon parts the note. #}
-    {%- set wet = today.next_wet_hour | wet_hour(tz, c.weather_code) %}{% if wet %}<span class="ml-3 whitespace-nowrap text-sm"><span class="text-cold">{{ icon(wet.icon, ICON_SIZE.text, label=wet.kind, stroke_width=2.4, cls="inline-block align-[-3px]") }}</span> {{ wet.text }}</span>{% endif %}</p>
+        before it, no " · " (sheet DE2, user 2026-12-16): the range's own dot means "to"; the blue icon parts the note.
+        "from 16:00" gets old before the next run: now.js puts `data-then` in its place at `data-from`, the text
+        wet_hour gives when that hour is now ("now", or "" when it would only repeat the weather above). #}
+    {%- set wet_next = today.next_wet_hour %}
+    {%- set wet = wet_next | wet_hour(tz, c.weather_code) %}
+    {%- if wet %}<span class="ml-3 whitespace-nowrap text-sm"
+      {%- if wet_next.time and not wet_next.now %} id="wet" data-from="{{ wet_next.time }}" data-then="{{ (dict(wet_next, now=true) | wet_hour(tz, c.weather_code) or {"text": ""}).text }}"{% endif %}><span class="text-cold">{{ icon(wet.icon, ICON_SIZE.text, label=wet.kind, stroke_width=2.4, cls="inline-block align-[-3px]") }}</span> <span>{{ wet.text }}</span></span>{% endif %}</p>
   </div>
   {# The next 24 hours, on the ground of the city; their weather is in the sky over them (build.hours_scene, round
      HF4). No visible title (2026-12-14): the times say what it is; a screen reader hears one sentence. #}

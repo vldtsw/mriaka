@@ -189,8 +189,19 @@
     hero.querySelectorAll("[data-daypart]").forEach((icon) => { icon.hidden = (icon.dataset.daypart === "day") !== day; });
   };
 
+  // The rain line "from 16:00" (build.wet_hour): once that hour begins, the text the build prepared for it ("now", or
+  // nothing when the weather above already says it); after that hour nothing, the page does not know what comes next.
+  const wet = document.getElementById("wet");
+  const updateWet = (at) => {
+    const late = wet ? at - new Date(wet.dataset.from) : -1;
+    if (late < 0) return;
+    wet.hidden = !wet.dataset.then || late >= 3600000;
+    wet.lastElementChild.textContent = wet.dataset.then;
+  };
+
   const update = () => {
     const at = new Date();
+    updateWet(at);
     // After the next sunrise the page is a day old: keep the build-time values (a new build comes every 20 minutes).
     if (at >= nextSunrise) return;
     updateSky(at);

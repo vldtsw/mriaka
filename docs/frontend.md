@@ -45,7 +45,7 @@ Rules that every page follows:
 - **Python computes, the browser draws.** Every text, rounding, threshold and position (a bar in %, a star, the
   hours curve, the night bands) comes from the export or `build.py`; a template only places it, and the data is
   inside the page. The one exception is `static/now.js`: it moves Now's sun card to the moment the page is opened
-  (the sun, the moon, "Sunset in …", the background, the opened card's times and dial), with the same rules as
+  (the sun, the moon, "Sunset in …", the background, the opened card's times and dial) and ends the rain line "from 16:00" when that hour begins, with the same rules as
   `build.sun_state`, `moon_state`, `sky_lines`, `sky_details` and `sky_state`. **A change to one of them needs the same change in `now.js`.** `scripts/screens.py` opens Now at the moment it was built for and fails when `now.js` changes the card's text or classes there.
 - **One threshold, one place.** The wet hour (`wet_hour_mm`), the wet day and the normal period are dbt vars that the
   export reads from `dbt_project.yml`, so a page never says "0.1 mm" next to "dry"
