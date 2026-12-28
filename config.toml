@@ -43,7 +43,7 @@ name = "Open-Meteo"
 home = "https://open-meteo.com/"
 licence = "CC BY 4.0"
 licence_url = "https://creativecommons.org/licenses/by/4.0/"
-credit = "Weather data by Open-Meteo.com: forecasts of 7 models, the current weather, ERA5 reanalysis, ensembles and seasonal forecasts."
+credit = "Weather data by Open-Meteo.com: 7 forecast models, ERA5 reanalysis, seasonal forecasts. Air quality: CAMS ENSEMBLE data provider."
 timeout_s = 60
 max_retries = 5
 
@@ -62,13 +62,13 @@ timeout_s = 60
 max_retries = 5
 
 [providers.noaa]
-# NCEI files for station 33345: GHCNh (hourly) and GHCN-Daily (by_station/UPM00033345.csv.gz).
+# NCEI files for station 33345: GHCNh (hourly), GHCN-Daily (by_station/UPM00033345.csv.gz) and GHCN-Monthly.
 # Public domain. Static files, no stated rate limit (не перевірено).
 name = "NOAA"
 home = "https://www.ncei.noaa.gov/"
 licence = "Public domain"
 licence_url = ""
-credit = "Kyiv station 33345 (since 1881): NOAA NCEI Global Historical Climatology Network, hourly (GHCNh) and daily (GHCN-Daily)."
+credit = "Kyiv station 33345: NCEI GHCNh and GHCN-Daily since 1881, GHCN-Monthly v4 since 1814 (Menne et al. 2017, doi:10.7289/V5XW4GTH)."
 timeout_s = 120   # whole-station files; size not checked
 max_retries = 5
 
@@ -90,6 +90,16 @@ licence = "Terms of use"
 licence_url = "https://cgo-sreznevskyi.kyiv.ua/"
 credit = "Monthly temperature since 1881 and the official 1991-2020 normals: the Central Geophysical Observatory named after Borys Sreznevskyi (Kyiv)."
 timeout_s = 60
+max_retries = 3
+
+[providers.uhmi]
+# Ukrainian Hydrometeorological Institute: ClimUAsd-stn.v2, one zip of digitised old readings (docs/sources.md).
+name = "UHMI"
+home = "https://uhmi.org.ua/data_repo/ClimUAsd-stn.v2"
+licence = "Free for research"   # its page: free for registered and unregistered users for scientific research
+licence_url = "https://uhmi.org.ua/data_repo/ClimUAsd-stn.v2"
+credit = "Kyiv readings of 1856-1880: Ukrainian Hydrometeorological Institute, ClimUAsd-stn.v2 (doi:10.15407/uhmi.report.04.2025, 10.1002/gdj3.70050)."
+timeout_s = 120
 max_retries = 3
 
 [providers.met_norway]
@@ -342,6 +352,23 @@ schedule = "monthly"
 # One gzip CSV with the whole series. No new dates after 2025-08-24 (checked 2026-12-03).
 station_id = "UPM00033345"
 url = "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/UPM00033345.csv.gz"
+
+[sources.noaa_ghcnm]
+title = "NOAA GHCN-Monthly"
+provider = "noaa"
+schedule = "monthly"
+# One tar.gz with every station (46 MB), unadjusted (qcu). The stripes of History use it for the years before ЦГО.
+station_id = "UPM00033345"
+start_date = "1812-02-01"  # its first month; not for a request, How it works shows the oldest one as "since"
+url = "https://www.ncei.noaa.gov/pub/data/ghcn/v4/ghcnm.tavg.latest.qcu.tar.gz"
+
+[sources.uhmi_climuasd]
+title = "UHMI ClimUAsd"
+provider = "uhmi"
+schedule = "monthly"
+# One zip (23 MB) that does not change; only these two files of it are stored (why: sources/uhmi_climuasd.py).
+url = "https://uhmi.org.ua/data_repo/ClimUAsd-stn.v2.zip"
+files = ["UA-UHMI_Kyiv_18560101-18691231_ta.tsv", "UA-UHMI_Kyiv_18700101-18801231_ta.tsv"]
 
 [sources.cgo]
 title = "Central Geophysical Observatory of Ukraine"

@@ -1,6 +1,6 @@
 # Architecture
 
-How the data gets from 13 sources to a static site every 20 minutes, at no cost, and why each part is built this way.
+How the data gets from 15 sources to a static site every 20 minutes, at no cost, and why each part is built this way.
 The data model is in [data-model.md](data-model.md); the sources are in [sources.md](sources.md).
 
 ## Overview
@@ -17,7 +17,7 @@ Cloudflare Worker (cron 17,37,57 * * * *) --workflow_dispatch--> pipeline.yml (o
        hourly (:17)          Open-Meteo Forecast, air quality now
        daily (06:17 UTC)     Open-Meteo Archive (ERA5), NASA POWER, NOAA GHCNh, EC46, Ensemble GEFS/GEM,
                              the air quality archive
-       monthly (the 6th)     ЦГО, SEAS5, NOAA GHCN-Daily
+       monthly (the 6th)     ЦГО, SEAS5, NOAA GHCN-Daily and GHCN-Monthly, UHMI ClimUAsd
   3. replace the `data` branch with one new commit
   4. dbt source freshness              -> stale sources become warnings on the page
   5. dbt build from zero               -> data/mriaka.duckdb (staging -> normalized -> consensus -> marts + tests)
@@ -63,7 +63,7 @@ A second run with the same range adds no rows. How each source picks up late dat
 |---|---|---|
 | **Upsert window** (`storage.replace_window`) | Open-Meteo Archive, the air quality archive | The daily run downloads the last 30 days, reads the year file, replaces the rows in the window `[start, end)` by the key `(source, point/station, time)` and writes the whole year back. A plain overwrite would delete the rest of the year. In early January the window touches two years (on 10 January: 11 December – 10 January), so both files are rewritten. |
 | **Whole years again** (`storage.refresh_years`) | NASA POWER (70 days), NOAA GHCNh (30 days) | A year is one cheap request or file, so the run downloads every year the window touches and overwrites those files: simpler than an upsert. ERA5 stays on the window, because a year of ERA5 costs ~29 Open-Meteo calls against 2.4 for 30 days. NASA needs 70 days because MERRA-2 replaces GEOS-IT about a month after the month ends. |
-| **Whole series** | ЦГО, GHCN-Daily, SEAS5 | One page or one file has the whole series, so the monthly run reads everything again. |
+| **Whole series** | ЦГО, GHCN-Daily, GHCN-Monthly, ClimUAsd, SEAS5 | One page or one file has the whole series, so the monthly run reads everything again. |
 | **Newest only** | Forecasts, current | Overwrite the single file. |
 
 **MET Norway conditional requests.** The terms ask to respect `Expires` and to send `If-Modified-Since`. The state

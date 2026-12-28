@@ -18,5 +18,6 @@ Sources (one module each, the contract in sources/__init__.py; the details in do
 - Open-Meteo: open_meteo_archive (ERA5), open_meteo_forecast (7 models), open_meteo_current,
   open_meteo_air_current and open_meteo_air_archive (CAMS air quality), open_meteo_ensemble (GEFS, GEM),
   open_meteo_seasonal_ec46, open_meteo_seasonal_seas5
-- others: met_norway, nasa_power, noaa_ghcnh (hourly station), noaa_ghcnd (daily station), cgo
+- others: met_norway, nasa_power, noaa_ghcnh (hourly station), noaa_ghcnd (daily station),
+  noaa_ghcnm (monthly station, 1812+), uhmi_climuasd (readings 1856-1880), cgo
 """

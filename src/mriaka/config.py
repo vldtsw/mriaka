@@ -49,12 +49,15 @@ def validate_config(cfg: dict[str, Any]) -> None:
             raise ValueError(f"[sources.{name}]: enabled must be true or false, not {src['enabled']!r}")  # noqa: TRY004
     for provider in attributed_providers(cfg):
         missing = [key for key in ATTRIBUTION_KEYS if not str(providers[provider].get(key, "")).strip()]
+        if "licence" not in providers[provider]:
+            missing.append("licence")
         if missing:
             raise ValueError(f"[providers.{provider}]: attribution {missing} missing (its data is on the site)")
 
 
 # What the site needs to credit a provider (the Sources page). licence_url may be "" (public domain).
-ATTRIBUTION_KEYS = ("name", "home", "licence", "credit")
+# licence must be set too, but may be "" (no named licence: CGO), so a forgotten one still fails.
+ATTRIBUTION_KEYS = ("name", "home", "credit")
 
 
 def attributed_providers(cfg: dict[str, Any]) -> list[str]:

@@ -958,7 +958,7 @@ def site_context(cfg: dict[str, Any]) -> dict[str, Any]:
         ],
         "sources": [{"title": src["title"], "schedule": SCHEDULE_TEXT[src["schedule"]]} for src in enabled],
         # How it works counts these, so its numbers follow the code: the run interval, the first year of the raw
-        # data (the oldest start_date of a backfilled source) and the dbt layers.
+        # data (the oldest start_date of a source) and the dbt layers.
         "run_every_minutes": RUN_EVERY_MINUTES,
         "first_year": min(date.fromisoformat(src["start_date"]).year for src in enabled if "start_date" in src),
         "dbt_layers": sum(1 for path in DBT_MODELS.iterdir() if path.is_dir()),

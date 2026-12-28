@@ -14,8 +14,10 @@
     <article class="flex flex-1 flex-col justify-center py-2">
       <div class="flex items-baseline justify-between gap-3">
         <h2 class="item-title"><a href="{{ p.home }}">{{ p.name }}</a></h2>
+        {% if p.licence %}
         <p class="note shrink-0 text-right">
           {%- if p.licence_url %}<a href="{{ p.licence_url }}">{{ p.licence }}</a>{% else %}{{ p.licence }}{% endif %}</p>
+        {% endif %}
       </div>
       <p class="text-body mt-0.5">{{ p.credit }}</p>
     </article>
@@ -25,5 +27,5 @@
 {# Under the card, not in it (user, 2026-12-08): it is about all the sources, not one more row; on the line of the
    page title (24 px in), as the note under the table on How it works. #}
 {# Plain words (round BQ, BQ1, user 2026-12-08: "…does not change their data in any other way" sounded like a contract). #}
-<p class="note mx-gutter mt-2 px-2">The site averages these sources and changes nothing else.</p>
+<p class="text-center note mx-gutter mt-2 px-2">The site averages these sources and changes nothing else.</p>
 {% endblock %}
