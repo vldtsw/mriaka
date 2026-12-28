@@ -20,7 +20,8 @@
 
    Inside this file a few gaps are off the spacing scale on purpose, measured on the drawings they belong to: the
    3 px between the closed Tomorrow card's bars, a pill's 1 and 5 px that centre
-   its icon, the 3 and 6 px of the sun card's lines. A new value takes a step of the scale. Each animation keeps its
+   its icon, the 3 and 6 px of the sun card's lines. A new value takes a step of the scale. The icon sizes are a scale too, by
+   role: ICON_SIZE in templates/_icons.html.j2 (28 the weather, 22, 20, 18, 16, 13, 12 px). Each animation keeps its
    own reduced-motion rule next to it, so a component's rules stay together.
 
    To restyle the site, edit only this file, then run the tests: tests/test_design.py checks that every text colour
@@ -774,11 +775,14 @@
   }
   .hero-hours span { line-height: inherit; }
   /* The day and the night icon of a clear or partly cloudy sky; static/now.js shows one (the `hidden` attribute). */
-  .hero-icon { display: flex; }
+  /* In the line, not a flex row: when a long word takes two rows, the icon stays beside its first one. */
+  .hero-weather svg { display: inline-block; vertical-align: middle; }
   .hero-icon[hidden] { display: none; }
   /* The temperature: Inter Tight 200, 128 px, tight (app.css @font-face: only the signs of a temperature). The
-     letter spacing also follows the last sign, so the padding gives it back and "−2°" is centred by what is drawn. */
+     letter spacing also follows the last digit, so the padding gives it back. Only the digits are centred: the minus
+     and the degree sign hang outside them, so the number keeps its place when it goes below 0. */
   .hero-temp {
+    position: relative;
     font-family: "Inter Tight", var(--font-num);
     font-weight: 200;
     font-size: var(--text-hero);
@@ -787,6 +791,39 @@
     padding-right: 0.05em;
     font-variant-numeric: tabular-nums;
   }
+  .hero-minus { position: absolute; right: 100%; }
+  /* A ring, not the font's "°": that one is 0.31em wide, too big beside the digits, and a smaller font size would make
+     its line much thinner than theirs. */
+  .hero-degree {
+    position: absolute;
+    left: 100%;
+    top: 0.03em;
+    width: 0.21em;
+    height: 0.21em;
+    border: 0.03em solid;    /* a little thinner than the digits' line: as thick, the small ring looks bolder */
+    border-radius: 9999px;
+  }
+  /* The facts under it: two equal columns, so the line between them is the middle of the screen. The line is the left
+     edge of the right cells; with no row gap it is one line through both rows. minmax(0, …): a long word ("thunderstorm
+     with hail") takes two rows and does not push the line. */
+  .hero-facts {
+    align-self: stretch;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+  .hero-facts > * { grid-column: 1 / -1; justify-self: center; }
+  .hero-facts > :has(+ .hero-aside:not([hidden])) { grid-column: 1; justify-self: end; margin-left: -0.75rem; padding-right: 0.75rem; text-align: right; }
+  .hero-facts > .hero-aside {
+    grid-column: 2;
+    justify-self: start;
+    align-self: stretch;
+    align-content: center;
+    padding-left: 0.75rem;
+    white-space: nowrap;
+    border-left: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  }
+  .hero-facts > [hidden] { display: none; }
   /* A `short:` screen (an iPhone app): 112 px digits; the page is higher than the screen there else. */
   @media (max-height: 52rem) {
     .hero-temp { font-size: var(--text-hero-short); }

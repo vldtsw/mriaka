@@ -28,11 +28,16 @@
   "moonset": '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" transform="translate(1.5 5) scale(.72)" fill="#fff7dc" stroke-width="2.2"/><path d="M2 19.5h20"/><path d="M19.5 2.5v7M17 7l2.5 2.5L22 7"/>',
 } %}
 
-{# Every icon size, by role, the same on every page (user, 2026-12-05): the weather icons of Now's weather block
-   (hero), of the hours and days (row), the details, the warnings button (alert), the small controls (the chevron,
-   the ⓘ and the close button), an icon in a line of text (text), in a badge (badge) and the refresh mark of the
-   page's time (stamp). The nav tabs take the macro's default. #}
-{% set ICON_SIZE = {"hero": 22, "row": 28, "detail": 20, "alert": 22, "control": 18, "text": 16, "badge": 12, "stamp": 13} %}
+{# The scale of the icons (design.css lists it with the other scales): every icon size, by role, the same on every
+   page. A template takes a role, never a number.
+   weather 28: the weather of a time, wherever it stands (now, tomorrow, a day of the week)
+   alert 22: the warnings button; the nav tabs too (the macro's default)
+   detail 20: a mark before a fact (the details, the sun and the moon of the opened sun card)
+   control 18: the small controls (the chevron, the ⓘ, the close button)
+   text 16: an icon in a line of text
+   stamp 13: the refresh mark of the page's time
+   badge 12: an icon in a badge #}
+{% set ICON_SIZE = {"weather": 28, "alert": 22, "detail": 20, "control": 18, "text": 16, "stamp": 13, "badge": 12} %}
 
 {% macro icon(name, size=22, label=none, cls="", stroke_width=1.8, style="") -%}
 <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ stroke_width }}" stroke-linecap="round" stroke-linejoin="round"{% if cls %} class="{{ cls }}"{% endif %}{% if style %} style="{{ style }}"{% endif %}{% if label %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true"{% endif %}>{{ ICON_PATHS[name] | safe }}</svg>

@@ -33,32 +33,35 @@
   {% if now.warnings %}{{ warnings_button(cls="absolute top-3 right-3") }}{% endif %}
   <div class="flex flex-col items-center">
   {% set temp_text = c.temperature_c | signed %}
-  <p class="hero-temp">{{ temp_text }}°</p>
-  {# The icon, then the weather in words only when the word says more than the icon ("Freezing rain", not "Clear";
-     user, 2026-12-06); a screen reader still hears the icon's label. All in small letters, "freezing rain · feels
-     like −9°" (user, 2026-12-07): a note, not a sentence, as "❄ from 06:00". Small and
-     muted: a note under the temperature, less than today's min … max below it (user, 2026-12-06). #}
-  {%- set feels = ("feels like " ~ (c.apparent_temperature_c | signed) ~ "°") if c.apparent_temperature_c is not none else "" %}
-  {%- set words = [c.weather_code | word_beyond_icon | lower, feels] | select | join(" · ") %}
+  {# The digits stand in the middle of the screen, over the line between the facts: the minus and the degree sign hang
+     outside them. The sign is a drawn ring (design.css), the text one is for a screen reader. #}
+  <p class="hero-temp">{% if temp_text.startswith("−") %}<span class="hero-minus">−</span>{% endif %}{{ temp_text.lstrip("−") }}<span class="sr-only">°</span><span class="hero-degree" aria-hidden="true"></span></p>
+  {# Four facts in two rows, parted by one upright line: left the weather and today's min … max, right "feels like" and
+     the next rain or snow. A row with nothing on the right has no line and stands in the middle (design.css
+     .hero-facts). The weather in words only when the word says more than the icon ("freezing rain", not "clear"); a
+     screen reader still hears the icon's label. In small letters: a note, not a sentence. #}
+  {%- set word = c.weather_code | word_beyond_icon | lower %}
   {#- A clear or partly cloudy sky has a sun by day and a moon at night: both icons, now.js shows one. #}
   {%- set day_icon, night_icon = c.weather_code | weather_icon(true), c.weather_code | weather_icon(false) %}
-  <p class="mt-2 flex items-center gap-1 text-sm text-muted">
-  {%- if day_icon == night_icon %}{{ weather_icon(day_icon, ICON_SIZE.hero, c.weather_code | weather_label, hero=true) }}
-  {%- else %}{% for part, name in (("day", day_icon), ("night", night_icon)) %}<span class="hero-icon" data-daypart="{{ part }}"{{ ' hidden' if (part == 'day') != c.is_day }}>{{ weather_icon(name, ICON_SIZE.hero, c.weather_code | weather_label, hero=true) }}</span>{% endfor %}
-  {%- endif %}{% if words %}<span>{{ words }}</span>{% endif %}</p>
-  {# No visible "Today": the place under the temperature says it (user, 2026-12-05); a screen reader still hears it.
-     Today's min … max is the second thing to read after the temperature (user, 2026-12-06): the biggest text under
-     it; the rain line after it stays small and plain. #}
-  <p class="mt-1 text-muted"><span class="sr-only">Today </span>
-    {{- temperature_pair(today.temperature_min_c, today.temperature_max_c, "text-xl") }}
-    {#- The kind as an icon, as on the Tomorrow badge (user, 2026-12-07); a screen reader hears the word. Only a gap
-        before it, no " · " (sheet DE2, user 2026-12-16): the range's own dot means "to"; the blue icon parts the note.
+  <div class="hero-facts mt-2 text-sm text-muted">
+  <p class="hero-weather">
+  {%- if day_icon == night_icon %}{{ weather_icon(day_icon, ICON_SIZE.weather, c.weather_code | weather_label, hero=true) }}
+  {%- else %}{% for part, name in (("day", day_icon), ("night", night_icon)) %}<span class="hero-icon" data-daypart="{{ part }}"{{ ' hidden' if (part == 'day') != c.is_day }}>{{ weather_icon(name, ICON_SIZE.weather, c.weather_code | weather_label, hero=true) }}</span>{% endfor %}
+  {%- endif %}{% if word %}<span class="ml-1">{{ word }}</span>{% endif %}</p>
+  {% if c.apparent_temperature_c is not none %}<p class="hero-aside">feels like {{ c.apparent_temperature_c | signed }}°</p>{% endif %}
+  {# No visible "Today": the place under the temperature says it; a screen reader still hears it. Today's min … max is
+     the second thing to read after the temperature: the biggest text under it. #}
+  <p><span class="sr-only">Today </span>
+    {{- temperature_pair(today.temperature_min_c, today.temperature_max_c, "text-xl") }}</p>
+    {#- The kind as an icon, as on the Tomorrow badge; a screen reader hears the word.
         "from 16:00" gets old before the next run: now.js puts `data-then` in its place at `data-from`, the text
         wet_hour gives when that hour is now ("now", or "" when it would only repeat the weather above). #}
     {%- set wet_next = today.next_wet_hour %}
     {%- set wet = wet_next | wet_hour(tz, c.weather_code) %}
-    {%- if wet %}<span class="ml-3 whitespace-nowrap text-sm"
-      {%- if wet_next.time and not wet_next.now %} id="wet" data-from="{{ wet_next.time }}" data-then="{{ (dict(wet_next, now=true) | wet_hour(tz, c.weather_code) or {"text": ""}).text }}"{% endif %}><span class="text-cold">{{ icon(wet.icon, ICON_SIZE.text, label=wet.kind, stroke_width=2.4, cls="inline-block align-[-3px]") }}</span> <span>{{ wet.text }}</span></span>{% endif %}</p>
+    {%- if wet %}
+  <p class="hero-aside"
+      {%- if wet_next.time and not wet_next.now %} id="wet" data-from="{{ wet_next.time }}" data-then="{{ (dict(wet_next, now=true) | wet_hour(tz, c.weather_code) or {"text": ""}).text }}"{% endif %}><span class="text-cold">{{ icon(wet.icon, ICON_SIZE.text, label=wet.kind, stroke_width=2.4, cls="inline-block align-[-3px]") }}</span> <span>{{ wet.text }}</span></p>{% endif %}
+  </div>
   </div>
   {# The next 24 hours, on the ground of the city; their weather is in the sky over them (build.hours_scene, round
      HF4). No visible title (2026-12-14): the times say what it is; a screen reader hears one sentence. #}
@@ -81,7 +84,7 @@
 {% set wet = t.weather_code | precipitation_badge(t.precipitation_mm, t.precipitation_probability_pct, now.probability_min_pct) %}
 {% set line %}
   <span class="flex min-w-0 flex-1 items-center gap-2">
-  <span class="flex-none opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.row, t.weather_code | weather_label) }}</span>
+  <span class="flex-none opacity-80">{{ weather_icon(t.weather_code | weather_icon, ICON_SIZE.weather, t.weather_code | weather_label) }}</span>
   <span class="flex flex-col items-center">
   <span class="text-xs leading-4 text-sec">Tomorrow</span>
   {{ temperature_pair(t.temperature_min_c, t.temperature_max_c) }}
@@ -311,7 +314,7 @@
     {% set change = day_change(now.sun) %}
     {% if change %}
     <div class="sky-aside sky-change">
-      <svg viewBox="-8 -8 16 16" width="20" height="20" aria-hidden="true"><circle r="7" class="fill-sun"/><circle r="7" class="moon-phase-rim" fill="none" stroke-width=".6"/></svg>
+      <svg viewBox="-8 -8 16 16" width="{{ ICON_SIZE.detail }}" height="{{ ICON_SIZE.detail }}" aria-hidden="true"><circle r="7" class="fill-sun"/><circle r="7" class="moon-phase-rim" fill="none" stroke-width=".6"/></svg>
       <p class="text-muted">{{ change[1] | capitalize }}</p>
       <p><span class="text-muted">by</span> <span class="num whitespace-nowrap text-sm font-semibold">{{ change[0] }}</span></p>
     </div>
@@ -320,7 +323,7 @@
     {# At the right of the moon's times, on their level: the moon in its phase (drawn here only) and the next full moon.
        The phase's name is for a screen reader only: the drawing shows it (user, 2026-12-28). #}
     <div class="sky-aside sky-phase">
-      <svg viewBox="-8 -8 16 16" width="20" height="20" aria-hidden="true"><circle r="7" class="moon-phase-disc"/><path d="{{ moon_phase_path(now.moon.lit_pct, now.moon.waxing, 7) }}" class="moon-phase-lit"/><circle r="7" class="moon-phase-rim" fill="none" stroke-width=".6"/></svg>
+      <svg viewBox="-8 -8 16 16" width="{{ ICON_SIZE.detail }}" height="{{ ICON_SIZE.detail }}" aria-hidden="true"><circle r="7" class="moon-phase-disc"/><path d="{{ moon_phase_path(now.moon.lit_pct, now.moon.waxing, 7) }}" class="moon-phase-lit"/><circle r="7" class="moon-phase-rim" fill="none" stroke-width=".6"/></svg>
       <p><span class="sr-only">{{ now.moon.phase }}, </span><span class="text-muted">full</span> <span class="num whitespace-nowrap text-sm font-semibold">{{ d.full_moon }}</span></p>
     </div>
   </div>

@@ -258,7 +258,7 @@
 {% set pct = day.precipitation_probability_pct %}
 {% set c = day.temperature_column %}
 <time datetime="{{ day.date }}" class="text-xs text-sec">{{ (day.date | day_label(today, short=True)).split(" ")[0] }}</time>
-<span class="mt-0.5 flex min-h-7 justify-center">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.row, day.weather_code | weather_label, in_row=true) }}{% endif %}</span>
+<span class="mt-0.5 flex min-h-7 justify-center">{% if day.weather_code is not none %}{{ weather_icon(day.weather_code | weather_icon, ICON_SIZE.weather, day.weather_code | weather_label, in_row=true) }}{% endif %}</span>
 <span class="day-chance num min-h-4 font-semibold">{% if pct is not none and pct >= chance_min %}<span class="sr-only">chance of rain or snow </span>{{ pct }}%{% endif %}</span>
 <span class="day-plot"><span class="day-scale">
   {% if zero_pct is not none %}<span class="day-zero" style="bottom: {{ zero_pct }}%">{% if first %}<span aria-hidden="true">0°</span>{% endif %}</span>{% endif %}
