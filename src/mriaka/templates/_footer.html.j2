@@ -1,11 +1,11 @@
 {# One line: the licences and how the site works (the link to the code is there). The credits of every provider are on
    the Sources page, so the footer has no list of providers (user, 2026-12-06). Its links are underlined as every
    link in text (design canvas round BM, BM1, user 2026-12-08: without it they did not look like links). The same
-   gap above and below (user, 2026-12-07), counted to the ink: 11 px from the line under the Now details to the
-   letters, and from the underline to the menu's top line (the menu is exactly --nav-h high, design.css). The
-   underline adds 4 px of ink under the letters, so the bottom is 4 px more than the 6 px it had without one:
-   mt-2 (8 px), mb-2 + pb-0.5 (10 px). #}
-<footer class="mx-gutter mt-2 mb-2 pb-0.5 text-center text-xs leading-normal text-muted">
+   gap above and below, about 10 px (user, 2026-12-28): from the line under the Now details to the top of the small
+   letters (an "x", not the capitals), and from the underline to the menu's top line (the menu is exactly --nav-h
+   high, design.css). The line box (16 px) is part of both gaps, so the margins are not equal: mt-1 (4 px),
+   mb-2 + pb-0.5 (10 px). #}
+<footer class="mx-gutter mt-1 mb-2 pb-0.5 text-center text-xs leading-4 text-muted">
   {# The page that is open is text, not a link to itself (user, 2026-12-08), as the menu marks its open tab. #}
   <p>
   {%- for href, text in (("sources.html", "Licences and sources"), ("how-it-works.html", "How it works")) %}
