@@ -408,11 +408,11 @@ def wet_hour(next_wet_hour: dict[str, Any] | None, timezone: str, now_code: int 
     return {"icon": precipitation_icon(kind), "kind": kind, "text": text}
 
 
-# The small sun arc on the Now page (templates/index.html.j2): an ellipse from (6, 36) over the top (y 6) to (90, 36).
+# The small sun arc on the Now page (templates/index.html.j2): an ellipse from (6, 31) over the top (y 6) to (90, 31).
 # The only place of these numbers: the page draws the arc with arc_path() and writes them in `data-arc` for
-# static/now.js. 30 units high (32 until 2026-12-08), so the arc, the midday sun's rays and the times fit the card
+# static/now.js. 25 units high, so the arc, the midday sun's rays and the times fit the card
 # centred without making it taller.
-ARC_CENTRE, ARC_RX, ARC_RY = (48.0, 36.0), 42.0, 30.0
+ARC_CENTRE, ARC_RX, ARC_RY = (48.0, 31.0), 42.0, 25.0
 
 
 def arc_path(x: float, y: float) -> str:
@@ -474,7 +474,7 @@ MOON_SEAS = ((-0.32, -0.28, 0.30), (0.22, -0.12, 0.24), (0.04, 0.36, 0.20), (-0.
 # strip after sunset, light on the night strip (design.css .sky-day, .sky-night). No star stands behind a text (user,
 # 2026-12-06: one sat on the sunrise time under the arc). So each star belongs to the part of the card it keeps
 # clear of, and moves with it on every phone (a larger phone has larger text, and the arc stays 96 px):
-# - "arc": in the arc's own units (96 wide, y -1 to 56, the times end at y 50, 12 units high at both ends), under the
+# - "arc": in the arc's own units (96 wide, y -1 to 49, the times end at y 45, 12 units high at both ends), under the
 #   arc;
 # - "text": around the text, x from its left edge; y < 0 above its top, y > 0 under its bottom;
 # - "beside": the layer after the text, which takes only the width that the text leaves (templates/index.html.j2):
@@ -482,8 +482,8 @@ MOON_SEAS = ((-0.32, -0.28, 0.30), (0.22, -0.12, 0.24), (0.04, 0.36, 0.20), (-0.
 # Dots: (x, y, radius, opacity); sparkles (four-point stars): (x, y, size, the twinkle's delay in s or None).
 NIGHT_STARS: dict[str, dict[str, tuple[tuple[Any, ...], ...]]] = {
     "arc": {
-        "dots": ((-10, 23, 0.7, 0.5), (23, 16, 1.4, 0.9), (57, 22, 0.7, 0.5), (47, -4, 0.7, 0.5), (48, 56, 0.7, 0.5),
-                 (-11, 50, 1.4, 0.9)),
+        "dots": ((-10, 23, 0.7, 0.5), (23, 16, 1.4, 0.9), (57, 22, 0.7, 0.5), (47, -4, 0.7, 0.5), (48, 49, 0.7, 0.5),
+                 (-11, 45, 1.4, 0.9)),
         "sparkles": ((94, 1, 3.6, 0),),
     },
     "text": {

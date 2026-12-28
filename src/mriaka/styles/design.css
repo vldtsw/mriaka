@@ -763,9 +763,8 @@
      horizon near both ends (--glow). The night is a layer over the day (::before), so the switch at the sunset is a
      2 s fade of that layer: a gradient itself cannot fade. By day the text is ink, at night white: no colour lets both
      reach 4.5:1, so the text turns at one moment too. The stars are dark by day (after sunset), light at night. */
-  /* 66 px high (round CJ4): its content is 57 px, centred (`items-center`, `py-1`). */
+  /* 58 px high, as the closed Tomorrow: its content is 50 px, centred (`items-center`, `py-1`). */
   .sky-card {
-    min-height: 4.125rem;
     --day-pos: 0.5;
     --night-pos: 0.5;
     --glow: 0;

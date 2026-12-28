@@ -27,7 +27,7 @@
    the sunrise, at the same minute as the sun card. #}
 {% set air = weather_sky(c.weather_code, c.is_day) %}
 {% set scene = hours_scene(now.hours, now.sun, now.probability_min_pct, tz) %}
-<section aria-label="The weather now" data-hero data-sky-day="{{ weather_sky(c.weather_code, true) }}" data-sky-night="{{ weather_sky(c.weather_code, false) }}" class="surface-sky {{ air }} hero-sky page-block flex max-h-128 flex-1 flex-col justify-center rounded-hero px-6 pt-4 text-center">
+<section aria-label="The weather now" data-hero data-sky-day="{{ weather_sky(c.weather_code, true) }}" data-sky-night="{{ weather_sky(c.weather_code, false) }}" class="surface-sky {{ air }} hero-sky page-block flex max-h-132 flex-1 flex-col justify-center rounded-hero px-6 pt-4 text-center">
   {{ kyiv_skyline(scene) }}
   {# The stale-data icon in the top right corner, 12 px from the edges. #}
   {% if now.warnings %}{{ warnings_button(cls="absolute top-3 right-3") }}{% endif %}
@@ -165,12 +165,11 @@
   <details class="group" name="now-card" data-one-open>
   <summary class="disclosure gap-4 py-1">
   {# The sun (S9) and the moon (M8): their colours are in design.css (.sky-arc); --noon (0 at sunrise and sunset,
-     1 at midday) mixes the colour of the sky under the arc. The box (y -1 to 56) has the dashed arc's top (y 5) and the
-     times' end (y 50) as far from the card's edges, so the arc sits in the middle of the card when the sun is low;
-     the midday sun's rays (to y -4.9) go 4 units past the box, still inside the card (user, 2026-12-08, canvas BG2;
-     the card keeps its height). #}
+     1 at midday) mixes the colour of the sky under the arc. The box (y -1 to 49) makes the card as high as the closed
+     Tomorrow, 58 px (user, 2026-12-28); the arc's top (y 6) and the times' end (y 45) are about as far from its edges;
+     the midday sun's rays (to y -4.9) go 4 units past the box, still inside the card (user, 2026-12-08, canvas BG2). #}
   {% set phase = moon_phase_path(now.moon.lit_pct, now.moon.waxing) %}
-  <svg width="96" height="57" viewBox="0 -1 96 57" aria-hidden="true" overflow="visible" class="sky-arc relative shrink-0"
+  <svg width="96" height="50" viewBox="0 -1 96 50" aria-hidden="true" overflow="visible" class="sky-arc relative shrink-0"
        style="--noon: {{ sun.noon if sun.noon is not none else 0 }}">
     <defs>
       <linearGradient id="sun-sky-fill" x1="0" y1="0" x2="0" y2="1">
@@ -200,7 +199,7 @@
     <line x1="2" x2="1000" y1="{{ arc.cy }}" y2="{{ arc.cy }}" class="stroke-line-2" stroke-width="1"/>
     <path d="{{ arc_path(arc.cx + arc.rx, arc.cy) }}" fill="none" class="stroke-line-2" stroke-width="2" stroke-dasharray="2 4"/>
     <path id="sun-path" d="{% if sun.x is not none %}{{ arc_path(sun.x, sun.y) }}{% endif %}" fill="none" class="sun-trail" stroke-width="2.2" stroke-linecap="round"/>
-    <g id="sun-mark" transform="translate({{ sun.x if sun.x is not none else 48 }} {{ sun.y if sun.y is not none else 36 }})" class="{{ 'hidden' if sun.x is none }}">
+    <g id="sun-mark" transform="translate({{ sun.x if sun.x is not none else 48 }} {{ sun.y if sun.y is not none else arc.cy }})" class="{{ 'hidden' if sun.x is none }}">
       <circle r="8.3" fill="url(#sun-corona)"/>
       <path class="sun-rays" d="M7.2 0H10M-7.2 0H-10M0 7.2V10M0 -7.2V-10M5.09 5.09L7.07 7.07M-5.09 -5.09L-7.07 -7.07M5.09 -5.09L7.07 -7.07M-5.09 5.09L-7.07 7.07" fill="none" stroke-width="1.7" stroke-linecap="round"/>
       <circle r="5.2" fill="url(#sun-disc)"/>
@@ -220,15 +219,15 @@
     </g>
     {# The times of the arc's two ends (build.sky_lines): the sun's rise and set, or the moon's when the arc is the
        moon's (design canvas AJ1, user 2026-12-06). Under the arc, at its outer edges. #}
-    <text id="arc-start" x="0" y="50" text-anchor="start" font-size="11" fill="currentColor" fill-opacity=".8">{{ lines.arc[0] }}</text>
-    <text id="arc-end" x="96" y="50" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".8">{{ lines.arc[1] }}</text>
+    <text id="arc-start" x="0" y="45" text-anchor="start" font-size="11" fill="currentColor" fill-opacity=".8">{{ lines.arc[0] }}</text>
+    <text id="arc-end" x="96" y="45" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".8">{{ lines.arc[1] }}</text>
   </svg>
   {# The big line is the state of the sky (build.sky_lines; user, 2026-12-06): the sun's event by day; at night the
      event that comes first: the moon's when the arc is the moon's and its event comes before the sunrise, else the
      sunrise. It stands on the horizon, the line under it below the horizon, on the row of the arc's times (round
-     DH2, user 2026-12-17): the first grid row ends at the horizon, 37 px from the arc's top (viewBox y -1 to 36). #}
+     DH2, user 2026-12-17): the first grid row ends at the horizon, 32 px from the arc's top (viewBox y -1 to 31). #}
   {# Spans, not p and div: a <summary> holds only phrasing content (each a block where it must be). #}
-  <span class="sky-lines relative grid grid-rows-[37px_auto] self-stretch whitespace-nowrap text-xs">
+  <span class="sky-lines relative grid grid-rows-[32px_auto] self-stretch whitespace-nowrap text-xs">
     <svg class="night-stars absolute inset-0 h-full w-full{{ ' hidden' if not night }}" overflow="visible" aria-hidden="true">{{ star_marks(night_stars.text) }}</svg>
     {# The big line in one line, the word muted, the value as the opened card's values (user 2026-12-17). #}
     {% set word, _, value = lines.head.partition(" ") %}
@@ -248,12 +247,12 @@
      Its <svg> starts 8 px after the text (0.5rem narrower than the layer; `left-2` does not work, an <svg> keeps its
      own 300 px width then) and cuts what would come nearer. A <span> with the <svg> in it: an <svg> alone is 150 px
      high and made the card that high. In it: the stars at night, and a few faint roofs standing on the horizon at
-     the right (round DH2, user 2026-12-17), drawn from (the right edge, the horizon): 45 px from the layer's top
-     (8 px of -my-2 + the horizon's 37). #}
+     the right (round DH2, user 2026-12-17), drawn from (the right edge, the horizon): 40 px from the layer's top
+     (8 px of -my-2 + the horizon's 32). #}
   <span class="relative block -my-2 -mr-4 -ml-4 min-w-0 flex-1 self-stretch" aria-hidden="true">
     <svg class="absolute inset-y-0 right-0 h-full w-[calc(100%-0.5rem)]">
       <g class="night-stars{{ ' hidden' if not night }}">{{ star_marks(night_stars.beside) }}</g>
-      <svg x="100%" y="45" overflow="visible">
+      <svg x="100%" y="40" overflow="visible">
         <g fill="currentColor" fill-opacity=".12">
           <rect x="-108" y="-8" width="12" height="8" rx="1"/><rect x="-94" y="-12" width="8" height="12" rx="1"/>
           <rect x="-84" y="-6" width="16" height="6" rx="1"/><rect x="-66" y="-10" width="8" height="10" rx="1"/>
@@ -295,13 +294,13 @@
     <div class="sky-body sky-body-sun{{ ' hidden' if not d.sun }}" id="sun-group"><p class="sr-only">Sun</p>{{ events("sun", d.sun) }}</div>
     {# Opposite the sun's lines: how much longer or shorter today is than yesterday (user, 2026-12-18), as the phase
        opposite the moon's; none when the same. One look with the phase block (round KA3, user 2026-12-18): the disc
-       of the moon's size and rim, the words first, then a muted word and the bold number ("Shorter day / by 2 min"
+       of the moon's size and rim, muted words and the bold number ("Shorter day / by 2 min"
        as "Waxing gibbous / full 24 Dec"). #}
     {% set change = day_change(now.sun) %}
     {% if change %}
     <div class="sky-aside sky-change">
       <svg viewBox="-8 -8 16 16" width="20" height="20" aria-hidden="true"><circle r="7" class="fill-sun"/><circle r="7" class="moon-phase-rim" fill="none" stroke-width=".6"/></svg>
-      <p>{{ change[1] | capitalize }}</p>
+      <p class="text-muted">{{ change[1] | capitalize }}</p>
       <p><span class="text-muted">by</span> <span class="num whitespace-nowrap text-sm font-semibold">{{ change[0] }}</span></p>
     </div>
     {% endif %}
