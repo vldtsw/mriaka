@@ -168,7 +168,7 @@
 <section aria-labelledby="months-title" class="section">
   {{ chart(c.chart, "How far the mean temperature of each of the last " ~ (c.months | length) ~ " months was from the normal",
            "h-48", lead=c.summary,
-           head={"id": "months-title", "title": "Months · difference from normal", "range": c.months[0].label ~ " – " ~ c.months[-1].label, "info": "months"}) }}
+           head={"id": "months-title", "title": "Months · difference from normal", "range": "%s.%s–%s.%s" | format(c.months[0].month[5:7], c.months[0].month[2:4], c.months[-1].month[5:7], c.months[-1].month[2:4]), "info": "months"}) }}
   {# The ЦГО terms allow use with a link to the source: it is here and on the Sources page. #}
   {# No key: up is warmer and down colder, plain enough (user, 2026-12-14). #}
   {% call chart_info("months", "Months · difference from normal") %}
