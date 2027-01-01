@@ -668,6 +668,17 @@
     --color-scale-today: #2e2696;     /* the indigo of this block's frost numbers (--color-cold; user, 2026-12-05) */
     color: var(--color-text);
   }
+  /* The On this day cards of History: a light behind today's frame on the scale (--glow-x, its place from the export),
+     in the colour of today against the normal (export_history.glow). 66 % is the height of the scale in the card. The
+     muted text is darker than the block's own: it must be readable on the middle of the glow. */
+  .glow-colder, .glow-usual, .glow-warmer, .glow-wetter {
+    background: radial-gradient(circle at var(--glow-x) 66%, var(--day-glow), transparent 62%), var(--color-second);
+    --color-muted: #523c5a;
+  }
+  .glow-colder { --day-glow: #8fc0ff; }
+  .glow-usual { --day-glow: #f6f4ff; }
+  .glow-warmer { --day-glow: #ffa680; }
+  .glow-wetter { --day-glow: #7ed8c4; }
   .surface-third {
     /* --block-bg: the colour a small mark cuts itself off with (.day-zero); a Tomorrow tint below
        changes --color-third, and this follows it. */

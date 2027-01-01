@@ -190,6 +190,7 @@ HISTORY = {
         "today_min_c": -1.0,
         "today_max_c": 2.0,
         "scale": {"normal": {"left": 47.9, "width": 14.4}, "today": {"left": 57.2, "width": 9.8}},
+        "glow": {"class": "glow-warmer", "x": 62.1},
         "place": {"warmer_than_pct": 36, "first_year": 1881, "years": 141},
     },
     "rain": {
@@ -203,6 +204,7 @@ HISTORY = {
         "today_mm": 3.3,
         "usual": {"low_mm": 2, "high_mm": 6},
         "scale": {"usual": {"left": 6.4, "width": 15.0}, "today": {"left": 11.8, "width": 0.0}},
+        "glow": {"class": "glow-usual", "x": 11.8},
         "wet_years": 41,
         "lead": "Today's 3.3 mm is more than on this day in 88 % of the years since 1881",
     },
@@ -428,7 +430,7 @@ def test_today_at_an_end_of_the_years_says_every_year(site, pct, text):
 
 def test_history_without_a_forecast(site):
     day = HISTORY["on_this_day"] | {"place": {"warmer_than_pct": None, "first_year": 1881, "years": 141}}
-    rain = HISTORY["rain"] | {"today_mm": None, "lead": "", "scale": {"usual": None, "today": None}}
+    rain = HISTORY["rain"] | {"today_mm": None, "lead": "", "scale": {"usual": None, "today": None}, "glow": None}
     html = render(page("history.html"), site, DATA | {"history": HISTORY | {"on_this_day": day, "rain": rain}})
     caption = html[html.index('id="chart-history-this-day"') :].split("</figcaption>")[0]
 

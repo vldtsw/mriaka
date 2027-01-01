@@ -53,6 +53,9 @@ RAIN_AXIS_ENDS_MM = (10, 20, 30, 50, 100, 200, 300)
 SEASONS = ("winter", "spring", "summer", "autumn")
 SEASON_PERIOD_YEARS = 30  # the Seasons block compares the first 30 years with the last 30
 PARTS_OF_DAY = ("nights", "mornings", "afternoons", "evenings")  # 6 hours each, from midnight
+# The glow behind today's frame on the two On this day cards (design.css `.glow-*`; design round TN3). Temperature:
+# warmer or colder from this many degrees, as the Tomorrow card of Now (build.TOMORROW_TINT_MIN_C).
+GLOW_MIN_C = 2.0
 COLUMN_C = 1.0  # "today among the years": the width of one column of dots, in °C
 
 ON_THIS_DAY_SCHEMA = {
@@ -182,6 +185,26 @@ def scale_part(low: float | None, high: float | None, record_low: float, record_
 
     left = percent(low)
     return {"left": round(left, 1), "width": round(max(percent(high) - left, 0.0), 1)}
+
+
+def glow(step: str, today: dict[str, float] | None) -> dict[str, Any] | None:
+    """The glow of a card: its colour class and its place, the middle of today's frame on the scale in %."""
+    return None if today is None else {"class": f"glow-{step}", "x": round(today["left"] + today["width"] / 2, 1)}
+
+
+def temperature_step(today_c: float | None, normal_c: float | None) -> str:
+    """Today's mean against the normal one, as the glow's colour. The shown (rounded) difference decides."""
+    difference = 0.0 if today_c is None or normal_c is None else round(today_c - normal_c, 1)
+    return "usual" if abs(difference) < GLOW_MIN_C else "warmer" if difference > 0 else "colder"
+
+
+def rain_step(today_mm: float | None, usual: tuple[float, float] | None) -> str | None:
+    """ "wetter" above the normal band, "usual" in it, None (no glow) below it: the band is that of a wet day, and
+    most days of the year are dry, so a dry day is nothing unusual. Compared as shown: today to 0.1 mm, the band to
+    1 mm."""
+    if today_mm is None or usual is None or round(today_mm, 1) < round(usual[0]):
+        return None
+    return "wetter" if round(today_mm, 1) > round(usual[1]) else "usual"
 
 
 def year_means(years: pl.DataFrame, today: date) -> list[tuple[int, float]]:
@@ -401,6 +424,8 @@ def rain_json(
     the middle half of a usual wet day and today's forecast on it; the chart is rain_place_option.
     `years`: read_rain_by_year."""
     top = max([record[0] if record else 0.0, today_mm or 0.0, usual[1] if usual else 0.0])
+    today = scale_part(today_mm, today_mm, 0.0, top)
+    step = rain_step(today_mm, usual)
     return {
         "chart": RAIN_THIS_DAY_CHART,
         "first_year": years[0][0] if years else None,
@@ -413,8 +438,9 @@ def rain_json(
         "usual": None if usual is None else {"low_mm": round(usual[0]), "high_mm": round(usual[1])},
         "scale": {
             "usual": None if usual is None else scale_part(usual[0], usual[1], 0.0, top),
-            "today": scale_part(today_mm, today_mm, 0.0, top),
+            "today": today,
         },
+        "glow": None if step is None else glow(step, today),
         "wet_years": sum(mm >= wet_mm for _, mm in years),
         "lead": rain_lead(years, today_mm, wet_mm),
     }
@@ -548,13 +574,17 @@ def on_this_day_json(day: date, row: dict[str, Any]) -> dict[str, Any]:
     """`row`: mart_on_this_day of the day, with today's forecast (read_today_forecast) added."""
     leap_day = (day.month, day.day) == (2, 29)
     low, high = row["record_low_c"], row["record_high_c"]
+    normal_min, normal_max = row["normal_temperature_min_c"], row["normal_temperature_max_c"]
+    today_min, today_max = row.get("today_min_c"), row.get("today_max_c")
+    today = scale_part(today_min, today_max, low, high)
+    step = temperature_step(mean_or_none(today_min, today_max), mean_or_none(normal_min, normal_max))
 
     return {
         "date": day.isoformat(),
         "title": day_title(day),
         "leap_day": leap_day,
-        "normal_min_c": round_or_none(row["normal_temperature_min_c"]),
-        "normal_max_c": round_or_none(row["normal_temperature_max_c"]),
+        "normal_min_c": round_or_none(normal_min),
+        "normal_max_c": round_or_none(normal_max),
         "normal_precipitation_mm": round_or_none(row["normal_precipitation_mm"]),
         "record_high": {"value_c": round_or_none(row["record_high_c"]), "year": row["record_high_year"]},
         "record_low": {"value_c": round_or_none(row["record_low_c"]), "year": row["record_low_year"]},
@@ -562,12 +592,13 @@ def on_this_day_json(day: date, row: dict[str, Any]) -> dict[str, Any]:
         "last_year": row["last_year"],
         "years": row["years"],
         # The scale of the page: the record low at 0 %, the record high at 100 %; the normal and today on it.
-        "today_min_c": round_or_none(row.get("today_min_c")),
-        "today_max_c": round_or_none(row.get("today_max_c")),
+        "today_min_c": round_or_none(today_min),
+        "today_max_c": round_or_none(today_max),
         "scale": {
-            "normal": scale_part(row["normal_temperature_min_c"], row["normal_temperature_max_c"], low, high),
-            "today": scale_part(row.get("today_min_c"), row.get("today_max_c"), low, high),
+            "normal": scale_part(normal_min, normal_max, low, high),
+            "today": today,
         },
+        "glow": glow(step, today),
     }
 
 

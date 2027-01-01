@@ -14,6 +14,9 @@
 {% set normal_years = n.first_year ~ "–" ~ n.last_year %}
 {{ page_header(site.location ~ " · History", history.updated_at, tz, show_updated=false) }}
 
+{# The class and the style of an On this day card: the glow shows where today is and which way it differs from the
+   normal (design.css `.glow-*`). #}
+{% macro day_card(glow, corners="") %}class="card surface-second {{ corners }}{{ ' ' ~ glow.class if glow }}"{% if glow %} style="--glow-x: {{ glow.x }}%"{% endif %}{% endmacro %}
 <section aria-labelledby="day-title" class="section">
   {# One block: a scale from the record low (left) to the record high (right); the normal of the day is a white
      band on it and today's forecast a frame. The positions in % come from the export. The colours are the scale
@@ -21,7 +24,7 @@
      block: there the cold and warm colours become ink, and the scale needs them. #}
   {% set sc = day.scale %}
   {# The colour card and the chart under it are one block, as the first block of Months (user, 2026-12-15). #}
-  <div class="card surface-second rounded-b-none">
+  <div {{ day_card(day.glow, "rounded-b-none") }}>
     {# No date in the title: the page header has it (user, 2026-12-15); "temperature" pairs it with the rain block. #}
     {{ section_head("day-title", "On this day · temperature", day.first_year ~ " – " ~ day.last_year, info="day") }}
     <dl class="flex items-start justify-between gap-3">
@@ -83,7 +86,7 @@
 {% set r = history.rain %}
 {% if r.years %}
 <section aria-labelledby="rain-title" class="section">
-  <div class="card surface-second {{ 'rounded-b-none' if r.wet_years }}">
+  <div {{ day_card(r.glow, "rounded-b-none" if r.wet_years else "") }}>
     {{ section_head("rain-title", "On this day · rain and snow", r.first_year ~ " – " ~ r.last_year, info="rain") }}
     <dl class="flex items-start justify-between gap-3">
       <div class="flex flex-col gap-0.5">

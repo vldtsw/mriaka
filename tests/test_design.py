@@ -94,6 +94,14 @@ def surface_checks(css: str, tokens: dict[str, str]) -> Iterator[Check]:
         normal, today = (resolve(own[f"scale-{k}"], tokens) for k in ("normal", "today"))
         yield f"{surface} scale marks", normal, today, SCALE_MARKS_APART
 
+    # The On this day cards of History: the text on the middle of each glow.
+    glows = re.findall(r"\.glow-(\w+) \{ --day-glow: (#[0-9a-f]{6}); \}", css)
+    muted = re.search(r"\.glow-wetter \{[^}]*--color-muted:\s*(#[0-9a-f]{6})", css)
+    assert len(glows) == 4 and muted
+    second = surface_colours(css, "surface-second") | {"muted": muted.group(1)}
+    for (glow, middle), t in itertools.product(glows, TEXT_TOKENS):
+        yield f"glow-{glow} {t}", resolve(second[t], tokens), middle, WCAG_AA
+
     third = surface_colours(css, "surface-third")
     pills: tuple[tuple[str, str, str | None], ...] = (
         ("pill-warm", "warm", "temp-warm"),

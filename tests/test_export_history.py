@@ -12,8 +12,10 @@ from mriaka.export_history import (
     air_json,
     export_history,
     place_json,
+    rain_step,
     scale_part,
     seasons_json,
+    temperature_step,
 )
 
 LOCATION = {"name": "Kyiv", "timezone": "Europe/Kyiv", "latitude": 50.45, "longitude": 30.52}
@@ -146,6 +148,24 @@ def test_the_normal_and_today_on_the_scale_of_the_records(cfg):
     assert day["scale"] == {"normal": {"left": 47.9, "width": 14.4}, "today": {"left": 57.2, "width": 9.8}}
 
 
+def test_the_glow_says_where_today_is_against_the_normal(cfg):
+    data = export(cfg, datetime(2026, 12, 4, 12, 0, tzinfo=UTC))[0]
+
+    # Today's mean 0.5°, the normal −1.6°. The glow sits in the middle of today's frame.
+    assert data["on_this_day"]["glow"] == {"class": "glow-warmer", "x": 62.1}
+    assert data["rain"]["glow"] == {"class": "glow-usual", "x": 19.9}
+    assert [temperature_step(t, 0.0) for t in (-2.0, -1.9, 1.94, 1.96)] == ["colder", "usual", "usual", "warmer"]
+    # The band is that of a wet day (shown as 2 … 5 mm): a dry or a nearly dry day is not unusual, so no glow.
+    assert [rain_step(mm, (2.3, 5.4)) for mm in (None, 0.0, 1.9, 2.0, 5.0, 5.1)] == [
+        None,
+        None,
+        None,
+        "usual",
+        "usual",
+        "wetter",
+    ]
+
+
 def test_a_value_beyond_a_record_stays_at_the_end_of_the_scale():
     assert scale_part(-25.0, -15.0, -20.0, 10.0) == {"left": 0.0, "width": 16.7}
     assert scale_part(5.0, 14.0, -20.0, 10.0) == {"left": 83.3, "width": 16.7}
@@ -234,7 +254,7 @@ def test_without_a_forecast_today_is_not_placed(cfg):
     paths = export_history(cfg, datetime(2026, 12, 1, 12, 0, tzinfo=UTC))
     day = json.loads(paths[0].read_text())["on_this_day"]
 
-    assert day["today_min_c"] is None and day["scale"]["today"] is None
+    assert day["today_min_c"] is None and day["scale"]["today"] is None and day["glow"] is None
     assert day["scale"]["normal"] is not None
     assert day["place"]["warmer_than_pct"] is None
     assert json.loads(paths[1].read_text())["series"][0]["markLine"] == {"data": []}
