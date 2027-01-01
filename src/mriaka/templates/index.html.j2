@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import day_column, kyiv_skyline, page_header, popover_card, temperature_pair, warnings_button, warnings_list %}
+{% from "_macros.html.j2" import day_column, disclosure_arrow, kyiv_skyline, page_header, popover_card, temperature_pair, warnings_button, warnings_list %}
 {% from "_icons.html.j2" import icon, ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 {# The Now page (the colour blocks are the .surface-* variants of styles/design.css): data from site/data/now.json. #}
@@ -110,8 +110,8 @@
    no JavaScript. The days come from daily.json (without it the card is the plain Tomorrow block). The whole card is
    the tap target: the padding is on the <summary>, not on the card. The closed card says what opens (sheet TD1,
    user 2026-12-18: a bare chevron said only that something does): at the right, after a thin line, "7 days" over a
-   small bar of each of the next 7 days on the week's scale (design.css .week-mini), then the chevron,
-   with as much room before it as after it (user, 2026-12-28; so too on the sun card). #}
+   small bar of each of the next 7 days on the week's scale (design.css .week-mini), then the
+   arrow in its circle (the macro disclosure_arrow; so too on the sun card). #}
 {% set week = daily.days if daily is defined else [] %}
 {# The card's paper takes a tint when tomorrow is 2° or more warmer or colder than today (build.tomorrow_tint). #}
 <section aria-label="Tomorrow and the next days" class="card surface-third {{ diff | tomorrow_tint }} page-block py-0">
@@ -129,7 +129,7 @@
         {%- endfor %}
         </span>
       </span>
-      {{- icon("chevron", ICON_SIZE.control, cls="ml-2 flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) }}
+      {{- disclosure_arrow() }}
     </summary>
     <div class="grid pb-2" style="grid-template-columns: repeat({{ week | length }}, minmax(0, 1fr))">
     {% for day in week %}
@@ -261,7 +261,7 @@
      horizon's 31): three rows that overlap, the nearer the stronger: high-rises, then the TV tower, St Sophia
      and the Lavra bell tower, then low houses. Each row is painted over the ones behind it together with all nearer
      rows, so nothing shines through. A few lit windows at night, shown and hidden with the stars.
-     It ends 15.5 px before the right edge: as much room before the chevron as after it. #}
+     It ends 15.5 px before the layer, so the city stands clear of the arrow. #}
   <span class="relative block -my-2 -mr-4 -ml-4 min-w-0 flex-1 self-stretch" aria-hidden="true">
     <svg class="sky-city absolute inset-y-0 right-0 h-full w-[calc(100%-0.5rem)]">
       <g class="night-stars{{ ' hidden' if not night }}">{{ star_marks(night_stars.beside) }}</g>
@@ -276,7 +276,7 @@
       </svg>
     </svg>
   </span>
-  {{ icon("chevron", ICON_SIZE.control, cls="relative ml-auto flex-none rotate-90 text-muted group-open:-rotate-90", stroke_width=2.4) }}
+  {{ disclosure_arrow() }}
   </summary>
   {# The opened card (round MF7 beside the dial of ME4 on MD3, user 2026-12-18): the 24-hour dial at the left, beside it
      the sun's and the moon's next rise and set (build.sky_details), each on its own line as a glyph (a gold half sun

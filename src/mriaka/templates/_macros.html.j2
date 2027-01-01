@@ -93,6 +93,12 @@
 </div>
 {%- endmacro %}
 
+{# The sign that a card opens: the last thing in the <summary class="disclosure"> of a <details class="group">. It points
+   down, up when the card is open. The whole summary is the tap target, so this is a picture, not a button. #}
+{% macro disclosure_arrow() -%}
+{{ icon("chevron", ICON_SIZE.control, cls="disclosure-arrow rotate-90 group-open:-rotate-90", stroke_width=2.4) }}
+{%- endmacro %}
+
 {# The details of a chart (design canvas AU1, user 2026-12-07): the page keeps one sentence per section; what the
    chart shows, how it is made and its sources are one tap away. A small ⓘ after the section title; a 44 px tap area around an 18 px icon, its negative margins keep the line's
    height. No link to How it works in the card: the footer has it. #}

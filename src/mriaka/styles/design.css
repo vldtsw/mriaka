@@ -4,7 +4,7 @@
       makes classes from them (bg-card, text-muted, mx-gutter, mt-stack, rounded-chip, ...), and charts.py reads the
       dark colours from here for the charts.
    2. Components (@layer components): the shapes that repeat on the pages: `page-frame`, `nav-bar`, `page-block`,
-      `section`, `card`, `disclosure`, `icon-button`, `section-title`, `note`, `chart-caption`, `legend`,
+      `section`, `card`, `disclosure` (its arrow: the macro `disclosure_arrow`), `icon-button`, `section-title`, `note`, `chart-caption`, `legend`,
       `normal-band`, `rows`, `data-table`, `temp-bar`, `pill` (`pill-warm`, `pill-cold`, `pill-plain`), `range-dot` (a day's
       "−4° · 0°"; markup: the macro `temperature_pair`), the days of Now's Tomorrow card (`week-mini`,
       `day-col` and its parts; markup: the macro `day_column`), and the drawings of Now: `sky-arc` (the sun and the
@@ -172,6 +172,18 @@
   /* The sun card: its 50 px drawing in the middle of the same height. */
   .disclosure-sky { padding-block: 0.34375rem; }
   .disclosure::-webkit-details-marker { display: none; }
+  /* Its arrow in a soft round button (round OP1): a bare grey arrow did not look like something to tap. The margins
+     take back the 12 px that the circle adds to the 18 px icon, so the texts of the card keep their room. */
+  .disclosure-arrow {
+    position: relative;  /* over the city and the horizon of the sun card */
+    flex: none;
+    width: 1.875rem;
+    height: 1.875rem;
+    margin-inline: 0.25rem -0.5rem;
+    border-radius: 9999px;
+    background: color-mix(in srgb, currentColor 13%, transparent);
+    padding: 0.375rem;
+  }
   /* A round button that holds one icon (the warnings, the ⓘ of a title). */
   .icon-button {
     display: flex;

@@ -121,6 +121,10 @@ Rules that every page follows:
   section; a group of small cards is one card), the chart card (`chart`: title, chart, then what explains it, 16 px
   free on every side), the table (`table_head`), the ⓘ card (`chart_info`). A page that needs another shape changes
   the macro, not one page.
+- **A card that opens** always shows the same sign at its right end: an arrow in a soft round button
+  (`disclosure_arrow` in a `<summary class="disclosure">`, sheet OP1, 2027-01-01). Not a bare grey arrow: a new visitor
+  did not see that the card opens. The circle takes its tint from the card's text colour, so it fits every block by
+  day and at night.
 - **A day's range** has two forms: a row of a list with a bar (`temperature_range`: Months) and a line of
   text, "−4° · 0°" (`temperature_pair`: Now's today line and Tomorrow), each number in its temperature colour
   (sheet DD1, 2026-12-16). Not "…": under a big number the dots sit on the baseline and read as a gap. Not a dash:
