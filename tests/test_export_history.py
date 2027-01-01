@@ -355,7 +355,8 @@ def test_the_air_says_when_it_is_cleanest_and_dustiest():
     data = air_json(cells)
 
     assert data["lead"] == "The dustiest air is on winter evenings, the cleanest on summer afternoons"
-    assert (data["low_ugm3"], data["high_ugm3"]) == (7, 20)
+    assert data["cleanest"] == {"month": "Jul", "hour": 15, "time": "15:00", "ugm3": 7}
+    assert data["dustiest"] == {"month": "Feb", "hour": 20, "time": "20:00", "ugm3": 20}
     assert (data["months"][1]["hours"][20], data["months"][6]["hours"][15], data["months"][0]["hours"][0]) == (
         100,
         0,

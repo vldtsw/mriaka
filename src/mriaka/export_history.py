@@ -484,7 +484,7 @@ def seasons_json(seasons: pl.DataFrame, days: pl.DataFrame) -> dict[str, Any]:
     if changes and min(changes) > 0:
         low, high = f"{min(changes):.1f}", f"{max(changes):.1f}"
         span = f"{low}°" if low == high else f"{low}–{high}°"
-        lead = f"Every season is {span} warmer than in {names[0]}"
+        lead = f"Every season of {names[1]} is {span} warmer than in {names[0]}"
     else:
         lead = f"{names[1]} against {names[0]}"
     # The station misses too many days of the newest winters for a count (mart_climate_yearly): the ⓘ card names the
@@ -504,9 +504,20 @@ def air_time(month: int, hour: int) -> str:
     return f"{SEASONS[month % 12 // 3]} {PARTS_OF_DAY[hour // 6]}"
 
 
+def air_cell(row: dict[str, Any]) -> dict[str, Any]:
+    """One cell of the heat map that the page frames and names: 'Feb', 21, '21:00', 20."""
+    hour = row["hour_kyiv"]
+    return {
+        "month": f"{date(2000, row['month'], 1):%b}",
+        "hour": hour,
+        "time": f"{hour:02}:00",
+        "ugm3": round(row["pm2_5_ugm3"]),
+    }
+
+
 def air_json(cells: pl.DataFrame) -> dict[str, Any]:
     """The heat map of the fine dust: 12 months x 24 hours, each cell as its place (0-100) between the cleanest and
-    the dustiest cell, and a sentence that says when these two are. No block when a month or an hour is missing."""
+    the dustiest cell, and when these two are: a sentence, and their own cells. No block when a month or an hour is missing."""
     if cells.height != 12 * 24:
         return {"months": []}
     ordered = cells.sort("pm2_5_ugm3")
@@ -517,8 +528,8 @@ def air_json(cells: pl.DataFrame) -> dict[str, Any]:
     return {
         "first_year": cells["first_year"].min(),
         "last_year": cells["last_year"].max(),
-        "low_ugm3": round(low),
-        "high_ugm3": round(high),
+        "cleanest": air_cell(cleanest),
+        "dustiest": air_cell(dustiest),
         "lead": f"The dustiest air is on {air_time(dustiest['month'], dustiest['hour_kyiv'])},"
         f" the cleanest on {air_time(cleanest['month'], cleanest['hour_kyiv'])}",
         "months": [

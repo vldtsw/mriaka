@@ -217,7 +217,7 @@ HISTORY = {
         "periods": ["1882–1911", "1997–2026"],
         "period_years": 30,
         "frost_last_year": 2022,
-        "lead": "Every season is 1.9–2.8° warmer than in 1882–1911",
+        "lead": "Every season of 1997–2026 is 1.9–2.8° warmer than in 1882–1911",
         "seasons": [
             {
                 "name": "Winter",
@@ -238,8 +238,8 @@ HISTORY = {
     "air": {
         "first_year": 2013,
         "last_year": 2026,
-        "low_ugm3": 7,
-        "high_ugm3": 20,
+        "cleanest": {"month": "Jul", "hour": 17, "time": "17:00", "ugm3": 7},
+        "dustiest": {"month": "Feb", "hour": 21, "time": "21:00", "ugm3": 20},
         "lead": "The dustiest air is on winter evenings, the cleanest on summer afternoons",
         "months": [{"name": "Jan", "hours": [50] * 24}],
     },

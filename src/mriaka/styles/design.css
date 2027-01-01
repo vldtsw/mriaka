@@ -285,9 +285,14 @@
      bar, in the row's own text colour, so it works on any block. */
   .normal-band { background: color-mix(in srgb, currentColor 16%, transparent); }
   /* History's heat map of the air: a column of month names and 24 hours; --dust (0-100 %) is a cell's place between
-     the cleanest and the dustiest one, up to lavender. The lowest colour is a little lighter than the card: from
-     --color-night the scale passed the card's own colour, and the summer cells in between were not seen. */
-  .air-map, .air-scale { --dust-low: color-mix(in srgb, var(--color-second) 9%, var(--color-card)); }
+     the cleanest and the dustiest one. The colour says it without a legend: fresh green = clean, sand, then the brown
+     of smog = dusty. It also gets darker all the way, so the order holds without telling green from brown. */
+  .air-map i, .air-key {
+    --sand: clamp(0%, var(--dust) * 2, 100%);
+    --smog: clamp(0%, var(--dust) * 2 - 100%, 100%);
+    border-radius: 2px;
+    background: color-mix(in oklab, #8f4a26 var(--smog), color-mix(in oklab, #d3b06a var(--sand), #86e0b4));
+  }
   .air-map {
     display: grid;
     grid-template-columns: 1.75rem repeat(24, minmax(0, 1fr));
@@ -295,18 +300,10 @@
     gap: 2px;
     line-height: 0.875rem;
   }
-  .air-map i {
-    border-radius: 2px;
-    background: color-mix(in srgb, var(--color-second) var(--dust), var(--dust-low));
-  }
+  .air-frame, .air-key { outline: 2px solid var(--color-text); outline-offset: 1px; }
+  .air-key { flex: none; width: 0.75rem; height: 0.75rem; margin-top: 0.25rem; }
   .air-hour { grid-column: span 6; margin-top: 0.25rem; }
   .air-hour:nth-last-child(4) { grid-column: 2 / span 6; }
-  .air-scale {
-    width: 4rem;
-    height: 0.5rem;
-    border-radius: var(--radius-mark);
-    background: linear-gradient(to right, var(--dust-low), var(--color-second));
-  }
   /* A list whose items are divided by thin lines (a table body, a list of days). */
   .rows > * + * {
     border-top: 1px solid var(--color-line);

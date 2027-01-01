@@ -206,7 +206,7 @@
 <section aria-labelledby="stripes-title" class="section">
   {# 13 px at the bottom: the card ends with the x-axis labels, as a `chart` card without text under it. #}
   <figure class="card px-2 pt-3 pb-[13px]">
-    {{ section_head("stripes-title", "Warm and cold, wet and dry years", lead=st.summary, info="stripes", cls="px-2") }}
+    {{ section_head("stripes-title", "Years · temperature and rain", lead=st.summary, info="stripes", cls="px-2") }}
     {# Each row's name and its normal, the same way (user, 2026-12-15); the period of the normal and what brown and
        green mean are in the ⓘ card. #}
     <p class="note px-2 pb-1">Temperature, normal of <span class="num">{{ "%.1f" | format(st.normal_c) }}°</span></p>
@@ -216,7 +216,7 @@
     {{ chart_canvas(rs.chart, "Rain stripes: one stripe per year from %d to %d, brown = drier and green = wetter than the %s normal of %d mm" | format(rs.first_year, rs.last_year, normal_years, rs.normal_mm), "h-16") }}
     {% endif %}
   </figure>
-  {% call chart_info("stripes", "Warm and cold, wet and dry years") %}
+  {% call chart_info("stripes", "Years · temperature and rain") %}
     <p>One stripe per year against the {{ normal_years }} normal: the "warming stripes" of
       <a href="https://showyourstripes.info/">Ed Hawkins</a>. Rain (brown drier, green wetter): the station, or ERA5 less its mean excess over it in years with gaps (all since 2006).</p>
     <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>, {{ provider_link("noaa") }} (rain; temperature before 1881 and one month of 1981 and 1991), {{ provider_link("open_meteo") }} (ERA5).</p>
@@ -230,7 +230,7 @@
 {% if se.seasons %}
 <section aria-labelledby="seasons-title" class="section">
   <div class="card">
-    {{ section_head("seasons-title", "Seasons", se.periods[0] ~ " → " ~ se.periods[1], lead=se.lead, info="seasons") }}
+    {{ section_head("seasons-title", "Seasons · change in temperature", lead=se.lead, info="seasons") }}
     <ul class="grid grid-cols-2 gap-2">
       {% for t in se.seasons %}
       <li class="flex flex-col gap-0.5 rounded-card bg-night px-3 py-2">
@@ -242,29 +242,35 @@
       {% endfor %}
     </ul>
   </div>
-  {% call chart_info("seasons", "Seasons") %}
+  {% call chart_info("seasons", "Seasons · change in temperature") %}
     <p>The mean of each season in the first and the last {{ se.period_years }} years, with winter from December to February. The days are counted per year by the station's thermometer: hot ones reach 30° or more, frosty ones stay below 0° all day{% if se.frost_last_year %} (counted up to the winter of {{ se.frost_last_year }}){% endif %}.</p>
     <p>Data: <a href="{{ site.providers.cgo.home }}">Central Geophysical Observatory</a>, {{ provider_link("noaa") }} (station {{ site.station_wmo }}).</p>
   {% endcall %}
 </section>
 {% endif %}
 
-{# The air by month and hour (round AR6): one cell per hour of the day in each month, lighter = more fine dust. #}
+{# The air by month and hour (rounds AR6, AU5): one cell per hour of the day in each month, from clean green to
+   dusty brown; the cleanest and the dustiest cell are framed, and the line under the map names them. #}
 {% set air = history.air %}
 {% if air.months %}
 <section aria-labelledby="air-title" class="section">
   <div class="card">
-    {{ section_head("air-title", "Air · month and hour", air.first_year ~ "–" ~ air.last_year, lead=air.lead, info="air") }}
-    <div class="air-map note" role="img" aria-label="Fine dust by month and hour of the day, from {{ air.low_ugm3 }} to {{ air.high_ugm3 }} µg/m³. {{ air.lead }}.">
-      {% for m in air.months %}<span>{{ m.name }}</span>{% for share in m.hours %}<i style="--dust: {{ share }}%"></i>{% endfor %}
+    {{ section_head("air-title", "Dust in the air", air.first_year ~ "–" ~ air.last_year, lead=air.lead, info="air") }}
+    {% set framed = [(air.cleanest.month, air.cleanest.hour), (air.dustiest.month, air.dustiest.hour)] %}
+    <div class="air-map note" role="img" aria-label="Fine dust by month and hour of the day, from {{ air.cleanest.ugm3 }} to {{ air.dustiest.ugm3 }} µg/m³. {{ air.lead }}.">
+      {% for m in air.months %}<span>{{ m.name }}</span>{% for share in m.hours %}<i{% if (m.name, loop.index0) in framed %} class="air-frame"{% endif %} style="--dust: {{ share }}%"></i>{% endfor %}
 
       {% endfor %}
       {% for hour in ("00:00", "06:00", "12:00", "18:00") %}<span class="air-hour num">{{ hour }}</span>{% endfor %}
 
     </div>
-    <p class="chart-caption note flex items-center justify-center gap-2"><span class="num">{{ air.low_ugm3 }}</span><span class="air-scale" aria-hidden="true"></span><span><span class="num">{{ air.high_ugm3 }}</span> µg/m³ of fine dust</span></p>
+    <ul class="chart-caption note flex justify-center gap-6">
+      {% for name, cell, dust in (("cleanest", air.cleanest, 0), ("dustiest", air.dustiest, 100)) %}
+      <li class="flex gap-2 text-left"><i class="air-key" style="--dust: {{ dust }}%" aria-hidden="true"></i><span>{{ name }}: <span class="num">{{ cell.ugm3 }}</span> µg/m³<br>{{ cell.month }}, <span class="num">{{ cell.time }}</span></span></li>
+      {% endfor %}
+    </ul>
   </div>
-  {% call chart_info("air", "Air · month and hour") %}
+  {% call chart_info("air", "Dust in the air") %}
     <p>The mean fine dust (PM2.5) of each hour, from a model and not a sensor. 2018 is left out: its values are too high in the model.</p>
     <p>Data: <a href="https://atmosphere.copernicus.eu/">CAMS</a> through {{ provider_link("open_meteo") }}.</p>
   {% endcall %}
