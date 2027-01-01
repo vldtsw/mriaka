@@ -47,7 +47,7 @@
 
 {# A source that failed in the last runs: the site is still built from the others, and Now says so with a small icon
    in the top right corner of its weather block (only Now: user, 2026-12-05; `cls` places it); a tap opens the list
-   over the page (the HTML popover: no JavaScript, a tap outside closes it), so the page keeps its height.
+   over the page (the HTML popover: no JavaScript, a tap outside only closes it), so the page keeps its height.
    Two macros: the button sits in the coloured weather card and takes its colours; the list is outside the card,
    so it keeps the dark page colours. #}
 {% macro warnings_button(cls="") -%}
@@ -58,7 +58,7 @@
 {%- endmacro %}
 
 {% macro warnings_list(items, timezone, today) -%}
-{% call popover_card("stale-data", "Some data is not fresh", "text-warn", "inset-x-gutter top-16 bottom-auto my-0", role="status") %}
+{% call popover_card("stale-data", "Some data is not fresh", "text-warn", "top-16 self-start", role="status") %}
   {# No bullets: each source starts at the title's left edge (user, 2026-12-05). #}
   <ul class="mt-1">
   {% for w in items %}
@@ -68,18 +68,22 @@
 {% endcall %}
 {%- endmacro %}
 
-{# A card over the page (the HTML popover): the title, a close button and the caller's text. `place` sets where it
-   opens: the warnings under the header, a chart's info in the middle of the screen (the browser's default). It
-   must not sit inside a colour block (docs: "How a colour block works"), so a page puts it after the block. #}
-{% macro popover_card(id, title, title_cls="text-text", place="inset-x-gutter my-auto", role="") -%}
+{# A card over the page (the HTML popover, no JavaScript): the title and the caller's text. The popover itself covers
+   the whole screen and its first child is an invisible "hide" button of the same size under the card, so a tap
+   anywhere outside the card only closes it. Not the browser's own closing of a small popover: that tap also reaches
+   what is under it (a link, another ⓘ), and CSS cannot stop it (`::backdrop` never takes taps).
+   `open:grid`, not `grid`: a plain `grid` would also show a closed card. `place` moves the card from the middle of
+   the screen (the warnings: under the header). It must not sit inside a colour block (docs: "How a colour block
+   works"), so a page puts it after the block. #}
+{% macro popover_card(id, title, title_cls="text-text", place="", role="") -%}
 <div id="{{ id }}" popover role="{{ role or 'dialog' }}" aria-labelledby="{{ id }}-title"
-     class="{{ place }} mx-auto max-h-[85dvh] max-w-sm overflow-y-auto rounded-card border border-line-2 bg-card px-4 py-3 text-sm text-sec shadow-xl backdrop:bg-bg/60">
-  <div class="flex items-start justify-between gap-3">
+     class="m-0 h-full max-h-none w-full max-w-none place-items-center overflow-hidden border-0 bg-transparent px-gutter py-0 backdrop:bg-bg/60 open:grid">
+  <button type="button" popovertarget="{{ id }}" popovertargetaction="hide" aria-label="Close"
+          class="absolute inset-0 touch-none [-webkit-tap-highlight-color:transparent]"></button>
+  <div class="{{ place }} relative max-h-[85dvh] max-w-sm overflow-y-auto overscroll-contain rounded-card border border-line-2 bg-card px-4 py-3 text-sm text-sec shadow-xl">
     <p id="{{ id }}-title" class="font-semibold {{ title_cls }}">{{ title }}</p>
-    <button type="button" popovertarget="{{ id }}" popovertargetaction="hide" aria-label="Close"
-            class="icon-button -my-3 -mr-3 size-11 text-muted">{{ icon("close", ICON_SIZE.control) }}</button>
+    {{ caller() }}
   </div>
-  {{ caller() }}
 </div>
 {%- endmacro %}
 

@@ -159,7 +159,8 @@ scale.
   288 cells in the page add 1.1 KB gzip.
 - **Chart info (ⓘ)** (2026-12-07): every chart and the Months tables have a small ⓘ after
   the section title; a tap opens a card
-  over the page (HTML `popover`, no JavaScript) with what the block shows, how it is made and its sources. A test
+  over the page (HTML `popover`, no JavaScript) with what the block shows, how it is made and its sources. It has no close
+  button: a tap outside the card closes it and does nothing else (how: `popover_card` in `_macros.html.j2`). A test
   checks that every `popovertarget` names a popover on the same page (a wrong id fails silently). The text of every
   ⓘ card follows one rule (user, 2026-12-07 and 2026-12-14):
   1. **No key of marks:** the legend under the chart has them; a colour that needs words gets them in a sentence.

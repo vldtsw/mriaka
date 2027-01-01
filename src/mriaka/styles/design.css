@@ -172,7 +172,7 @@
   /* The sun card: its 50 px drawing in the middle of the same height. */
   .disclosure-sky { padding-block: 0.34375rem; }
   .disclosure::-webkit-details-marker { display: none; }
-  /* A round button that holds one icon (the warnings, the ⓘ of a title, the close of a popover). */
+  /* A round button that holds one icon (the warnings, the ⓘ of a title). */
   .icon-button {
     display: flex;
     flex-shrink: 0;
