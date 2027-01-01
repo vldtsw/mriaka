@@ -8,6 +8,7 @@ import pytest
 from jinja2 import UndefinedError
 
 from mriaka.build import (
+    FALL_HALF,
     HOW_IT_WORKS,
     PAGES,
     YEAR_AXIS,
@@ -721,18 +722,24 @@ def test_the_year_curve_spans_the_shortest_to_the_longest_day():
 
 
 def test_the_weather_over_the_city_stands_at_its_hours():
-    # From 09:00 UTC, 380 units for 12 hours from x 16: the one hour of snow (60 %, from 15:00) falls across its
-    # cloud, 1.5 hours wide around 16:00.
+    # The one hour of snow (60 %) falls only under its own cloud, not in the clear sky beside it.
     scene = hours_scene(NOW["hours"], SUN, 15, "Europe/Kyiv")
     xs = [float(x) for x in re.findall(r"M([\d.]+) ", "".join(scene["snow"]))]
-    assert len(xs) == 24 and 16 + 6.25 * 380 / 12 <= min(xs) and max(xs) <= 16 + 7.75 * 380 / 12
+    cloud = next(sign["x"] for sign in scene["signs"] if sign["kind"] == "wet")
+    assert len(xs) == 12 and all(abs(x - cloud) <= FALL_HALF + 0.1 for x in xs)
     assert not any(scene["rain"]) and "up to 60% at 17:00" in scene["said"]
     assert [sign["kind"] for sign in scene["signs"]] == [*["cloudy"] * 3, "wet", *["cloudy"] * 2]
+    # Rain in every hour: still nothing between the clouds.
+    rain = hours_scene([h | {"falls": "rain"} for h in NOW["hours"]], SUN, 15, "Europe/Kyiv")
+    for x in re.findall(r"M([\d.]+) ", "".join(rain["rain"])):
+        assert min(abs(float(x) - sign["x"]) for sign in rain["signs"]) <= FALL_HALF + 0.1
     # Clear hours: one sun and one moon by our sunset, then the moon and the next sun by the next sunrise.
     clear = [h | {"weather_code": 0, "falls": None} for h in NOW["hours"]]
     for hours, kinds in ((clear, ["clear", "clear-night"]), (clear[12:], ["clear-night", "clear"])):
         signs = hours_scene(hours, SUN, 15, "Europe/Kyiv")["signs"]
         assert [sign["kind"] for sign in signs] == kinds
+        # Over a time, not in the gap between two: the bell tower there hid the sun.
+        assert all(round((sign["x"] - 16) / 380 * 12, 1) % 2 == 1 for sign in signs)
 
 
 def test_the_marks_of_the_year_come_at_the_published_times():

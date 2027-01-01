@@ -700,7 +700,7 @@
      user, 2026-12-15): build.weather_sky picks one `sky-w-*` class from the weather icon and the hour. A sky is two
      colours, top and bottom; a light sky takes the ink below, a dark one (at night, a thunderstorm) adds
      `surface-sky-dark`. The city (`hero-city`) takes its colours from the sky: the hill and the walls, the domes, and
-     the windows, lit only at night. tests/test_design.py checks the text on both colours of every sky. */
+     the windows, lit at night and in the rain and snow of the day. tests/test_design.py checks the text on both colours of every sky. */
   .surface-sky {
     /* The lowest 1rem is the city's ground: the drawing over it can end a part of a pixel above the edge, and the light
        sky showed there as a white line (user, 2026-12-28). */
@@ -739,10 +739,11 @@
   .sky-w-clear { --sky-top: #7fb3e8; --sky-low: #d2e5f6; --city: #4f6784; --city-domes: #d9a441; }
   .sky-w-partly { --sky-top: #98b6d3; --sky-low: #dbe5ee; --city: #566a82; --city-domes: #c9a050; }
   .sky-w-cloudy { --sky-top: #a9b1ba; --sky-low: #dcdfe3; --city: #5f6874; --city-domes: #b8995a; }
-  /* Darker than the cloudy sky: the white flakes must be seen on it. */
-  .sky-w-snow { --sky-top: #9ba6b2; --sky-low: #bfc7d0; --city: #66707c; --city-domes: #b8995a; }
+  /* A little darker than the sky of rain: the white flakes must be seen on it. */
+  .sky-w-snow { --sky-top: #a5b3d6; --sky-low: #e0c8d0; --city: #67628a; --city-domes: #dea54e; --cloud-wet: #7a83ad; --city-windows: #ffe09a; }
   .sky-w-fog { --sky-top: #b9bec4; --sky-low: #e6e8ea; --city: #8b929b; --city-domes: #b8a477; --city-text: #132032; }
-  .sky-w-rain { --sky-top: #a1aab4; --sky-low: #c9ced4; --city: #5a636e; --city-domes: #a88d52; }
+  /* Blue to pink with lit windows, not grey: rain and snow by day looked gloomy (round CU, 5). */
+  .sky-w-rain { --sky-top: #a5b5dc; --sky-low: #f3d8da; --city: #625c86; --city-domes: #e3a548; --cloud-wet: #7b84b0; --city-windows: #ffe09a; }
   .sky-w-thunder { --sky-top: #2f3640; --sky-low: #464e5a; --city: #1c2027; --city-domes: #6d5a35; }
   .sky-w-clear-night { --sky-top: #0f1522; --sky-low: #27314a; --city: #070a12; --city-domes: #6d5a35; }
   .sky-w-partly-night { --sky-top: #1a1f29; --sky-low: #343c4b; --city: #0b0d10; --city-domes: #6d5a35; }
@@ -756,6 +757,11 @@
   .hero-sky > div { position: relative; }
   .hero-city { position: absolute; inset: auto 0 0; display: block; width: 100%; height: auto; overflow: visible; }
   .hero-city .city-body { fill: var(--city); }
+  /* The hills behind: the city's colour fading into the sky. Opaque, so a row hides the one behind it. */
+  .hero-city .city-hills-near { fill: color-mix(in srgb, var(--city) 68%, var(--sky-low)); }
+  .hero-city .city-hills-mid { fill: color-mix(in srgb, var(--city) 42%, var(--sky-low)); }
+  .hero-city .city-hills-far { fill: color-mix(in srgb, var(--city) 22%, var(--sky-low)); }
+  .hero-city .city-panes { fill: rgb(255 255 255 / 15%); }
   .hero-city .city-domes { fill: var(--city-domes); }
   .hero-city .city-windows { fill: var(--city-windows); }
   /* The weather of the next hours over the city (build.hours_scene): behind the city, in the colours of the sky. */
@@ -767,11 +773,11 @@
   .scene-stars { stroke-width: 2.2; }
   .scene-snow { stroke-width: 4; --fall-time: 5s; --fall-from: translateY(-8px); --fall-to: translateY(9px); }
   .scene-rain { stroke: var(--color-cold); stroke-width: 1.8; --fall-time: 1.7s; --fall-from: translate(1px, -11px); --fall-to: translate(-1px, 11px); }
-  /* Rain and snow appear, fall a little way around their place and melt (round RA4, user 2026-12-28), so they stay in
-     their hour. They take turns (--turn, 0 to 1): some are always seen. One path per turn, not one per drop: 130 moving
+  /* Rain and snow appear, fall a little way around their place and melt (round RA4, user 2026-12-28), so they stay
+     under their cloud. They take turns (--turn, 0 to 1): some are always seen. One path per turn, not one per drop: 130 moving
      drops kept a phone's processor busy. With "reduce motion" all of them stand still in their places. */
   .scene-fall { animation: scene-fall var(--fall-time) linear calc(var(--fall-time) * var(--turn) * -1) infinite; }
-  /* Not all alike: the far turns are small and thin, the near ones (in front of the churches and the small hills) a
+  /* Not all alike: the far turns are small and thin, the near ones (in front of the hills behind) a
      little larger. */
   .scene-snow.scene-far { stroke-width: 2.8; }
   .scene-snow.scene-near { stroke-width: 4.6; }

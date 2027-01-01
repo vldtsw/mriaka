@@ -2,8 +2,9 @@
 {% from "_icons.html.j2" import icon, ICON_SIZE %}
 {% from "_weather_icons.html.j2" import weather_icon %}
 
-{# Kyiv on the horizon of Now's weather block (round BZ1/CK2): a hill, a small church, a church with three domes and
-   the Lavra bell tower, in the three colours of the sky (design.css .hero-city). The drawing is 412 units wide, as
+{# Kyiv on the horizon of Now's weather block (round CT, 28): three rows of hills in the haze, with
+   ordinary houses and trees, and the bell tower of St Sophia in front, in the colours of the sky (design.css
+   .hero-city). The drawing is 412 units wide, as
    the Pixel 7a; `slice` keeps its bottom on the block's edge on any width. #}
 {# The weather of the next hours behind the city (`scene`: build.hours_scene) and the ground under it, where the page
    puts the hours. A sign stands at (0, 0) of its own group; the sun of a partly clear sky looks out from behind its cloud. #}
@@ -21,7 +22,7 @@
   "thunder": '<path class="scene-bolt" d="M1 5l-5 9h7l-4 9"/><g class="scene-wet">' ~ SCENE_CLOUD ~ '</g>',
 } %}
 {# What falls (build.hours_scene), a path per turn. Of every four turns one is near (larger flakes, `front`: painted over
-   the churches and the small hills) and one is far (small and thin). #}
+   the hills behind) and one is far (small and thin). #}
 {% macro scene_falls(scene, front=false) %}
 {% for kind in ("rain", "snow") %}{% for d in scene[kind] %}{% set near = loop.index0 % 4 == 1 %}
 {% if d and near == front %}
@@ -31,17 +32,22 @@
 {% macro kyiv_skyline(scene) -%}
 <svg class="hero-city" viewBox="0 0 412 139" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
   {{- scene_falls(scene) }}
-  {# The two churches on the left and the small hills: a part of the rain and snow falls in front of them. #}
-  <g class="city-body"><path d="M18 92q7-24 14 0M92 86q8-28 16 0M232 82q7-24 14 0M372 78q7-24 14 0"/><rect x="48" y="70" width="28" height="14"/><rect x="58" y="60" width="8" height="11"/><rect x="150" y="60" width="44" height="24"/><rect x="165" y="46" width="14" height="15"/><rect x="152" y="54" width="8" height="7"/><rect x="184" y="54" width="8" height="7"/></g>
-  <g class="city-domes"><path d="M164 47Q172 30 180 47Z"/><path d="M171.3 39V30h1.4v2.2h2.3v1.4h-2.3V39ZM171.3 32.2h-2.3v1.4h2.3Z"/><path d="M151 55Q156 46 161 55Z"/><path d="M183 55Q188 46 193 55Z"/><path d="M57 61Q62 52 67 61Z"/></g>
-  <g class="city-windows"><rect x="158" y="66" width="3" height="6"/><rect x="170" y="66" width="3" height="6"/><rect x="183" y="66" width="3" height="6"/><rect x="60" y="73" width="3" height="5"/></g>
+  {# Three rows of hills, paler the farther, each in one path with its houses and trees: a part of the rain and snow
+     falls in front of them. #}
+  <path class="city-hills-far" d="M0 139V52C32 52 56 64 88 64C124 64 150.5 54 186 54C230.5 54 264 66 308.5 66C332 66 349 52 372.5 52C387 52 397.5 60 412 60V139Z"/>
+  <path class="city-hills-mid" d="M0 139V72C36.5 72 64 63 100.5 63C145 63 178 74 223 74C263 74 293 64 333 64C349.5 64 361.5 68 378 68C390.5 68 399.5 74 412 74V139ZM125 67V49H136V67ZM107 65.5V40H119V65.5ZM89 65.5V45H100V65.5ZM381 72V54H392V72ZM45 66.5a6.5 5 0 1 1 13 0a6.5 5 0 1 1 -13 0ZM51.5 63.5a7 6.5 0 1 1 14.5 0a7 6.5 0 1 1 -14.5 0ZM60.5 66.5a6.5 5 0 1 1 13 0a6.5 5 0 1 1 -13 0Z"/>
+  <path class="city-panes" d="M127 51.5h2v3h-2ZM127 58.5h2v3h-2ZM132 51.5h2v3h-2ZM132 58.5h2v3h-2ZM109.5 42.5h2v3h-2ZM109.5 50h2v3h-2ZM109.5 57.5h2v3h-2ZM114.5 42.5h2v3h-2ZM114.5 50h2v3h-2ZM114.5 57.5h2v3h-2ZM91 48h2v3h-2ZM91 57h2v3h-2ZM96 48h2v3h-2ZM96 57h2v3h-2ZM383 56h2v3h-2ZM383 63h2v3h-2ZM388 56h2v3h-2ZM388 63h2v3h-2Z"/><path class="city-windows" d="M127 51.5h2v3h-2ZM127 58.5h2v3h-2ZM132 51.5h2v3h-2ZM132 58.5h2v3h-2ZM109.5 42.5h2v3h-2ZM109.5 50h2v3h-2ZM109.5 57.5h2v3h-2ZM114.5 50h2v3h-2ZM114.5 57.5h2v3h-2ZM91 57h2v3h-2ZM96 57h2v3h-2ZM383 56h2v3h-2ZM383 63h2v3h-2ZM388 56h2v3h-2Z"/>
+  <path class="city-hills-near" d="M0 139V75C45.5 75 79.5 85 125 85C169.5 85 202.5 75 247.5 75C286.5 75 316 84 355.5 84C376 84 391.5 76 412 76V139ZM262 78.5V67L269.5 61L277 67V78.5ZM272.5 61h2v6h-2ZM238 77V67L246 61L254 67V77ZM249 61h2v6h-2ZM215 78.5V68L222.5 62L230 68V78.5ZM225.5 62h2v6h-2ZM21 79V68L29 62L37 68V79ZM32 62h2v6h-2ZM369 80.5a6.5 5 0 1 1 13 0a6.5 5 0 1 1 -13 0ZM375.5 77.5a7 6.5 0 1 1 14.5 0a7 6.5 0 1 1 -14.5 0ZM384.5 80.5a6.5 5 0 1 1 13 0a6.5 5 0 1 1 -13 0ZM196 72a2 8.5 0 1 1 4.5 0a2 8.5 0 1 1 -4.5 0ZM200.5 69.5a3 11 0 1 1 5.5 0a3 11 0 1 1 -5.5 0ZM206 73a2 7.5 0 1 1 4 0a2 7.5 0 1 1 -4 0Z"/>
+  <path class="city-panes" d="M265 69.5h2v3h-2ZM272 69.5h2v3h-2ZM241.5 69.5h2v3h-2ZM248.5 69.5h2v3h-2ZM218 70h2v3h-2ZM225 70h2v3h-2ZM24.5 70.5h2v3h-2ZM31.5 70.5h2v3h-2Z"/><path class="city-windows" d="M265 69.5h2v3h-2ZM241.5 69.5h2v3h-2ZM248.5 69.5h2v3h-2ZM225 70h2v3h-2ZM24.5 70.5h2v3h-2ZM31.5 70.5h2v3h-2Z"/>
   {{- scene_falls(scene, front=true) }}
-  {# The clouds, the ground and the bell tower: always in front of what falls. #}
+  {# The clouds, then the ground and the bell tower: always in front of what falls. The tower stands in the gap between
+     the last two clouds (x 333), so it hides no hour's weather. #}
   {% for sign in scene.signs %}<g transform="translate({{ sign.x }} 14)">{{ SCENE_SIGNS[sign.kind] | safe }}</g>{% endfor %}
-  <rect class="city-body" y="109" width="412" height="30"/>
-  <g class="city-body"><path d="M0 110V88C40 80 80 78 120 82S220 76 260 78S360 72 412 76V110Z"/><rect x="308" y="40" width="24" height="40"/><rect x="312" y="24" width="16" height="17"/><rect x="315" y="13" width="10" height="12"/></g>
-  <path class="city-domes" d="M315 13Q320 2 325 13Z"/>
-  <g class="city-windows"><rect x="318" y="48" width="4" height="7"/><rect x="318" y="30" width="4" height="5"/></g>
+  <path class="city-body" d="M0 139V92C54.5 92 95 86 149.5 86C187 86 215 92 252 92C281.5 92 303.5 79 333 79C347.5 79 358 89 372.5 89C387 89 397.5 91 412 91V139ZM360 91V79L369 72L378 79V91ZM372.5 72h2v7h-2ZM146 88.5V78L155 71L164 78V88.5ZM158.5 71h2v7h-2ZM117 88.5V77L127 70L137 77V88.5ZM131 70h2v7h-2ZM290 83a6.5 5 0 1 1 13 0a6.5 5 0 1 1 -13 0ZM296.5 80a7 6.5 0 1 1 14.5 0a7 6.5 0 1 1 -14.5 0ZM305 83a6.5 5 0 1 1 13 0a6.5 5 0 1 1 -13 0ZM80 88a7 5.5 0 1 1 14.5 0a7 5.5 0 1 1 -14.5 0ZM87.5 84.5a8 7 0 1 1 16 0a8 7 0 1 1 -16 0ZM97.5 88a7 5.5 0 1 1 14.5 0a7 5.5 0 1 1 -14.5 0Z"/>
+  <path class="city-panes" d="M362.5 81.5h2v3h-2ZM368 81.5h2v3h-2ZM373.5 81.5h2v3h-2ZM148.5 80.5h2v3h-2ZM154 80.5h2v3h-2ZM159.5 80.5h2v3h-2ZM120 80h2v3h-2ZM126 80h2v3h-2ZM132 80h2v3h-2Z"/><path class="city-windows" d="M362.5 81.5h2v3h-2ZM120 80h2v3h-2ZM126 80h2v3h-2Z"/>
+  <path class="city-body" d="M317 86V63H349V86ZM315 63h36v2h-36ZM319 65V45H347V65ZM317 45h32v2h-32ZM321 47V32H345V47ZM319 32h28v2h-28ZM326 34V25H340V34Z"/>
+  <path class="city-domes" d="M324.5 25.5C317 18.5 329 15.5 333 9C337 15.5 349 18.5 341.5 25.5ZM332.5 11V3h1v8ZM331 5h4v1h-4Z"/>
+  <path class="city-windows" d="M331 66h4v11h-4ZM322 67h3v8h-3ZM341 67h3v8h-3ZM331.5 50h3v9h-3ZM323.5 50h3v9h-3ZM339.5 50h3v9h-3ZM327 36h3v8h-3ZM336 36h3v8h-3Z"/>
 </svg>
 {%- endmacro %}
 
