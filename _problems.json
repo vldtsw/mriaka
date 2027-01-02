@@ -1,0 +1,167 @@
+[
+ {
+  "run": "2026-12-28T20:17:29.470246+00:00",
+  "source": "open_meteo_current",
+  "problem": "ConnectTimeout"
+ },
+ {
+  "run": "2026-12-28T20:57:27.530048+00:00",
+  "source": "open_meteo_current",
+  "problem": "ConnectTimeout"
+ },
+ {
+  "run": "2026-12-28T22:57:29.303085+00:00",
+  "source": "open_meteo_current",
+  "problem": "ConnectTimeout"
+ },
+ {
+  "run": "2026-12-31T17:17:30.512926+00:00",
+  "source": "open_meteo_current",
+  "problem": "HTTP 429"
+ },
+ {
+  "run": "2026-12-31T17:17:30.512926+00:00",
+  "source": "open_meteo_current",
+  "problem": "failed: HTTPStatusError"
+ },
+ {
+  "run": "2026-12-31T17:17:30.512926+00:00",
+  "source": "open_meteo_forecast",
+  "problem": "HTTP 429"
+ },
+ {
+  "run": "2026-12-31T17:17:30.512926+00:00",
+  "source": "open_meteo_forecast",
+  "problem": "failed: HTTPStatusError"
+ },
+ {
+  "run": "2026-12-31T20:17:29.484792+00:00",
+  "source": "open_meteo_current",
+  "problem": "HTTP 429"
+ },
+ {
+  "run": "2026-12-31T20:17:29.484792+00:00",
+  "source": "open_meteo_current",
+  "problem": "failed: HTTPStatusError"
+ },
+ {
+  "run": "2026-12-31T20:17:29.484792+00:00",
+  "source": "open_meteo_forecast",
+  "problem": "HTTP 429"
+ },
+ {
+  "run": "2026-12-31T20:17:29.484792+00:00",
+  "source": "open_meteo_forecast",
+  "problem": "failed: HTTPStatusError"
+ },
+ {
+  "run": "2026-12-31T20:57:29.245133+00:00",
+  "source": "open_meteo_current",
+  "problem": "HTTP 429"
+ },
+ {
+  "run": "2026-12-31T20:57:29.245133+00:00",
+  "source": "open_meteo_current",
+  "problem": "failed: HTTPStatusError"
+ },
+ {
+  "run": "2027-01-01T12:57:28.954716+00:00",
+  "source": "open_meteo_current",
+  "problem": "HTTP 429"
+ },
+ {
+  "run": "2027-01-01T12:57:28.954716+00:00",
+  "source": "open_meteo_current",
+  "problem": "failed: HTTPStatusError"
+ },
+ {
+  "run": "2027-01-01T13:57:28.394888+00:00",
+  "source": "open_meteo_current",
+  "problem": "HTTP 429"
+ },
+ {
+  "run": "2027-01-01T13:57:28.394888+00:00",
+  "source": "open_meteo_current",
+  "problem": "failed: HTTPStatusError"
+ },
+ {
+  "run": "2027-01-01T14:17:29.139264+00:00",
+  "source": "open_meteo_current",
+  "problem": "HTTP 429"
+ },
+ {
+  "run": "2027-01-01T14:17:29.139264+00:00",
+  "source": "open_meteo_current",
+  "problem": "failed: HTTPStatusError"
+ },
+ {
+  "run": "2027-01-01T14:17:29.139264+00:00",
+  "source": "open_meteo_forecast",
+  "problem": "HTTP 429"
+ },
+ {
+  "run": "2027-01-01T14:17:29.139264+00:00",
+  "source": "open_meteo_forecast",
+  "problem": "failed: HTTPStatusError"
+ },
+ {
+  "run": "2027-01-01T16:17:29.035346+00:00",
+  "source": "open_meteo_current",
+  "problem": "HTTP 429"
+ },
+ {
+  "run": "2027-01-01T16:17:29.035346+00:00",
+  "source": "open_meteo_current",
+  "problem": "failed: HTTPStatusError"
+ },
+ {
+  "run": "2027-01-01T16:17:29.035346+00:00",
+  "source": "open_meteo_forecast",
+  "problem": "HTTP 429"
+ },
+ {
+  "run": "2027-01-01T16:17:29.035346+00:00",
+  "source": "open_meteo_forecast",
+  "problem": "failed: HTTPStatusError"
+ },
+ {
+  "run": "2027-01-01T17:17:33.166317+00:00",
+  "source": "open_meteo_current",
+  "problem": "HTTP 429"
+ },
+ {
+  "run": "2027-01-01T17:17:33.166317+00:00",
+  "source": "open_meteo_current",
+  "problem": "failed: HTTPStatusError"
+ },
+ {
+  "run": "2027-01-01T17:17:33.166317+00:00",
+  "source": "open_meteo_forecast",
+  "problem": "HTTP 429"
+ },
+ {
+  "run": "2027-01-01T17:17:33.166317+00:00",
+  "source": "open_meteo_forecast",
+  "problem": "failed: HTTPStatusError"
+ },
+ {
+  "run": "2027-01-01T20:37:32.290625+00:00",
+  "source": "open_meteo_current",
+  "problem": "HTTP 429"
+ },
+ {
+  "run": "2027-01-01T20:37:32.290625+00:00",
+  "source": "open_meteo_current",
+  "problem": "failed: HTTPStatusError"
+ },
+ {
+  "run": "2027-01-01T20:57:33.188529+00:00",
+  "source": "open_meteo_current",
+  "problem": "HTTP 429"
+ },
+ {
+  "run": "2027-01-01T20:57:33.188529+00:00",
+  "source": "open_meteo_current",
+  "problem": "failed: HTTPStatusError"
+ }
+]
